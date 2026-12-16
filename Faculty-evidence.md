@@ -9,11 +9,13 @@
 | 康复医学院教学综合楼 | 5 层，建筑面积 21,293 平方米，2019 年 4 月竣工，设计单位为北京中元工程设计顾问有限公司。 | [后勤保障部竣工记录](https://portal.smu.edu.cn/hqbzb/info/1731/16881.htm)及[项目配图](https://portal.smu.edu.cn/__local/7/D9/DD/D671CBD5E102229766476D8BC90_187E0D09_1AF0B.jpg) |
 | 康复楼门前 | 学院于 2018 年 11 月 14 日在综合大楼门前为“康复医学院”座石揭幕。学院的[教学中心介绍](https://portal.smu.edu.cn/kfyxy/info/1030/1123.htm)记载大楼于 2018 年投入使用。竣工归档日期与启用日期分别记录。 | [学院揭幕报道和现场合影](https://portal.smu.edu.cn/kfyynw/info/1045/1050.htm) |
 | 生物医学工程学院教学综合楼 | 建筑面积 21,233 平方米，2022 年 9 月竣工，广东中誉设计院有限公司设计。该页没有列层数。 | [后勤保障部竣工记录](https://portal.smu.edu.cn/hqbzb/info/1731/16811.htm)及[项目配图](https://portal.smu.edu.cn/__local/E/4C/CC/2C8CC9320D2C6020FCB445B72FC_EB169061_57852.png) |
-| 医工楼层数与方位 | 综合楼在校区东北侧，地上 6 层、地下 1 层。B 栋在 A 栋北侧，康复楼在医工楼南侧，秋实楼群在西侧。图中向南的 85 米以 A 栋内的项目点为起算点，无法直接换算成两栋楼的中心距或外墙间距。 | [南方医科大学 2024 年环评报告，PDF 第 10 页，印刷第 5 页，第 1.2.2 节](https://14878448.s21i.faiusr.com/61/ABUIABA9GAAg6ryhtgYo8Mrmtwc.pdf#page=10) |
+| 医工楼层数与方位 | 综合楼在校区东北侧，地上 6 层、地下 1 层。B 栋在 A 栋北侧，康复楼在医工楼南侧，秋实楼群在西侧。 | [南方医科大学 2024 年环评报告，PDF 第 10 页，印刷第 5 页，第 1.2.2 节](https://14878448.s21i.faiusr.com/61/ABUIABA9GAAg6ryhtgYo8Mrmtwc.pdf#page=10) |
 | 医工楼中庭与连廊 | A、B 栋分别有中庭，两栋之间设连廊。校方还使用了“北塔会议厅”这一名称。 | [报告第 32 页，印刷第 27 页，表中第 23、25、26 项](https://14878448.s21i.faiusr.com/61/ABUIABA9GAAg6ryhtgYo8Mrmtwc.pdf#page=32)及[附件第 100 页](https://14878448.s21i.faiusr.com/61/ABUIABA9GAAg6ryhtgYo8Mrmtwc.pdf#page=100)、[学院新生见面会报道](https://portal.smu.edu.cn/swyxgcxy/info/1013/15477.htm) |
 | 医工楼外墙 | A 栋现场图可辨认浅色基座、红砖色上层和玻璃门窗。夏令营合影只用于核对局部门廊。 | [报告第 26 页图 8-1 右下角](https://14878448.s21i.faiusr.com/61/ABUIABA9GAAg6ryhtgYo8Mrmtwc.pdf#page=26)、[南方医科大学 2024 年夏令营报道末图](https://www.smu.edu.cn/info/1251/48939.htm) |
 
-环评表 8-2 第 22、27 项还记录了一楼环形阶梯教室和 B 栋入口。工程页图版仅作外形参考，拍摄日期未核实。下表是工作区留存图的校验值。环评现场照片和学院活动合影能核对局部外观，未覆盖四向立面。模型的墙面与窗格材质由程序生成。
+两项工程的面积及竣工时间还可在后勤保障部的[医工楼项目索引](https://portal.smu.edu.cn/hqbzb/gzzn/gcgl/jgxm.htm)和[康复楼项目索引](https://portal.smu.edu.cn/hqbzb/gzzn/gcgl/jgxm/2.htm)复核。环评表 8-2 第 22、27 项另有一楼环形阶梯教室和 B 栋入口的记录。
+
+下表列出工作区留存图的校验值。工程页图版仅作外形参考，拍摄日期未核实。环评现场照片和学院活动合影能核对局部外观，未覆盖四向立面。模型的墙面与窗格材质由程序生成。
 
 | 本地文件 | 像素 | SHA-256 |
 | --- | --- | --- |
@@ -22,7 +24,7 @@
 
 ## 医工楼候选位置
 
-按环评的相对方位，候选地块在**康复楼以北、秋实楼群以东**。[场地布局](src/layout.js)在校图配准后单独追加 `site 40`（`bme-estimate`，`estimated: true`）。它没有独立的 OSM 编号，也未作为[总图配准](src/plan.json)的控制点。项目平面以米计，`+x` 向西，`+z` 向北。
+按环评的相对方位，候选地块在**康复楼以北、秋实楼群以东**。[场地布局](src/layout.js)在校图配准后单独追加 `site 40`（`bme-estimate`，`estimated: true`）。它没有独立的 OSM 编号，也未作为[总图配准](src/plan.json)的控制点。[项目平面坐标](tools/project.mjs)以米计，`+x` 向西，`+z` 向北。
 
 | 当前模型 | 取值及含义 |
 | --- | --- |
