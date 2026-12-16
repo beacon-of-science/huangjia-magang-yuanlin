@@ -1,6 +1,7 @@
 """Run with Blender in background mode after opening Shunde-Campus.blend."""
 from collections import Counter
 import bpy
+from mathutils import Vector
 
 scene = bpy.context.scene
 graph = bpy.context.evaluated_depsgraph_get()
@@ -8,9 +9,28 @@ targets = {
     '13': ('NorthGate_',), '29': ('Library_',), '31': ('Administration_',),
     '52': ('Arena_', 'Building_1234356429'), '57': ('Chunhua_2',), '58': ('Qiushi_3',),
     '59': ('Chunhua_Galleries',), '60': ('Qiushi_Galleries',), '67': ('Athletics_',),
+    '68': ('Chunlin_',), '69': ('Taoran_',), '74': ('Library_',), '75': ('Library_',),
 }
-assert len([o for o in bpy.data.objects if o.type == 'CAMERA']) == 67
+assert len([o for o in bpy.data.objects if o.type == 'CAMERA']) == 75
 assert not [i.name for i in bpy.data.images if i.source == 'FILE' and not i.packed_file]
+residences={1347205831, *range(1347352436,1347352445)}
+verified=set()
+for obj in scene.objects:
+    identity=obj.get('osmId')
+    if identity not in residences:
+        continue
+    centre=obj.matrix_world @ (sum((Vector(p) for p in obj.bound_box),Vector())/8)
+    centre.z=1.65
+    for delta in (-4,0,4):
+        hit, _, _, _, obstruction, _=scene.ray_cast(graph,centre+Vector((delta,0,0)),(0,0,1),distance=35)
+        assert not hit, (identity,delta,obstruction.name)
+    for side in (-1,1):
+        start=Vector((centre.x,centre.y+side*8,40))
+        hit, point, _, _, _, _=scene.ray_cast(graph,start,(0,0,-1),distance=40)
+        assert hit and point.z>19, (identity,side,point)
+    verified.add(identity)
+assert verified==residences, residences-verified
+print('Ten open residence courtyards and twenty flanking roofs verified')
 failed = []
 for code, prefixes in targets.items():
     camera = next(o for o in scene.objects if o.type == 'CAMERA' and o.name.startswith(code+' -'))

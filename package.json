@@ -13,6 +13,8 @@
     "test:life": "node tests/campus-life.mjs",
     "test:teaching": "node tests/teaching-interior-geometry.js && node tests/teaching.mjs",
     "test:walkway": "node tests/walkway.mjs",
+    "test:guide": "node tests/guide.mjs",
+    "test:avatar": "node tests/avatar.mjs && node tests/avatar-view.mjs && node tests/keeper.mjs",
     "preview:video": "node tools/preview.mjs",
     "pretest": "node tests/geography.mjs",
     "test": "node tests/explore.mjs"

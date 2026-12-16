@@ -43,6 +43,18 @@ export const libraryCanopy=planRing([4902,3843,5053,3885])
 export const libraryGallery=planRing([4960,4086,4997,4123])
 export const axisCentre=fromPlan([4978,3110])
 
+// Inner returns of the amber building footprints. The dark offset shadow belongs
+// to the open yard. Several returns are partly obscured by the plan lettering.
+const dormCourts={
+  1347205831:[3113,3685,3292,3717],
+  1347352436:[3176,3919,3301,3950],
+  1347352437:[2663,3827,2851,3858],
+  1347352438:[2663,3596,2789,3627],
+  1347352439:[2300,3492,2449,3523],
+  1347352440:[2315,3259,2441,3291],
+  1347352443:[2663,3364,2789,3395]
+}
+
 // Retain a building's mapped cut-outs, and move the shared ends of its galleries with it.
 export function calibratedBlocks(source){
   const points=new Map(),records=new Map(plan.samples.map(p=>[p.id,p]))
@@ -62,6 +74,15 @@ export function calibratedBlocks(source){
     if(!record?.adjusted)return block
     const [l,t,r,b]=record.sourceBox
     const pixelRing=raw.ring.map(toPlan)
+    if(dormCourts[raw.id]){
+      // Keep the original corner indices used by the gate between the two wings.
+      block.ring=pixelRing.map(([x,y])=>fromPlan([x<(l+r)/2?l:r,y<(t+b)/2?t:b]))
+      block.courtBox=dormCourts[raw.id]
+      block.holes=[planRing(block.courtBox).reverse()]
+      block.planBox=record.sourceBox
+      block.profile=true
+      return block
+    }
     const limits=[0,1].map(i=>{
       const values=pixelRing.map(p=>p[i]);return [Math.min(...values),Math.max(...values)]
     })

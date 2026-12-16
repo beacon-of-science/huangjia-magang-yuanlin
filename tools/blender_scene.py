@@ -391,6 +391,10 @@ def build():
     cycling=collection(scene,'07 Student and bicycle')
     stands=collection(scene,'21 Athletics stands')
     teaching={key:collection(scene,title) for key,title in [('Chunhua','31 Chunhua classrooms'),('Qiushi','32 Qiushi laboratories')]}
+    sectors={key:collection(scene,title) for key,title in [('Chunlin','33 Chunlin east gate and residences'),
+        ('Taoran','34 Taoran restaurant'),('GuideGarden','35 Guide gardens and squares'),
+        ('Wetland','36 Wetland park'),('Guide','37 Visitor-map buildings - estimated'),
+        ('Residence','38 Student residence courtyards')]}
     zones={key:collection(scene,name) for key,name in [
         ('NorthGate_1580039819','14 North gate'),('Zhaobi','15 Inscription screen'),
         ('Administration_Flag','16 Flag court'),('Athletics_Fence','17 Athletics'),
@@ -404,6 +408,14 @@ def build():
         dest = groups.get(tag,vegetation if obj.name.startswith('Canopy_') else campus)
         dest=zones.get(obj.get('zone'),dest)
         dest=teaching.get(obj.get('zone','').split('_')[0],dest)
+        dest=sectors.get(obj.get('zone','').split('_')[0],dest)
+        if obj.get('zone')=='Library_Auditorium':
+            dest=zones['Library_Wings']
+        for key,ids in [('Chunlin',[1347352438,1347352443]),('Taoran',[1234356435]),
+                        ('Residence',[1347205831,1347352436,1347352437,1347352439,1347352440]),
+                        ('Guide',['canteen-estimate','housing-estimate','students-estimate'])]:
+            if obj.get('osmId',obj.get('modelId')) in ids or any(obj.name=='Roof_'+str(i) for i in ids):
+                dest=sectors[key]
         for number,zone in [(22070478,'Library_Wings'),(1580069533,'Library_Center'),(1234356433,'Administration_Hall'),(22070477,'Rehab_Hall'),('bme-estimate','BME_Hall'),(1234356429,'Arena_1234356429')]:
             if obj.get('osmId',obj.get('modelId'))==number or obj.name=='Roof_'+str(number):
                 dest=zones[zone]
@@ -490,7 +502,7 @@ def build():
     camera(cameras,'31 - Administration and flag plaza',(67,294,51),(2.87,373.6,5.5),27)
     camera(cameras,'34 - Chunfeng open court',(331.34,563.39,1.68),(350.64,563.39,8.45),17)
     camera(cameras,'35 - Chunfeng dormitory courts',(456,509,123),(363,617,6),32)
-    camera(cameras,'45 - Wishing hill',(302,494,2.13),(302,514,7.82),20)
+    camera(cameras,'45 - Wishing hill',(112,650,2.13),(112,670,7.82),20)
     camera(cameras,'46 - Ruyi shop',(473.92,435.81,1.82),(471,420,2.58),25)
     camera(cameras,'47 - Rehabilitation',(-338.1,315.52,2.1),(-324.9,356.45,11.85),19)
     camera(cameras,'48 - Engineering',(-381.72,166.18,2.42),(-369.49,204.76,11.67),21)
@@ -508,6 +520,14 @@ def build():
     camera(cameras,'60 - Qiushi gallery',(-163.6,291.1,2.04),(-185.6,292.43,4.28),20)
     camera(cameras,'66 - Teaching district',(12,31,210),(0,291,5),22)
     camera(cameras,'67 - Top of the west stand',(631.36,260.30,6.36),(553.36,208.95,1.92),19)
+    camera(cameras,'68 - Chunlin east gate',(478.52,430.1,1.74),(496.6,430.1,3.28),22)
+    camera(cameras,'69 - Taoran south gate',(354.7,431.4,2.16),(354.64,404.79,7.46),19)
+    camera(cameras,'70 - Wetland shore',(113,690,6.83),(137,712,1.34),21)
+    camera(cameras,'71 - Apricot garden',(526,767.4,9.73),(525,790,1.5),22)
+    camera(cameras,'72 - East courts',(-288,513,27),(-290,553,1.6),21)
+    camera(cameras,'73 - Second dining hall',(266,638.4,2.44),(266,673,5.64),22)
+    camera(cameras,'74 - Library east wing',(-35,475,11.4),(1,530,13.29),22)
+    camera(cameras,'75 - Auditorium',(-40.98,506.2,1.84),(-40.98,522.23,4.44),22)
     register_drawing(scene)
     # A studio base under the site keeps the surveyed boundary legible from orbit.
     bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-.65))
@@ -573,6 +593,8 @@ views.update({'13':'gate','14':'screen','15':'inscription','16':'flag','17':'tra
               '19':'from-tower','20':'from-clinic','21':'square','22':'clinic','23':'passage','24':'stadium'})
 views.update({'57':'chunhua','58':'qiushi','59':'chunhua-gallery','60':'qiushi-gallery','61':'lecture',
               '62':'computer','63':'lab','64':'anatomy','65':'dance','66':'teaching-aerial','67':'stands-top'})
+views.update({'68':'chunlin-east','69':'taoran-south','70':'wetland','71':'xingyuan',
+              '72':'east-courts','73':'canteen','74':'library-east','75':'auditorium'})
 for code in (s for s in ARGS if s in views):
     target=bpy.data.scenes['Campus - interior studies'] if 9<=int(code)<=12 or code in ('32','33') or 36<=int(code)<=44 or code in teaching_views else scene
     target.view_settings.exposure=1.55 if code=='34' else 0 if target!=scene else -.05

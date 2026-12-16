@@ -22,6 +22,7 @@ import { student } from './people.js'
 import { interfaceFor } from './ui.js'
 import { studyDesk } from './study.js'
 import {labSideDoors,deckHeight,onDeck,linksFrom} from './teaching-access.js'
+import {guideByKey} from './guide.js'
 
 const canvas=document.querySelector('#scene'),load=document.querySelector('#load')
 const small=matchMedia('(pointer:coarse)').matches
@@ -131,6 +132,16 @@ async function boot(){
   function travel(p){
     outdoors()
     clear();state.target=null
+    // Back up the photographic viewpoints to frame the entrance on a narrow screen.
+    // Numbered guide stops stay at their actual door triggers.
+    if(p?.field&&!p.guide&&camera.aspect<1.36){
+      const frame={library:[28.6,21.2],chunlinGate:[12.8,19.5],taoran:[15.2,21.7]}[p.key]
+      if(frame){
+        const [span,range]=frame,halfWidth=camera.aspect*Math.tan(camera.fov*pi/360)
+        const extra=clamp(span/(2*halfWidth)-range,0,p.key==='library'?27:6)
+        p={...p,x:p.x-extra*Math.sin(p.yaw),z:p.z+extra*Math.cos(p.yaw),pitch:Math.atan(Math.tan(p.pitch)*range/(range+extra))}
+      }
+    }
     pos.set(p?.x??gateway.x,0,p?.z??(camera.aspect<.83?44:37));pos.y=ground(pos.x,pos.z)
     state.yaw=heading=p?.yaw||0;pitch=p===places[6]?-.23:p===places[4]?-.034:.023;camDist=5.5;lift=vertical=0
     if(p?.landmark){state.vista=p;pitch=p.pitch}
@@ -138,13 +149,12 @@ async function boot(){
     if(p===places[0])pos.z=gateway.z+5.65
     hero.root.rotation.y=-heading;lastHud=-1
   }
-  const firstStop=location.hash.slice(1)||document.documentElement.dataset.start
+  const firstStop=location.hash.slice(1)
   const readingRooms={study:'自习室',libraryLobby:'',digital:'二楼电子阅览区',pods:'单人学习舱',seminar:'研讨室',discussion:'研讨室 1',donations:'四楼赠书专区',social:'三楼中文社科书库'}
   const interiors={auntie:[24,sites[24].rooms[0],1],court:[7,'主球场',1],room303:[9,'303 宿舍',3],chunlin303:[11,'303 宿舍',3],
     corridor:[9,'',3],kitchen:[9,'学生厨房',1],reading:[9,'书院阅览室',1],
     lecture:[17,'4102 教室',1],computer:[3,'2F 计算机实验室',2],anatomy:[20,'2F 局解实验室',2],lab:[4,'1F 物理实验室',1],dance:[3,danceRoom,1]}
-  const start=firstStop==='chunfeng'?viewpoint(places[10]):firstStop==='bridge'?viewpoint(places[5]):Object.hasOwn(interiors,firstStop)?sites[interiors[firstStop][0]]:Object.hasOwn(readingRooms,firstStop)?sites[1]:Object.hasOwn(fieldViews,firstStop)?fieldView(firstStop):null
-  resize();travel(start)
+  resize()
   const bird=survey(scene,canvas,state,travel,clear)
   function jump(){if(!state.paused&&lift<=0&&!state.bike&&!state.boat&&!state.lookout&&!state.deck)vertical=4.85}
   function photo(){
@@ -157,13 +167,24 @@ async function boot(){
       if(!seat)return
       pos.set(seat.x,0,seat.z+(room==='单人学习舱'?1.62:.83));sit(seat)
     }})
-  bird.toggle(!start&&firstStop!=='walk')
-  if(Object.hasOwn(readingRooms,firstStop))enter(sites[1],readingRooms[firstStop])
-  if(Object.hasOwn(interiors,firstStop)){
-    const [id,room,floor]=interiors[firstStop];enter(sites[id],room,floor)
+  function openStop(key){
+    if(document.querySelector('#overlay').open)document.querySelector('#overlay').close()
+    state.bike=false;state.first=false;state.sideView=false
+    if(Object.hasOwn(readingRooms,key))return enter(sites[1],readingRooms[key])
+    if(Object.hasOwn(interiors,key)){
+      const [id,room,floor]=interiors[key];return enter(sites[id],room,floor)
+    }
+    if(key==='walkway')return crossGallery(linksFrom(34).find(g=>g.exits.some(e=>e.site===21)),sites[34])
+    const p=key==='chunfeng'?viewpoint(places[10]):key==='bridge'?viewpoint(places[5]):Object.hasOwn(fieldViews,key)?fieldView(key):guideByKey.get(key)
+    travel(p)
+    bird.toggle(!p&&key!=='walk')
+    if(key==='plan')bird.align(true)
+    if(key==='map'){
+      renderer.render(scene,bird.camera);load.hidden=true;ui.campus()
+    }
   }
-  if(firstStop==='plan')bird.align(true)
-  if(firstStop==='walkway')crossGallery(linksFrom(34).find(g=>g.exits.some(e=>e.site===21)),sites[34])
+  openStop(firstStop)
+  addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
   addEventListener('resize',resize);addEventListener('blur',clear)
   const shortcuts={KeyB:'bike',KeyM:'map',KeyJ:'journal',KeyP:'snap',Escape:'pause',Space:'jump',KeyT:'time',KeyE:'interact',KeyG:'directory',KeyR:'weather',KeyV:'view'}
   addEventListener('keydown',e=>{
@@ -352,9 +373,10 @@ async function boot(){
       sites.forEach(s=>{
         const enterSite=()=>enter(s)
         offer(s,4.2,`进入${s.name}`,enterSite)
-        if(chunfengSites.includes(s.id)){
+        if(chunfengSites.includes(s.id)||s.block?.court){
           offer(s.block.box,3.65,`进入${s.name}`,enterSite)
-          offer({x:s.x,z:s.block.box.top-.5},3.5,`进入${s.name}`,enterSite)
+          offer({x:s.block.box.x,z:s.block.box.top-.5},3.5,`进入${s.name}`,enterSite)
+          if(s.id===11)offer({x:s.block.box.x,z:s.block.box.bottom+.5},3.5,`进入${s.name}`,enterSite)
         }
         if(s.id===1)for(const side of [-1,1])offer({x:s.x+side*8.16,z:s.z-1.6},4.34,'进入图书馆',enterSite)
       })

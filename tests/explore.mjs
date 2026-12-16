@@ -133,7 +133,7 @@ async function chunfeng(small){
   p.setDefaultTimeout(15000)
   p.on('pageerror',e=>failures.push(String(e)))
   p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))failures.push(e.text())})
-  await p.goto(process.env.GAME_URL?url+'#chunfeng':new URL('Chunfeng.html',url).href)
+  await p.goto(url+'#chunfeng')
   await p.locator('#load').waitFor({state:'hidden'})
   await p.waitForFunction(()=>document.querySelector('#place').textContent.includes('春风园'))
   const initial=await shot(p,'residence-'+mode)
@@ -183,7 +183,7 @@ async function chunfeng(small){
 async function rooms(){
   const p=await start(1280,800)
   await p.keyboard.press('g')
-  assert.equal(await p.locator('.grid button').count(),42)
+  assert.equal(await p.locator('.grid button').count(),46)
   for(const [query,expected] of [['教学办','行政楼'],['春华堂3栋','春华堂三栋'],['学生公寓 A','学生公寓 A'],['4102','春华堂四栋'],['5103','春华堂五栋']]){
     await p.fill('#findSite',query);assert.deepEqual(await p.locator('.district .cmd:visible').allTextContents(),[expected])
   }
@@ -199,7 +199,7 @@ async function rooms(){
   await p.click('#site8');await p.getByRole('button',{name:'学生厨房'}).click();await p.waitForSelector('#leave')
   await shot(p,'kitchen');await p.click('#leave');await p.waitForFunction(()=>document.querySelector('#place').textContent.includes('大堂'))
   await p.click('#leave');await p.waitForSelector('#leave',{state:'hidden'});await p.click('#directory')
-  for(let i=0;i<41;i++){
+  for(let i=0;i<45;i++){
     await p.click('#site'+i);await p.click('#lobby');await p.waitForSelector('#leave')
     assert.match(await p.locator('#place').textContent(),/大堂/)
     await p.click('#leave');await p.waitForSelector('#leave',{state:'hidden'});await p.waitForSelector('#interact')
@@ -227,7 +227,7 @@ async function rooms(){
   await shot(p,'lobby');await p.click('#leave');await p.click('#directory');await p.click('#site0');await p.click('#room1')
   await p.waitForSelector('#leave');assert.match(await p.locator('#place').textContent(),/教学办/)
   await shot(p,'office');await p.close()
-  console.log('All 41 entrances, lookout, lobby, dorm 303, staff directory, room photos, dialogue and washroom verified')
+  console.log('All 45 entrances, lookout, lobby, dorm 303, staff directory, room photos, dialogue and washroom verified')
 }
 async function mobile(){
   const p=await start(390,844,true)

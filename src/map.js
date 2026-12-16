@@ -1,5 +1,6 @@
 import {boundary,gate,water,footprints,fields,parks,lanes,plaza,screenWall,flagBase,stadium,culture,tower} from './layout.js'
-import {places} from './places.js'
+import {guide,guideMatch} from './guide.js'
+import {gardenCenters,apricotPark} from './layout.js'
 import {axisLawn,centerLawn,standBoxes,libraryCanopy,libraryGallery} from './official-plan.js'
 import {hill} from './wish-tree.js'
 
@@ -19,7 +20,9 @@ export function maps(trees,state){
   c.fillStyle='#c1d7ce';c.fillRect(-530,-974,1400,1060)
   area(boundary,'#a9c895');c.strokeStyle='#34715f';c.lineWidth=2;c.stroke()
   for(const p of parks)area(p.ring,'#90b67d')
+  area(apricotPark.ring,'#779f52')
   for(const [x,z,h,pink] of trees)circle(c,x,z,h*.37,pink?'#d6a398':'#75a576')
+  for(const [number,[x,z]] of Object.entries(gardenCenters))circle(c,x,z,number==='35'?18:13,({6:'#ddc7a6',7:'#dbd7c6',35:'#eda58f',37:'#ca727b',40:'#e8bc56',43:'#eeacb0'})[number]||'#648b51')
   for(const f of fields)area(f.ring,f.kind==='pool'?'#39acc6':'#61978a')
   for(const lawn of [axisLawn,centerLawn])area(lawn,'#93bc7d')
   for(const stand of standBoxes)area(stand,'#9e5a3e')
@@ -30,7 +33,7 @@ export function maps(trees,state){
   for(const w of water)area(w.ring,'#49aec9')
   c.lineCap='round';c.lineJoin='round'
   for(const r of lanes){
-    c.beginPath();path(c,r.points);c.lineWidth=r.width;c.strokeStyle=r.foot?'#fff5dc':'#ffffff';c.stroke()
+    c.beginPath();path(c,r.points);c.lineWidth=r.width;c.strokeStyle=r.wetland?'#be624e':r.foot?'#fff5dc':'#ffffff';c.stroke()
   }
   area(gate,'#ae4f37')
   area(plaza,'#e6dec6')
@@ -56,16 +59,17 @@ export function maps(trees,state){
     ctx.restore()
   }
   function hud(){
-    const {pos,yaw,visited,target}=state
+    const {pos,yaw,target}=state
     mini.save();mini.translate(240,240);mini.rotate(-yaw)
     mini.fillStyle='#c1d7ce';mini.fillRect(-340,-340,680,680)
     const scale=1.45
     mini.drawImage(el,(-530-pos.x)*scale,(-974-pos.z)*scale,1400*scale,1060*scale)
     route(mini,-pos.x,-pos.z,scale)
-    for(const p of places){
-      const x=(p.x-pos.x)*scale,y=(p.z-pos.z)*scale
-      if(Math.hypot(x,y)<31)continue
-      circle(mini,x,y,17,'#fff');circle(mini,x,y,13,visited.has(p.id)?'#147664':'#67492a');circle(mini,x,y,7,p===target?'#ff971b':'#ffe49e')
+    for(const p of guide){
+      const x=(p.x-pos.x)*scale,y=(p.z-pos.z)*scale,r=Math.hypot(x,y)
+      if(r<34||r>227)continue
+      circle(mini,x,y,20,'#fff');circle(mini,x,y,17,p===target?'#bb5122':'#92413b')
+      mini.save();mini.translate(x,y);mini.rotate(yaw);mini.textAlign='center';mini.font='bold 20px Arial';mini.fillStyle='#fff';mini.fillText(p.code,0,7);mini.restore()
     }
     mini.restore();player(mini,240,240,0,25)
     const nx=240+Math.sin(yaw)*202,ny=240+Math.cos(yaw)*202
@@ -80,27 +84,58 @@ export function maps(trees,state){
     }
     strip.fillStyle='#ffdb89';strip.beginPath();strip.moveTo(310,69);strip.lineTo(300,86);strip.lineTo(320,86);strip.fill()
   }
-  function full(host,open){
+  function full(host,open,mark){
     const map=document.createElement('canvas');map.width=1400;map.height=1060
-    const ctx=map.getContext('2d');ctx.drawImage(el,0,0,1400,1060);host.append(map)
+    const ctx=map.getContext('2d');host.append(map)
     const origin=state.inside?.site||state.pos
-    route(ctx,530,974,1)
-    player(ctx,origin.x+530,origin.z+974,state.yaw,16)
-    const used=[]
-    for(const p of places){
-      const pin=document.createElement('button');pin.className='poi'+(state.visited.has(p.id)?' visited':'')
-      const x=(p.x+530)/1400*host.clientWidth,y=(p.z+974)/1060*host.clientHeight
-      const offsets=[[0,0],[0,-21],[0,21],[21,0],[-21,0],[21,-21],[-21,-21],[21,21],[-21,21],[0,-42]]
-      const [dx,dy]=offsets.find(([a,b])=>used.every(([u,v])=>Math.abs(x+a-u)>19||Math.abs(y+b-v)>19))||[0,0]
-      used.push([x+dx,y+dy]);pin.style.left=`calc(${(p.x+530)/14}% + ${dx}px)`;pin.style.top=`calc(${(p.z+974)/10.6}% + ${dy}px)`
-      if(dx||dy){
-        ctx.strokeStyle='#1c433e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(530+p.x,974+p.z);ctx.lineTo(530+p.x+dx*1400/host.clientWidth,974+p.z+dy*1060/host.clientHeight);ctx.stroke()
+    const search=document.getElementById('guideSearch'),list=document.getElementById('guideList')
+    const pins=guide.map(p=>{
+      const pin=document.createElement('button'),row=document.createElement('div')
+      pin.className='poi';pin.dataset.key=p.key;pin.dataset.category=p.category
+      pin.title=`${p.code} ${p.name}`;pin.textContent=p.code;pin.onclick=()=>open(p);host.append(pin)
+      row.className='guideRow';row.dataset.key=p.key
+      row.innerHTML=`<button class="guideGo"><b>${p.code}</b><span>${p.name}</span></button><button class="guideRoute" title="${state.target===p?'取消标记':'步行到'}${p.name}"><i data-i="Navigation"></i></button>`
+      row.firstElementChild.onclick=pin.onclick;row.lastElementChild.onclick=()=>mark(p);list.append(row)
+      function focus(on){pin.classList.toggle('active',on);row.classList.toggle('active',on)}
+      for(const item of [pin,row]){
+        item.onpointerenter=item.onfocusin=()=>focus(true)
+        item.onpointerleave=item.onfocusout=()=>focus(false)
       }
-      pin.title=p.name;pin.textContent=String(p.id+1);pin.onclick=()=>open(p);host.append(pin)
+      return {pin,row,p}
+    })
+    function draw(){
+      const w=host.clientWidth,h=host.clientHeight,used=[],size=w<420?17:w<600?19:22
+      if(!w||!h)return
+      host.style.setProperty('--pin-size',size+'px')
+      ctx.drawImage(el,0,0,1400,1060);route(ctx,530,974,1)
+      player(ctx,origin.x+530,origin.z+974,state.yaw,16)
+      const visible=pins.filter(({p,pin,row})=>{
+        const match=guideMatch(p,search.value)
+        row.hidden=pin.hidden=!match
+        return match
+      })
+      document.getElementById('guideEmpty').hidden=!!visible.length
+      for(const {p,pin} of visible){
+        const x=(p.x+530)*w/1400,y=(p.z+974)*h/1060
+        // Move only the label. A leader line stays attached to the real entrance.
+        let u=x,v=y
+        for(let n=0;n<1500;n++){
+          const r=Math.sqrt(n)*3.3,a=n*2.39996323
+          u=x+r*Math.cos(a);v=y+r*Math.sin(a)
+          if(u<size/2+1||v<size/2+1||u>w-size/2-1||v>h-size/2-1)continue
+          if(used.every(([i,j])=>Math.abs(i-u)>size+1||Math.abs(j-v)>size+1))break
+        }
+        used.push([u,v]);pin.style.left=u+'px';pin.style.top=v+'px'
+        if(Math.hypot(x-u,y-v)>size*.49){
+          ctx.strokeStyle='#1c433ebd';ctx.lineWidth=1.3*1400/w;ctx.beginPath();ctx.moveTo(530+p.x,974+p.z);ctx.lineTo(u*1400/w,v*1060/h);ctx.stroke()
+          circle(ctx,530+p.x,974+p.z,2.2*1400/w,'#1c433e')
+        }
+      }
+      ctx.fillStyle='#15342c';ctx.font='bold 31px Arial';ctx.fillText('N ↓',41,1010)
     }
-    const list=document.createElement('div');list.className='mapIndex';host.after(list)
-    for(const p of places){const row=document.createElement('button');row.textContent=`${p.id+1}  ${p.name}`;row.onclick=()=>open(p);list.append(row)}
-    ctx.fillStyle='#15342c';ctx.font='bold 26px Arial';ctx.fillText('N ↓',43,1010)
+    search.oninput=draw
+    const observer=new ResizeObserver(draw);observer.observe(host);draw()
+    return ()=>observer.disconnect()
   }
   return {hud,full}
 }

@@ -5,11 +5,28 @@ import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
 import {polygonShape} from '../src/blocks.js'
 import {chunfengSites,contains,plaza,flagBase,stands} from '../src/layout.js'
 import {fromPlan,toPlan,plan,centerLawn} from '../src/official-plan.js'
+import {guide} from '../src/guide.js'
+import {hill} from '../src/wish-tree.js'
+import {parks,fields,wetlandTrails,apricotPark,libraryArcade} from '../src/layout.js'
 import original from '../src/campus.json' with {type:'json'}
 import occlusion from '../src/chunfeng-ao.json' with {type:'json'}
 import {crankAngle,wheelRadius,gearRatio,legPose,thigh,shin,hipY,hipZ,pedalHalf,soleOffset,crankRadius,hubHeight} from '../src/cycling.js'
 
 const residences=chunfengSites.map(id=>entrance(id).block)
+assert.equal(guide.length,46)
+assert.equal(new Set(guide.map(p=>p.key)).size,46)
+for(let i=1;i<=43;i++)assert.equal(guide.filter(p=>p.number===i).length,[16,28,29].includes(i)?2:1)
+assert(contains(parks[0].ring,hill.x,hill.z))
+for(const trail of wetlandTrails)for(const p of trail.points)assert(walkable(...p),'Submerged wetland trail '+p)
+assert.equal(fields.filter(f=>f.estimated).length,4)
+const eastGate=entrance(11),southDoor=entrance(14)
+assert(eastGate.point[1]>eastGate.block.box.bottom&&eastGate.point[1]<entrance(30).block.box.top)
+assert(eastGate.x<eastGate.point[0]&&Math.sin(eastGate.yaw)>.999)
+assert(southDoor.z<southDoor.point[1]&&southDoor.point[1]<southDoor.block.box.z&&Math.cos(southDoor.yaw)<-.999)
+for(const p of guide){
+  assert(accessible(p.x,p.z)&&routeBetween([gateway.x,37],[p.x,p.z]).length>1,`Unreachable guide marker ${p.key}`)
+}
+console.log('43 guide numbers, 46 walkable destinations, both dorm blocks and south canteen door verified')
 assert.deepEqual(residences.map(b=>b.id),[1347352441,1347352442,1347352444])
 assert(residences[0].box.z>residences[1].box.z&&residences[1].box.z>residences[2].box.z)
 for(const b of residences){
@@ -21,12 +38,29 @@ for(const b of residences){
   for(let z=b.box.top;z<=b.box.bottom;z+=.2)assert(accessible(b.box.x,z),`Dorm passage ${b.id}`)
   assert(ao.length%24===0&&ao.some(v=>v>200)&&ao.some(v=>v<10))
 }
+const additionalCourts=footprints.filter(b=>b.court)
+assert.equal(additionalCourts.length,7)
+for(const {court,box,site,holes,courtBox} of additionalCourts){
+  const {x,z}=box
+  assert(contains(holes[0],x,z))
+  const pixels=holes[0].map(toPlan),us=pixels.map(p=>p[0]),vs=pixels.map(p=>p[1])
+  assert.deepEqual([Math.min(...us),Math.min(...vs),Math.max(...us),Math.max(...vs)].map(Math.round),courtBox)
+  assert(routeBetween([gateway.x,37],[x,z]).length>1,'No route to courtyard '+site)
+  for(let v=court.outer.top-2;v<=court.outer.bottom+2;v+=.15)assert(accessible(x-v*court.s,z+v*court.c),'Blocked passage '+site)
+}
+console.log('All ten residence courtyards checked, including seven new inner plan boundaries')
 
 const lap=wheelRadius*gearRatio*2*Math.PI
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`)
 assert.equal(spans,17)
 assert.equal(plan.samples.filter(s=>s.adjusted).length,26)
 assert.equal(entrance(1).block.ring.length,22)
+const stair=terraces[1]
+const inArcade=(u,v)=>accessible(stair.x+stair.c*u-stair.s*v,stair.z+stair.s*u+stair.c*v)
+near(2*libraryArcade.radius/libraryArcade.pitch,84/135.5)
+for(const lane of [-1,0,1])for(let v=2;v<=stair.length+1;v+=.2)assert(inArcade(lane*libraryArcade.pitch,v),'Stair lane blocked')
+for(const [a,b] of libraryArcade.piers)assert(!inArcade((a+b)/2,libraryArcade.front))
+for(const [u] of libraryArcade.beds)for(const s of [-1,1])assert(!inArcade(u*s,stair.landing+4))
 assert.equal(entrance(0).block.ring.length,22)
 assert.equal(entrance(40).block.levels,6)
 assert.equal(entrance(40).block.holes.length,2)
@@ -88,6 +122,8 @@ for(let step=0;step<=360;step++){
 console.log('Three Blender bakes, forward rotation and 722 leg poses verified')
 
 const area=r=>Math.abs(ShapeUtils.area(r.map(([x,y])=>new Vector2(x,y))))
+assert(Math.abs(area(apricotPark.ring)-apricotPark.area)<.01)
+assert(apricotPark.ring.every(p=>contains(parks[1].ring,...p)&&walkable(...p)))
 const autumn=autumnWings.map(id=>entrance(id).block.box)
 assert.deepEqual(autumn.map(b=>b.z> -300?1:2),[1,2,2,1,1])
 assert(autumn[0].x>autumn[4].x&&autumn[4].x>autumn[3].x&&autumn[1].x>autumn[2].x)
@@ -98,7 +134,7 @@ for(const p of [...footprints,...water]){
   const expected=area(p.ring)-p.holes.reduce((s,r)=>s+area(r),0)
   assert(Math.abs(triangles-expected)/expected<.0001,`Polygon ${p.id} area mismatch`)
 }
-for(let i=0;i<41;i++){
+for(let i=0;i<45;i++){
   const {x,z}=i===22?{x:tower[0],z:tower[1]+10}:entrance(i)
   assert(walkable(x,z)&&!footprints.some(b=>insideBlock(b,x,z)),`Entrance ${i} blocked`)
   const route=routeBetween([gateway.x,37],[x,z])
@@ -117,9 +153,9 @@ const center=mixPoint(...hong.points,.5)
 const [a,b]=hong.points,theta=Math.atan2(b[1]-a[1],b[0]-a[0])
 for(let d=-8;d<=8;d+=.2)assert(canRow(center[0]-Math.sin(theta)*d,center[1]+Math.cos(theta)*d),'Central arch obstructed')
 for(let j=1;j<spans;j++)assert(!canRow(...mixPoint(a,b,j/spans)),`Boat crosses pier ${j}`)
-assert.equal(footprints.length,49);assert.equal(footprints.filter(b=>!b.estimated).length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
+assert.equal(footprints.length,52);assert.equal(footprints.filter(b=>!b.estimated).length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
 for(const [id,metres] of [[1234356433,396.63],[22070478,560.28]]){
   const {box}=footprints.find(b=>b.id===id)
   assert(Math.abs(Math.hypot(gateway.x-box.x,gateway.z-box.z)-metres)<.01)
 }
-console.log('Geometry verified: 49 outlines, 3 water rings, 16 bridges, 41 routes, 44 steps and mapped axis distances')
+console.log('Geometry verified: 52 outlines, 3 water rings, 16 bridges, 45 routes, 44 steps and mapped axis distances')

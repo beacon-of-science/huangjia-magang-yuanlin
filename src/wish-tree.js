@@ -2,7 +2,8 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint,vec } from './draw.js'
 
-export const hill={x:302,z:-514,radius:19,height:4.6}
+// The guide shows two wetland markers. The exact tree location is an estimate on the west bank.
+export const hill={x:112,z:-670,radius:19,height:4.6}
 const plateau=3.7, shoulder=2.1, tau=Math.PI*2
 const visitorName='WishTree_VisitorPlaque'
 const defaultFaces=new WeakMap()
@@ -217,7 +218,7 @@ function garlands(k,anchors,random){
     k.instance(thread,color,m.x,hill.height+m.y,m.z,r,length,r,new T.Quaternion().setFromUnitVectors(up,d.normalize()))
   }
   function hang([x,y,z],drop,h,yaw){
-    const top=y-drop,bottom=top-h,light=random()<.34?1:0,tile=Math.floor(random()*prayers.length)
+    const top=y-drop,bottom=top-h,light=random()<.82?1:0,tile=Math.floor(random()*prayers.length)
     const co=Math.cos(yaw),si=Math.sin(yaw),start=p.length/3
     const outline=[[-.5,0],[.5,0],[.5,.85],[.32,1],[-.32,1],[-.5,.85]]
     // Use separate UVs for the two faces so the writing also reads from inside the ring.
@@ -241,6 +242,7 @@ function garlands(k,anchors,random){
     const tail=.12+random()*.14
     cord([x,bottom,z],[x+.026,bottom-tail,z+.034],.019)
     cord([x,bottom,z],[x,bottom-.052,z],.027,0xf5ac30)
+    for(const s of [-1,1])cord([x,bottom-.045,z],[x+.026+s*.029*co,bottom-tail+.01,z+.034-s*.029*si],.007,0xba2923)
   }
   for(const level of ['outer','inner'])anchors.forEach((a,i)=>{
     const from=a[level],to=anchors[(i+1)%anchors.length][level],outer=level==='outer'

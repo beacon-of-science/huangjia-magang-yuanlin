@@ -4,7 +4,7 @@ import { paint, pick,rand } from './draw.js'
 import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista } from './layout.js'
 import { sites } from './places.js'
 import {polygonShape} from './blocks.js'
-import {gardens,foliage} from './landscape.js'
+import {gardens,foliage,shrub} from './landscape.js'
 import {trackBoundary} from './courts.js'
 import {sportsFields} from './sports.js'
 import {axisLawn,centerLawn} from './official-plan.js'
@@ -56,7 +56,7 @@ function groundMesh(k){
   }
   for(const foot of [false,true]){
     const planes=[]
-    for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge)){
+    for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge&&!r.wetland)){
       for(let i=1;i<lane.points.length;i++){
         const [x,z]=lane.points[i-1],[u,v]=lane.points[i],len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x)
         planes.push(new T.PlaneGeometry(len+.24,lane.width).rotateX(-pi/2).rotateY(a).translate((x+u)/2,0,(z+v)/2))
@@ -79,35 +79,22 @@ function groundMesh(k){
 }
 
 export function garden(k){
-  const {box,orb,cyl,beam,wall,blob}=k
+  const {box,orb,cyl,wall,blob}=k
   groundMesh(k)
   wishTree(k)
-  const treePositions=[]
-  const greens=[[0x326847,0x4f933e,0x75ad3c,0xaacb42],[0x255b46,0x41804b,0x52983a,0x8aba43],[0x42652b,0x769833,0x9fbc3d,0xcad94e]]
-  const pink=[0x95435a,0xd65074,0xf5829a,0xffafbb]
-  const trunk=0x624435
-  function tree(x,z,h,flowers=false,near=false){
-    treePositions.push([x,z,h,flowers,true]);const colors=flowers==='gold'?[0x98703e,0xd69726,0xffba24,0xffe26d]:flowers?pink:pick(greens)
-    const a=rand()*pi*2,r=h*.023
-    const branch=[x+Math.sin(a)*.35,h*.52,z+Math.cos(a)*.35]
-    beam(trunk,[x,-.1,z],branch,r);cyl(0x684737,x,.35,z,r*1.26,.93)
-    wall(x,z,r*2,r*2,h*.58)
-    for(let j=0;j<(near?9:5);j++){
-      const angle=a+j*2.4, reach=(j===0?0:(.14+rand()*.18))*h
-      const px=x+reach*Math.cos(angle),pz=z+reach*Math.sin(angle),py=h*(j===0?.95:.64+rand()*.27)
-      const size=h*(.21+.082*rand())
-      beam(trunk,[branch[0],branch[1]-.1*h*rand(),branch[2]],[px,py,pz],r*.49,true)
-      blob(colors[0],px,py-size*.21,pz,size*.79,size*.68,size*.74,[rand(),a,rand()])
-      for(let s=0;s<(near?10:4);s++){
-        const az=s*2.4,ay=rand()*1.45-.38,rad=size*.84*Math.cos(ay),v=size*(rand()*.24+.41)
-        const xx=px+Math.cos(az)*rad,yy=py+size*ay*.64,zz=pz+Math.sin(az)*rad
-        blob(colors[Math.min(3,Math.floor((ay+.58)*1.81+rand()*.75))],xx,yy,zz,v,v*.78,v,[rand(),az,rand()])
-        if(near)for(let m=0;m<6;m++){
-          const dx=rand()-.5,dy=rand()-.42,dz=rand()-.5
-          blob(pick(colors.slice(1)),xx+dx*v*2,yy+dy*v*1.5,zz+dz*v*2,.09+rand()*.18,.037,.144,[rand()*2,az,rand()*2],false)
-        }
-      }
-    }
+  const treePositions=[],beds=[]
+  // The original crowns consumed the same stream as the subsequent planting sites.
+  // Keep those strides here. All new geometry is seeded independently by position.
+  function plantingStride(draws,flowers){
+    if(!flowers)rand()
+    for(let i=0;i<draws;i++)rand()
+  }
+  function tree(x,z,h,flowers=false,gateTree=false){
+    plantingStride(gateTree?4283:129,flowers)
+    // The paired trees framing the gate predate its no-scatter area.
+    if((!gateTree&&clearVista(x,z))||!treesClear(x,z)||wet(x,z))return
+    treePositions.push([x,z,h,flowers,true])
+    wall(x,z,h*.046,h*.046,h*.58)
   }
   function border(x,z,len,wide){
     const w=wide?len:2,d=wide?2:len
@@ -115,11 +102,7 @@ export function garden(k){
     wall(x,z,w,d,.78)
     for(let i=0;i<len*2.7;i++){
       const a=rand()*len-len/2,px=x+(wide?a:rand()-.5),pz=z+(wide?rand()-.5:a)
-      blob(pick([0x41742b,0x5a902e,0x689b2f]),px,.79,pz,.65,.43,.68,[0,rand(),0])
-      for(let j=0;j<4;j++){
-        const off=rand()-.5
-        blob(pick([0xffc517,0xf46a48,0xfff2d3,0xed3762,0xffbab5]),px+off,1.14+rand()*.16,pz+rand()-.5,.11,.106,.126,[rand(),0,rand()],false)
-      }
+      shrub(k,beds,px,.79,pz,true,true)
     }
   }
   const flag=paint(160,600,(c,w,h)=>{
@@ -149,7 +132,7 @@ export function garden(k){
       if((z+54)%30===0)lamp(16*s,z,true)
     }
   }
-  gardens(k,tree)
+  gardens(k,tree,beds)
   for(const [x,z] of [[314,-535],[341,-535],[302,-539],[353,-539],[309,-520],[346,-520],[338,-593],[399,-596],[363,-644],[403,-644]])tree(x,z,7.8+rand()*2.7,false)
   for(const x of [316.5,345.8]){
     border(x,-538,8.5,false);lamp(x,-531,false)
@@ -168,18 +151,13 @@ export function garden(k){
     const id=`${Math.round(x/6)}:${Math.round(z/6)}`
     if(occupied.has(id)||!allowed(x,z))return
     occupied.add(id)
-    // Keep the sightlines across the two teaching forecourts clear. Use the same random
-    // draws for the understory so the planting elsewhere stays in place.
+    // Keep the teaching forecourts, galleries and arena approaches below eye level.
     const front=Math.abs(Math.abs(x)-60)<Math.min(23,15+(-z-220)*.19)&&z< -211&&z> -280
     const court=(Math.abs(x-146)<8&&z< -294&&z> -322)||(x< -155&&x> -186&&Math.abs(z+292)<7)
     const arena=z> -6&&z<39&&Math.abs(x-471)<16
-    const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045,colors=flowers?pink:pick(greens)
+    const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045
+    plantingStride(14,flowers)
     treePositions.push([x,z,h,flowers])
-    if(!low)box(trunk,x,h*.31,z,.29,h*.63,.29)
-    for(let j=0;j<3;j++){
-      const r=h*((low?.57:.17)+rand()*.12),angle=j*2.4,spread=j?(low?.51:.14)*h:0
-      blob(colors[j===0?3:1+j%3],x+spread*Math.cos(angle),h*(j===0?.88:.66+rand()*.16)*(low?.5:1),z+spread*Math.sin(angle),r,r*.9,r,[rand(),rand(),rand()])
-    }
   }
   for(const lane of lanes.filter(r=>!r.foot&&!r.bridge))for(let i=1;i<lane.points.length;i++){
     const [x,z]=lane.points[i-1],[u,v]=lane.points[i],d=Math.hypot(u-x,v-z)
@@ -193,6 +171,6 @@ export function garden(k){
     const x=gateway.x+(i%2?1:-1)*(4.5+rand()*9)
     blob(pick([0xe8818a,0xffb6bf,0xf8c269]),x,.013,rand()*39,.046,.012,.083,[0,rand()*pi,0],false)
   }
-  foliage(k,treePositions)
+  foliage(k,treePositions,beds)
   return treePositions
 }

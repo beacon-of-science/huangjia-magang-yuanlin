@@ -28,7 +28,7 @@ const rows=footprints.slice().sort((a,b)=>(a.site<0?90:a.site)-(b.site<0?90:b.si
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]).toFixed(1)
 const summary=`# 顺德校区建筑定位与实景依据
 
-[取景对照](renders/campus.html) · [北大门](dist/NorthGate.html) · [塔前广场](dist/Lingyun.html) · [Blender](Shunde-Campus.blend)
+[取景对照](renders/campus.html) · [北大门](Shunde-Explorer.html#north) · [塔前广场](Shunde-Explorer.html#lingyun) · [Blender](Shunde-Campus.blend)
 
 ## 塔、广场与医务室
 
@@ -44,7 +44,7 @@ ${links(['plan','map','square','clinic'])}。另见 ${shot('plan-01')} 和 ${sho
 
 ## 逐栋清单
 
-以下 ${rows.length} 组包括 39 组已有楼体、9 组连接体与一组独立估算的医工楼。门楼与凌云塔另列于上方。最长边是模型轮廓一段直线边的投影长度，不能等同于建筑总长。楼层为本版模型采用的设置，工程表可确认建筑类别，部分仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。
+以下 ${rows.length} 组包括 39 组已有楼体、9 组连接体和 4 组估算轮廓（医工楼、第二食堂、教职工周转房、学生宿舍）。学术厅暂与图书馆东翼共用轮廓。门楼与凌云塔另列于上方。最长边是轮廓一段直线边的投影长度。工程表可确认建筑类别，部分层数仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。校图 43 个编号见[导览图核对](Guide-evidence.md)。
 
 | 游戏配对 | OSM 轮廓 | 最长边（米） | 层数 | 依据 | 仍待核实 |
 | --- | --- | ---: | --- | --- | --- |

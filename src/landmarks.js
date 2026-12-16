@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {altar,terraces,pavilion,locationOf} from './layout.js'
+import {altar,terraces,pavilion,locationOf,guixin,libraryArcade} from './layout.js'
 
 const granite=0xcac6ba,white=0xeee7d5,red=0x9c3926,rose=0xc15d38,dark=0x552e29,glaze=0x2b554e,brass=0xc49754
 
@@ -12,21 +12,37 @@ export function frontSteps(k,id){
   box(white,0,h/2,landing/2,w,h,landing+.24)
   for(let j=0;j<steps;j++){
     const top=h-j*rise,d=landing+tread*(j+.5)+(j>=steps/2?rest:0)
-    box(granite,0,top/2,d,w,top,tread+.004)
-    box(white,0,top-.018,d+tread*.5,w,.036,.056)
+    box(id===1?0xaaa9a6:granite,0,top/2,d,w,top,tread+.004)
+    box(id===1?0xd4d2c9:white,0,top-.018,d+tread*.5,w,.036,.056)
   }
   const mid=landing+tread*steps/2
   if(rest)box(granite,0,h/4,mid+rest/2,w,h/2,rest+.02)
   for(const sign of [-1,1]){
-    for(const edge of [w/2-.19,id===1?w/6:w/2-4]){
+    for(const [edge,half] of id===1?libraryArcade.beds:[[w/2-.19],[w/2-4]]){
       if(id===1){
-        const inner=edge<w/3
+        // The planted strips on the stair are bounded by sloped stone copings.
+        const u=sign*edge,run=steps*tread,stone=0xdcdad2
         for(let j=0;j<steps;j++){
-          const d=landing+tread*(j+.5),y=h-j*rise+.77
-          box(white,edge*sign,y/2,d,inner?1.27:.7,y,tread+.01)
-          if(inner)k.blob(j%2?0x62823a:0x476b38,...at(edge*sign,y+.14,d),.53,.43,.39,[0,j,0])
+          const d=landing+tread*(j+.5),y=h-j*rise+.44
+          const [px,,pz]=at(u,0,d)
+          k.wall(px,pz,half*2+.26,tread+.004,y+.58,0,-yaw)
+          box(granite,u,y/2,d,half*2,y,tread+.007)
+          box(0x4c612d,u,y+.18,d,half*2-.33,.39,tread+.01)
+          for(const side of [-1,1]){
+            const col=[0x5f7f34,0x435f2d,0x78953c,0x526e33][(j*3+side+sign+4)%4]
+            k.blob(col,...at(u+side*half*.32,y+.34+.05*Math.sin(5*j+side),d),half*.61,.31,.42,[0,j,0])
+          }
         }
-        k.beam(white,at(edge*sign,h+.78,landing),at(edge*sign,.78,landing+steps*tread),.24,true)
+        for(const side of [-1,1]){
+          const centre=u+half*side
+          for(const [dy,width] of [[.43,.26],[.63,.31]])k.beam(stone,at(centre,h+dy,landing),at(centre,dy,landing+run),width,true)
+          for(let j=0;j<=steps;j+=6){
+            const d=landing+tread*j,y=h-rise*j
+            box(stone,centre,y+.54,d,.35,1.07,.41)
+            box(white,centre,y+1.06,d,.41,.11,.46)
+          }
+        }
+        for(const j of [0,steps])box(stone,u,h-rise*j+.38,landing+j*tread,half*2,.75,.23)
         continue
       }
       for(let j=0;j<=steps;j+=2){
@@ -62,7 +78,7 @@ function circularRoof(k,mat,x,z,y,r,inner,rise,spokes){
 }
 
 export function pavilions(k,tiles){
-  for(const [name,[x,z],r] of [['牡丹亭',pavilion,4.35],['芙蓉亭',locationOf('芙蓉亭'),3.8],['荷亭',locationOf('荷亭'),3.4]]){
+  for(const [name,[x,z],r] of [['牡丹亭',pavilion,4.35],['芙蓉亭',locationOf('芙蓉亭'),3.8],['荷亭',locationOf('荷亭'),3.4],['桂馨亭',guixin,3.7]]){
     const angle=name==='牡丹亭'?.39:0
     const at=(j,y,d)=>[x+Math.sin(angle+j*Math.PI/3)*d,y,z+Math.cos(angle+j*Math.PI/3)*d]
     k.mesh(new T.CylinderGeometry(r+.2,r+.31,.16,48),new T.MeshLambertMaterial({color:granite}),x,-.061,z).name=name
@@ -75,7 +91,12 @@ export function pavilions(k,tiles){
     circularRoof(k,tiles,x,z,4.11,r+.65,.21,2.52,6)
     k.mesh(new T.CylinderGeometry(r+.14,r,.16,48),new T.MeshLambertMaterial({color:dark}),x,4.15,z)
     k.orb(brass,x,6.88,z,.27,.46,.27)
-    k.sign(name,x,3.31,z+r*.72,2.34,.68)
+    const south=name==='桂馨亭'
+    k.sign(name,x,3.31,z+r*.72*(south?-1:1),2.34,.68,south?Math.PI:0)
+    if(south)for(const s of [-1,1]){
+      for(let j=0;j<4;j++)k.box(0x8d5333,x+s*(2.29+j*.124),.46,z,.112,.091,2.31)
+      for(const d of [-.87,.87])k.box(0x827a70,x+s*2.47,.215,z+d,.37,.43,.21)
+    }
   }
 }
 

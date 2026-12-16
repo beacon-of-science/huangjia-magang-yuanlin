@@ -11,6 +11,8 @@ import {clinicFront,flagCourt,towerCourt} from './courts.js'
 import {archive,buildingRecord} from './building-references.js'
 import {facultyBuilding} from './faculty.js'
 import {shopFront} from './convenience.js'
+import {lifeEntrance,residenceCourt} from './life-entrances.js'
+import {guideBuilding} from './guide-buildings.js'
 
 export function polygonShape({ring,holes=[]}){
   const ring2d=points=>points.map(([x,z])=>new T.Vector2(x,-z))
@@ -72,8 +74,9 @@ function blockShell(k,b,height,material,lecture){
     const cols=Math.max(1,Math.round(length/(b.site===0?3.98:library||b.site===36?4.12:3.65)))
     const floors=b.link?1:b.site===0||library?4:b.levels
     const angle=Math.atan2(z-v,u-x)
-    const axis=terraces[1].x
-    const opens=library&&(x-axis)*(u-axis)<0&&Math.max(z,v)>terraces[1].z-17.5
+    const ax=b.court?b.court.local([x,z])[0]:x-terraces[1].x
+    const bx=b.court?b.court.local([u,v])[0]:u-terraces[1].x
+    const opens=(b.court||library&&Math.max(z,v)>terraces[1].z-17.5)&&ax*bx<0
     function section(start,end,low){
       const n=pos.length/3,[a,c]=mixPoint([x,z],[u,v],start),[d,e]=mixPoint([x,z],[u,v],end)
       pos.push(a,low,c,d,low,e,d,height,e,a,height,c)
@@ -86,18 +89,16 @@ function blockShell(k,b,height,material,lecture){
       }
     }
     if(opens){
-      const first=(axis+3.25*Math.sign(x-axis)-x)/(u-x),last=(axis-3.25*Math.sign(x-axis)-x)/(u-x)
-      section(0,first,0);section(first,last,6.5);section(last,1,0)
+      const half=(b.court?.half??3.25)*Math.sign(ax),first=(half-ax)/(bx-ax),last=(-half-ax)/(bx-ax)
+      section(0,first,0);section(first,last,b.court?height/floors:6.5);section(last,1,0)
     }else section(0,1,base)
-    if(lecture||b.id===1580039823||[0,1,23,36,40].includes(b.site))return
+    if(b.court||lecture||b.id===1580039823||[0,1,23,36,40].includes(b.site))return
     for(let j=0;j<=floors;j++){
-      if(opens&&j<2)continue
       k.box(j===0?0x817d77:0xe3d4b9,(x+u)/2,base+j*(height-base)/floors,(z+v)/2,length+.08,j===0?.53:.19,b.type==='dormitory'?1.23:.67,[0,angle,0])
     }
     if(length>5)for(let j=0;j<cols;j++){
       const t=j/cols
       const px=x+(u-x)*t,pz=z+(v-z)*t
-      if(opens&&Math.abs(px)<3.5)continue
       k.box(0x9f422d,px,(height+base)/2,pz,.39,height-base,.4,[0,angle,0])
       if(b.link&&j%2===0){
         k.box(0x9d4531,px,2.1,pz,.5,4.2,.51,[0,angle,0]);k.wall(px,pz,.5,.5,4.2)
@@ -113,7 +114,7 @@ function blockShell(k,b,height,material,lecture){
   facadeMesh.userData={...(b.estimated?{modelId:b.id}:{osmId:b.id}),levels:b.levels,source:source.refs.map(key=>archive[key][1]).join(' '),scope:source.uncertainty}
   if(lecture)facadeMesh.userData.zone=(source.kind==='lab'?'Qiushi_':'Chunhua_')+b.site
   const shape=polygonShape(b)
-  const bottom=library?6.5:base
+  const bottom=library?6.5:b.court?height/b.levels:base
   const volume=new T.ExtrudeGeometry(shape,{depth:height+.7-bottom,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,bottom,0)
   k.obstacle(volume)
   if(b.link)k.mesh(new T.ExtrudeGeometry(shape,{depth:.32,bevelEnabled:false}).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x9e8466}),0,base-.2,0)
@@ -195,7 +196,7 @@ function exteriorDetails(k,b,h,kind){
   }
 }
 
-export function buildBlocks(k,roof,tiles,sites,chunfeng,slate){
+export function buildBlocks(k,roof,tiles,sites,chunfeng,slate,dormSigns){
   flagCourt(k);towerCourt(k);shopFront(k)
   pavilions(k,tiles)
   residenceKit(k,chunfeng,roof)(sites)
@@ -212,10 +213,16 @@ export function buildBlocks(k,roof,tiles,sites,chunfeng,slate){
     const roofSlab=k.mesh(new T.ExtrudeGeometry(shape,{depth:.53,bevelEnabled:false}).rotateX(-Math.PI/2),cap,0,h,0)
     roofSlab.name=`Roof_${b.id}`
     if(lecture)roofSlab.userData.zone=(source.kind==='lab'?'Qiushi_':'Chunhua_')+b.site
+    if(b.court){
+      residenceCourt(k,sites[b.site],roof,h,dormSigns[b.site])
+      if(b.site===11)lifeEntrance(k,sites[11],roof)
+      continue
+    }
     if(b.site===0||b.site===1)frontSteps(k,b.site)
     if(b.site===1||b.site===36){libraryBuilding(k,b,h,roof);continue}
     if(b.site===0){administrationBuilding(k,b,h,roof);continue}
     if(b.site===23||b.site===40){facultyBuilding(k,b,sites[b.site],roof);continue}
+    if([41,42,43].includes(b.site)){guideBuilding(k,b,sites[b.site],h,roof);continue}
     if(source.kind==='teaching'){chunhuaBuilding(k,b,sites[b.site],h,roof);continue}
     if(source.kind==='lab'){qiushiBuilding(k,b,sites[b.site],h,roof);continue}
     if(b.site===14){
@@ -228,7 +235,8 @@ export function buildBlocks(k,roof,tiles,sites,chunfeng,slate){
     else hip(k,b,h+.54,tiles)
     if(b.site<0)continue
     if(b.site===25){clinicFront(k,sites[b.site],h);continue}
-    exteriorDetails(k,b,h,source.kind)
+    if(b.site!==14)exteriorDetails(k,b,h,source.kind)
+    if(b.site===14){lifeEntrance(k,sites[b.site],roof);continue}
     const {name,point:[x,z],yaw}=sites[b.site],rot=[0,-yaw,0],sn=Math.sin(yaw),cs=Math.cos(yaw)
     const front=(u,v)=>[x+u*cs-v*sn,z+u*sn+v*cs]
     for(let i=-3;i<=3;i++){

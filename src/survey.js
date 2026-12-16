@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {boundary,limits,footprints,lanes,water,fields,gate,gateway,screenWall,plaza,tower,culture,stadium,clinicDoor} from './layout.js'
-import {places,viewpoint,sites,fieldView} from './places.js'
+import {places,viewpoint,fieldView} from './places.js'
+import {guide,guideByKey} from './guide.js'
+import {hill} from './wish-tree.js'
 import {plan,planOutline,standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery} from './official-plan.js'
 import sourcePlan from './official-plan.webp'
 import {polygonShape} from './blocks.js'
@@ -39,7 +41,7 @@ function planRuler(canvas,camera,state,focus){
   function clear(){press=null;points.length=0;refresh()}
   function toggle(on){
     enabled=on;tool.setAttribute('aria-pressed',String(on));tool.classList.toggle('chosen',on)
-    canvas.classList.toggle('measuring',on);$('rulerBar').hidden=!on;clear()
+    canvas.classList.toggle('measuring',on);$('rulerBar').hidden=!on;$('pins').classList.toggle('measuring',on);clear()
   }
   tool.onclick=()=>toggle(!enabled)
   pair.onchange=()=>{
@@ -106,13 +108,22 @@ export function survey(scene,canvas,state,travel,clear){
     plaza:[1,-367,208,140,'flag'],lake:[118,-428,296,214,5],
     tower:[(tower[0]+clinicDoor[0])/2,(tower[1]+clinicDoor[1])/2,180,212,'lingyun'],
     rooms:[359,-613,194,206,10],athletics:[stadium.x-29,stadium.z+29,314,333,'track'],library:[0,-550,194,171,'library'],
-    rehab:[-314,-388,142,154,'rehab'],bme:[-355,-247,155,142,'bme'],wish:[302,-514,72,72,'wish'],
+    rehab:[-314,-388,142,154,'rehab'],bme:[-355,-247,155,142,'bme'],wish:[hill.x,hill.z,72,72,'wish'],
+    wetland:[90,-682,310,158,'wetland'],wetlandEast:[-168,-727,240,316,'wetlandEast'],
+    chunlinGate:[502,-432,130,114,'chunlinGate'],taoran:[353,-390,125,123,'taoran'],
     chunhua:[131,-295,222,133,'chunhua'],qiushi:[-132,-291,226,128,'qiushi'],stands:[625,-213,90,177,'stands'],
     seven:[478,-429,171,109,'seven'],basketball:[443,-268,115,104,'basketball'],tennis:[452,-161,104,83,'tennis'],badminton:[455,-116,89,43,'badminton'],arena:[471,-38,101,114,'arena']
   }
-  for(const id of ['chunhua','qiushi','rehab','bme','wish','seven','basketball','tennis','badminton','arena','stands']){
+  for(const id of ['chunhua','qiushi','rehab','bme','wetland','wetlandEast','wish','chunlinGate','taoran','seven','basketball','tennis','badminton','arena','stands']){
     $('planFocus').add(new Option(fieldView(id).name,id))
   }
+  const legend=document.createElement('optgroup');legend.label='管委会导览图'
+  for(const point of guide){
+    const id='guide-'+point.key
+    areas[id]=[point.x,point.z,point.site===null?95:146,point.site===null?87:125,point]
+    legend.append(new Option(`${point.code} ${point.name}`,id))
+  }
+  $('planFocus').append(legend)
   function outline(group,ring,c,y){
     const geo=new T.BufferGeometry().setFromPoints(ring.map(([x,z])=>new T.Vector3(x,y,z)))
     group.add(new T.LineLoop(geo,new T.LineBasicMaterial({color:c})))
@@ -138,12 +149,14 @@ export function survey(scene,canvas,state,travel,clear){
     })
     dirty=true
   }
-  const pins=[10,0,1,3,6,9,7,8,4,5,2].map(i=>{
-    const p=places[i],btn=document.createElement('button');btn.className='pin3d';btn.textContent=p.name
-    btn.onclick=()=>travel(viewpoint(p));$('pins').append(btn)
-    const site=sites[[null,0,35,1,null,null,22,2,3,7,9][i]]
-    const box=site?.block?.box||p
-    return {btn,p,anchor:new T.Vector3(box.x,[17,26,25,32,2,5,41,26,29,21,24][i],box.z)}
+  const featured=new Set([1,4,5,8,9,11,13,16,17,22,24,26,30,32,35])
+  const extras=[4,5].map(i=>({...places[i],short:places[i].name,anchor:[places[i].x,4,places[i].z]}))
+  const pins=[...guide,...extras].sort((a,b)=>Number(featured.has(b.number))-Number(featured.has(a.number))).map(p=>{
+    const btn=document.createElement('button');btn.className='pin3d';btn.title=p.name
+    btn.innerHTML=(p.code?`<b>${p.code}</b>`:'')+`<span>${p.short}</span>`
+    btn.dataset.key=p.key||p.name;btn.setAttribute('aria-label',`${p.code||''} ${p.name}`.trim())
+    btn.onclick=()=>travel(p.guide?p:viewpoint(p));$('pins').append(btn)
+    return {btn,p,anchor:new T.Vector3(...p.anchor)}
   })
   let flat=false,labels=true,portrait=false,unit=1,dirty=true
   function resize(){
@@ -177,7 +190,7 @@ export function survey(scene,canvas,state,travel,clear){
   function align(on){
     aligning=on;overlay.visible=on;$('planControls').hidden=!on
     $('alignment').classList.toggle('chosen',on);$('alignment').setAttribute('aria-pressed',String(on))
-    $('survey').classList.toggle('aligned',on);$('pins').hidden=on||!labels;ruler.show(on)
+    $('survey').classList.toggle('aligned',on);$('pins').hidden=!on&&!labels;ruler.show(on)
     if(on&&!ink.map){
       ink.map=new T.TextureLoader().load(sourcePlan,tex=>{tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;loaded=true;inkLevel();$('alignment').dataset.ready='true'})
       ink.needsUpdate=true
@@ -198,7 +211,7 @@ export function survey(scene,canvas,state,travel,clear){
   $('planFocus').onchange=()=>{ruler.clear();reset(true);$('planFocus').blur()}
   $('arrive').onclick=()=>{
     const key=areas[$('planFocus').value]?.[4]??'north'
-    travel(typeof key==='number'?viewpoint(places[key]):fieldView(key))
+    travel(key.guide?key:typeof key==='number'?viewpoint(places[key]):fieldView(key))
   }
   $('resetOrbit').onclick=()=>{if(aligning){ruler.clear();$('planFocus').value='all'}reset(flat)};$('zoomIn').onclick=()=>zoom(1.4);$('zoomOut').onclick=()=>zoom(1/1.4)
   $('labels').onclick=()=>{labels=!labels;$('pins').hidden=!labels}
@@ -209,12 +222,21 @@ export function survey(scene,canvas,state,travel,clear){
     if(aligning)ruler.project()
     const north=new T.Vector3(0,0,1).transformDirection(camera.matrixWorldInverse)
     $('north').style.transform=`rotate(${Math.atan2(north.x,north.y)}rad)`
-    const used=[]
-    for(const {btn,p,anchor} of pins){
-      const v=anchor.clone().project(camera),x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
-      const w=portrait?48:67
-      btn.hidden=x<w/2||x>innerWidth-w/2||y<(portrait?148:100)||y>innerHeight-68||used.some(([a,b])=>Math.abs(x-a)<w&&Math.abs(y-b)<34)
-      if(!btn.hidden){btn.style.left=x+'px';btn.style.top=y+'px';used.push([x,y])}
+    const used=['identity','directory','projection','magnify','walk','planControls','north','scale'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width)
+    used.push(document.querySelector('nav').getBoundingClientRect())
+    const selected=aligning&&guideByKey.get($('planFocus').value.slice(6))
+    const priority=selected?pins.filter(pin=>pin.p===selected).concat(pins.filter(pin=>pin.p!==selected)):pins
+    for(const {btn,p,anchor} of priority){
+      const v=anchor.clone().project(camera),x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2-10
+      const compact=aligning&&p!==selected||(!featured.has(p.number)&&camera.zoom<1.8&&p.code)
+      const w=compact?25:(p.short.length*(portrait?12:14)+(p.code?46:20)),h=compact?25:26
+      const box={left:x-w/2,right:x+w/2,top:y-h,bottom:y+10}
+      btn.hidden=!!(aligning&&!p.guide||box.left<3||box.right>innerWidth-3||box.top<4||box.bottom>innerHeight-12||
+        used.some(b=>box.left<b.right+4&&box.right>b.left-4&&box.top<b.bottom+3&&box.bottom>b.top-3))
+      if(!btn.hidden){
+        btn.classList.toggle('compactPin',!!compact);btn.classList.toggle('selectedPin',p===selected)
+        btn.style.left=x+'px';btn.style.top=y+'px';used.push(box)
+      }
     }
     const metres=[500,200,100,50,25,10,5,2,1,.5,.2,.1].find(d=>d*camera.zoom/unit<(portrait?82:140))||.1
     $('scale').textContent=`${metres} m`;$('scale').style.width=metres*camera.zoom/unit+'px'

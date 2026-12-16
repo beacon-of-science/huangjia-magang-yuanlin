@@ -7,8 +7,12 @@ import { paint } from './draw.js'
 import { sites } from './places.js'
 import inscription from './gate-inscription.png'
 import entrancePhoto from './photos/chunfeng.jpg'
+import chuncaoPhoto from './photos/chuncao.jpg'
+import chunhuiPhoto from './photos/chunhui.jpg'
 import teachingImage from './photos/teaching.jpg'
 import {prepareQiushi} from './qiushi.js'
+import {guideGardens} from './guide-gardens.js'
+import {wetlandPark,academicHallEntrance} from './wetland.js'
 
 const red=0xb33523,dark=0x682620,gold=0xe7ae58
 const pi=Math.PI
@@ -36,7 +40,9 @@ export async function architecture(k) {
   const plaque=await gatePlaque()
   const archive=new Image(),chunfeng=new Image(),directory=new Image()
   archive.src=wallReference;chunfeng.src=entrancePhoto;directory.src=teachingImage
-  await Promise.all([archive.decode(),chunfeng.decode(),directory.decode()])
+  const dormSigns={8:new Image(),12:new Image()}
+  dormSigns[8].src=chuncaoPhoto;dormSigns[12].src=chunhuiPhoto
+  await Promise.all([archive,chunfeng,directory,...Object.values(dormSigns)].map(image=>image.decode()))
   prepareQiushi(directory)
   // Use the two actual stone panels, excluding the surrounding buildings and the article text.
   const relief=(x,y,w,h)=>{
@@ -164,6 +170,8 @@ export async function architecture(k) {
   const woodEdge=0x78402d
   northGate(k,plaque,relief(392,2229,484,123),relief(427,1503,370,93))
   k.local(...towerPoint,1,1,1,tower,pi+towerAzimuth,'Lingyun_Tower')
-  buildBlocks(k,roof,roofMat,sites,chunfeng,slateMat)
+  buildBlocks(k,roof,roofMat,sites,chunfeng,slateMat,dormSigns)
   buildBridges(k)
+  guideGardens(k)
+  wetlandPark(k);academicHallEntrance(k)
 }

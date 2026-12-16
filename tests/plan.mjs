@@ -84,7 +84,7 @@ try{
     p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url())})
     p.on('pageerror',e=>issues.push(String(e)))
     p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))issues.push(e.text())})
-    await p.goto(width<500?pathToFileURL(offline).href+'#plan':pathToFileURL('dist/Plan.html').href)
+    await p.goto(pathToFileURL(width<500?offline:'dist/index.html').href+'#plan')
     await p.waitForSelector('#alignment[data-ready="true"]')
     assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
     const opacity=async v=>p.locator('#opacity').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v)

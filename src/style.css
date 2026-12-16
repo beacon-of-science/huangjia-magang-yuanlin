@@ -197,6 +197,54 @@ dialog::backdrop{background:#0d232c75;backdrop-filter:blur(7px)}
 .mapIndex button{background:#dfede7;color:#124a45;border-radius:3px;font-size:13px;padding:6px 0}
 #modal:has(#bigmap){display:block}
 #modal:has(#bigmap) .head{margin-bottom:8px}
+#overlay:has(#bigmap){width:min(1190px,96vw)}
+#modal:has(#bigmap){padding:16px}
+.mapWork{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:16px;align-items:center}
+.mapWork #bigmap{width:100%;height:auto;min-height:0;max-height:calc(92dvh - 158px);aspect-ratio:1400/1060;justify-self:center;max-width:calc((92dvh - 158px)*1.32075)}
+.mapWork #bigmap .poi{width:var(--pin-size);height:var(--pin-size);font-size:11px;background:#b83939;border-color:white;box-shadow:0 1px 3px #13382ea6}
+.mapWork #bigmap .poi[data-category="园林"]{background:#146343}
+.mapWork #bigmap .poi[data-category="运动"]{background:#265e84}
+.mapWork #bigmap .poi[data-category="教学"]{background:#693f30}
+.mapWork #bigmap .poi.active,.mapWork #bigmap .poi:focus-visible{box-shadow:0 0 0 3px #ffcd5a;z-index:3}
+.guideRail{display:flex;flex-direction:column;gap:9px;min-height:0;height:min(68dvh,620px);max-height:calc(92dvh - 158px)}
+.guideRail .search{flex:none}
+#guideList{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.guideRow{display:grid;grid-template-columns:minmax(0,1fr) 38px;border-bottom:1px solid #dde6df;min-height:39px}
+.guideGo{font-size:13px;justify-content:flex-start;gap:10px;text-align:left;padding:6px 4px}
+.guideGo b{color:#a43332;font:600 13px Consolas,monospace}
+.guideRow.active,.guideRow:focus-within{background:#e1f0ea}
+.guideRoute{color:#327464}.guideRoute svg{width:16px;height:16px}
+.guideRoute:hover{color:white;background:var(--accent)}
+#guideEmpty{font-size:14px;text-align:center;padding:10px}
+.atlasPaper{position:relative;width:min(100%,86dvh);margin:auto}
+.atlasPaper:has(.large){width:2048px}
+.atlasPaper #atlas,.atlasPaper #atlas.large{display:block;height:auto;width:100%;max-height:none;max-width:none}
+.atlasPin{position:absolute;transform:translate(-50%,-50%);width:1.74%;height:2.31%;min-width:10px;min-height:10px;border-radius:50%;background:transparent}
+.atlasPin:active{transform:translate(-50%,-50%)}
+.atlasPin:is(:hover,:focus-visible){outline:2px solid #ffe485;box-shadow:0 0 0 5px #6e150aa6}
+#pins.measuring{display:none}
+.pin3d b{font-size:11px;margin-right:0;color:#ffdf9e}
+.pin3d.compactPin{padding:0;line-height:1;border-radius:50%;height:24px;width:24px;background:#a6352c;border:1px solid #fff}
+.compactPin span{display:none}.compactPin b{color:#fff}
+.pin3d.selectedPin,.pin3d:hover{background:#ffd889;color:#182f27}
+.pin3d:is(.selectedPin,:hover) b{color:#61291d}
+@media(max-width:760px) and (min-height:521px){
+  #modal:has(#bigmap){padding:12px}
+  .mapWork{grid-template-columns:minmax(0,1fr);gap:10px}
+  .mapWork #bigmap{max-height:43dvh;max-width:56.78dvh}
+  .guideRail{height:clamp(140px,calc(85dvh - 82vw - 126px),339px)}
+  .mapWork #bigmap .poi{font-size:10px}
+  #modal:has(#bigmap) .foot{gap:5px;justify-content:space-between}
+  #modal:has(#bigmap) .cmd{padding:6px;font-size:12px;gap:4px}
+}
+@media(max-height:520px){
+  #modal:has(#bigmap){padding:8px 12px}
+  .mapWork{grid-template-columns:minmax(0,1fr) min(39%,240px);gap:8px}
+  .mapWork #bigmap{max-height:calc(92dvh - 113px);max-width:calc((92dvh - 113px)*1.32075)}
+  .guideRail{height:calc(92dvh - 113px);max-height:none}
+  #modal:has(#bigmap) .foot{margin-top:6px}
+  .guideRail .search{padding:0 5px;gap:4px}.guideRail .search input{font-size:13px}
+}
 #bigmap+.mapIndex+.foot{margin-top:9px}
 @media(max-width:930px){#projection{top:89px}#survey #scale{bottom:35px}.aerial #directory{top:calc(var(--edge) + 49px);right:var(--edge)}}
 @media(max-width:740px),(max-height:520px){

@@ -3,14 +3,16 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {kit} from '../src/draw.js'
 import {architecture} from '../src/architecture.js'
 import {garden} from '../src/garden.js'
-import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks} from '../src/layout.js'
+import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint} from '../src/layout.js'
+import {guide} from '../src/guide.js'
 import {deckHeight,galleries,labSideDoors,onDeck} from '../src/teaching-access.js'
-import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands} from '../src/layout.js'
+import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands,libraryArcade} from '../src/layout.js'
 
 export async function check(){
   const scene=new T.Scene(),k=kit(scene),fail=[]
   await architecture(k);garden(k)
   const world=k.finish()
+  scene.updateMatrixWorld(true)
   const solid=(x,z)=>!!world.capsuleIntersect(new Capsule(new T.Vector3(x,.35,z),new T.Vector3(x,1.52,z),.335))
   const expect=(name,pos,blocked)=>{if(solid(...pos)!==blocked&&!fail.includes(name))fail.push(name)}
   for(const side of [-1,1]){
@@ -78,10 +80,18 @@ export async function check(){
     for(let v=s.aisles[0];v<s.aisles.at(-1);v+=.2)if(!clear(5.17,v)){fail.push('Rear passage '+v);break}
   }
   for(let i=0;i<145;i++)expect('shop approach',[471,-432.3+i*.07],false)
-  for(let i=0;i<=280;i++)expect('Chunlin to store',mixPoint([entrance(11).x,-437.8],[471,-423.8],i/280),false)
+  for(const p of guide){
+    const y=ground(p.x,p.z)
+    if(world.capsuleIntersect(new Capsule(new T.Vector3(p.x,y+.346,p.z),new T.Vector3(p.x,y+1.56,p.z),.335)))fail.push('Guide '+p.key+' arrival is blocked')
+  }
+  for(const id of [11,14,44]){
+    const {point:[x,z],yaw}=entrance(id)
+    for(let d=id===11?-12:.96;d<=20;d+=.13)expect('Gate approach '+id,[x-d*Math.sin(yaw),z+d*Math.cos(yaw)],false)
+  }
+  for(let i=0;i<=280;i++)expect('Chunlin to store',mixPoint(entrance(11).point,[471,-423.8],i/280),false)
   for(let i=0;i<=160;i++){
-    const z=-496-i*.1,y=ground(302,z)
-    if(world.capsuleIntersect(new Capsule(new T.Vector3(302,y+.35,z),new T.Vector3(302,y+1.56,z),.335))){fail.push('wish hill '+z);break}
+    const x=wishPoint.x,z=wishPoint.z+15-i*.1,y=ground(x,z)
+    if(world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.35,z),new T.Vector3(x,y+1.56,z),.335))){fail.push('wish hill '+z);break}
   }
   for(const id of chunfengSites){
     const {block:{box}}=entrance(id)
@@ -89,10 +99,32 @@ export async function check(){
     const up=new T.Ray(new T.Vector3(box.x,1.63,box.z),new T.Vector3(0,1,0))
     if(world.rayIntersect(up))fail.push('Closed dorm courtyard '+id)
   }
-  const {x,z}=terraces[1]
-  for(let d=-20;d<25;d+=.15){
-    const y=ground(x,z+d)
-    if(world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.35,z+d),new T.Vector3(x,y+1.56,z+d),.335))){fail.push('Library arcade blocked '+d);break}
+  for(const b of footprints.filter(b=>b.court)){
+    const {box,court:{c,s,outer}}=b
+    for(const u of [-.79,0,.79])for(let v=outer.top-3.8;v<=outer.bottom+3.8;v+=.14){
+      expect('Residence passage '+b.site,[box.x+u*c-v*s,box.z+u*s+v*c],false)
+    }
+    if(world.rayIntersect(new T.Ray(new T.Vector3(box.x,1.63,box.z),new T.Vector3(0,1,0))))fail.push('Court overhead '+b.site)
+    const skyRay=new T.Raycaster(new T.Vector3(box.x,1.63,box.z),new T.Vector3(0,1,0),.1,30)
+    if(skyRay.intersectObjects(scene.children).length)fail.push('Roof over courtyard '+b.site)
+  }
+  const {x,z,c,s,landing,length}=terraces[1],{pitch,radius,front,beds}=libraryArcade
+  function blocked(u,v){
+    const px=x+u*c-v*s,pz=z+u*s+v*c,y=ground(px,pz)
+    return !!world.capsuleIntersect(new Capsule(new T.Vector3(px,y+.346,pz),new T.Vector3(px,y+1.56,pz),.335))
+  }
+  for(const lane of [-1,0,1]){
+    for(let v=length+2;v>(lane?1.6:-20);v-=.1){
+      const u=lane*(pitch-(pitch-8.16)*Math.max(0,Math.min(1,(front-1-v)/9)))
+      if(blocked(u,v)){fail.push('Library arch '+lane+' blocked at '+v);break}
+    }
+    for(const side of [-1,1]){
+      const edge=pitch*lane+side*radius
+      if(!blocked(edge-side*.12,front)||blocked(edge-side*.54,front))fail.push('Library opening '+edge)
+    }
+  }
+  for(const [u,half] of beds)for(const side of [-1,1])for(let v=landing+.2;v<length;v+=.42){
+    if(!blocked(side*(u-half-.17),v)){fail.push('Library planting strip '+[side*u,v]);break}
   }
   for(let i=1;i<towerWalk.length;i++)for(let j=0;j<100;j++){
     const p=mixPoint(towerWalk[i-1],towerWalk[i],j/100)

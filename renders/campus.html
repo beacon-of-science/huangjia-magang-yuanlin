@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>顺德校区 · 实景对照图库</title>
+<title>皇家马岗园林 · 顺德校区实景对照</title>
 <style>
 *{box-sizing:border-box;letter-spacing:0}
 :root{color-scheme:dark;--amber:#ffd28b;--mint:#a1e0cb;--muted:#afbbb8;--rule:#36403e;
@@ -171,6 +171,11 @@ const life='https://news.smu.edu.cn/info/1014/95716.htm'
 const projects='https://portal.smu.edu.cn/hqbzb/info/1731/'
 const catalog={
   library:['../src/photos/library.jpg','校园风光 · 图书馆外观',scenery+'1033.htm'],
+  libraryEntry:['reference-library-entry.jpeg','学生处 · 图书馆正门',life],
+  chunlin:['reference-chunlin.jpg','学生处 · 春霖园门厅',guide],
+  taoran:['reference-taoran.jpeg','学生处 · 陶然轩餐厅',life],
+  wetland:['../src/wetland-reference.webp','校区管委会 · 湿地植树','https://portal.smu.edu.cn/sdgwh/info/1046/10962.htm'],
+  xingyuan:['../src/xingyuan-reference.webp','校新闻中心 · 杏园揭牌','https://news.smu.edu.cn/info/1012/39054.htm'],
   spring:['../src/photos/spring.jpg','校园风光 · 春华堂',scenery+'1041.htm'],
   springPassage:['../src/photos/springPassage.png','学生处 · 春华堂走廊',student],
   lecture:['../src/photos/lecture.jpeg','卫生管理学院 · 4102 课堂','https://www.smu.edu.cn/info/1140/55829.htm'],
@@ -206,7 +211,9 @@ const kinds={photo:'实拍对照',map:'地图定位',inferred:'推测还原',pla
 const groups=[
   ['library','图书馆',[
     [29,'library','图书馆北入口','library','library','photo','从北侧看，中央大拱门与两侧楼翼相接。校方照片可对照拱门轮廓，拱高和台阶数尚未实测。'],
-    [53,'library-arch','图书馆拱门近景','library','library','photo','近看门廊内侧与拱脚。拱券厚度、门洞进深和石材分缝按照片估算。'],
+    [53,'library-arch','图书馆拱门近景','library','libraryEntry','photo','近看门廊、拱脚与台阶。拱券厚度、门洞进深和石材分缝按照片估算。'],
+    [74,'library-east','图书馆东翼','13','library','photo','立体窗框、塔顶和屋脊的比例根据正面及斜侧照片调整，背面窗列待核实。'],
+    [75,'auditorium','学术厅入口','14','map','inferred','校图 14 位于图书馆一侧。游戏暂用东翼独立入口，未取得准确门位和座席图。'],
     [30,'library-aerial','图书馆内院鸟瞰','library','master','map','总图标出图书馆周边道路和主体位置。内院通道、屋面高差与中央楼体的衔接仍待核对。'],
     [32,'library-lobby','图书馆大堂','libraryLobby','library','inferred','外观照用于辨认馆舍。大堂的服务台、门厅尺度与采光方式按游戏动线布置。','reading'],
     [33,'library-study','图书馆自习室','study','library','inferred','馆舍外观见校方照片。自习室的桌列、灯具与座位编号由游戏设定。','reading'],
@@ -250,6 +257,7 @@ const groups=[
     [26,'bridge','景湖十七孔桥','bridge','bridge','photo','桥孔数依据校方总图的十七孔桥标注。中央桥洞保留划船通道，桥墩与栏杆细部仍待测量。']
   ]],
   ['sports','运动场馆',[
+    [72,'east-courts','康复楼旁的运动区','28e','map','map','校图东侧另有 28 和 29 两组球场标记。四种球场的位置、片数和朝向为估算。'],
     [17,'track','田径场护栏','track','track','photo','护栏沿直道和弯道围合跑道。校运会照片供场地对照，栏高、间隔和开口位置为游戏配置。'],
     [24,'stadium','运动场鸟瞰','track','map','map','模型按足球场四角计算中线和偏角，可对照北侧的游泳池和综合馆。'],
     [28,'stands','西侧看台','stairs','master','map','看台依据总图上两段已建轮廓放置，排数、挑檐和座位颜色为游戏设计。'],
@@ -273,10 +281,15 @@ const groups=[
     [12,'reading','书院阅览室','reading','map','inferred','校图仅用于定位春风园。阅览室内的书架、桌椅与窗列为推测布置。']
   ]],
   ['life','校园生活',[
+    [68,'chunlin-east','春霖园东门','chunlinGate','chunlin','photo','门楼按玩家描述置于两栋宿舍之间并朝东。实拍可对照竖牌、红砖门柱和玻璃门，宽度待核。'],
+    [69,'taoran-south','陶然轩南门','taoran','taoran','photo','门廊朝南，拱窗、金色楼名与雨棚参照学生处实拍，开间和进深为估计。'],
+    [73,'canteen','第二食堂','21','map','inferred','校图 21 单独列出第二食堂。模型入口、层数和屋顶为估计，未确认营业情况。'],
     [46,'store','如意坊便利店','seven','map','map','如意坊位于春霖园附近。地图可核对楼体位置，街边店面和招牌按游戏场景布置。'],
     [40,'cashier','便利店收银台','auntie','map','inferred','校图仅供查找如意坊。便利店内的收银台、货架、商品和人物均为游戏创作。'],
     [41,'balcony','春霖园宿舍阳台','chunlin303','dorm2','inferred','校方宿舍内景供类型参考，具体楼栋不明。春霖园 303 的阳台、门窗与晾衣位置为推测。'],
-    [45,'wishes','许愿树下','wish','map','inferred','校图仅供查看周边方位。土坡高度、树形和许愿牌位置均为游戏设计。'],
+    [45,'wishes','许愿树下','wish','map','inferred','按玩家描述暂放在 16 号湿地公园靠倚云居一侧。原图没有标出单棵树，坡高和精确树位待核。'],
+    [70,'wetland','湿地公园临水步道','wetland','wetland','inferred','红砖路、树干涂白和木架支撑参照校方植树活动照片，具体路段和树位待核。'],
+    [71,'xingyuan','杏园太极广场','35','xingyuan','inferred','西侧浮雕、东侧长廊和药草种植区参考校方揭牌报道。外围药圃与环路按公布的 21,353 平方米总面积铺开，园界为估算。'],
     [5,'bicycle','单车侧面跟拍','chunfeng','chunfeng','inferred','校方照片提供春风园入口背景。骑手、车辆和骑行路径为游戏动画，漫游从书院门前出发。'],
     [7,'pedals','单车踏板特写','chunfeng','chunfeng','inferred','特写展示模型中脚踏与曲柄的联动。照片只作校园环境参照，车辆与动作均由游戏制作。'],
     [8,'tracking','单车前侧跟拍','chunfeng','chunfeng','inferred','从骑手前侧跟随拍摄。书院照片只作环境参照，骑行路线与跟拍机位为游戏设计。']

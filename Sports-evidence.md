@@ -2,7 +2,7 @@
 
 ## 场地定位
 
-场地中心、短边、长边与方位取自 [campus.json](src/campus.json) 的 `fields`。原始地图数据由 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 提供。模型采用各四边形的对角线中点和相邻边长，忽略量图时的小幅不垂直误差。器材和碰撞体与场面共用局部坐标。以下数量是当前地图中的对象数，实际开放数量可能有变动。
+场地中心、短边、长边与方位取自 [campus.json](src/campus.json) 的 `fields`。原始地图数据由 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright) 提供。模型采用各四边形的对角线中点和相邻边长，忽略量图时的小幅不垂直误差。器材和碰撞体与场面共用局部坐标。下表只统计原始地图的 38 处场地及泳池。[管委会导览图](Guide-evidence.md)在东区另标 28 和 29。游戏在当地各补一块篮球场、排球场、网球场和羽毛球场，合计 42 处。新增四块场地的位置、数量和边界均待实测。
 
 |项目|数量|模型细节|
 |---|---:|---|

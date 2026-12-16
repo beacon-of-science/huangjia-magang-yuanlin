@@ -1,8 +1,13 @@
 import data from './campus.json' with {type:'json'}
 import {hill,hillHeight} from './wish-tree.js'
-import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan,axisCentre,flagSquare} from './official-plan.js'
+import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan,axisCentre,flagSquare,libraryCanopy,planRing} from './official-plan.js'
 
-export const {boundary,gate,water,fields,parks,roads,points}=data
+export const {boundary,gate,water,parks,roads,points}=data
+export const fields=[...data.fields]
+// The east sports courts are shown on the visitor map but have no individual OSM polygons.
+for(const [kind,x,z,w,d] of [['basketball',-320,-549,15,28],['volleyball',-301,-550,9,18],['tennis',-269,-552,10.97,23.77],['badminton',-256,-552,6.1,13.4]]){
+  fields.push({kind,estimated:true,id:'east-'+kind,ring:[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]]})
+}
 export const plaza=flagSquare
 export const footprints=calibratedBlocks(data.footprints)
 // The later engineering complex is a separate reconstruction, not an OSM feature.
@@ -11,9 +16,49 @@ const engPoint=([u,v])=>[-355+u*Math.cos(.31)-v*Math.sin(.31),-250+u*Math.sin(.3
 footprints.push({id:engineeringId,name:'医工楼',type:'university',levels:6,estimated:true,
   ring:[[22.5,47.5],[-22.5,47.5],[-22.5,-47.5],[22.5,-47.5]].map(engPoint),
   holes:[-24,24].map(v=>[[-9.5,v+10.75],[9.5,v+10.75],[9.5,v-10.75],[-9.5,v-10.75]].map(engPoint))})
+// Keep new visitor-map sites separate from surveyed polygons and calibration controls.
+const guideBlocks=[
+  ['canteen-estimate','第二食堂',266,-677,41,24,2],
+  ['housing-estimate','教职工周转房',716,-812,75,25,7],
+  ['students-estimate','学生宿舍',594,-632,54,24,7]
+]
+for(const [id,name,x,z,w,d,levels] of guideBlocks){
+  const a=w/2,b=d/2
+  const outline=id==='canteen-estimate'?[[a,b],[a,-b],[-a,-b],[-a,b],[-13,b],[-13,b-3],[13,b-3],[13,b]]:
+    [[a,b],[a,-b],[a-7,-b],[a-7,-b+2],[-a+7,-b+2],[-a+7,-b],[-a,-b],[-a,b],[-a+7,b],[-a+7,b-1],[a-7,b-1],[a-7,b]]
+  footprints.push({id,name,levels,estimated:true,type:id==='canteen-estimate'?'university':'dormitory',ring:outline.map(([u,v])=>[x+u,z+v]),holes:[]})
+}
 export const shopDoor={x:471,z:-423.8,yaw:Math.PI,name:'如意坊 7-Eleven'}
 export const wishPoint={x:hill.x,z:hill.z+3,yaw:0,name:'许愿树'}
+export const wetlandTrails=[
+  [[111,-634],[83,-649],[67,-665],[71,-686],[85,-702],[109,-707],[122,-714]],
+  [[111,-634],[130,-640],[139,-657],[139,-675],[127,-692],[109,-707]],
+  [[-211,-629],[-199,-637],[-194,-650],[-198,-660],[-205,-677],[-200,-698],[-182,-717]]
+].map(controls=>{
+  const points=[]
+  for(let i=0;i<controls.length-1;i++){
+    const a=controls[Math.max(0,i-1)],b=controls[i],c=controls[i+1],d=controls[Math.min(i+2,controls.length-1)]
+    for(let n=0;n<12;n++){
+      const t=n/12
+      points.push(b.map((v,j)=>v+.5*t*(c[j]-a[j]+t*(2*a[j]-5*v+4*c[j]-d[j]+t*(3*(v-c[j])+d[j]-a[j])))))
+    }
+  }
+  points.push(controls.at(-1))
+  return {points,width:3,wetland:true}
+})
 export const locationOf=name=>points.find(p=>p.name===name).point
+export const gardenCenters={6:[-131,-203],7:[141,-203],15:locationOf('冬岭'),31:locationOf('香山'),35:[525,-789],37:[378,-294],38:[157,-659],39:[-96,-654],40:[-153,-732],41:[-188,-154],42:[-210,-18],43:[178,-15]}
+// The university published the garden area but not its boundary. The ellipse is
+// a proxy contained in the southwest park and does not enter the calibration fit.
+const [gx,gz]=gardenCenters[35],gardenArea=21353,segments=96,rx=93
+const rz=2*gardenArea/(segments*rx*Math.sin(2*Math.PI/segments))
+const rim=f=>Array.from({length:segments+1},(_,n)=>{
+  const a=n%segments*2*Math.PI/segments
+  return [gx+f*rx*Math.sin(a),gz+f*rz*Math.cos(a)]
+})
+export const apricotPark={x:gx,z:gz,rx,rz,area:gardenArea,ring:rim(1).slice(0,-1)}
+export const guixin=[374,-422]
+const knolls=[[...gardenCenters[15],18,3.8],[...gardenCenters[31],14,3.2]]
 export const pathTo=id=>roads.find(r=>r.id===id)
 export const bounds=ring=>{
   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1])
@@ -61,7 +106,7 @@ export function nearFence(x,z){
   return Math.abs(Math.hypot(u,Math.max(0,v-stadium.halfStraight))-stadium.radius)<.62
 }
 export function civicObstacle(x,z,pad=0){
-  return Math.hypot(x-hill.x,z-hill.z)<.93+pad||[screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
+  return Math.hypot(x-hill.x,z-hill.z)<.93+pad||libraryObstacle(x,z,pad)||[screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
     !!standFloor(x,z)?.blocked
 }
 export const hong=pathTo(1580045775)
@@ -107,6 +152,10 @@ export function ground(x,z){
   if(stand)return stand.height
   const slope=hillHeight(x,z)
   if(slope>0)return slope
+  for(const [u,v,r,h] of knolls){
+    const d=Math.hypot(x-u,z-v)
+    if(d<r)return h*(1+Math.cos(Math.PI*d/r))/2
+  }
   if(Math.abs(x-tower[0])<11&&Math.abs(z-tower[1])<11){
     const a=Math.atan2(x-tower[0],z-tower[1])+towerAzimuth
     const edge=Math.hypot(x-tower[0],z-tower[1])*Math.cos(a-Math.round(a/(Math.PI/4))*Math.PI/4)/Math.cos(Math.PI/8)
@@ -152,21 +201,44 @@ const matches=[1234356433,22070478,1347352446,1580039809,1580039807,1347352454,
   1347352448,1580039808,1580039811,1580039810,null,
   22070477,1347205996,1347453885,1347352436,1347352437,1347352439,1347352442,
   1347352443,1347352444,1347352445,1347352451,1580039812,1580039823,1580069533,
-  1580069559,1580069560,1580069561,engineeringId]
-const axes={[engineeringId]:engPoint([0,49]),1234356435:fromPlan([3452,3222]),1234356431:[-332,14],1347352440:[604,-365],1347352448:[123,-317],
+  1580069559,1580069560,1580069561,engineeringId,...guideBlocks.map(b=>b[0])]
+const axes={[engineeringId]:engPoint([0,49]),1234356431:[-332,14],1347352448:[123,-317],
   1347352450:[163,-312],1347352454:[144,-246],1347352446:[60,-275],1580039809:[-60,-269],1580069563:[-269,-470],
   22070477:[-326,-353],1580069560:[579,-12],1580069561:[-297,-449]}
 // SMU phase-one structural storeys, used per complex where individual heights are unavailable.
 const storeys={22070477:5,22070478:7,1234356433:5,1234356435:3,1347453886:8,1580069533:7,1580069563:6}
 for(const block of footprints){
   block.box=bounds(block.ring)
+  if(block.courtBox){
+    const [[a,b],[u,v]]=planRing(block.planBox),yaw=Math.atan2(b-v,a-u),c=Math.cos(yaw),s=Math.sin(yaw)
+    const {x,z}=block.box
+    const local=([px,pz])=>[(px-x)*c+(pz-z)*s,(pz-z)*c-(px-x)*s]
+    block.court={yaw,c,s,local,half:1.92,inner:bounds(block.holes[0].map(local)),outer:bounds(block.ring.map(local))}
+  }
   block.site=matches.indexOf(block.id)
   block.link=[1347352447,1347352449,1347352452,1347352455,1580039813,1580039814,1580039815,1580039824,1580069562].includes(block.id)
   block.levels??=storeys[block.id]??(block.link?2:block.type==='dormitory'?6:
     [2,5,16,17,18].includes(block.site)?6:[3,4,19,20,21].includes(block.site)?7:block.site===7?3:4)
 }
 export function entrance(id){
+  // The academic hall is indicated at the library's east wing. This is a separate
+  // visitor door into the same volume, not a second copy of the library footprint.
+  if(id===44){
+    const block=footprints.find(b=>b.site===1),[x,z]=mixPoint(block.ring[10],block.ring[11],.5)
+    return {x,z:z+3.6,yaw:0,point:[x,z],block,inferred:true}
+  }
   const block=footprints.find(b=>b.site===id),{ring,box}=block
+  // +X is west and +Z is north. The shared gate faces east across the lane to Ruyi.
+  if(id===11){
+    const north=footprints.find(b=>b.site===30).ring
+    const [x,z]=mixPoint(ring[3],north[2],.5)
+    return {x:x-3.6,z,yaw:Math.PI/2,block,point:[x,z],inferred:false}
+  }
+  if(id===14){
+    const [a,b]=ring.slice(16,18),[x,z]=mixPoint(a,b,.5)
+    const yaw=Math.PI+Math.atan2(b[1]-a[1],b[0]-a[0])
+    return {x:x-Math.sin(yaw)*3.6,z:z+Math.cos(yaw)*3.6,yaw,block,point:[x,z],inferred:false}
+  }
   if(block.id===1580039823)return {x:box.x,z:box.top-2.81,yaw:Math.PI,block,point:[box.x,box.top],inferred:true}
   const [x,z]=axes[block.id]||[box.x,box.bottom+1]
   let nearest=Infinity,edge
@@ -182,10 +254,10 @@ export function entrance(id){
   return door
 }
 export const altar=footprints.find(b=>b.id===1580039823).box
-const residencePassages=chunfengSites.map(id=>{
+const residencePassages=footprints.filter(b=>b.court).map(({box,court})=>({...box,c:court.c,s:court.s})).concat(chunfengSites.map(id=>{
   const {block:{box},yaw}=entrance(id)
   return {...box,c:Math.cos(yaw),s:Math.sin(yaw)}
-})
+}))
 export const terraces=[
   {id:0,w:23.4,steps:20,rise:.155,tread:.42,landing:4.45,rest:2.18},
   {id:1,w:34.72,steps:24,rise:.16,tread:.422,landing:13.76}
@@ -197,6 +269,22 @@ export function stairHeight(t,depth){
   const bottom=t.length-depth,half=t.steps/2*t.tread
   const run=bottom-Math.max(0,Math.min(t.rest||0,bottom-half))
   return Math.min(t.steps,Math.ceil(run/t.tread))*t.rise
+}
+// A frontal student-affairs photo resolves an 84 px opening on a 135.5 px pitch.
+// Only the ratio comes from the photograph. The scale comes from the plan.
+const canopy=bounds(libraryCanopy),stair=terraces[1],outer=(canopy.w-1.82)/2
+const pitch=outer*.6,radius=pitch*42/135.5,front=canopy.bottom-stair.z-.8
+export const libraryArcade={canopy,outer,pitch,radius,front,
+  piers:[[-outer,-pitch-radius],[-pitch+radius,-radius],[radius,pitch-radius],[pitch+radius,outer]],
+  beds:[[stair.w/6,.66],[stair.w/2-.63,.46]]}
+function libraryObstacle(x,z,pad){
+  const dx=x-stair.x,dz=z-stair.z
+  if(Math.abs(dx)>26||dz<0||dz>stair.length+2)return false
+  const u=Math.abs(dx*stair.c+dz*stair.s),v=dz*stair.c-dx*stair.s
+  if(v>stair.landing-pad&&v<stair.length+pad&&libraryArcade.beds.some(([a,b])=>Math.abs(u-a)<b+.13+pad))return true
+  if(Math.abs(v-front)<.94+pad&&libraryArcade.piers.some(([a,b])=>u>a-pad&&u<b+pad))return true
+  if(Math.abs(v-front+8.29)<.94+pad&&[outer/3,outer].some(a=>Math.abs(u-a)<1.07+pad))return true
+  return Math.abs(u-19.78)<3.265+pad&&Math.abs(v-front+4.05)<4.565+pad
 }
 // The landing is a game feature on the western lake, placed off the traced shore.
 export const dock={x:62,z:-419.4}
@@ -217,6 +305,10 @@ export const galleryWalks=[
   [1580039815,[[-181,-257.3],[-185,-257.3],[-185.54,-274],[-185.98,-307.3]]]
 ].map(([id,points])=>({id,points,width:2.3,foot:true}))
 export function clearVista(x,z){
+  if((x-gx)**2/(rx*rx)+(z-gz)**2/(rz*rz)<1.09||Math.hypot(x-guixin[0],z-guixin[1])<6.8)return true
+  if(Object.values(gardenCenters).some(([u,v])=>Math.hypot(x-u,z-v)<21))return true
+  if(x>332&&x<378&&z< -403&&z> -439||x>465&&x<511&&z< -414&&z> -446)return true
+  if(x>85&&x<142&&z< -627&&z> -724||x< -190&&x> -235&&z< -590&&z> -646)return true
   if(Math.hypot(x-hill.x,z-hill.z)<hill.radius+4||x>402&&x<548&&z< -420&&z> -446)return true
   if(x< -291&&x> -400&&z< -180&&z> -368)return true
   if(Math.abs(x)<35&&z>-37&&z<47)return true
@@ -226,6 +318,15 @@ export function clearVista(x,z){
 }
 export const paths=[
   ...galleryWalks.map(({points,width})=>({points,width})),
+  // The door-to-door walks are inferred. Keep them on the same axis as the openings.
+  ...footprints.filter(b=>b.court).map(({box:{x,z},court:{c,s,outer}})=>({width:2.6,
+    points:[outer.top-3.6,0,outer.bottom+3.6].map(v=>[x-s*v,z+c*v])})),
+  {width:2.15,points:[[558.72,-365.54],[576,-365.54],[596,-364.84],[602.14,-365]]},
+  {width:3.2,points:[[558.54,-407],[601.84,-407],[601.84,-418.68]]},
+  {width:3.3,points:[[521.82,-418.8],[521.59,-431],[521.59,-442.2]]},
+  {width:2.9,points:[[521.49,-472.52],[521.4,-481.74],[514.22,-481.74],[514.08,-495.81]]},
+  {width:2.9,points:[[514,-526.1],[513.85,-551.23]]},
+  {width:2.9,points:[[410.58,-492.84],[410.46,-506.26],[403.32,-506.23],[403.19,-516.6]]},
   {width:15,points:[[gateway.x,48],[gateway.x,-37]]},
   ...axisPaths,...avenueCrossings,
   {width:4.2,points:[fromPlan([4875.5,3110]),[flagBase.x,flagBase.z+4],fromPlan([5083.5,3110])]},
@@ -238,6 +339,7 @@ export const paths=[
   {width:4,points:[[0,-343],[-70,-343]]},
   {width:4,points:[[0,-343],[67,-343]]},
   {width:4,points:[[0,-451],[0,-464],[terraces[1].x,-507],[terraces[1].x,terraces[1].z-17.8],entrance(36).point]},
+  {width:4,points:[[0,-497],[-40,-497],entrance(44).point]},
   {width:4,points:[[60,-273.7],[60,-239]]},
   {width:4,points:[[-60,-267.5],[-60,-237]]},
   ...[2,3,5,16,20,21,33,34].map(id=>{
@@ -252,9 +354,32 @@ export const paths=[
   }),
   {width:4,points:[[399,-85],[410,-84],[410,1],[531,1]]},
   {width:4,points:[[409,-462],[409,-432]]},
-  {width:4,points:[[495,-438],[556,-438]]},
-  {width:5.3,points:[entrance(11).point,[521.5,-438],[493,-438],[486,-431],[471,-431],[shopDoor.x,shopDoor.z]]},
-  {width:3.8,points:[[329,-509],[327,-495],[hill.x,hill.z+hill.radius],[wishPoint.x,wishPoint.z]]},
+  {width:5.3,points:[[556,-431],[521.5,-431],entrance(11).point,[486,-431],[471,-431],[shopDoor.x,shopDoor.z]]},
+  {width:6,points:[entrance(14).point,[355,-417],[355,-431]]},
+  {width:3.8,points:[[116,-616],[111,-634],[hill.x,hill.z+hill.radius],[wishPoint.x,wishPoint.z]]},
+  {width:3.5,points:[[111,-634],[140,-642],[157,-646],gardenCenters[38]]},
+  ...wetlandTrails,
+  {width:3.3,points:[[-6,-636],[-8.68,-654],gardenCenters[15]]},
+  {width:3.4,points:[[-90,-627],[-96,-639],gardenCenters[39],[-102,-698]]},
+  {width:3.4,points:[[-178.52,-727.59],[-169,-719],[-153,-719],gardenCenters[40]]},
+  {width:4,points:[[234,-554],[246,-588],[258,-635],[266,-653],entrance(41).point]},
+  {width:4,points:[[266,-653],[298,-664],[317,-663]]},
+  {width:3.5,points:[[505,-705],[gx,-705],[gx,gz+rz*.91],[gx,gz+38],[gx,gz+18],gardenCenters[35]]},
+  {width:3.4,points:rim(.91)},
+  {width:2.6,points:rim(.53)},
+  {width:3.1,points:[[gx-rx*.91,gz],[gx-18,gz]]},
+  {width:3.1,points:[[gx+18,gz],[gx+rx*.91,gz],[644,gz]]},
+  {width:2.8,points:[[gx,gz-18],[gx,gz-rz*.91]]},
+  {width:2.9,points:[[guixin[0],-431],guixin]},
+  {width:4,points:[[556,-602],[594,-602],entrance(43).point]},
+  {width:4,points:[[708,-775],[716,-779],entrance(42).point]},
+  {width:3.5,points:[[378,-328],gardenCenters[37],[378,-271],[373,-223]]},
+  {width:4,points:[[399,-85],[373,-85],[349,-88],gardenCenters[31]]},
+  {width:3.4,points:[[-131,-238],gardenCenters[6],[-131,-168],[-150,-148],[-188,-148],gardenCenters[41]]},
+  {width:3.4,points:[[141,-238],gardenCenters[7],[141,-158],[174,-81],[178,-37],gardenCenters[43]]},
+  {width:3.4,points:[[-210,-37],gardenCenters[42]]},
+  {width:4.3,points:[[-190,-542],[-220,-530],[-251,-530],[-282,-530],[-310,-530],[-328,-530]]},
+  {width:3.8,points:[[-310,-530],[-310,-563],[-288,-570],[-252,-570],[-251,-530]]},
   {width:4.3,points:[[-294,-297],[-317,-308],[-331,-337],entrance(23).point]},
   {width:4.6,points:[[-330,-193],[-342,-193],engPoint([0,59]),engPoint([0,47.5])]},
   {width:4,points:[[206,-667],[184,-645],[184,-600],[199,-579]]},

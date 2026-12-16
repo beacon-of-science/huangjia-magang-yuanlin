@@ -23,7 +23,7 @@ try{
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))errors.push(e.text())})
   p.setDefaultTimeout(22000)
-  await p.goto(pathToFileURL('dist/Lingyun.html').href)
+  await p.goto(pathToFileURL('dist/index.html').href+'#lingyun')
   await p.locator('#load').waitFor({state:'hidden'})
   assert.equal(await p.locator('#place').innerText(),'文化广场')
   for(const key of ['lingyun','across']){
@@ -38,11 +38,11 @@ try{
   await p.waitForFunction(()=>document.querySelector('#place').textContent.includes('候诊区'))
   await p.screenshot({path:'test-output/field-consulting.png'})
   console.log('Tower to clinic, across the plaza and into the waiting room verified')
-  await p.goto(pathToFileURL('dist/NorthGate.html').href)
+  await p.goto(pathToFileURL('dist/index.html').href+'#north')
   await p.locator('#load').waitFor({state:'hidden'})
   for(const [width,height] of [[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
-    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery']){
+    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery','chunlinGate','taoran','wetland','wetlandEast','guixin']){
       await p.click('#directory');await p.click('#field-'+key);await p.waitForTimeout(210)
       const count=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,120,70)
@@ -67,12 +67,12 @@ try{
     const images=readdirSync('renders').filter(f=>/^(Shunde|Chunfeng)-.+\.png$/.test(f)&&f!=='Chunfeng-match.png').sort()
     const files=await p.locator('#frames button').evaluateAll(btn=>btn.map(el=>el.dataset.file).sort())
     assert.deepEqual(files,images)
-    assert.equal(files.length,67)
+    assert.equal(files.length,75)
   }
   for(const [width,height] of withGallery?[[1440,900],[390,844],[320,640],[844,390]]:[]){
     await p.setViewportSize({width,height})
     await p.locator('#tabs [data-group="all"]').click()
-    assert.equal(await p.locator('#frames button:visible').count(),67)
+    assert.equal(await p.locator('#frames button:visible').count(),75)
     const shots=await p.locator('#frames button').all()
     for(const b of width===320||width===844?shots.filter((_,i)=>[0,24,28,56,57,64,66].includes(i)):shots){
       const stats=await b.evaluate(async button=>{
@@ -94,5 +94,5 @@ try{
     await p.screenshot({path:`test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
-  console.log('26 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
+  console.log('31 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
 }finally{await browser.close()}

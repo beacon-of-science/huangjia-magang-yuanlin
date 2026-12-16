@@ -1,6 +1,6 @@
 # 顺德校区建筑定位与实景依据
 
-[取景对照](renders/campus.html) · [北大门](dist/NorthGate.html) · [塔前广场](dist/Lingyun.html) · [Blender](Shunde-Campus.blend)
+[取景对照](renders/campus.html) · [北大门](Shunde-Explorer.html#north) · [塔前广场](Shunde-Explorer.html#lingyun) · [Blender](Shunde-Campus.blend)
 
 ## 塔、广场与医务室
 
@@ -16,7 +16,7 @@
 
 ## 逐栋清单
 
-以下 49 组包括 39 组已有楼体、9 组连接体与一组独立估算的医工楼。门楼与凌云塔另列于上方。最长边是模型轮廓一段直线边的投影长度，不能等同于建筑总长。楼层为本版模型采用的设置，工程表可确认建筑类别，部分仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。
+以下 52 组包括 39 组已有楼体、9 组连接体和 4 组估算轮廓（医工楼、第二食堂、教职工周转房、学生宿舍）。学术厅暂与图书馆东翼共用轮廓。门楼与凌云塔另列于上方。最长边是轮廓一段直线边的投影长度。工程表可确认建筑类别，部分层数仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。校图 43 个编号见[导览图核对](Guide-evidence.md)。
 
 | 游戏配对 | OSM 轮廓 | 最长边（米） | 层数 | 依据 | 仍待核实 |
 | --- | --- | ---: | --- | --- | --- |
@@ -26,15 +26,15 @@
 | 秋实堂一栋 | [1580039809](https://www.openstreetmap.org/way/1580039809) | 65.8 | 7（类型或地图） | [总图](src/plan.json)、[秋实堂](https://www.smu.edu.cn/info/1033/1031.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) | 按分布图配对，窗列和入口估计 |
 | 秋实堂二栋 | [1580039807](https://www.openstreetmap.org/way/1580039807) | 48.5 | 7（类型或地图） | [总图](src/plan.json)、[秋实堂](https://www.smu.edu.cn/info/1033/1031.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) | 按分布图配对，窗列和入口估计 |
 | 春华堂二栋 | [1347352454](https://www.openstreetmap.org/way/1347352454) | 56.2 | 6（类型或地图） | [总图](src/plan.json)、[春华堂](https://www.smu.edu.cn/info/1033/1041.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[design-00](renders/references/design-00.jpg) | 原图层重复标第四栋，暂配二栋 |
-| 学术会议中心 | [1234356431](https://www.openstreetmap.org/way/1234356431) | 162.1 | 4（推估） | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-10](renders/references/design-10.jpg) | 设计草图及用地，立面现况待核 |
+| 教室及教学技能培训中心 | [1234356431](https://www.openstreetmap.org/way/1234356431) | 162.1 | 4（推估） | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-10](renders/references/design-10.jpg) | 导览图 03 配对，原公开地图名称为学术会议中心，立面待核 |
 | 综合馆 | [1234356429](https://www.openstreetmap.org/way/1234356429) | 62.6 | 3（类型或地图） | [综合馆](https://www.smu.edu.cn/info/1033/1027.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 大跨度屋面及入口尺寸 |
 | 春草园 | [1347205831](https://www.openstreetmap.org/way/1347205831) | 64.4 | 6（类型或地图） | [总图](src/plan.json)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-06](renders/references/design-06.jpg) | 书院园区配对，未确定实际楼号 |
 | 春风园北座 | [1347352441](https://www.openstreetmap.org/way/1347352441) | 64.5 | 6（类型或地图） | [总图](src/plan.json)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[宿舍家具标注图](https://news.smu.edu.cn/__local/8/D5/A0/284BA30391DE0A976FEB5E1F849_9EC2BBCB_8965.jpeg)、[design-06](renders/references/design-06.jpg) | 北中南为方位标示，同一张入口照片无法证实三座门面 |
 | 倚云居 | [1347453886](https://www.openstreetmap.org/way/1347453886) | 54.7 | 8（类型或地图） | [总图](src/plan.json)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[design-08](renders/references/design-08.jpg) | 教工宿舍类型对照，阳台开间待核 |
-| 春霖园 | [1347352438](https://www.openstreetmap.org/way/1347352438) | 50.2 | 6（类型或地图） | [总图](src/plan.json)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-06](renders/references/design-06.jpg) | 书院园区配对，未确定实际楼号 |
+| 春霖园 | [1347352438](https://www.openstreetmap.org/way/1347352438) | 50.2 | 6（类型或地图） | [总图](src/plan.json)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[design-06](renders/references/design-06.jpg) | 据玩家反馈将东门设于两栋之间，楼栋配对和门楼尺度待核 |
 | 春晖园 | [1347352440](https://www.openstreetmap.org/way/1347352440) | 49.9 | 6（类型或地图） | [总图](src/plan.json)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-06](renders/references/design-06.jpg) | 书院园区配对，未确定实际楼号 |
 | 春语园 | [1347205841](https://www.openstreetmap.org/way/1347205841) | 75.3 | 7（类型或地图） | [南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 地图楼名，逐窗外观待核 |
-| 陶然轩 | [1234356435](https://www.openstreetmap.org/way/1234356435) | 59.7 | 3（类型或地图） | [总图](src/plan.json)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[design-05](renders/references/design-05.jpg) | 首期食堂设计，门窗与店舖现况待核 |
+| 陶然轩 | [1234356435](https://www.openstreetmap.org/way/1234356435) | 59.7 | 3（类型或地图） | [总图](src/plan.json)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[design-05](renders/references/design-05.jpg) | 据玩家反馈将大门设于南立面，门廊尺度待核 |
 | 道康苑 | [1580069563](https://www.openstreetmap.org/way/1580069563) | 59.8 | 6（类型或地图） | [南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 地图楼名，逐窗外观待核 |
 | 春华堂三栋 | [1347352453](https://www.openstreetmap.org/way/1347352453) | 41.7 | 6（类型或地图） | [总图](src/plan.json)、[春华堂](https://www.smu.edu.cn/info/1033/1041.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[design-00](renders/references/design-00.jpg) | 楼群实景，逐栋门窗未核实 |
 | 春华堂四栋 | [1347352450](https://www.openstreetmap.org/way/1347352450) | 49.4 | 6（类型或地图） | [总图](src/plan.json)、[春华堂](https://www.smu.edu.cn/info/1033/1041.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[design-00](renders/references/design-00.jpg) | 楼群实景，逐栋门窗未核实 |
@@ -59,7 +59,10 @@
 | 运动区东馆 | [1580069559](https://www.openstreetmap.org/way/1580069559) | 42.6 | 4（推估） | [总图](src/plan.json)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) | 地图有轮廓，独立楼名及楼高未核实 |
 | 泳池附楼 | [1580069560](https://www.openstreetmap.org/way/1580069560) | 59.4 | 4（推估） | [校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) | 地图有轮廓，独立楼名及楼高未核实 |
 | 东区教学楼 | [1580069561](https://www.openstreetmap.org/way/1580069561) | 55.6 | 4（推估） | [校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm) | 用地轮廓，当前各楼层用途待核 |
-| 医工楼 | 独立估算 | 60.0 | 5（推估） | [医工楼图版](https://portal.smu.edu.cn/__local/E/4C/CC/2C8CC9320D2C6020FCB445B72FC_EB169061_57852.png)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 独立估算轮廓，坐标、中庭、立面尺寸待核 |
+| 医工楼 | 独立估算 | 95.0 | 6（推估） | [医工楼图版](https://portal.smu.edu.cn/__local/E/4C/CC/2C8CC9320D2C6020FCB445B72FC_EB169061_57852.png)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 独立估算轮廓，坐标、中庭、立面尺寸待核 |
+| 第二食堂 | 独立估算 | 41.0 | 2（推估） | [校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 导览图 21，位置、尺度与层数为估算 |
+| 教职工周转房 | 独立估算 | 61.0 | 7（推估） | [校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 导览图 36，位置、尺度与层数为估算 |
+| 学生宿舍 | 独立估算 | 40.0 | 7（推估） | [校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 导览图 34，位置、楼栋数量、尺度与层数为估算 |
 | 春华堂连接体 | [1347352447](https://www.openstreetmap.org/way/1347352447) | 26.6 | 2（推估） | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 轮廓可定位，架空高度和开放程度待核 |
 | 春华堂连接体 | [1347352449](https://www.openstreetmap.org/way/1347352449) | 15.0 | 2（推估） | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 轮廓可定位，架空高度和开放程度待核 |
 | 春华堂连接体 | [1347352452](https://www.openstreetmap.org/way/1347352452) | 13.1 | 2（推估） | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm) | 轮廓可定位，架空高度和开放程度待核 |

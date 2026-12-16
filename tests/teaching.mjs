@@ -71,7 +71,7 @@ async function test(width,height){
     }
   }
   async function enter(file,name){
-    await open(file+'.html',name+'楼前')
+    await open('index.html#'+file.toLowerCase(),name+'楼前')
     await frame(file.toLowerCase())
     await press('#run');await walkTo('进入'+name+'一栋')
     if(mobile)await press('#interact');else await p.keyboard.press('e')
@@ -148,8 +148,8 @@ async function test(width,height){
     await press('#directory');await p.fill('#findSite','舞房');await press('#danceHall');await visit(dance)
     await back('秋实堂一栋',1,true)
   })
-  for(const [file,label] of [['Lecture.html',lecture],['Computer.html',computer],['index.html#lab',lab],['Anatomy.html',anatomy],['Dance.html',dance]]){
-    await check(file==='index.html#lab'?'Lab':file.split('.')[0],()=>open(file,label))
+  for(const [key,label] of Object.entries({lecture,computer,lab,anatomy,dance})){
+    await check(key,()=>open('index.html#'+key,label))
   }
   await p.close()
 }

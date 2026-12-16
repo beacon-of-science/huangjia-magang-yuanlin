@@ -40,7 +40,7 @@ try{
       try{await p.waitForFunction(to=>document.querySelector('#interact:not([hidden])')?.textContent==='进入'+to+'二楼',to)}
       finally{await p.keyboard.up('w')}
     }
-    await p.goto(new URL('../dist/Walkway.html',import.meta.url).href)
+    await p.goto(new URL('../dist/index.html#walkway',import.meta.url).href)
     await place('秋实堂二层连廊')
     assert(await p.isHidden('#bike'))
     assert(await p.evaluate(()=>{

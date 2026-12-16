@@ -4,6 +4,8 @@ import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,C
   LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen } from 'lucide'
 import { places,photo,viewpoint,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js'
 import { maps } from './map.js'
+import {guide as mapGuide,guideMatch} from './guide.js'
+import originalGuide from './guide-original.jpg'
 import { sites } from './places.js'
 import { roomNames } from './interior.js'
 import {studySeats} from './library.js'
@@ -57,6 +59,7 @@ export function interfaceFor(trees,state,api){
     if(state.aerial)api.aerial()
     if(state.lookout)api.travel(sites[22])
     if(state.inside)api.travel(state.inside.shop?shopDoor:state.inside.site)
+    if(state.deck)api.travel(sites[state.deck.start.site])
     if(state.boat)api.sail()
     state.target=state.target===p?null:p
     state.route=guide(state.pos,state.target)
@@ -65,8 +68,9 @@ export function interfaceFor(trees,state,api){
   const close=()=>dialog.close()
   const imageCredit=p=>`<a class="credits" href="${p.url}" target="_blank" rel="noopener">南方医科大学 · 原图出处 ↗</a>`
   const cmd=(id,i,label,primary=false)=>`<button id="${id}" class="cmd ${primary?'primary':''}">${i?`<i data-i="${i}"></i>`:''}${label}</button>`
-  let focused='',lastToast=null,muted=true,oldKey=''
+  let focused='',lastToast=null,muted=true,oldKey='',clearMap
   function panel(id,i,title,body,back){
+    clearMap?.();clearMap=null
     api.clear();state.paused=true;focused=id
     dialog.className=id==='pause'?'compact':''
     modal.innerHTML=`<header class="head">${back?'<button id="back" class="xbtn" title="返回"><i data-i="ChevronLeft"></i></button>':`<i data-i="${i}"></i>`}<h2>${title}</h2><button class="xbtn" id="close" title="关闭"><i data-i="X"></i></button></header>${body}`
@@ -75,7 +79,7 @@ export function interfaceFor(trees,state,api){
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
   }
-  dialog.addEventListener('close',()=>{state.paused=false;focused='';modal.replaceChildren();api.clear()})
+  dialog.addEventListener('close',()=>{clearMap?.();clearMap=null;state.paused=false;focused='';modal.replaceChildren();api.clear()})
   dialog.onclick=e=>{if(e.target===dialog)close()}
   function journal(){
     const origin=state.inside?.site||state.pos
@@ -105,18 +109,30 @@ export function interfaceFor(trees,state,api){
     $('#travel').onclick=()=>go(false)
   }
   function campus(){
-    panel('map','Map','校园地图',`<div id="bigmap"></div><div class="foot">${cmd('original','ImageIcon','校方平面图')}${cmd('sites','Building2','建筑')}${cmd('book','BookOpen','探索足迹',true)}</div>`)
+    panel('map','Map','校园地图',`<div class="mapWork"><div id="bigmap"></div><div class="guideRail"><label class="search"><i data-i="Search"></i><input id="guideSearch" type="search" placeholder="编号、建筑或园林" aria-label="搜索校图地标"></label><div id="guideList"></div><p id="guideEmpty" hidden>没有相符的地标</p></div></div><div class="foot">${cmd('original','ImageIcon','校方原图')}${cmd('sites','Building2','建筑')}${cmd('book','BookOpen','探索足迹',true)}</div>`)
     $('#sites').onclick=buildings
-    full($('#bigmap'),p=>detail(p,campus));decorate()
+    clearMap=full($('#bigmap'),goToGuide,mark);decorate()
     $('#original').onclick=()=>reference(campus)
     $('#book').onclick=journal
   }
+  function goToGuide(p){api.travel(p);cameraLabel();close()}
   function reference(back,key='map'){
     const source=photo(key),other=key==='map'?'teaching':'map'
-    panel('atlas','Map',source.title,`<div class="zoom"><img id="atlas" alt="${source.title}" src="${source.src}"></div><div class="foot">${imageCredit(source)}${cmd('otherPlan','Map',photo(other).title)}</div>`,back)
+    const school=key==='map'
+    panel('atlas','Map',source.title,`<div class="zoom"><div class="atlasPaper"><img id="atlas" alt="${source.title}" src="${school?originalGuide:source.src}"></div></div><div class="foot">${imageCredit(source)}${school?cmd('mapGuide','MapPinned','地标目录'):''}${cmd('otherPlan','Map',photo(other).title)}</div>`,back)
     $('#otherPlan').onclick=()=>reference(back,other)
+    if(school){
+      $('#mapGuide').onclick=campus
+      for(const p of mapGuide){
+        const target=document.createElement('button')
+        target.className='atlasPin';target.title=`${p.code} ${p.name}`;target.dataset.key=p.key
+        target.style.left=`${p.u/2048*100}%`;target.style.top=`${p.v/1533*100}%`
+        target.onclick=()=>goToGuide(p);$('.atlasPaper').append(target)
+      }
+      decorate()
+    }
     $('#atlas').onclick=e=>{
-      const image=e.currentTarget,box=image.parentElement
+      const image=e.currentTarget,box=image.closest('.zoom')
       const x=e.offsetX/image.width,y=e.offsetY/image.height
       image.classList.toggle('large');box.scrollTo(x*image.width-box.clientWidth/2,y*image.height-box.clientHeight/2)
     }
@@ -132,22 +148,31 @@ export function interfaceFor(trees,state,api){
     $('#save').onclick=()=>{const link=document.createElement('a');link.download=`南医-${$('#place').textContent}-${Date.now()}.jpg`;link.href=src;link.click()}
   }
   function buildings(){
-    const categories=[['校园地标',[0,1,35,22,36,6]],['教学区',[2,5,16,17,18,33,3,4,19,20,21,34,23,40,39]],['生活与运动',[14,24,25,7,37,38,10]],['学生宿舍',[8,9,11,12,13,15,26,27,28,29,30,31,32]]]
+    const categories=[['校园地标',[0,1,35,22,36,6,44]],['教学区',[2,5,16,17,18,33,3,4,19,20,21,34,23,40,39]],['生活与运动',[14,41,24,25,7,37,38,10,42]],['学生宿舍',[8,9,11,12,13,15,26,27,28,29,30,31,32,43]]]
     const groups=categories.map(([title,ids],n)=>`<section class="district"><h3>${title}</h3><div class="grid">${ids.map(i=>cmd('site'+i,'Building2',sites[i].name)).join('')}${n===0?cmd('dock','Ship','景湖码头',true):''}</div></section>`)
     const views=Object.entries(fieldViews).map(([id,[name]])=>cmd('field-'+id,'MapPin',name)).join('')
     panel('directory','Building2','校园建筑',`<label class="search"><i data-i="Search"></i><input id="findSite" aria-label="搜索建筑或房间" placeholder="建筑、部门或房间" type="search"></label><section class="district"><h3>户外取景</h3><div class="stops">${views}</div></section>${groups.join('')}<p id="noSites" hidden>找不到相符的建筑</p>`,campus)
     for(const id of Object.keys(fieldViews))$('#field-'+id).onclick=()=>{api.travel(fieldView(id));cameraLabel();close()}
+    $('#noSites').insertAdjacentHTML('beforebegin',`<section class="district" id="officialStops"><h3>校图编号</h3><div class="stops">${mapGuide.map(p=>cmd('poi'+p.key,'MapPin',p.code+' '+p.name)).join('')}</div></section>`)
+    for(const p of mapGuide)$('#poi'+p.key).onclick=()=>goToGuide(p)
     const teachingGroup=$('#site3').closest('.district')
     teachingGroup.insertAdjacentHTML('beforeend',`<div class="stops">${cmd('danceHall','DoorOpen','秋实堂一楼舞房')}</div>`);decorate()
     $('#danceHall').onclick=()=>{api.enter(sites[3],danceRoom,1);close()}
     $('#findSite').oninput=event=>{
       const term=searchable(event.target.value)
+      for(const p of mapGuide)$('#poi'+p.key).hidden=!guideMatch(p,event.target.value)&&!searchable(p.name+' '+p.aliases).includes(term)
       $('#danceHall').hidden=!searchable('秋实堂一楼舞房 舞蹈室 形体室 排练室').includes(term)
       for(const [id,[name,,,,aliases]] of Object.entries(fieldViews))$('#field-'+id).hidden=!searchable(name+' '+aliases).includes(term)
       for(const site of sites){
         const options=[site.name,...(site.rooms||['宿舍','学生公寓',...roomNames(site,1)])]
         if(site.id===0)options.push('新政楼','行政办公楼')
         if(site.id===1)options.push('顺德馆','顺德分馆','学习','自习','自修')
+        if(site.id===6)options.push('学术会议中心','培训中心')
+        if(site.id===8)options.push('博雅书院')
+        if(site.id===11)options.push('春零园','尚进书院','春霖园东门')
+        if(site.id===12)options.push('知行书院')
+        if(site.id===14)options.push('第一食堂','一饭','陶然轩南门')
+        if(site.id===41)options.push('二饭','二食堂')
         if(site.id===3)options.push('机房','电脑房','电脑室','電腦房','電腦室')
         if(site.id===20)options.push('解剖实验室','解剖教室','局部解剖','系统解剖','揭破实验')
         if(chunfengSites.includes(site.id))options.push('德风书院','春风原',site.id===9?'春风园北座':site.name)
@@ -249,7 +274,7 @@ export function interfaceFor(trees,state,api){
       $('#breakfast').textContent='已拿到早餐';$('#breakfast').disabled=true;audio.chime(712)
     }
     $('#askTree').onclick=()=>{
-      $('#reply').textContent='往春风园那头走，见到小山丘就往上看。树上有好多小红牌，你也去写一张吧。'
+      $('#reply').textContent='去校图上 16 号湿地公园，沿倚云居那边的小路上坡。看见树枝上挂着小红牌的那棵，就是许愿树啦。'
       $('#askTree').textContent='带我到上山的路口';$('#askTree').onclick=()=>{api.travel(fieldView('wish'));close()}
       $('#bye').textContent='标记步行路线';$('#bye').onclick=()=>mark(wishPoint)
     }
@@ -344,7 +369,7 @@ export function interfaceFor(trees,state,api){
   }
   $('#marker').onclick=()=>{
     if(!state.target)return
-    if(state.target===shopDoor||state.target===wishPoint){
+    if(state.target===shopDoor||state.target===wishPoint||state.target.guide){
       const p=state.target
       panel('target','Navigation',p.name,`<div class="foot">${cmd('unpin','Flag','取消标记')}${cmd('jumpStop','MapPin','快速前往',true)}</div>`)
       $('#unpin').onclick=()=>mark(p);$('#jumpStop').onclick=()=>{api.travel(p);close()};return
@@ -392,14 +417,15 @@ export function interfaceFor(trees,state,api){
     }
     if(near)$('#toast').hidden=true
     const district=pos.x>310?'生活与运动区':pos.x< -240?'东区':pos.z< -630?'湿地公园':Math.abs(pos.x)<35?'中轴线':'校园步道'
+    const garden=mapGuide.find(p=>p.category==='园林'&&Math.hypot(pos.x-p.x,pos.z-p.z)<13)
     if(state.field&&Math.hypot(pos.x-state.field.x,pos.z-state.field.z)>9)state.field=null
     const area=Math.hypot(pos.x-wishPoint.x,pos.z-wishPoint.z)<16?'许愿树':Math.hypot(pos.x-shopDoor.x,pos.z-shopDoor.z)<13?'如意坊 · 7-Eleven':Math.hypot(pos.x-culture[0],pos.z-culture[1])<24?'文化广场':Math.hypot(pos.x-screenWall.x,pos.z-screenWall.z)<13?'照壁':
       Math.hypot(pos.x-flagBase.x,pos.z-flagBase.z)<22?'升旗广场':Math.hypot(pos.x-stadium.x,Math.max(0,Math.abs(pos.z-stadium.z)-stadium.halfStraight))<56?'田径场':''
-    const name=state.deck?.gallery.name||state.vista?.landmark.name||state.field?.name||area||(boat?'景湖 · 划船':dist<12?nearest.name:near?.label.startsWith('进入')?near.label.slice(2):dist<46?nearest.name:street(pos.x,pos.z)||district)
+    const name=state.deck?.gallery.name||state.vista?.landmark.name||state.field?.name||area||garden?.name||(boat?'景湖 · 划船':dist<12?nearest.name:near?.label.startsWith('进入')?near.label.slice(2):dist<46?nearest.name:street(pos.x,pos.z)||district)
     if($('#place').textContent!==name)$('#place').textContent=name
     const counter=`${visited.size} / ${places.length}`
     if($('#count').textContent!==counter)$('#count').textContent=counter
-    if(target&&(sites.includes(target)||target===wishPoint||target===shopDoor)&&Math.hypot(pos.x-target.x,pos.z-target.z)<4)state.target=null
+    if(target&&(sites.includes(target)||target===wishPoint||target===shopDoor||target.guide)&&Math.hypot(pos.x-target.x,pos.z-target.z)<4)state.target=null
     state.route=guide(pos,state.target)
     const marker=$('#marker');marker.hidden=!state.target
     if(state.target){
@@ -414,6 +440,6 @@ export function interfaceFor(trees,state,api){
     }
     audio.step(t,speed,state.bike);hud()
   }
-  return {shortcut,update,talk,directory,selectSeat,wish,auntie}
+  return {shortcut,update,talk,directory,selectSeat,wish,auntie,campus}
 }
 const pi=Math.PI
