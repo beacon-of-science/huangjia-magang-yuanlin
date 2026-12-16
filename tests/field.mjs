@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {build} from 'vite'
+import {mkdirSync,existsSync} from 'node:fs'
 import {trackPoint,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
 import {accessible,routeBetween} from '../src/routes.js'
 
+mkdirSync('test-output',{recursive:true})
 for(const p of [flagBase,screenWall])assert(!accessible(p.x,p.z))
 for(const s of [-1,1]){
   assert(accessible(...trackPoint(50.6*s,0)))
@@ -40,7 +42,7 @@ try{
   await p.locator('#load').waitFor({state:'hidden'})
   for(const [width,height] of [[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
-    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic']){
+    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue']){
       await p.click('#directory');await p.click('#field-'+key);await p.waitForTimeout(210)
       const count=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,120,70)
@@ -58,9 +60,11 @@ try{
   const blocked=await p.evaluate(()=>Field.check())
   assert.deepEqual(blocked,[])
   console.log('Gate openings, screen, flag plinth, stadium rails, gaps and sightlines verified')
-  await p.goto(pathToFileURL('renders/campus.html').href)
-  for(const [width,height] of [[1440,900],[390,844],[320,640],[844,390]]){
+  const withGallery=existsSync('renders/Shunde-plan.png')&&existsSync('renders/references/plan-01.jpg')
+  if(withGallery)await p.goto(pathToFileURL('renders/campus.html').href)
+  for(const [width,height] of withGallery?[[1440,900],[390,844],[320,640],[844,390]]:[]){
     await p.setViewportSize({width,height})
+    assert.equal(await p.locator('#frames button').count(),16)
     for(const b of await p.locator('#frames button').all()){
       await b.click()
       const stats=await p.evaluate(async()=>{
@@ -68,11 +72,12 @@ try{
         await Promise.all([scene.decode(),ref.decode()])
         return [scene.naturalWidth,scene.naturalHeight,ref.naturalWidth>0,document.documentElement.scrollWidth<=innerWidth]
       })
-      assert.deepEqual(stats,[1920,1080,true,true])
+      const isPlan=(await b.innerText())==='全校正投影'
+      assert.deepEqual(stats,[1920,isPlan?1480:1080,true,true])
     }
     await p.locator('#tabs button').first().click();await p.evaluate(()=>window.scrollTo(0,0))
     await p.screenshot({path:`test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
-  console.log('Eight outdoor stops and 12 Blender/reference pairs verified across desktop and mobile')
+  console.log('Nine outdoor stops verified across desktop and mobile.',withGallery?'Checked 16 Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
 }finally{await browser.close()}

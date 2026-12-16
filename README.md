@@ -18,7 +18,7 @@
 
 ## 校门与凌云塔
 
-[从北门走进校园](dist/NorthGate.html) · [从学生文化广场出发](dist/Lingyun.html) · [十二个新机位及取景参照](renders/campus.html) · [逐栋依据](Campus-evidence.md)
+[从北门走进校园](dist/NorthGate.html) · [从学生文化广场出发](dist/Lingyun.html) · [十六个室外机位和取景参照](renders/campus.html) · [逐栋依据](Campus-evidence.md)
 
 按 `G` 可以选北门、照壁、顺德新园记、升旗广场、田径场、文化广场、凌云塔下或倚水居楼前。从「凌云塔下」沿起始朝向往前，穿过广场及珠江大道后可抵达门诊部。搜索「医务室」也能打开倚水居门诊部。`B` 切换单车，`E` 进门。
 

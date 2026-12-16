@@ -21,11 +21,11 @@ aside p{font-size:14px;margin:12px 0;color:#c2cac3}aside a,footer{font-size:13px
 @media(max-width:950px){.pair{grid-template-columns:1fr;gap:14px}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:start}aside .ref{grid-row:1/5;grid-column:1}aside img{margin:0}aside h2{font-size:18px}aside p{margin:0}#frames{grid-template-columns:repeat(3,1fr)}header{gap:12px}h1{font-size:22px}}
 @media(max-width:540px){header{flex-wrap:wrap;font-size:13px}h1{width:100%}header a:first-of-type{margin-left:0}nav{font-size:14px;gap:5px 16px;padding:10px 0}aside{gap:5px 10px;grid-template-columns:40% 1fr}aside h2{font-size:16px}aside p,#frames button,aside a{font-size:12px}#frames{gap:12px 8px}#go{font-size:14px}footer{font-size:12px}}
 </style>
-<header><h1>南方医科大学 · 顺德校区</h1><a href="index.html">春风园与单车</a><a href="../Shunde-Campus.blend">Blender 工程</a></header>
+<header><h1>南方医科大学 · 顺德校区</h1><a href="../dist/Plan.html">校图叠加</a><a href="index.html">春风园与单车</a><a href="../Shunde-Campus.blend">Blender 工程</a></header>
 <main>
 <nav id="tabs" aria-label="校园分区"></nav>
 <div class="pair">
-  <figure><a id="full" target="_blank"><img id="image" alt=""></a><footer><span>Blender Cycles · 1920 × 1080</span><span id="counter"></span></footer></figure>
+  <figure><a id="full" target="_blank"><img id="image" alt=""></a><footer><span id="resolution"></span><span id="counter"></span></footer></figure>
   <aside><h2 id="title"></h2><div class="ref"><a id="enlarge" target="_blank"><img id="refImage" alt=""></a><a id="source" target="_blank" rel="noopener"></a></div><p id="detail"></p><a id="go">到这里漫游 ↗</a></aside>
 </div>
 <div id="frames"></div>
@@ -33,6 +33,8 @@ aside p{font-size:14px;margin:12px 0;color:#c2cac3}aside a,footer{font-size:13px
 <script>
 const $=id=>document.getElementById(id)
 const catalog={
+  master:['../src/official-plan.webp','后勤保障部 · 2019 年总平面图','https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm'],
+  bridge:['../src/photos/bridge.jpg','校园风光 · 虹桥盛景','https://www.smu.edu.cn/info/1033/1029.htm'],
   tower:['../src/photos/tower.png','学生处 · 凌云塔与虹桥','https://portal.smu.edu.cn/xsc/info/1002/1689.htm'],
   plan:['references/plan-01.jpg','后勤保障部 · 首期平面图','https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm'],
   map:['../src/photos/map.jpg','顺德校区 · 校方地图','https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm'],
@@ -49,17 +51,23 @@ const shots=[
   ['square','塔、广场与珠江大道','lingyun','plan','按校方总图校准后，塔心到广场标点约 38.3 米。铺地、坐凳与广场边界仍为近似设计。'],
   ['clinic','倚水居门诊部','clinic','plan','医务室位于倚水居一楼。模型保留门诊部地图轮廓，门廊、楼高与招牌样式仍待现场照片核对。'],
   ['gate','北大门正面','north','gate','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参照实拍视频第 218 秒。'],
-  ['passage','穿过主门洞','north','gate','主拱后方是独立照壁，信道从两侧绕行。门洞高度和照壁距离为模型估值。'],
+  ['passage','穿过主门洞','north','gate','主拱后方是独立照壁，通道从两侧绕行。门洞高度和照壁距离为模型估值。'],
   ['screen','照壁正面','screen','screen','校名石面取自校方图版。中央高、两侧低的瓦顶和墙脚花带分开建模。'],
   ['inscription','照壁背面','inscription','wall','石面纹理取自《顺德新园记》图版。原图字迹有限，远近关系依影像估算。'],
   ['flag','行政楼升旗广场','flag','flag','旗台位于行政楼前方中轴。游戏里的旗面会随风摆动，旗台位置和杆高仍待实测。'],
   ['track','田径场护栏','track','track','护栏分直道和弯道，沿跑道形成可碰撞的边界。栏高、间隔和开口位置暂为游戏配置。'],
-  ['stadium','运动场鸟瞰','track','map','依据足球场四角计算中心线及偏角，对应北面的游泳池和综合馆。']
+  ['stadium','运动场鸟瞰','track','map','依据足球场四角计算中心线及偏角，对应北面的游泳池和综合馆。'],
+  ['stands','西侧看台','track','master','按总图上的两段已建轮廓放置。看台的排数、挑檐和座位颜色为游戏设计。'],
+  ['plan','全校正投影','plan','master','校方总图以北为上。已用 17 个楼体中心配准，再用 9 个独立位置核对。点下方链接可在游戏中调整底图透明度。'],
+  ['avenue','南方大道中轴','avenue','master','绿地、两侧道路与横向步道向南延伸至教学区。绿化品种和种植间距为近似值。'],
+  ['bridge','景湖十七孔桥','bridge','bridge','按总图中的十七孔桥标注调整桥孔。中央桥洞保留游戏划船通道，桥墩与栏杆细部仍待测量。']
 ]
-const groups=[['凌云塔与医务室',0],['北门与照壁',5],['行政楼',9],['运动场',10]]
+const groups=[['凌云塔与医务室',0],['北门与照壁',5],['行政楼',9],['运动场',10],['总图与中轴',13]]
 function select(i){
   const [key,title,destination,ref,note]=shots[i], [file,label,url]=catalog[ref]
   $('image').src=$('full').href=`Shunde-${key}.png`;$('image').alt=title;$('title').textContent=title
+  $('resolution').textContent='Blender Cycles · 1920 × '+(key==='plan'?1480:1080)
+  $('go').textContent=key==='plan'?'打开校图叠加 ↗':'到这里漫游 ↗'
   $('enlarge').href=$('refImage').src=file;$('refImage').alt=label;$('source').href=url;$('source').textContent=label+' ↗'
   $('detail').textContent=note;$('go').href='../dist/index.html#'+destination;$('counter').textContent=`${i+1} / ${shots.length}`
   Array.from($('frames').children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i))

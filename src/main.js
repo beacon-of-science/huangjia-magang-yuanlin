@@ -94,7 +94,7 @@ async function boot(){
     hero.root.rotation.y=-heading;lastHud=-1
   }
   const firstStop=location.hash.slice(1)||document.documentElement.dataset.start
-  const start=firstStop==='chunfeng'?viewpoint(places[10]):Object.hasOwn(fieldViews,firstStop)?fieldView(firstStop):null
+  const start=firstStop==='chunfeng'?viewpoint(places[10]):firstStop==='bridge'?viewpoint(places[5]):Object.hasOwn(fieldViews,firstStop)?fieldView(firstStop):null
   resize();travel(start)
   const bird=survey(scene,canvas,state,travel,clear)
   function jump(){if(!state.paused&&lift<=0&&!state.bike&&!state.boat&&!state.lookout)vertical=4.85}
