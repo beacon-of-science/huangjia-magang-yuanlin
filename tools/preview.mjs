@@ -1,0 +1,62 @@
+import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+
+// Take the actual WebGL output before HUD composition. No source photos or video are spliced in.
+const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true})
+const page=await browser.newPage({viewport:{width:1600,height:900},acceptDownloads:true})
+page.setDefaultTimeout(16000)
+const problems=[]
+page.on('pageerror',e=>problems.push(e.message))
+const keys=async (down,buttons)=>{for(const key of buttons)await page.keyboard[down?'down':'up'](key)}
+const click=selector=>page.locator(selector).click()
+const delay=ms=>page.waitForTimeout(ms)
+async function view(i){
+  await click('#journal');await page.locator('.item').nth(i).click();await click('#compare')
+  await page.locator('#referencePhoto.expanded').waitFor()
+  await page.locator('#photoLarge img').evaluate(el=>el.decode())
+  await click('#photoClose');await delay(240)
+}
+async function clip(label,duration,buttons=[]){
+  await page.screenshot({path:`test-output/view-${label}.png`})
+  await page.evaluate(()=>window.cameraRoll.state==='inactive'?window.cameraRoll.start():window.cameraRoll.resume())
+  await keys(true,buttons);await delay(duration);await keys(false,buttons)
+  await page.evaluate(()=>window.cameraRoll.pause())
+  console.log(label,await page.locator('#place').textContent())
+}
+try{
+  await page.goto(pathToFileURL('dist/index.html').href+'#walk');await page.locator('#load').waitFor({state:'hidden'})
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#scene'),stream=canvas.captureStream(30)
+    const recording=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9',videoBitsPerSecond:12500000})
+    const clips=[]
+    recording.ondataavailable=e=>clips.push(e.data)
+    recording.onstop=()=>{
+      const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(clips,{type:'video/webm'}))
+      link.download='walk.webm';link.click()
+    }
+    window.cameraRoll=recording
+  })
+  await view(0)
+  await page.evaluate(()=>window.cameraRoll.start());await delay(1750)
+  await page.evaluate(()=>window.cameraRoll.pause())
+  await clip('north',3050,['w'])
+  await page.keyboard.press('v');await view(7);await clip('spring',2360,['d'])
+  await view(1);await clip('admin',3080,['w'])
+  await view(2);await clip('plaza',2740,['a'])
+  await view(3);await clip('library',3020,['w'])
+  await view(4);await page.keyboard.press('v');await click('#interact');await delay(300);await clip('lake',2650,['w'])
+  await click('#interact');await page.keyboard.press('v');await view(5);await clip('bridge',2510,['d'])
+  await view(6);await clip('pagoda',2680,['a'])
+  await page.keyboard.press('t');await click('#directory');await click('#site22');await click('#room2')
+  await page.locator('#interact').waitFor();await delay(1140);await clip('terrace',3190)
+  await click('#interact');await click('#leave');await page.keyboard.press('t');await view(3);await delay(1120);await clip('night',2250,['d'])
+  const ready=page.waitForEvent('download')
+  await page.evaluate(()=>window.cameraRoll.stop())
+  await (await ready).saveAs('test-output/walk.webm')
+  assert.deepEqual(problems,[])
+}finally{await browser.close()}
+const encode=spawn('ffmpeg.exe',['-loglevel','error','-y','-i','test-output/walk.webm','-ss','1.78','-an','-vf','fps=30','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-preset','fast','-movflags','+faststart','Shunde-Walk.mp4'],{windowsHide:true,stdio:'inherit'})
+const [code]=await once(encode,'close');assert.equal(code,0)

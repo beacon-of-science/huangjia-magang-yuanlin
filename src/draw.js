@@ -1,0 +1,89 @@
+import * as T from 'three'
+import { Octree } from 'three/addons/math/Octree.js'
+
+let seed = 8319
+export function rand(){ seed = (Math.imul(1664525,seed)+1013904223) >>> 0; return seed/4294967296 }
+export const pick = a => a[Math.floor(rand()*a.length)]
+export const vec = (x,y,z) => new T.Vector3(x,y,z)
+export function paint(w,h,draw) {
+  const canvas = document.createElement('canvas')
+  canvas.width=w; canvas.height=h
+  draw(canvas.getContext('2d'),w,h)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=8
+  return map
+}
+
+export function kit(scene) {
+  const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(1,1,1,12)
+  const ball=new T.IcosahedronGeometry(1,0), oval=new T.SphereGeometry(1,12,8)
+  const bulk=new Map(), dummy=new T.Object3D(), tmp=new T.Color()
+  const matte=new T.MeshLambertMaterial(), solid=new T.Group()
+  let frame=null,zone=''
+  function local(x,z,w,h,d,create,yaw=0,label=''){
+    frame=new T.Matrix4().makeRotationY(-yaw).scale(vec(w,h,d)).setPosition(x,0,z)
+    zone=label
+    try{create()}finally{frame=null;zone=''}
+  }
+  function instance(geo,c,x,y,z,w,h,d,rot,shadow=true){
+    // Batch scenery spatially so that the GPU can skip whole groves and buildings.
+    const key = `${zone}/${geo.id}/${Math.round(x/140)}/${Math.round(z/140)}/${shadow}`
+    if(!bulk.has(key)) bulk.set(key,{geo,items:[],shadow,zone})
+    dummy.position.set(x,y,z); dummy.scale.set(w,h,d)
+    if(rot?.isQuaternion) dummy.quaternion.copy(rot)
+    else dummy.rotation.set(...(rot||[0,0,0]))
+    dummy.updateMatrix()
+    if(frame)dummy.matrix.premultiply(frame)
+    bulk.get(key).items.push([dummy.matrix.clone(), c])
+  }
+  const box=(...p)=>instance(cube,...p)
+  const cyl=(c,x,y,z,r,h,rot)=>instance(tube,c,x,y,z,r,h,r,rot)
+  const orb=(...p)=>instance(oval,...p)
+  const blob=(...p)=>instance(ball,...p)
+  function beam(c,a,b,r,rect=false){
+    const m=vec(...a), dir=vec(...b).sub(m), length=dir.length()
+    m.addScaledVector(dir,.5)
+    instance(rect?cube:tube,c,m.x,m.y,m.z,r,length,r,new T.Quaternion().setFromUnitVectors(vec(0,1,0),dir.normalize()))
+  }
+  function wall(x,z,w,d,h=7,y=0,yaw=0){
+    const m=new T.Mesh(cube,matte)
+    m.scale.set(w,h,d);m.rotation.y=yaw; m.position.set(x,y+h/2,z); solid.add(m)
+    if(frame)m.applyMatrix4(frame)
+  }
+  function obstacle(geo){solid.add(new T.Mesh(geo,matte))}
+  function mesh(geo,material,x,y,z,shadow=true){
+    const m=new T.Mesh(geo,material)
+    m.position.set(x,y,z); m.receiveShadow=true; m.castShadow=shadow; scene.add(m)
+    if(zone)m.userData.zone=zone
+    if(frame)m.applyMatrix4(frame)
+    return m
+  }
+  function sign(text,x,y,z,w,h,angle=0,light=false){
+    const resolution=w<3?512:1024
+    const map=paint(resolution,Math.round(resolution*h/w),(c,W,H)=>{
+      c.fillStyle=light?'#fff6dc':'#283c42'; c.fillRect(0,0,W,H)
+      c.strokeStyle=light?'#cfa667':'#ebb960'; c.lineWidth=H*.032
+      c.strokeRect(H*.05,H*.05,W-H*.1,H*.9)
+      c.fillStyle=light?'#a32414':'#ffe293'; c.textAlign='center'; c.textBaseline='middle'
+      c.font=`bold ${Math.floor(H*.78)}px STKaiti,KaiTi,DFKai-SB,serif`
+      Array.from(text).forEach((ch,i)=>c.fillText(ch,W*(.06+.88*(i+.5)/text.length),H*.535,W*.87/text.length))
+    })
+    mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.26}),x,y,z,false).rotateY(angle)
+  }
+  function finish(){
+    for(const {geo,items,shadow,zone} of bulk.values()){
+      const group = new T.InstancedMesh(geo,matte,items.length)
+      if(zone)group.userData.zone=zone
+      group.castShadow=shadow; group.receiveShadow=true
+      items.forEach(([m,c],i)=>{ group.setMatrixAt(i,m); group.setColorAt(i,tmp.set(c)) })
+      scene.add(group)
+    }
+    bulk.clear()
+    const tree = new Octree()
+    tree.maxLevel=8
+    tree.trianglesPerLeaf=22
+    return tree.fromGraphNode(solid)
+  }
+  return {box,cyl,orb,blob,beam,wall,mesh,sign,instance,finish,local,obstacle}
+}

@@ -1,0 +1,158 @@
+import * as T from 'three'
+import {tower as towerPoint,towerAzimuth} from './layout.js'
+import {northGate} from './north-gate.js'
+import wallReference from './screen-reference.jpg'
+import { buildBlocks,buildBridges } from './blocks.js'
+import { paint } from './draw.js'
+import { sites } from './places.js'
+import inscription from './gate-inscription.png'
+
+const red=0xb33523,dark=0x682620,gold=0xe7ae58
+const pi=Math.PI
+
+async function gatePlaque(){
+  const photo=new Image();photo.src=inscription
+  await photo.decode()
+  // Separate the gold strokes from the cool stone by colour, keeping the original brush silhouette.
+  const map=paint(photo.width,photo.height,(ctx,w,h)=>{
+    ctx.drawImage(photo,0,0)
+    const image=ctx.getImageData(0,0,w,h),rgb=image.data
+    for(let i=0;i<rgb.length;i+=4){
+      const stroke=T.MathUtils.smoothstep(rgb[i]-rgb[i+2],-7,23)
+      const grain=rgb[i+1]*.34
+      rgb[i]=grain+82+stroke*114;rgb[i+1]=grain+92+stroke*61;rgb[i+2]=grain+90-stroke*51
+    }
+    ctx.putImageData(image,0,0)
+  })
+  map.name='NorthGate_218s'
+  return new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.24})
+}
+
+export async function architecture(k) {
+  const {box,beam,cyl,orb,wall,mesh}=k
+  const plaque=await gatePlaque()
+  const archive=new Image();archive.src=wallReference;await archive.decode()
+  // Use the two actual stone panels, excluding the surrounding buildings and the article text.
+  const relief=(x,y,w,h)=>{
+    const map=paint(w*2,h*2,(ctx,W,H)=>{
+      ctx.filter='brightness(116%) contrast(116%)';ctx.drawImage(archive,x,y,w,h,0,0,W,H)
+    })
+    return new T.MeshStandardMaterial({map,roughness:.87,bumpMap:map,bumpScale:.018,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.12})
+  }
+  const tileMap=paint(256,256,(c,W,H)=>{
+    c.fillStyle='#9d4427';c.fillRect(0,0,W,H)
+    for(let i=0;i<W;i+=32){
+      const g=c.createLinearGradient(i,0,i+32,0)
+      ;['#572c25','#93462d','#c07042','#d38a51','#9a492c','#713827'].forEach((color,j)=>g.addColorStop(j/5,color))
+      c.fillStyle=g;c.fillRect(i,0,32,H)
+      for(let j=0;j<H;j+=64){c.fillStyle='rgba(50,15,4,.3)';c.fillRect(i,j,32,3);c.fillStyle='#ffad6b';c.fillRect(i,j+4,32,1)}
+    }
+  })
+  tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping
+  const roofMat=new T.MeshStandardMaterial({map:tileMap,bumpMap:tileMap,bumpScale:.032,roughness:.74,side:T.DoubleSide})
+  // Four sloping surfaces share a ridge. Lift each corner progressively towards the eaves.
+  function roof(x,y,z,w,d,h,detail=false){
+    const half=w/2, depth=d/2, ridge=Math.max(.15,half-depth*.74)
+    const verts=[],uv=[],idx=[]
+    function point(side,u,v){
+      const edge=(side===1 || side===3)
+      const dx=edge ? ridge+v*(half-ridge) : u*(ridge+v*(half-ridge))
+      const dz=edge ? u*depth*v : depth*v
+      const lift=(edge?1-v+v*Math.abs(u)**5:Math.abs(u)**5)*h*(.09+.36*v*v)
+      return [x+(side===1||side===0?dx:-dx),y+h*(1-v)*(.99-.38*v)+lift,z+(side===0||side===3?dz:-dz)]
+    }
+    for(let side=0;side<4;side++){
+      const n=side%2?14:32, m=7, base=verts.length/3
+      for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+        const u=i/n*2-1, v=j/m, p=point(side,u,v)
+        verts.push(...p);uv.push((side%2?p[2]:p[0])/1.4,v*depth/1.4)
+        const a=base+i+j*(n+1)
+        if(i<n&&j<m)idx.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)
+      }
+      const steps=detail?24:10
+      for(let i=0;i<steps;i++){
+        const a=point(side,2*i/steps-1,1),b=point(side,2*(i+1)/steps-1,1)
+        beam(0x482d2a,a,b,.18,true)
+        if(detail){
+          a[1]-=.125;b[1]-=.125;beam(0xc1713c,a,b,.065,true)
+        }
+      }
+      for(let j=0;j<m;j++)beam(0x903427,point(side,1,j/m),point(side,1,(j+1)/m),.104)
+      const a=point(side,1,1),b=[x+Math.sign(a[0]-x)*(half+.26),a[1]+h*.24,z+Math.sign(a[2]-z)*(depth+.16)]
+      beam(0x83352b,a,b,.1);orb(gold,...b,.083,.13,.083)
+      if(detail&&side%2===0){
+        const count=Math.ceil(w/.245)
+        for(let i=0;i<count;i++){
+          const u=(i+.5)/count*2-1,[px,py,pz]=point(side,u,1)
+          cyl(0xa85d33,px,py+.025,pz,.084,.19,[pi/2,0,0])
+          box(0x653930,px,py-.22,pz-Math.sign(pz-z)*.43,.095,.14,.97)
+        }
+      }
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,roofMat,0,0,0)
+    box(dark,x,y-.09,z,w-.5,.17,d-.45)
+    box(0x973626,x,y+h+.06,z,ridge*2+.5,.26,.33)
+    for(const s of [-1,1]){
+      cyl(0xaa462d,x+s*ridge,y+h+.24,z,.19,.5)
+      orb(0xdd8741,x+s*ridge,y+h+.56,z,.135,.21,.135)
+    }
+  }
+
+  function tower(){
+    const [x,z]=[0,0]
+    const tile=new T.MeshLambertMaterial({color:0x433635,side:T.DoubleSide})
+    const timber=new T.MeshLambertMaterial({color:0x782b21})
+    const octagon=(r,y,h,mat)=>mesh(new T.CylinderGeometry(r,r,h,8,1,false,pi/8),mat,x,y+h/2,z)
+    for(let i=0;i<10;i++){
+      const r=i<2?8.2-i*.82:7.05-(i-2)*.208,y=i*3.41+.565
+      octagon(.75*r,y,3.41,timber);octagon(.91*r,y,.21,tile)
+      const high=i===9?3.5:1.56
+      for(let j=0;j<8;j++){
+        const a=j*pi/4,dx=Math.cos(a),dz=Math.sin(a)
+        const at=(theta,radius,elevation)=>[x+radius*Math.cos(theta),y+elevation,z+radius*Math.sin(theta)]
+        const l=a-pi/8,u=a+pi/8
+        const eave=angle=>at(angle,r*1.08,3.23),ridge=angle=>at(angle,i===9?.16:r*.56,2.96+high)
+        cyl(red,...at(l,r*.83,1.59),.146,3.18)
+        const entrance=i===0&&(j===2||j===6)
+        if(!entrance){
+          box(0x322927,x+dx*r*.699,y+1.58,z+dz*r*.699,.21,1.94,r*.32,[0,-a,0])
+          for(let bar=-3;bar<=3;bar++){
+            const d=bar*r*.042
+            box(0x823c2a,x+dx*r*.72-d*dz,y+1.58,z+dz*r*.72+d*dx,.075,2.04,.067,[0,-a,0])
+          }
+          for(const h of [.4,1.02])beam(0x9c4730,at(l,r*.91,h),at(u,r*.91,h),.1,true)
+        }
+        for(let v=0;!entrance&&v<9;v++){
+          const t=v/9,p=at(l,r*.91,.61),q=at(u,r*.91,.61)
+          cyl(0xd4b08a,p[0]*(1-t)+q[0]*t,p[1],p[2]*(1-t)+q[2]*t,.033,.88)
+        }
+        const verts=[]
+        const section=(t,d)=>{
+          const wind=Math.pow(Math.abs(2*t-1),3),theta=l+(u-l)*t
+          const radius=(r*.994*(1-d)+(i===9?.154:r*.519)*d)/Math.cos(theta-a)
+          return at(theta,radius,2.81+.42*wind*(1-d)+(high+.15)*(.49*d+.51*d*d))
+        }
+        for(let u0=0;u0<14;u0++){
+          const t=u0/14,v=(u0+1)/14
+          for(let n=0;n<5;n++){
+            const a1=section(t,n/5),a2=section(v,n/5),b1=section(t,(n+1)/5),b2=section(v,(n+1)/5)
+            verts.push(a1,b1,a2,a2,b1,b2)
+          }
+          beam(woodEdge,section(t,0),section(v,0),.088,true)
+        }
+        const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3));geo.computeVertexNormals()
+        mesh(geo,tile,0,0,0);beam(0x825039,eave(l),ridge(l),.105)
+        orb(gold,...at(l,r*1.08,3.02),.105,.15,.105)
+      }
+    }
+    cyl(gold,x,38,z,.13,4.8);orb(gold,x,38.31,z,.55,.62,.55);wall(x,z,11,11,37)
+  }
+
+  const woodEdge=0x78402d
+  northGate(k,plaque,relief(392,2229,484,123),relief(427,1503,370,93))
+  k.local(...towerPoint,1,1,1,tower,pi+towerAzimuth,'Lingyun_Tower')
+  buildBlocks(k,roof,roofMat,sites)
+  buildBridges(k)
+}

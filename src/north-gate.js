@@ -1,0 +1,220 @@
+import * as T from 'three'
+import {paint} from './draw.js'
+import {gateway,screenWall} from './layout.js'
+
+const pi=Math.PI
+const brick=0x9b3b2b,red=0xa33e29,wood=0x642c21,soffit=0x452920,stone=0xbfbeb7,white=0xdad8ce,base=0x95938b,cap=0x585552
+
+function finish(hex,scale,roughness){
+  const map=paint(512,512,(c,w,h)=>{
+    const data=c.createImageData(w,h),col=new T.Color(hex).convertLinearToSRGB()
+    let seed=89
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const q=(j*w+i)*4,m=(seed/4294967296-.5)*26+3*Math.cos(i*.046+j*.015)+1.8*Math.sin(j*.084)
+      data.data[q]=col.r*255+m;data.data[q+1]=col.g*255+m;data.data[q+2]=col.b*255+m;data.data[q+3]=255
+    }
+    c.putImageData(data,0,0)
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(scale,scale)
+  return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.004,roughness})
+}
+
+export function northGate(k,plaque,inscription,schoolName){
+  const {box,mesh,wall,cyl,beam,orb}=k
+  const stucco=finish(brick,.29,.87),granite=finish(stone,.39,.8)
+  const front=(mat,x,y,z,w,h,name)=>{
+    const m=mesh(new T.PlaneGeometry(w,h),mat,x,y,z,false);m.name=name
+    if(z<0)m.rotation.y=pi
+    return m
+  }
+  // Reference gate.jpg at 720 x 443. The central opening spans roughly x=271..449.
+  function arch(x,r,spring,top,depth,lip,face){
+    const shape=new T.Shape()
+    shape.moveTo(-r,top);shape.lineTo(-r,spring)
+    shape.absarc(0,spring,r,pi,0,true);shape.lineTo(r,top);shape.closePath()
+    const geo=new T.ExtrudeGeometry(shape,{depth,steps:1,curveSegments:48,bevelEnabled:false})
+    mesh(geo,stucco,x,0,-depth/2).name=face
+    wall(x,0,2*r,depth,top-spring-r,spring+r)
+    const n=r>5?41:19
+    for(const s of [-1,1]){
+      const edge=s*(depth/2+.03)
+      for(let i=0;i<n;i++){
+        const ang=(i+.5)*pi/n,off=i===Math.floor(n/2)?.072:0
+        const length=r+lip*.5
+        box([stone,0xc4c1b9,0xbdbab3,0xcfcac2][i%4],x+Math.cos(ang)*length,spring+Math.sin(ang)*length,edge,
+          lip+off,(r+lip*.7)*pi/n-.012,.27+off,[0,0,ang])
+      }
+      for(const side of [-1,1]){
+        const u=x+side*(r+lip*.5)
+        for(let i=0;i<4;i++)box(i%2?stone:0xc4c2bf,u,(i+.5)*spring/4,edge,lip,spring/4-.008,.28)
+        box(base,u,.24,edge,lip+.14,.48,.44)
+      }
+      const trim=mesh(new T.RingGeometry(r+lip-.024,r+lip+.085,n*2,1,0,pi),granite,x,spring,edge+s*.17)
+      if(s<0)trim.rotation.y=pi
+      for(const side of [-1,1]){
+        for(const a of [.72,.8]){
+          const u=x+side*r*a,y=spring+r*.91
+          box(0x78382d,u,y,edge,.085,r*.16,.083,[0,0,side*pi/4])
+        }
+        const u=x+side*.83*r,y=spring+.795*r
+        if(r>5){
+          box(wood,u,y,edge,.75,.75,.085,[0,0,pi/4]);box(0xab6042,u,y,edge+s*.072,.51,.51,.07,[0,0,pi/4])
+          orb(0x774335,u,y,edge+s*.132,.149,.149,.05)
+        }
+      }
+    }
+    for(let i=0;i<=n;i++){
+      const t=i*pi/n
+      box(0x763428,x+(r-.008)*Math.cos(t),spring+(r-.008)*Math.sin(t),0,.021,.018,depth,[0,0,t])
+    }
+  }
+  // Hip-and-gable roof. The short vertical gable and the swept hips meet at the break line.
+  function roof(x,y,w,d,rise,tone,pitch=.226){
+    const W=w/2,D=d/2,ridge=W-D*.83
+    const point=(u,t,s)=>{
+      const reach=W-(W-ridge)*Math.min(1,t/.47)
+      const lift=rise*.51*Math.pow(Math.abs(u),6)*Math.pow(1-t,3)
+      return [x+u*reach,y+rise*(.62*t+.38*t*t)+lift,s*D*(1-t)]
+    }
+    const strips=Math.round(w/pitch),segments=9
+    const xyz=[],colors=[],indices=[]
+    function strip(a,b,colour){
+      const start=xyz.length/3,c=new T.Color(colour)
+      xyz.push(...a,...b);colors.push(...c.toArray(),...c.toArray())
+      return start
+    }
+    for(const s of [-1,1]){
+      for(let i=0;i<strips;i++){
+        const u=i*2/strips-1,v=(i+1)*2/strips-1
+        const tint=tone[(i*13+Math.floor(i/3))%tone.length]
+        for(let j=0;j<=segments;j++){
+          const t=j/segments,p=point(u,t,s),q=point(v,t,s)
+          const n=strip(p,q,tint)
+          if(j>0){
+            indices.push(n-2,n-1,n,n,n-1,n+1)
+            const prev=point(u,(j-1)/segments,s)
+            if(i%2===0)beam(tone[1],prev,p,pitch*.23)
+          }
+        }
+        const [px,py,pz]=point(u,0,s)
+        cyl(tone[2],px,py,pz,pitch*.418,.136,[pi/2,0,0])
+        if(i%2===0)box(wood,px,py-.224,pz-s*.62,.17,.21,1.38)
+        const q=point(v,0,s)
+        for(const [h,mat] of [[.109,soffit],[.332,wood]])beam(mat,[px,py-h,pz],[q[0],q[1]-h,pz],.178,true)
+      }
+      for(let j=0;j<segments;j++){
+        const p=point(s,j/segments,1),a=point(s,j/segments,-1)
+        const q=point(s,(j+1)/segments,1),b=point(s,(j+1)/segments,-1)
+        const n=strip(p,a,j>=4?wood:tone[2]);strip(q,b,j>=4?wood:tone[2])
+        indices.push(n,n+1,n+2,n+2,n+1,n+3)
+        for(const [l,r] of [[p,q],[a,b]])beam(cap,l,r,.143)
+      }
+      for(const sign of [-1,1]){
+        const [px,py,pz]=point(s,0,sign)
+        beam(cap,[px,py,pz],[px+s*.38,py+rise*.14,pz+sign*.32],.12)
+        orb(cap,px+s*.35,py+rise*.14,pz+sign*.31,.145,.173,.153)
+      }
+    }
+    const g=new T.BufferGeometry();g.setIndex(indices)
+    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
+    mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.56,side:T.DoubleSide}),0,0,0).name='Gate_stepped_hip_tiles'
+    box(cap,x,y+rise+.056,0,2*ridge+.32,.28,.36)
+    box(0x373636,x,y+rise+.22,0,2*ridge+.51,.095,.43)
+    for(const sign of [-1,1])box(cap,x+sign*ridge,y+rise+.23,0,.245,.53,.42,[0,0,sign*.25])
+  }
+  const clay=[0xb46831,0xd69343,0x90542a,0xb67735,0xb7652a,0xbc7139]
+  function cornice(x,y,w,d){
+    for(const [dy,dw,h,c] of [[-.38,.13,.38,stone],[-.15,.33,.13,white],[0,.65,.18,base],[.22,.94,.26,white],[.48,1.17,.24,wood],[.71,1.6,.27,soffit]]){
+      box(c,x,y+dy,0,w+dw,h,d+dw)
+    }
+    for(const s of [-1,1])for(let i=0,n=Math.round(w/.88);i<n;i++){
+      const u=x-w*.5+(i+.5)*w/n
+      for(let j=0;j<3;j++)box(j===2?wood:brick,u,y+.42+j*.156,s*(d/2+.31+j*.22),.21+j*.167,.156,.54+j*.29)
+    }
+  }
+  k.local(gateway.x,gateway.z,1,1,1,()=>{
+    arch(0,7.39,2.35,11.42,7.18,.59,'NorthGate_Arch')
+    for(const s of [-1,1]){
+      const x=s*11.655
+      box(brick,x,6.19,0,8.53,12.38,7.21);wall(x,0,8.53,7.21,12.38)
+      for(let j=0;j<6;j++)box(j%2?stone:base,x,(j+.5)*.259,0,8.79-j*.103,.254,7.88-j*.11)
+      for(const side of [-1,1]){
+        for(const dx of [8.66,10.51,13.02,15.05]){
+          const u=dx*s,z=3.63*side
+          cyl(red,u,6.29,z,.59,10.26)
+          for(const [h,r,c] of [[1.52,.69,stone],[1.71,.71,base],[1.88,.63,stone],[10.96,.68,wood],[11.22,.72,red]])cyl(c,u,h,z,r,.174)
+        }
+        box(0x833529,x,6.45,side*3.686,2.03,9.54,.19)
+        for(const y of [3.46,9.41]){
+          const z=side*3.86
+          box(stone,x,y,z,1.64,2.69,.25);box(0x78766b,x,y,z+side*.14,1.37,2.45,.12)
+          for(let i=-3;i<=3;i++)box(0xb6b6ae,x+i*.179,y,z+side*.223,.081,2.41,.08)
+          for(let i=-2;i<=2;i++)box(white,x,y+i*.473,z+side*.231,1.43,.066,.07)
+        }
+      }
+      arch(s*20.06,1.99,3.35,7.68,5.5,.32,'NorthGate_SideArch')
+      for(const [u,w] of [[16.995,2.15],[23.13,2.16]]){
+        box(red,s*u,3.95,0,w,7.9,5.52);wall(s*u,0,w,5.6,7.9)
+        for(const side of [-1,1])cyl(brick,s*u,4.15,2.8*side,.41,6.56)
+        for(let j=0;j<4;j++)box(j%2?base:stone,s*u,.145+j*.29,0,w+.29-j*.059,.29,6.16-j*.121)
+      }
+      cornice(19.83*s,8.52,9.8,6.43);roof(s*19.95,10.34,12.55,9.25,2.1,clay)
+      box(brick,s*26.32,2.54,0,4.26,5.08,3.76);wall(s*26.32,0,4.26,3.76,5.08)
+      box(base,s*26.32,.56,0,4.26,1.12,4.13)
+      roof(s*26.01,5.55,5.98,5.78,1.42,clay)
+      for(let j=0;j<10;j++){
+        const u=s*(30.64+j*4.37)
+        box(stone,u,.47,0,4.37,.94,.64);box(0xd7ceba,u,1.75,0,4.38,1.67,.42)
+        box(wood,u,2.59,0,4.42,.14,.72);box(cap,u,2.74,0,4.46,.18,.82)
+        box(base,u,1.65,.22,1.44,1.12,.08)
+        for(let i=-2;i<=2;i++)box(0x454841,u+i*.223,1.65,.28,.062,1.03,.09)
+      }
+      wall(s*50.305,0,43.7,.65,2.82)
+    }
+    box(wood,0,11.38,0,32.27,.43,8.27)
+    cornice(0,11.98,32.38,8.46)
+    box(brick,0,13.64,0,31.97,1.92,8.46)
+    cornice(0,14.63,32.38,8.86)
+    box(soffit,0,15.81,0,36.11,.94,11.75)
+    for(const s of [-1,1]){
+      box(stone,0,13.44,4.35*s,16.6,2.14,.37)
+      box(base,0,13.44,4.56*s,16.18,1.85,.14)
+      for(const y of [12.42,14.46])box(white,0,y,4.52*s,16.94,.134,.49)
+      if(s===1)front(plaque,0,13.44,4.646,15.94,1.69,'NorthGate_Calligraphy')
+      for(let j=0;j<38;j++)box(wood,(j-18.5)*.937,15.73,s*5.59,.37,.71,2.62)
+    }
+    wall(0,0,33,8.2,5.4,11.37)
+    roof(0,16.52,41.29,14.12,3.84,clay)
+  },Math.atan2(.14,56.98),'NorthGate_1580039819')
+
+  // The screen is distinct from the arch. The campus project photo shows a taller central panel.
+  k.local(screenWall.x,screenWall.z,1,1,1,()=>{
+    const charcoal=[0x514e49,0x68645d,0x474642,0x686662,0x565450]
+    wall(0,0,17,2.84,5.4)
+    for(let j=0;j<4;j++)box(j%2?stone:base,0,.107+j*.22,0,17.13-j*.24,.221,2.9-j*.19)
+    for(const s of [-1,1]){
+      box(0x736e65,s*6.33,2.53,0,3.26,3.48,1.02)
+      box(base,s*6.33,4.26,0,3.75,.19,1.47)
+      box(stone,s*7.94,2.61,0,.44,3.73,1.2)
+      roof(s*6.42,4.38,4.13,1.89,.48,charcoal,.164)
+    }
+    box(cap,0,2.84,0,9.53,4.11,1.36)
+    for(const s of [-1,1]){
+      box(stone,s*4.74,2.86,0,.46,4.16,1.63)
+      box(base,s*4.74,1.14,0,.64,.62,1.78)
+      for(let j=-18;j<=18;j++){
+        box(0x90382b,j*.42,.78,s*1.22,.41,.57,.36)
+        for(let n=0;n<4;n++)k.blob([0xc33b2e,0xe3573b,0x983223,0xb02d25][(n+j+20)%4],j*.42+.083*n-.125,1.09+.06*Math.cos(j+n),s*1.26,.14,.14,.21,[n,j,0])
+      }
+    }
+    box(stone,0,4.99,0,10.47,.255,1.93);box(wood,0,5.22,0,10.68,.22,2.11)
+    roof(0,5.44,11.19,2.63,.73,charcoal,.163)
+    box(0x484942,0,2.87,.69,8.96,3.56,.083)
+    for(const s of [-1,1]){
+      box(stone,0,1.62,s*.705,9.13,.178,.14);box(stone,0,4.18,s*.705,9.13,.178,.14)
+    }
+    front(schoolName,0,2.9,.749,8.96,2.38,'Zhaobi_Calligraphy')
+    front(inscription,0,2.9,-.749,8.96,2.38,'Zhaobi_Shunde_Xinyuan_Ji')
+  },0,'Zhaobi')
+}

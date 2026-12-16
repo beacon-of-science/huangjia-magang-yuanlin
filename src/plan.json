@@ -1,0 +1,690 @@
+{
+  "title": "南方医科大学顺德校区总平面规划图",
+  "published": "2019-05-06",
+  "page": "https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm",
+  "original": "https://portal.smu.edu.cn/__local/7/A3/00/8CE2655DA55AA6A5BB6C602436B_2C24F5FD_5CCBE1.jpg",
+  "sha256": "f038fde6e2c1ac47ecdba00ab672a74cece8704c920846939c6fc6c91af4d8eb",
+  "pixels": [
+    9627,
+    6996
+  ],
+  "crop": [
+    1250,
+    1220,
+    7370,
+    5900
+  ],
+  "transform": [
+    [
+      -4.342549163,
+      -0.0184794332
+    ],
+    [
+      0.02560387,
+      -4.3227452014
+    ],
+    [
+      5002.413363577,
+      1643.7700456064
+    ]
+  ],
+  "samples": [
+    {
+      "id": 1234356433,
+      "name": "行政楼",
+      "sourceBox": [
+        4708,
+        3299,
+        5247,
+        3385
+      ],
+      "check": false,
+      "measuredCenter": [
+        3.421,
+        -392.874
+      ],
+      "originalCenter": [
+        1.035,
+        -393.365
+      ],
+      "difference": 2.436,
+      "adjusted": false,
+      "span": [
+        124.119,
+        19.895
+      ]
+    },
+    {
+      "id": 1347352446,
+      "name": "春华堂一栋",
+      "sourceBox": [
+        4626,
+        2854,
+        4841,
+        2952
+      ],
+      "check": true,
+      "measuredCenter": [
+        60.206,
+        -291.561
+      ],
+      "originalCenter": [
+        61.805,
+        -292.11
+      ],
+      "difference": 1.691,
+      "adjusted": true,
+      "span": [
+        49.509,
+        22.671
+      ]
+    },
+    {
+      "id": 1347352454,
+      "name": "春华堂二栋",
+      "sourceBox": [
+        4238,
+        2729,
+        4485,
+        2833
+      ],
+      "check": false,
+      "measuredCenter": [
+        146.034,
+        -263.705
+      ],
+      "originalCenter": [
+        147.185,
+        -263.57
+      ],
+      "difference": 1.158,
+      "adjusted": true,
+      "span": [
+        56.878,
+        24.059
+      ]
+    },
+    {
+      "id": 1347352453,
+      "name": "春华堂三栋",
+      "sourceBox": [
+        4008,
+        2748,
+        4190,
+        2850
+      ],
+      "check": false,
+      "measuredCenter": [
+        206.457,
+        -268.127
+      ],
+      "originalCenter": [
+        208.105,
+        -268.46
+      ],
+      "difference": 1.682,
+      "adjusted": true,
+      "span": [
+        41.91,
+        23.596
+      ]
+    },
+    {
+      "id": 1347352450,
+      "name": "春华堂四栋",
+      "sourceBox": [
+        4106,
+        3019,
+        4321,
+        3113
+      ],
+      "check": true,
+      "measuredCenter": [
+        179.726,
+        -329.779
+      ],
+      "originalCenter": [
+        179.76,
+        -329.55
+      ],
+      "difference": 0.232,
+      "adjusted": true,
+      "span": [
+        49.509,
+        21.745
+      ]
+    },
+    {
+      "id": 1347352448,
+      "name": "春华堂五栋",
+      "sourceBox": [
+        4408,
+        3033,
+        4623,
+        3127
+      ],
+      "check": false,
+      "measuredCenter": [
+        110.164,
+        -332.72
+      ],
+      "originalCenter": [
+        109.47,
+        -332.865
+      ],
+      "difference": 0.709,
+      "adjusted": true,
+      "span": [
+        49.509,
+        21.745
+      ]
+    },
+    {
+      "id": 1580039809,
+      "name": "秋实堂一栋",
+      "sourceBox": [
+        5122,
+        2827,
+        5410,
+        2936
+      ],
+      "check": false,
+      "measuredCenter": [
+        -62.385,
+        -286.063
+      ],
+      "originalCenter": [
+        -60.975,
+        -286.295
+      ],
+      "difference": 1.429,
+      "adjusted": true,
+      "span": [
+        66.319,
+        25.215
+      ]
+    },
+    {
+      "id": 1580039807,
+      "name": "秋实堂二栋",
+      "sourceBox": [
+        5340,
+        3009,
+        5551,
+        3109
+      ],
+      "check": true,
+      "measuredCenter": [
+        -103.961,
+        -326.947
+      ],
+      "originalCenter": [
+        -104.645,
+        -326.61
+      ],
+      "difference": 0.762,
+      "adjusted": true,
+      "span": [
+        48.588,
+        23.133
+      ]
+    },
+    {
+      "id": 1580039808,
+      "name": "秋实堂三栋",
+      "sourceBox": [
+        5621,
+        2986,
+        5873,
+        3083
+      ],
+      "check": false,
+      "measuredCenter": [
+        -173.356,
+        -320.983
+      ],
+      "originalCenter": [
+        -173.875,
+        -320.72
+      ],
+      "difference": 0.582,
+      "adjusted": true,
+      "span": [
+        58.029,
+        22.439
+      ]
+    },
+    {
+      "id": 1580039811,
+      "name": "秋实堂四栋",
+      "sourceBox": [
+        5816,
+        2710,
+        6021,
+        2806
+      ],
+      "check": false,
+      "measuredCenter": [
+        -212.47,
+        -256.852
+      ],
+      "originalCenter": [
+        -212.31,
+        -256.39
+      ],
+      "difference": 0.489,
+      "adjusted": true,
+      "span": [
+        47.207,
+        22.208
+      ]
+    },
+    {
+      "id": 1580039810,
+      "name": "秋实堂五栋",
+      "sourceBox": [
+        5523,
+        2706,
+        5772,
+        2810
+      ],
+      "check": true,
+      "measuredCenter": [
+        -150.066,
+        -257.118
+      ],
+      "originalCenter": [
+        -148.5,
+        -257.05
+      ],
+      "difference": 1.568,
+      "adjusted": true,
+      "span": [
+        57.339,
+        24.059
+      ]
+    },
+    {
+      "id": 1234356435,
+      "name": "陶然轩",
+      "sourceBox": [
+        3293,
+        3144,
+        3634,
+        3439
+      ],
+      "check": false,
+      "measuredCenter": [
+        352.124,
+        -382.682
+      ],
+      "originalCenter": [
+        350.99,
+        -381.63
+      ],
+      "difference": 1.547,
+      "adjusted": false,
+      "span": [
+        78.524,
+        68.243
+      ]
+    },
+    {
+      "id": 1347205831,
+      "name": "春草园",
+      "sourceBox": [
+        3067,
+        3651,
+        3347,
+        3751
+      ],
+      "check": true,
+      "measuredCenter": [
+        410.631,
+        -477.664
+      ],
+      "originalCenter": [
+        411.045,
+        -478.26
+      ],
+      "difference": 0.726,
+      "adjusted": true,
+      "span": [
+        64.477,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352436,
+      "name": "公寓 A",
+      "sourceBox": [
+        3129,
+        3885,
+        3347,
+        3985
+      ],
+      "check": false,
+      "measuredCenter": [
+        403.173,
+        -531.764
+      ],
+      "originalCenter": [
+        404.795,
+        -533.37
+      ],
+      "difference": 2.283,
+      "adjusted": true,
+      "span": [
+        50.2,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352437,
+      "name": "公寓 B",
+      "sourceBox": [
+        2617,
+        3793,
+        2897,
+        3893
+      ],
+      "check": true,
+      "measuredCenter": [
+        514.06,
+        -510.955
+      ],
+      "originalCenter": [
+        515.545,
+        -510.72
+      ],
+      "difference": 1.503,
+      "adjusted": true,
+      "span": [
+        64.477,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352438,
+      "name": "春霖园",
+      "sourceBox": [
+        2617,
+        3561,
+        2835,
+        3661
+      ],
+      "check": false,
+      "measuredCenter": [
+        521.515,
+        -457.318
+      ],
+      "originalCenter": [
+        522.11,
+        -457.005
+      ],
+      "difference": 0.672,
+      "adjusted": true,
+      "span": [
+        50.2,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352439,
+      "name": "公寓 C",
+      "sourceBox": [
+        2269,
+        3458,
+        2487,
+        3558
+      ],
+      "check": false,
+      "measuredCenter": [
+        601.791,
+        -433.833
+      ],
+      "originalCenter": [
+        602.935,
+        -433.435
+      ],
+      "difference": 1.212,
+      "adjusted": true,
+      "span": [
+        50.2,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352440,
+      "name": "春晖园",
+      "sourceBox": [
+        2269,
+        3226,
+        2487,
+        3326
+      ],
+      "check": false,
+      "measuredCenter": [
+        602.107,
+        -380.165
+      ],
+      "originalCenter": [
+        601.77,
+        -380.225
+      ],
+      "difference": 0.342,
+      "adjusted": true,
+      "span": [
+        50.2,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352441,
+      "name": "春风园北座",
+      "sourceBox": [
+        3409,
+        4023,
+        3689,
+        4123
+      ],
+      "check": true,
+      "measuredCenter": [
+        331.37,
+        -563.381
+      ],
+      "originalCenter": [
+        327.905,
+        -562.825
+      ],
+      "difference": 3.509,
+      "adjusted": true,
+      "span": [
+        64.477,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352442,
+      "name": "春风园中座",
+      "sourceBox": [
+        3222,
+        4255,
+        3502,
+        4355
+      ],
+      "check": false,
+      "measuredCenter": [
+        374.114,
+        -617.234
+      ],
+      "originalCenter": [
+        371.765,
+        -616.54
+      ],
+      "difference": 2.45,
+      "adjusted": true,
+      "span": [
+        64.477,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352443,
+      "name": "公寓 E",
+      "sourceBox": [
+        2617,
+        3329,
+        2835,
+        3429
+      ],
+      "check": false,
+      "measuredCenter": [
+        521.831,
+        -403.649
+      ],
+      "originalCenter": [
+        522.025,
+        -403.885
+      ],
+      "difference": 0.305,
+      "adjusted": true,
+      "span": [
+        50.2,
+        23.133
+      ]
+    },
+    {
+      "id": 1347352444,
+      "name": "春风园南座",
+      "sourceBox": [
+        3222,
+        4486,
+        3439,
+        4586
+      ],
+      "check": false,
+      "measuredCenter": [
+        381.053,
+        -670.701
+      ],
+      "originalCenter": [
+        379.815,
+        -670.195
+      ],
+      "difference": 1.337,
+      "adjusted": true,
+      "span": [
+        49.97,
+        23.133
+      ]
+    },
+    {
+      "id": 1347453885,
+      "name": "倚水居",
+      "sourceBox": [
+        3987,
+        4267,
+        4143,
+        4374
+      ],
+      "check": true,
+      "measuredCenter": [
+        212.211,
+        -620.127
+      ],
+      "originalCenter": [
+        213.76,
+        -619.13
+      ],
+      "difference": 1.842,
+      "adjusted": true,
+      "span": [
+        35.923,
+        24.753
+      ]
+    },
+    {
+      "id": 1347453886,
+      "name": "倚云居",
+      "sourceBox": [
+        3975,
+        4559,
+        4214,
+        4661
+      ],
+      "check": false,
+      "measuredCenter": [
+        205.023,
+        -687.068
+      ],
+      "originalCenter": [
+        206.94,
+        -687.565
+      ],
+      "difference": 1.981,
+      "adjusted": true,
+      "span": [
+        55.036,
+        23.596
+      ]
+    },
+    {
+      "id": 1580069559,
+      "name": "运动区附楼",
+      "sourceBox": [
+        2687,
+        1670,
+        2796,
+        1925
+      ],
+      "check": false,
+      "measuredCenter": [
+        520.419,
+        -37.788
+      ],
+      "originalCenter": [
+        519.235,
+        -38.01
+      ],
+      "difference": 1.205,
+      "adjusted": false,
+      "span": [
+        25.1,
+        58.99
+      ]
+    },
+    {
+      "id": 22070478,
+      "name": "图书馆",
+      "sourceBox": [
+        4754,
+        3902,
+        5203,
+        4197
+      ],
+      "check": true,
+      "measuredCenter": [
+        2.225,
+        -556.538
+      ],
+      "originalCenter": [
+        0.145,
+        -551.885
+      ],
+      "difference": 5.097,
+      "adjusted": false,
+      "span": [
+        103.394,
+        68.243
+      ]
+    }
+  ],
+  "stats": {
+    "count": 9,
+    "controls": 17,
+    "median": 1.57,
+    "rms": 2.37,
+    "max": 5.1
+  }
+}

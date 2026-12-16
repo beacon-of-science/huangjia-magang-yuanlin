@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>春风园 · 实景与 Blender 取景</title>
+<style>
+*{box-sizing:border-box;letter-spacing:0}
+:root{color-scheme:dark;font:15px/1.6 'Microsoft JhengHei','Microsoft YaHei',sans-serif;background:#151817;color:#f2f5f2}
+body{margin:0}a{color:#9fe1cf;text-underline-offset:4px}button{font:inherit;cursor:pointer;background:none;color:inherit;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid #ffde8d;outline-offset:3px}
+header,nav,.bar{display:flex;align-items:center;gap:18px}
+header{padding:0 4%;border-bottom:1px solid #363c39;min-height:74px;justify-content:space-between}
+h1{font:bold 28px/1.2 KaiTi,STKaiti,serif;margin:0}h1 small{font:13px/1.5 sans-serif;color:#b8c7c4;margin-left:14px}
+nav button{color:#a7b0ad;height:58px;border-bottom:3px solid transparent;white-space:nowrap;padding:0 4px}
+nav button[aria-pressed=true]{color:#fff;border-color:#f2cb79}button:hover{color:#ffda8c}
+header a{font-weight:bold;text-decoration:none}main{margin:22px auto;width:94%}
+figure{margin:0 auto;width:min(100%,1250px,max(650px,calc((100dvh - 202px)*1.501)))}
+.compare{position:relative;--amount:50%;aspect-ratio:800/533;isolation:isolate;overflow:hidden}
+.compare img,.compare input,.divider{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.compare img{object-fit:cover}.compare #photo{clip-path:inset(0 calc(100% - var(--amount)) 0 0)}
+.compare input{opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:3}
+.compare:focus-within{outline:2px solid #f2cb79;outline-offset:4px}
+.divider{width:2px;left:var(--amount);background:white;box-shadow:0 0 6px #0007;pointer-events:none}
+.divider:after{content:'\2039\00a0\203a';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:white;color:#16251f;font:bold 25px/38px Arial;text-align:center;width:38px;border-radius:50%;box-shadow:0 1px 8px #0004}
+.tag{position:absolute;top:12px;padding:4px 11px;background:#101815d9;color:white;border-radius:3px;font-size:13px;pointer-events:none}
+#original{left:12px}#model{right:12px}
+.bar{margin:14px 0 4px;justify-content:space-between;flex-wrap:wrap;gap:6px 14px}
+figcaption,p{font-size:14px;color:#adb8b3;margin:6px 0}
+#gallery,#bike{max-width:1240px;margin:auto;text-align:center}
+#stage,video{display:block;max-height:calc(100dvh - 253px);margin:auto;max-width:100%;width:auto;aspect-ratio:16/9;object-fit:contain}
+video{background:#000;width:min(100%,1280px);max-height:calc(100dvh - 173px)}
+#picks{display:flex;justify-content:center;gap:6px 19px;flex-wrap:wrap;margin:12px 0}
+#picks button{border-bottom:2px solid transparent;font-size:14px;padding:4px 1px;color:#b1bdb7}
+#picks button[aria-pressed=true]{border-color:#f2cb79;color:#fff}
+@media(max-width:850px){header{flex-wrap:wrap;padding-top:15px;gap:5px}nav{order:3;width:100%;justify-content:space-between;gap:0}nav button{font-size:14px;height:45px}h1 small{display:none}main{margin:14px auto}.tag{font-size:12px;top:7px;padding:3px 7px}#stage,video{max-height:none;width:100%}#picks{gap:7px 14px}.bar,figcaption,p{font-size:13px}}
+@media(max-height:530px) and (orientation:landscape){header{min-height:43px;flex-wrap:nowrap;padding-top:0;gap:6px}h1{font-size:20px}h1 small{display:none}nav{order:0;width:auto;gap:12px}nav button{height:40px;font-size:13px}header a{font-size:13px}main{margin:8px auto}figure{width:100%}.compare{width:min(100%,calc((100dvh - 66px)*1.501));margin:auto}#stage,video{max-height:calc(100dvh - 66px)}.bar{margin:6px 0}}
+</style>
+<header>
+  <h1>春风园<small>南方医科大学 · 顺德校区</small></h1>
+  <nav aria-label="取景分类"><button data-view="match" aria-pressed="true">实景比对</button><button data-view="gallery" aria-pressed="false">校园与宿舍</button><button data-view="bike" aria-pressed="false">骑乘动作</button></nav>
+  <a href="../dist/Chunfeng.html">进入漫游 ↗</a>
+</header>
+<main>
+  <section id="match">
+    <figure>
+      <div class="compare">
+        <img src="Chunfeng-match.png" alt="Blender 渲染的春风园入口">
+        <img id="photo" src="../src/photos/chunfeng.jpg" alt="校方拍摄的春风园入口">
+        <span class="divider"></span><span id="original" class="tag">校方实景</span><span id="model" class="tag">Blender Cycles</span>
+        <input id="amount" type="range" min="0" max="100" value="50" aria-label="校方照片显示比例">
+      </div>
+      <div class="bar"><strong>德风书院 · 入口正面</strong><a href="https://www.smu.edu.cn/info/1139/25439.htm" target="_blank" rel="noopener">南方医科大学 2023 年新生指南 ↗</a></div>
+      <figcaption>取景依门洞宽度与门柱位置估算。现有数据缺少立面测绘和原相机参数，檐高、门廊深度与信道配置仍待核实。</figcaption>
+    </figure>
+  </section>
+  <section id="gallery" hidden>
+    <a id="open" href="Chunfeng-front.png" target="_blank"><img id="stage" src="Chunfeng-front.png" alt="春风园正立面"></a>
+    <div id="picks"></div>
+    <p>Blender Cycles · 1920 × 1080 · 宿舍座别、室内格局与房号为游戏设置。</p>
+  </section>
+  <section id="bike" hidden>
+    <video src="Cycling.mp4" poster="Chunfeng-bicycle.png" controls playsinline loop preload="metadata"></video>
+    <p>侧面跟拍 · 踏板特写（半速） · 前侧跟拍</p>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const amount=$('amount')
+amount.oninput=()=>{
+  const n=Number(amount.value)
+  amount.parentElement.style.setProperty('--amount',n+'%')
+  amount.setAttribute('aria-valuetext','校方实景 '+n+'%')
+  $('original').hidden=n*amount.clientWidth/100<110
+  $('model').hidden=(100-n)*amount.clientWidth/100<138
+}
+amount.oninput();addEventListener('resize',amount.oninput)
+for(const tab of document.querySelectorAll('nav button'))tab.onclick=()=>{
+  for(const el of document.querySelectorAll('nav button'))el.setAttribute('aria-pressed',el===tab)
+  for(const panel of document.querySelectorAll('main section'))panel.hidden=panel.id!==tab.dataset.view
+  if(!$('bike').hidden)document.querySelector('video').play().catch(()=>{})
+  else document.querySelector('video').pause()
+  if(!$('match').hidden)amount.oninput()
+}
+const shots={front:'正立面',entrance:'门廊',corner:'转角',aerial:'宿舍区鸟瞰',campus:'校区全景',corridor:'三楼走廊',dorm303:'303 宿舍',kitchen:'学生厨房',reading:'阅览室',bicycle:'单车侧面',pedals:'踏板',tracking:'前侧跟拍'}
+for(const [key,name] of Object.entries(shots)){
+  const choice=document.createElement('button');choice.textContent=name;choice.setAttribute('aria-pressed',key==='front')
+  choice.onclick=()=>{
+    for(const el of $('picks').children)el.setAttribute('aria-pressed',el===choice)
+    $('stage').src=$('open').href='Chunfeng-'+key+'.png';$('stage').alt=name
+  }
+  $('picks').append(choice)
+}
+</script>
+</html>

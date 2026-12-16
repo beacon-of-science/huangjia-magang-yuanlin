@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#16483f">
+  <title>南方医科大学顺德校区探索</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="game">
+    <canvas id="scene" aria-label="顺德校区 3D 漫游"></canvas>
+    <div class="veil"></div>
+    <div id="identity">
+      <h1>南方医科大学<span>漫<br>游</span></h1>
+      <div class="loc"><i data-i="MapPin"></i>顺德校区<span></span><b id="place">北大门</b></div>
+    </div>
+    <div id="bearing"><canvas width="620" height="106"></canvas></div>
+    <nav>
+      <button id="time" class="glass" title="切换时段"><i data-i="Sun"></i><b>10:30</b></button>
+      <button id="weather" class="glass" title="天气"><i data-i="CloudSun"></i></button>
+      <button id="sound" class="glass" title="打开音效"><i data-i="VolumeX"></i></button>
+      <button id="snap" class="glass" title="拍照"><i data-i="Camera"></i></button>
+      <button id="pause" class="glass" title="暂停"><i data-i="Pause"></i></button>
+    </nav>
+    <button id="map" title="校园地图"><canvas width="480" height="480"></canvas><span><i data-i="Map"></i></span></button>
+    <div id="actions">
+      <button id="journal" class="glass" title="探索手册"><i data-i="BookOpen"></i><span>探索足迹</span><b id="count">0 / 11</b></button>
+      <button id="bike" class="glass" title="骑单车"><i data-i="Bike"></i></button>
+      <button id="run" class="glass" title="切换奔跑"><i data-i="Footprints"></i></button>
+      <button id="jump" class="glass" title="跳跃"><i data-i="ArrowUpFromLine"></i></button>
+    </div>
+    <div id="stick"><span></span></div>
+    <button id="directory" class="glass" title="建筑与房间"><i data-i="Building2"></i></button>
+    <button id="aerial" class="glass" title="校园鸟瞰"><i data-i="MapPinned"></i></button>
+    <section id="survey" hidden>
+      <div id="pins"></div>
+      <div id="projection" class="glass">
+        <button id="oblique" title="斜角鸟瞰">3D</button>
+        <button id="vertical" title="正上方俯视">俯视</button>
+        <button id="alignment" title="校方总平面图叠加" aria-pressed="false"><i data-i="Layers"></i></button>
+        <button id="labels" title="地标名称"><i data-i="Tags"></i></button>
+        <button id="reference" title="校方平面图"><i data-i="Map"></i></button>
+        <button id="resetOrbit" title="回到全景"><i data-i="LocateFixed"></i></button>
+      </div>
+      <div id="planControls" hidden>
+        <div class="plan-bar"><a id="planCredit" target="_blank" rel="noopener">校方总图 · 2019</a><input type="range" id="opacity" aria-label="校图透明度" min="0" max="100" value="64"><output for="opacity" id="amount">64%</output></div>
+        <div class="plan-bar"><select id="planFocus" aria-label="校图区域"><option value="all">全校</option><option value="gate">北门与照壁</option><option value="axis">南方大道</option><option value="classes">教学区</option><option value="plaza">行政楼与旗台</option><option value="lake">景湖与十七孔桥</option><option value="tower">凌云塔与医务室</option><option value="rooms">春风园</option><option value="athletics">运动场</option><option value="library">图书馆</option></select><button id="linework" aria-pressed="true" title="显示模型轮廓"><i data-i="ScanEye"></i>轮廓</button><button id="arrive" title="前往所选区域"><i data-i="Navigation"></i>前往</button></div>
+      </div>
+      <div id="magnify"><button id="zoomIn" class="glass" title="放大"><i data-i="Plus"></i></button><button id="zoomOut" class="glass" title="缩小"><i data-i="Minus"></i></button></div>
+      <button id="walk" class="glass"><i data-i="Footprints"></i>进入漫游</button>
+      <span id="scale"></span>
+      <div id="north" aria-label="北方"><b>N</b><span></span></div>
+    </section>
+    <a id="osm" href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>
+    <button id="view" class="glass" title="第一人称"><i data-i="ScanEye"></i></button>
+    <button id="interact" class="glass" hidden></button>
+    <button id="leave" class="glass" title="返回" hidden><i data-i="LogOut"></i></button>
+    <button id="marker" hidden></button>
+    <aside id="referencePhoto" hidden>
+      <button id="photoToggle" title="实景参照"><i data-i="Images"></i><span></span></button>
+      <button id="photoLarge" title="查看原图"><img alt=""></button>
+      <button id="photoClose" title="关闭实景参照"><i data-i="X"></i></button>
+    </aside>
+    <button id="toast" class="glass" hidden></button>
+    <div id="load">漫游南医</div>
+  </main>
+  <dialog id="overlay"><div id="modal"></div></dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

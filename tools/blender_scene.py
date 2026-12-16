@@ -1,0 +1,496 @@
+"""Run from the project root in Blender background mode with a factory startup."""
+import base64
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'renders'
+OUT.mkdir(exist_ok=True)
+(ROOT / 'test-output').mkdir(exist_ok=True)
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+preview = 'preview' in ARGS
+reopen = 'reopen' in ARGS
+blend = ROOT / 'Shunde-Campus.blend'
+registration=json.loads((ROOT/'src/plan.json').read_text(encoding='utf8'))
+
+
+def use_cycles(scene):
+    scene.render.engine = 'CYCLES'
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for backend in ('OPTIX', 'CUDA', 'HIP'):
+        try:
+            prefs.compute_device_type = backend
+            prefs.refresh_devices()
+        except (ValueError, TypeError, RuntimeError):
+            continue
+        if any(device.type == backend for device in prefs.devices):
+            for device in prefs.devices:
+                device.use = device.type == backend
+            scene.cycles.device = 'GPU'
+            print('RENDER DEVICE', backend, flush=True)
+            break
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 5
+    scene.cycles.diffuse_bounces = 3
+    scene.cycles.glossy_bounces = 2
+    scene.cycles.transparent_max_bounces = 14
+    scene.cycles.sample_clamp_indirect = 4
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGB'
+    scene.render.resolution_percentage = 100
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    scene.render.fps = 24
+    scene.render.use_persistent_data = True
+
+
+def collection(scene, name):
+    obj = bpy.data.collections.new(name)
+    scene.collection.children.link(obj)
+    return obj
+
+
+def move_to(obj, dest):
+    for coll in list(obj.users_collection):
+        coll.objects.unlink(obj)
+    dest.objects.link(obj)
+
+
+def camera(group, name, eye, target, lens):
+    data = bpy.data.cameras.new(name)
+    data.lens = lens
+    data.clip_start = .06
+    data.clip_end = 4500
+    obj = bpy.data.objects.new(name, data)
+    group.objects.link(obj)
+    obj.location = eye
+    obj.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
+    return obj
+
+
+def daylight(scene, cameras):
+    world = bpy.data.worlds.new('Pearl River daylight')
+    scene.world = world
+    if not world.node_tree:
+        world.use_nodes = True
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    sky = nodes.new('ShaderNodeTexSky')
+    sky.sky_type = 'MULTIPLE_SCATTERING'
+    sky.sun_elevation = math.radians(38)
+    sky.sun_rotation = math.radians(215)
+    sky.sun_disc = False
+    sky.altitude = 25
+    sky.aerosol_density = 1.08
+    sky.location = (-300, 0)
+    bg = nodes.get('Background')
+    links.new(sky.outputs[0], bg.inputs[0])
+    bg.inputs['Strength'].default_value = .4
+    data = bpy.data.lights.new('South China sun', 'SUN')
+    data.energy = 3.4
+    data.angle = math.radians(2.4)
+    data.color = (1.0, .874, .706)
+    light = bpy.data.objects.new('Afternoon', data)
+    cameras.objects.link(light)
+    light.location = (300, 485, 100)
+    light.rotation_euler = Vector((-.51, .89, -.65)).to_track_quat('-Z', 'Y').to_euler()
+    scene.view_settings.view_transform = 'AgX'
+    scene.view_settings.look = 'AgX - Medium Low Contrast'
+    scene.view_settings.exposure = -.05
+    for index, y in enumerate([546,554,559,564.5,570,574]):
+        data=bpy.data.lights.new('Porch daylight' if not index else 'Passage light', 'AREA')
+        data.shape='RECTANGLE'
+        data.size=9 if not index else 1.24
+        data.size_y=4 if not index else .18
+        data.energy=480 if not index else 62
+        data.color=(1,.91,.76)
+        fill=bpy.data.objects.new(data.name,data)
+        cameras.objects.link(fill)
+        fill.location=(331.35-.01142*(y-552),y,3.4 if not index else 3.64)
+        if not index:
+            fill.rotation_euler=Vector((0,1,-.14)).to_track_quat('-Z','Y').to_euler()
+
+
+def relief(material, scale, distance, strength):
+    nodes,links=material.node_tree.nodes,material.node_tree.links
+    shader=nodes.get('Principled BSDF')
+    if not shader:
+        return
+    noise=nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value=scale
+    noise.inputs['Detail'].default_value=3.5
+    noise.inputs['Roughness'].default_value=.61
+    noise.location=(-580,-450)
+    geom=nodes.new('ShaderNodeNewGeometry')
+    geom.location=(-810,-450)
+    links.new(geom.outputs['Position'],noise.inputs['Vector'])
+    bump=nodes.new('ShaderNodeBump')
+    bump.location=(-280,-435)
+    bump.inputs['Strength'].default_value=strength
+    bump.inputs['Distance'].default_value=distance
+    links.new(noise.outputs['Fac'],bump.inputs['Height'])
+    links.new(bump.outputs['Normal'],shader.inputs['Normal'])
+
+
+def bake_shadows(scene):
+    # Preserve glTF's 24 split vertices per box. Surface normals differ at the same position.
+    objects=[o for o in scene.objects if o.get('zone','').startswith('Chunfeng_') and o.name.endswith('_BoxGeometry')]
+    assert len(objects)==3
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in objects:
+        obj.select_set(True)
+        for modifier in obj.modifiers:
+            modifier.show_render=modifier.show_viewport=False
+        attrs=obj.data.color_attributes
+        attrs.new(name='CourtyardAO',type='FLOAT_COLOR',domain='POINT')
+        attrs.active_color_index=attrs.find('CourtyardAO')
+    bpy.context.view_layer.objects.active=objects[0]
+    scene.cycles.samples=64
+    old_distance=scene.world.light_settings.distance
+    scene.world.light_settings.distance=1.2
+    scene.render.bake.target='VERTEX_COLORS'
+    bpy.ops.object.bake(type='AO',target='VERTEX_COLORS',use_selected_to_active=False)
+    result={}
+    for obj in objects:
+        mesh=obj.data
+        rgba=np.empty(len(mesh.vertices)*4,dtype=np.float32)
+        mesh.color_attributes['CourtyardAO'].data.foreach_get('color',rgba)
+        ao=(rgba[::4].clip(0,1)*255).round().astype(np.uint8)
+        print('OCCLUSION',obj.name,len(ao),np.percentile(ao,[0,25,50,75,100]),flush=True)
+        assert len(ao)%24==0 and ao.max()>180 and ao.min()<100
+        result[obj['zone']]={'geometryKey':obj['geometryKey'],'occlusion':base64.b64encode(ao).decode('ascii')}
+        mesh.color_attributes.remove(mesh.color_attributes['CourtyardAO'])
+        for modifier in obj.modifiers:
+            modifier.show_render=modifier.show_viewport=True
+    (ROOT/'src'/'chunfeng-ao.json').write_text(json.dumps(result,indent=2)+'\n',encoding='ascii')
+    bpy.ops.object.select_all(action='DESELECT')
+    scene.render.bake.target='IMAGE_TEXTURES'
+    scene.world.light_settings.distance=old_distance
+    scene.cycles.samples=48
+
+
+def rider(group, cameras):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'Rider.glb'), import_pack_images=True)
+    for obj in set(bpy.data.objects) - before:
+        move_to(obj, group)
+    student = bpy.data.objects['Student']
+    tracking = bpy.data.objects.new('Cycling path in metres', None)
+    group.objects.link(tracking)
+    student.parent = tracking
+    shot = camera(cameras, '05 - Pedal tracking', (4.65, -.32, 1.12), (0, .02, .97), 40)
+    shot.parent = tracking
+    shot.data.dof.use_dof = True
+    shot.data.dof.focus_distance = 4.66
+    shot.data.dof.aperture_fstop = 2.8
+    detail=camera(cameras,'07 - Pedal closeup',(2.48,.04,.56),(0,0,.58),44)
+    detail.parent=tracking
+    detail.data.dof.use_dof=True
+    detail.data.dof.focus_distance=2.4
+    detail.data.dof.aperture_fstop=4
+    quarter=camera(cameras,'08 - Front tracking',(3.4,3.87,1.35),(0,.07,1),43)
+    quarter.parent=tracking
+    quarter.data.dof.use_dof=True
+    quarter.data.dof.focus_distance=5.05
+    quarter.data.dof.aperture_fstop=2.8
+    scene = bpy.context.scene
+    scene.frame_start = 1
+    scene.frame_end = 48
+    gap = 0
+    for i in range(49):
+        scene.frame_set(i)
+        tracking.location = (329.5, 519 + 2*math.pi*.356*3.5*i/24, -.028)
+        tracking.keyframe_insert(data_path='location', frame=i)
+        bpy.context.view_layer.update()
+        for side in ['Left', 'Right']:
+            pedal = bpy.data.objects[side+'Pedal'].matrix_world @ Vector((0, 0, .018))
+            foot = bpy.data.objects[side+'Foot'].matrix_world @ Vector((0, .055, -.108))
+            gap = max(gap, (foot-pedal).length)
+            if side == 'Right':
+                relative = pedal - tracking.location
+                assert abs(relative.y - .17*math.sin(i*math.pi/12)) < .001, (i, relative)
+    print('BLENDER PEDAL CONTACT max metres', gap, flush=True)
+    assert gap < .001
+    scene.frame_set(1)
+
+
+def interiors():
+    campus=bpy.context.scene
+    rooms=bpy.data.scenes.new('Chunfeng - interior studies')
+    bpy.context.window.scene=rooms
+    rooms.unit_settings.system='METRIC'
+    rooms['reference']='Game interiors from SMU guides. Door numbers, widths, lamps and furniture arrangements are illustrative.'
+    rooms.view_settings.view_transform='AgX'
+    rooms.view_settings.look='AgX - Medium High Contrast'
+    use_cycles(rooms)
+    rooms.cycles.max_bounces=7
+    rooms.cycles.diffuse_bounces=5
+    rooms.render.filepath='//renders/Chunfeng-dorm303.png'
+    bpy.ops.import_scene.gltf(filepath=str(ROOT/'Chunfeng-Rooms.glb'),import_pack_images=True)
+    cameras=collection(rooms,'13 Interior views')
+    for group in [o for o in rooms.objects if o.parent is None and o.type=='EMPTY']:
+        dest=collection(rooms,group.name)
+        for obj in [group,*group.children_recursive]:
+            move_to(obj,dest)
+            if 'BoxGeometry' in obj.name:
+                # The source boxes have split face normals. Weld only coincident points before beveling.
+                weld=obj.modifiers.new('Joined edges','WELD')
+                weld.merge_threshold=.00001
+                bevel=obj.modifiers.new('Soft arrises','BEVEL')
+                bevel.width=.005
+                bevel.segments=2
+                bevel.use_clamp_overlap=False
+                bevel.harden_normals=True
+        x=group.location.x
+        def light(name,loc,energy,w,h,colour,rotation=(0,0,0)):
+            data=bpy.data.lights.new(name,'AREA')
+            data.shape='RECTANGLE';data.size=w;data.size_y=h
+            data.energy=energy*{'09':1,'10':.53,'11':.21,'12':.22}[group.name[:2]]
+            data.color=colour
+            lamp=bpy.data.objects.new(name,data)
+            lamp.location=(x+loc[0],loc[1],loc[2]);lamp.rotation_euler=rotation
+            dest.objects.link(lamp)
+        warm=(1,.91,.79)
+        if group.name.startswith('09'):
+            for s in (-1,1):
+                for y in (-4,0,4):
+                    light('Dorm light',(s*1.395,y,2.73),44,2.02,.66,warm)
+            light('Balcony daylight',(-.88,4.61,1.74),245,3.32,1.78,(.73,.85,1),(-math.pi/2,0,0))
+        elif group.name.startswith('10'):
+            for s in (-1,1):
+                light('Hall daylight',(s*10.61,0,1.69),240,1.72,3.7,(.74,.88,1),(0,s*math.pi/2,0))
+                light('Hall light',(s*5.48,0,2.72),172,2,.66,warm)
+            light('Central downlight',(0,0,2.91),89,2,.66,warm)
+        else:
+            for s in (-1,1):
+                for y in (-4,0,4):
+                    light('Common room',(s*3.95,y,4.25),256,2.02,.66,warm)
+            if group.name.startswith('11'):
+                light('Kitchen daylight',(0,7.57,2.2),850,12,2.2,(.76,.88,1),(-math.pi/2,0,0))
+            else:
+                for s in (-1,1):
+                    light('Library daylight',(s*7.57,0,2.04),590,2,11.9,(.76,.88,1),(0,s*math.pi/2,0))
+    rooms.camera=camera(cameras,'09 - Dorm 303',(0,-4.52,1.56),(0,2.15,1.45),15.5)
+    camera(cameras,'10 - Third floor',(23.48,-.71,1.55),(34,1.35,1.62),21)
+    camera(cameras,'11 - Student kitchen',(59.3,-3.95,1.72),(64.05,5.24,.98),26)
+    camera(cameras,'12 - Reading room',(101.55,-5.31,1.92),(95.6,3.51,1.14),26)
+    print('ROOMS',len(rooms.objects),'objects',len([o for o in rooms.objects if o.type=='LIGHT']),'lights',flush=True)
+    assert len([o for o in rooms.objects if o.type=='LIGHT'])==27
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.window.scene=campus
+    return rooms
+
+
+def register_drawing(scene):
+    group=collection(scene,'22 SMU master plan - toggle to compare')
+    mat=np.array(registration['transform'])
+    x,y,u,v=registration['crop']
+    corners=(np.array([[x,y],[u,y],[u,v],[x,v]])-mat[2])@np.linalg.inv(mat[:2])
+    grid=bpy.data.meshes.new('Registered SMU 2019 drawing')
+    grid.from_pydata([(a,-b,49) for a,b in corners],[],[(0,3,2,1)])
+    uv=grid.uv_layers.new(name='Plan UV')
+    for i,xy in enumerate([(0,1),(0,0),(1,0),(1,1)]):
+        uv.data[i].uv=xy
+    plane=bpy.data.objects.new('2019 official plan',grid)
+    group.objects.link(plane)
+    plane['source']=registration['page']
+    plane['check_rms_m']=registration['stats']['rms']
+    image=bpy.data.images.load(str(ROOT/'src/official-plan.webp'))
+    material=bpy.data.materials.new('Plan comparison')
+    if not material.node_tree:
+        material.use_nodes=True
+    nodes=material.node_tree.nodes
+    tex=nodes.new('ShaderNodeTexImage');tex.image=image;tex.location=(-560,40)
+    shader=nodes['Principled BSDF']
+    material.node_tree.links.new(tex.outputs['Color'],shader.inputs['Base Color'])
+    shader.inputs['Alpha'].default_value=.58
+    grid.materials.append(material)
+    group.hide_render=True
+    group.hide_viewport=True
+
+
+def build():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.name = 'Shunde campus - North Gate to Lingyun'
+    scene.unit_settings.system = 'METRIC'
+    scene['reference'] = 'SMU master plan registered to local OSM coordinates. Heights, exact entrances and details are estimates.'
+    scene['official_plan'] = registration['page']
+    scene['mapping'] = 'OpenStreetMap contributors, ODbL. 1 unit = 1 metre. +X west / +Y south / +Z up.'
+    use_cycles(scene)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'Shunde-Campus.glb'), import_pack_images=True)
+    groups = {str(id):collection(scene, name) for id,name in [(1347352441,'01 Chunfeng - North'),(1347352442,'02 Chunfeng - Middle'),(1347352444,'03 Chunfeng - South')]}
+    campus=collection(scene,'04 Campus context')
+    vegetation=collection(scene,'05 Garden canopy')
+    cameras=collection(scene,'06 Views and daylight')
+    cycling=collection(scene,'07 Student and bicycle')
+    stands=collection(scene,'21 Athletics stands')
+    zones={key:collection(scene,name) for key,name in [
+        ('NorthGate_1580039819','14 North gate'),('Zhaobi','15 Inscription screen'),
+        ('Administration_Flag','16 Flag court'),('Athletics_Fence','17 Athletics'),
+        ('Lingyun_Platform','18 Tower terrace and square'),('Lingyun_Tower','19 Lingyun tower'),
+        ('Yishui_Clinic','20 Yishui clinic')]}
+    for obj in list(bpy.data.objects):
+        tag = obj.get('zone','').split('_')[-1]
+        dest = groups.get(tag,vegetation if obj.name.startswith('Canopy_') else campus)
+        dest=zones.get(obj.get('zone'),dest)
+        if obj.name.startswith(('CultureSquare','Culture paving','Lingyun terrace')):
+            dest=zones['Lingyun_Platform']
+        if obj.name.startswith('Athletics_'):
+            dest=zones['Athletics_Fence']
+        if obj.name.startswith('Stand_'):
+            dest=stands
+        record=next((r for r in registration['samples'] if r['id']==obj.get('osmId')),None)
+        if record:
+            obj['SMU pixel bounds']=record['sourceBox']
+            obj['SMU geometry adjusted']=record['adjusted']
+        move_to(obj,dest)
+        if dest in zones.values() and obj.name.endswith('_BoxGeometry'):
+            weld=obj.modifiers.new('Stone edges','WELD')
+            weld.merge_threshold=.00001
+            bevel=obj.modifiers.new('Fine profile','BEVEL')
+            bevel.segments=2
+            bevel.width=.008
+            bevel.harden_normals=True
+            bevel.use_clamp_overlap=True
+        if tag in groups and obj.name.endswith('_BoxGeometry'):
+            bevel=obj.modifiers.new('Stone and timber arrises','BEVEL')
+            bevel.width=.009
+            bevel.segments=2
+            bevel.limit_method='ANGLE'
+            bevel.harden_normals=True
+            bevel.use_clamp_overlap=False
+    for tag,group in groups.items():
+        assert len(group.objects)>8, (tag,len(group.objects))
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        bsdf=mat.node_tree.nodes.get('Principled BSDF')
+        if not bsdf:
+            continue
+        if mat.name.startswith('CampusWindows'):
+            bsdf.inputs['Metallic'].default_value=.3
+            bsdf.inputs['Roughness'].default_value=.24
+            bsdf.inputs['Coat Weight'].default_value=.36
+        else:
+            bsdf.inputs['Roughness'].default_value=.72
+    plaster=bpy.data.objects['Chunfeng_1347352441_BoxGeometry'].active_material.copy()
+    plaster.name='Chunfeng - fine pigmented render'
+    relief(plaster,57,.003,.29)
+    for group in groups.values():
+        for obj in group.objects:
+            if obj.name.endswith('_BoxGeometry'):
+                obj.active_material=plaster
+    relief(bpy.data.objects['Footways'].active_material,36,.006,.35)
+    water=bpy.data.objects['Water_22069852_1580069573'].active_material
+    water.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.19
+    relief(water,1.6,.14,.4)
+    daylight(scene,cameras)
+    camera(cameras,'01 - Entrance',(331.27,535,1.74),(331.07,550.36,1.74),33)
+    camera(cameras,'02 - Front elevation',(331.2,503,6.15),(331.35,553.7,10.72),23)
+    camera(cameras,'03 - Campus aerial',(270,450,120),(355,606,4),32)
+    camera(cameras,'04 - North east corner',(283,514,8.8),(321,555,10.5),24)
+    campus_view=camera(cameras,'06 - University',(155,-1010,1510),(155,374,0),43)
+    campus_view.data.type='ORTHO'
+    campus_view.data.ortho_scale=1550
+    main=camera(cameras,'13 - North Gate',(1.88,-49.6,2.32),(1.88,-3.75,9.74),27.5)
+    camera(cameras,'14 - Screen from main arch',(1.43,2.05,1.71),(1.43,19.4,2.85),28)
+    camera(cameras,'15 - Shunde Xinyuan Ji',(1.43,34,1.72),(1.43,19.4,2.86),25)
+    camera(cameras,'16 - Flag court',(-8.15,316.65,2.15),(1,379,11.7),26)
+    camera(cameras,'17 - Running track',(506.25,227,1.83),(549,182.5,3.24),27)
+    camera(cameras,'18 - Tower from culture square',(199.6,548.3,1.7),(173.2,499.44,17.9),24)
+    camera(cameras,'19 - Tower facing clinic',(180.8,512.4,1.75),(212.22,608,5.88),41)
+    camera(cameras,'20 - Clinic facing square',(212.22,599,2.01),(173.2,499.44,16.9),39)
+    camera(cameras,'21 - Lake plaza and clinic',(297,507,107),(193,552,4),29)
+    camera(cameras,'22 - Yishui clinic',(208,579,1.72),(212.22,608,7.62),24)
+    camera(cameras,'23 - Gate passage',(1.88,-20.7,1.72),(1.8,4.5,6.31),24)
+    camera(cameras,'24 - Athletics aerial',(475,112,90),(562,214,1),24)
+    survey=camera(cameras,'25 - Registered orthographic',(171.7,438.84,1570),(171.7,438.84,0),44)
+    survey.rotation_euler=(0,0,math.pi);survey.data.type='ORTHO';survey.data.ortho_scale=1440
+    camera(cameras,'26 - Seventeen arches',(80,468,6.5),(162,429,4.8),34)
+    camera(cameras,'27 - Avenue and lecture wings',(6,38,98),(3,282,4),29)
+    camera(cameras,'28 - Grandstand',(550,170,5.2),(627,202,4),28)
+    register_drawing(scene)
+    # A studio base under the site keeps the surveyed boundary legible from orbit.
+    bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-.65))
+    base=bpy.context.object
+    base.name='Survey backdrop'
+    move_to(base,campus)
+    ground=bpy.data.materials.new('Model base - muted jade')
+    if not ground.node_tree:
+        ground.use_nodes=True
+    ground.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.078,.145,.14,1)
+    ground.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.94
+    base.data.materials.append(ground)
+    rider(cycling,cameras)
+    scene.camera=main
+    interiors()
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type=='VIEW_3D':
+                space=area.spaces.active
+                space.region_3d.view_perspective='CAMERA'
+                space.overlay.show_overlays=False
+                space.clip_end=5000
+                space.shading.type='SOLID'
+                space.shading.color_type='VERTEX'
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.context.preferences.filepaths.file_preview_type='NONE'
+    bpy.ops.file.pack_all()
+    scene.render.filepath='//renders/Shunde-gate.png'
+    scene.render.image_settings.color_mode='RGB'
+    scene.render.use_file_extension=True
+    scene.render.use_overwrite=True
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend),compress=True)
+    return scene
+
+
+if reopen:
+    bpy.ops.wm.open_mainfile(filepath=str(blend))
+    scene=bpy.context.scene
+    use_cycles(scene)
+    use_cycles(bpy.data.scenes['Chunfeng - interior studies'])
+else:
+    scene=build()
+if 'bake' in ARGS:
+    bake_shadows(scene)
+if 'match' in ARGS:
+    scene.camera=bpy.data.objects['01 - Entrance']
+    scene.render.resolution_x=1600
+    scene.render.resolution_y=1066
+    scene.render.filepath=str(OUT/'Chunfeng-match.png')
+    bpy.ops.render.render(write_still=True,scene=scene.name)
+    scene.render.resolution_x=1920
+    scene.render.resolution_y=1080
+views={'01':'entrance','02':'front','03':'aerial','04':'corner','05':'bicycle','06':'campus','07':'pedals','08':'tracking'}
+views.update({'09':'dorm303','10':'corridor','11':'kitchen','12':'reading'})
+views.update({'25':'plan','26':'bridge','27':'avenue','28':'stands'})
+views.update({'13':'gate','14':'screen','15':'inscription','16':'flag','17':'track','18':'lingyun',
+              '19':'from-tower','20':'from-clinic','21':'square','22':'clinic','23':'passage','24':'stadium'})
+for code in (s for s in ARGS if s in views):
+    target=bpy.data.scenes['Chunfeng - interior studies'] if 9<=int(code)<=12 else scene
+    target.camera=next(o for o in target.objects if o.type=='CAMERA' and o.name.startswith(code+' -'))
+    target.render.resolution_percentage=40 if preview else 100
+    target.render.resolution_y=1480 if code=='25' else 1080
+    target.cycles.samples=5 if preview else 48
+    prefix='Shunde-' if int(code)>12 else 'Chunfeng-'
+    target.render.filepath=str((ROOT / 'test-output' if preview else OUT)/(prefix+views[code]+'.png'))
+    print('RENDERING',target.render.filepath,flush=True)
+    bpy.ops.render.render(write_still=True,scene=target.name)
+if 'motion' in ARGS:
+    scene.render.resolution_x=1280
+    scene.render.resolution_y=720
+    scene.render.resolution_percentage=100
+    scene.cycles.samples=12
+    for code in ['05','07','08']:
+        scene.camera=next(o for o in scene.objects if o.type=='CAMERA' and o.name.startswith(code+' -'))
+        scene.render.filepath=str(ROOT/'test-output'/('ride-'+code+'-'))
+        print('RENDERING',scene.camera.name,flush=True)
+        bpy.ops.render.render(animation=True)

@@ -1,0 +1,785 @@
+{
+  "project-00": {
+    "file": "project-00.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/F/7A/7F/859EC28FB3D3EA59585D3A4EACA_27595928_1AAFD.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-01": {
+    "file": "project-01.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/0/CF/2B/07C00E2DEE8BB1A9EF2D3EADBE5_325D498B_B9E0.jpg",
+    "size": [
+      800,
+      533
+    ]
+  },
+  "project-02": {
+    "file": "project-02.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/20/A0/8C2415BB68A2530A92206D40131_21495AA1_18846.jpg",
+    "size": [
+      1024,
+      742
+    ]
+  },
+  "project-03": {
+    "file": "project-03.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/90/56/BCF758C1842AC11A3B82596B010_32672535_10B19.jpg",
+    "size": [
+      1024,
+      575
+    ]
+  },
+  "project-04": {
+    "file": "project-04.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/3/B8/78/2D7E44AAD7BEFCD59F2CCA7E327_882DDE68_170BC.jpg",
+    "size": [
+      1024,
+      510
+    ]
+  },
+  "project-05": {
+    "file": "project-05.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/90/39/0E15D427F28D1E1BD02DCBC473B_76BE27BE_1B7FA.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-06": {
+    "file": "project-06.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/7D/B3/5123B878F3B18B750647578E437_726E75F8_B23E.jpg",
+    "size": [
+      712,
+      505
+    ]
+  },
+  "project-07": {
+    "file": "project-07.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/5/03/90/FF300A76B8EDA8F1BE8A56F398C_E7EF53D0_D54C.jpg",
+    "size": [
+      762,
+      475
+    ]
+  },
+  "project-08": {
+    "file": "project-08.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/5/3B/64/F41C4DA904422DF7A0945966FC5_E736D20B_D0BD.jpg",
+    "size": [
+      670,
+      337
+    ]
+  },
+  "project-09": {
+    "file": "project-09.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/C/8D/2E/4D9CF7B32E1B2CCBAA55BA69B5F_BBA40827_33ECD.jpg",
+    "size": [
+      1011,
+      579
+    ]
+  },
+  "project-10": {
+    "file": "project-10.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/F/3D/A7/1B63F12BCB9BC1A139B229C8041_3B4D87EE_3A604.jpg",
+    "size": [
+      1215,
+      523
+    ]
+  },
+  "project-11": {
+    "file": "project-11.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/21/DB/F52CFF2A6A457869061D562FB2E_AC509A3C_A11D.jpg",
+    "size": [
+      1024,
+      307
+    ]
+  },
+  "project-12": {
+    "file": "project-12.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/5C/20/BDE95EFA892DBE1C1ECAD44D3A4_480A6398_C90E.jpg",
+    "size": [
+      1024,
+      365
+    ]
+  },
+  "project-13": {
+    "file": "project-13.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/FF/06/27B8CBF09E2F081C5C52CC4A26B_36662ECF_8D48.jpg",
+    "size": [
+      1024,
+      209
+    ]
+  },
+  "project-14": {
+    "file": "project-14.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/2/F1/E7/AF1D2FAEA68319DE19042518115_61EC40C6_CB60.jpg",
+    "size": [
+      1024,
+      234
+    ]
+  },
+  "project-15": {
+    "file": "project-15.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/C/E8/B3/69FD8A0F96F582101A7B8133A31_DA45C75C_15347.jpg",
+    "size": [
+      1024,
+      539
+    ]
+  },
+  "project-16": {
+    "file": "project-16.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/51/4B/726FEB124E4C45B12049B69B57A_E1E7C993_1390E.jpg",
+    "size": [
+      1024,
+      400
+    ]
+  },
+  "project-17": {
+    "file": "project-17.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/E0/E1/D2B0306C7EEF1AF6110F915273B_D7865E4C_16A12.jpg",
+    "size": [
+      1024,
+      659
+    ]
+  },
+  "project-18": {
+    "file": "project-18.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/92/D0/2F1B9F3DB69895DD708F83AC8EB_01F51ACB_1F1F5.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-19": {
+    "file": "project-19.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/04/C9/5A054A04A364BC2843A06A107F0_D0EAA0EA_D2E4.jpg",
+    "size": [
+      1024,
+      368
+    ]
+  },
+  "project-20": {
+    "file": "project-20.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/7B/08/2BE629C7D6F45FF2EF05A717669_39CFCA41_1F6B7.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-21": {
+    "file": "project-21.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/36/79/FA96B0EB781ACFBAB1E8B8DE80E_31FA1B6A_262A4.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-22": {
+    "file": "project-22.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/2/D6/37/78C5F341F9F9920D9F4B35309BA_B6FC8443_1D592.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-23": {
+    "file": "project-23.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/7/C6/57/F7B8B3AAEB6B2AEF83250FB729E_5E56A691_16669.jpg",
+    "size": [
+      1024,
+      682
+    ]
+  },
+  "project-24": {
+    "file": "project-24.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/3/DC/91/389B0FD9A0076074A0D56B0D4C7_CC6BB366_B4CA.jpg",
+    "size": [
+      800,
+      600
+    ]
+  },
+  "project-25": {
+    "file": "project-25.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/B0/02/31356D3E3CDDD54826D83613DDD_0297392A_81AD.jpg",
+    "size": [
+      800,
+      534
+    ]
+  },
+  "project-26": {
+    "file": "project-26.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/C/3E/36/0B1D12F14B60F70F4F95B0EA3BA_81B8CF12_8CD0.jpg",
+    "size": [
+      800,
+      600
+    ]
+  },
+  "project-27": {
+    "file": "project-27.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/62/A2/0EB25F8C585F74558D8BF97FADA_25BCE30B_60267.jpg",
+    "size": [
+      960,
+      640
+    ]
+  },
+  "project-28": {
+    "file": "project-28.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/D5/D9/832DC088F2BD328ECB513D3864F_5952DF05_18323.jpg",
+    "size": [
+      1024,
+      576
+    ]
+  },
+  "project-29": {
+    "file": "project-29.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm",
+    "image": "https://portal.smu.edu.cn/__local/1/08/5C/00AD1759C162D9F328035CB8348_7F9BF53A_D2C0C.jpg",
+    "size": [
+      1440,
+      1080
+    ]
+  },
+  "flag-00": {
+    "file": "flag-00.jpeg",
+    "source": "https://news.smu.edu.cn/info/1012/132966.htm",
+    "image": "https://news.smu.edu.cn/__local/6/AE/62/1570A62680765B2F6D132EEC848_0693D6A2_28D5E.jpeg",
+    "size": [
+      1268,
+      713
+    ]
+  },
+  "flag-01": {
+    "file": "flag-01.jpeg",
+    "source": "https://news.smu.edu.cn/info/1012/132966.htm",
+    "image": "https://news.smu.edu.cn/__local/7/72/69/1D93C6D351C551961188A5BDC76_83158A3F_224E2.jpeg",
+    "size": [
+      1012,
+      663
+    ]
+  },
+  "flag-02": {
+    "file": "flag-02.jpeg",
+    "source": "https://news.smu.edu.cn/info/1012/132966.htm",
+    "image": "https://news.smu.edu.cn/__local/5/78/83/CD565AADA96CCC59391CF064004_CC317C41_361D3.jpeg",
+    "size": [
+      1266,
+      706
+    ]
+  },
+  "flag-03": {
+    "file": "flag-03.jpeg",
+    "source": "https://news.smu.edu.cn/info/1012/132966.htm",
+    "image": "https://news.smu.edu.cn/__local/F/60/F0/05391EA8D75A292293506118114_5022C97F_1DC66.jpeg",
+    "size": [
+      1256,
+      517
+    ]
+  },
+  "track-00": {
+    "file": "track-00.png",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/7/8D/76/B5C91E9DB36017E067C87D1C247_D48EC3A9_34158.png",
+    "size": [
+      858,
+      573
+    ]
+  },
+  "track-01": {
+    "file": "track-01.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/2/39/6F/D3D9B3C7D93258B1A9099926EAF_D2257DCB_24D84.jpeg",
+    "size": [
+      1080,
+      730
+    ]
+  },
+  "track-02": {
+    "file": "track-02.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/C/23/05/AF8CCBAFFC2243593284710E19C_9B32809B_2882A.jpeg",
+    "size": [
+      1080,
+      810
+    ]
+  },
+  "track-05": {
+    "file": "track-05.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/4/B1/24/3FECF7413D960C8A37954B0C672_F0BB6163_1659F.jpeg",
+    "size": [
+      1080,
+      720
+    ]
+  },
+  "track-11": {
+    "file": "track-11.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/F/F2/7D/441BE85A7A515CC9CCCD8491755_1DD88BAD_1EC0F.jpeg",
+    "size": [
+      1080,
+      720
+    ]
+  },
+  "track-12": {
+    "file": "track-12.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/6/05/C6/CD3F0F6BC694F519F288716A270_00062D53_19415.jpeg",
+    "size": [
+      1080,
+      720
+    ]
+  },
+  "track-13": {
+    "file": "track-13.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/9/3E/F7/BE38D3CCE0E81C709D6591F21FF_42073505_2CC20.jpeg",
+    "size": [
+      1080,
+      720
+    ]
+  },
+  "track-14": {
+    "file": "track-14.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/2/18/16/185DBE9148CB7CF5023F0DB1AA3_8A9C5C1D_20748.jpeg",
+    "size": [
+      1080,
+      719
+    ]
+  },
+  "track-15": {
+    "file": "track-15.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/5/CB/6E/34D03C105EB4AD46F1F7B1BBA73_1EE437BB_1022B.jpeg",
+    "size": [
+      1080,
+      719
+    ]
+  },
+  "track-16": {
+    "file": "track-16.png",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/B/42/8F/8590E4A25FC906D14672EBDDDD8_F69B2D53_62F58.png",
+    "size": [
+      1080,
+      810
+    ]
+  },
+  "track-17": {
+    "file": "track-17.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/7/51/AB/72C240FC082DD57829D5C7AC68C_4CFE0EB5_1C554.jpeg",
+    "size": [
+      1080,
+      719
+    ]
+  },
+  "track-18": {
+    "file": "track-18.jpeg",
+    "source": "https://www.smu.edu.cn/info/1139/56699.htm",
+    "image": "https://www.smu.edu.cn/__local/0/11/B5/DF3ED5087A22B36C5636DC901BA_30E3C29A_4A25F.jpeg",
+    "size": [
+      1080,
+      1616
+    ]
+  },
+  "plaza-00": {
+    "file": "plaza-00.jpg",
+    "source": "https://news.smu.edu.cn/info/1014/24886.htm",
+    "image": "https://news.smu.edu.cn/__local/E/18/DE/02FD88E1123BAB5BFAEC9F9AC34_E9910F05_12B99.jpg",
+    "size": [
+      1024,
+      768
+    ]
+  },
+  "plan-00": {
+    "file": "plan-00.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/62/4F/0D48084E6A149EC28F7BC3E02F6_FD00279E_2BF4F.jpg",
+    "size": [
+      1024,
+      667
+    ]
+  },
+  "plan-01": {
+    "file": "plan-01.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/5B/2A/CA60382811418FDE0DBE38CFB04_A81CC566_27D67.jpg",
+    "size": [
+      1024,
+      760
+    ]
+  },
+  "ceremony-00": {
+    "file": "ceremony-00.jpg",
+    "source": "https://www.smu.edu.cn/info/1139/4733.htm",
+    "image": "https://www.smu.edu.cn/__local/F/4C/2F/EFC0170DD1E3A8220F03B5DF786_E308826A_14580.jpg",
+    "size": [
+      1325,
+      545
+    ]
+  },
+  "design-00": {
+    "file": "design-00.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/C0/05/3BF0C3AD61EEDCCDE1B999D4D29_74E28F76_139B8.jpg",
+    "size": [
+      1024,
+      390
+    ]
+  },
+  "design-01": {
+    "file": "design-01.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/43/BB/2958BD39DA2AE685F1A9388A070_3D4518BC_11842.jpg",
+    "size": [
+      1024,
+      406
+    ]
+  },
+  "design-02": {
+    "file": "design-02.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/B/31/8C/3D7D2F0F5EDBDA4A9722E56EB51_B15DB7BE_17F25.jpg",
+    "size": [
+      1024,
+      675
+    ]
+  },
+  "design-03": {
+    "file": "design-03.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/B/25/3B/38BD3D516DD3422B7542B5B1D2D_DAC2CE8E_16B44.jpg",
+    "size": [
+      1024,
+      622
+    ]
+  },
+  "design-04": {
+    "file": "design-04.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/A/6E/F4/31E30368828A10CDEF2C9EACF9E_B26319AC_15FA1.jpg",
+    "size": [
+      1024,
+      602
+    ]
+  },
+  "design-05": {
+    "file": "design-05.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/1B/66/16DBB484C309EB25840D9AD3CC7_33BE9454_1F482.jpg",
+    "size": [
+      1024,
+      602
+    ]
+  },
+  "design-06": {
+    "file": "design-06.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/63/C5/05017420BB961EF482F95C93E85_A2FFD65A_1FE84.jpg",
+    "size": [
+      1024,
+      622
+    ]
+  },
+  "design-07": {
+    "file": "design-07.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/4/5F/B3/9DB06D3A8DC218BB0CB80827937_8B975200_130F5.jpg",
+    "size": [
+      1024,
+      622
+    ]
+  },
+  "design-08": {
+    "file": "design-08.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/49/66/A70ADE7CC9797B58287D6A70C2F_D7FB251A_162A5.jpg",
+    "size": [
+      1024,
+      604
+    ]
+  },
+  "design-09": {
+    "file": "design-09.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/AA/20/DC074C65A3CD82C6EC5E6F7D977_A770BA5D_1834F.jpg",
+    "size": [
+      1024,
+      603
+    ]
+  },
+  "design-10": {
+    "file": "design-10.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/98/32/7A12CF45E38D68A5BFDAB60A440_8BF53984_13678.jpg",
+    "size": [
+      1024,
+      406
+    ]
+  },
+  "design-11": {
+    "file": "design-11.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/D1/9B/D9BE8607FE40C7150FB5ABA0A40_0A6A4038_17DCD.jpg",
+    "size": [
+      1024,
+      604
+    ]
+  },
+  "design-12": {
+    "file": "design-12.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/7/CB/E3/9DBA66012697B01BEABAAF1D09C_0C941EE2_18D80.jpg",
+    "size": [
+      1024,
+      433
+    ]
+  },
+  "design-13": {
+    "file": "design-13.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/17011.htm",
+    "image": "https://portal.smu.edu.cn/__local/9/3D/53/284F753F23FD66A9DD711A43C82_3D7CA755_226DA.jpg",
+    "size": [
+      1024,
+      707
+    ]
+  },
+  "designland-00": {
+    "file": "designland-00.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/A/A0/4F/4F95F1E48F42E3F0DD246646B99_8FCE745A_EC04.jpg",
+    "size": [
+      1024,
+      365
+    ]
+  },
+  "designland-01": {
+    "file": "designland-01.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/B4/91/09E4FA442B9292FA9C8C0BE22B7_0CC8970A_20902.jpg",
+    "size": [
+      1024,
+      661
+    ]
+  },
+  "designland-02": {
+    "file": "designland-02.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/0/9B/55/2064DF6054644998F9934CBC881_1A6824C5_1D1BC.jpg",
+    "size": [
+      1024,
+      756
+    ]
+  },
+  "designland-03": {
+    "file": "designland-03.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/1/49/1A/98D29411018E42CB6C4EF01F87E_11F4152F_2113B.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  },
+  "designland-04": {
+    "file": "designland-04.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/3/53/56/C7B9EF240E964020CC124AA461E_CDEE9B43_166A5.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  },
+  "designland-05": {
+    "file": "designland-05.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/1/B8/EA/E1D0875DEDF643AB2735596B99F_53D758A2_1C8FE.jpg",
+    "size": [
+      1024,
+      805
+    ]
+  },
+  "designland-06": {
+    "file": "designland-06.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/5/57/2B/52645F8219FA0801EBBFBD041FF_3D5825D1_26E22.jpg",
+    "size": [
+      1024,
+      1451
+    ]
+  },
+  "designland-07": {
+    "file": "designland-07.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/3/D5/E8/0FBBB31A0A29148A4F49FBA27D3_E6B5D66B_1EC0D.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  },
+  "designland-08": {
+    "file": "designland-08.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/82/2E/478206B4ED4A2BE78DBD6F08CB1_421D4AF4_188AF.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  },
+  "designland-09": {
+    "file": "designland-09.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/4/51/B1/640C7F0736160CE8E440C0172BF_933D04F6_27905.jpg",
+    "size": [
+      1024,
+      771
+    ]
+  },
+  "designland-10": {
+    "file": "designland-10.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/C/35/8A/96C0EC3245391B0C4DA4E412575_C65B6ECD_22BE3.jpg",
+    "size": [
+      1024,
+      756
+    ]
+  },
+  "designland-11": {
+    "file": "designland-11.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/1B/18/E594BB721E38CD0AA8D08C19D28_0D3AFEAA_29783.jpg",
+    "size": [
+      1024,
+      756
+    ]
+  },
+  "designland-12": {
+    "file": "designland-12.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/55/F9/71DB8FB1965C6828E08FCA8D194_D82FA529_2154E.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  },
+  "designland-13": {
+    "file": "designland-13.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/0A/CC/C21D9AA53D24DB7F0256007A3F0_1F71D4F9_2AA8E.jpg",
+    "size": [
+      1024,
+      756
+    ]
+  },
+  "designland-14": {
+    "file": "designland-14.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/6/E4/78/7982ACF2A4AF346F046EE7A775D_B5CF13F0_236B3.jpg",
+    "size": [
+      1024,
+      756
+    ]
+  },
+  "designland-15": {
+    "file": "designland-15.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/E/95/B8/07987E5E4A126884A188E1A9372_B41A2340_27774.jpg",
+    "size": [
+      1024,
+      753
+    ]
+  },
+  "designland-16": {
+    "file": "designland-16.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/D/3E/A5/182EC4A0286DD2C3EA43D6497AC_754C209C_2084B.jpg",
+    "size": [
+      1024,
+      566
+    ]
+  },
+  "designland-17": {
+    "file": "designland-17.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/2/C8/CA/F65E1BA3B14352401AB73546FD2_36F50ED3_213C0.jpg",
+    "size": [
+      1024,
+      711
+    ]
+  },
+  "designland-18": {
+    "file": "designland-18.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/8/28/F8/5F3BFAA6E3682E8752F09FCA6FD_97C0389D_19F31.jpg",
+    "size": [
+      1024,
+      622
+    ]
+  },
+  "designland-19": {
+    "file": "designland-19.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/2/E1/07/B3416CE0AE6C59FB21B718D0B96_4B104305_18219.jpg",
+    "size": [
+      1024,
+      628
+    ]
+  },
+  "designland-20": {
+    "file": "designland-20.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/A/02/78/33385319D6B59BA2C7E60D57CC7_609F7FC1_1AD0D.jpg",
+    "size": [
+      1024,
+      628
+    ]
+  },
+  "designland-21": {
+    "file": "designland-21.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/4/31/A0/E62FAE23ED773C91EADDDE2335A_21F6BB99_1B32A.jpg",
+    "size": [
+      1024,
+      711
+    ]
+  },
+  "designland-22": {
+    "file": "designland-22.jpg",
+    "source": "https://portal.smu.edu.cn/hqbzb/info/1731/16991.htm",
+    "image": "https://portal.smu.edu.cn/__local/3/A0/38/8608C7F8957A4275FAFACFF687E_00CF5ACB_147F9.jpg",
+    "size": [
+      1024,
+      670
+    ]
+  }
+}

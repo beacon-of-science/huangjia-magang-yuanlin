@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>顺德校区 · 建筑取景</title>
+<style>
+*{box-sizing:border-box;letter-spacing:0}
+:root{color-scheme:dark;background:#131716;color:#f2f4f0;font:15px/1.55 'Microsoft JhengHei','Microsoft YaHei',sans-serif}
+body,h1,h2,p,figure{margin:0}header,footer,nav{display:flex;align-items:center;gap:20px}header{padding:16px 3%;border-bottom:1px solid #38403c}
+h1{font:bold 27px/1.15 KaiTi,STKaiti,serif}h2{font-size:21px}header a:first-of-type{margin-left:auto}
+a{color:#a5ddc6;text-decoration:none}a:hover{text-decoration:underline}button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0}
+main{max-width:1640px;margin:auto;padding:0 3% 24px}nav{padding:18px 0;flex-wrap:wrap;gap:8px 22px}
+nav button{color:#bcc4bd;border-bottom:2px solid transparent;padding:6px 0}nav button[aria-pressed=true]{color:#ffda96;border-color:#ffce7c}
+button:focus-visible,a:focus-visible{outline:2px solid #ffce7c;outline-offset:3px}
+.pair{display:grid;grid-template-columns:minmax(0,3.4fr) minmax(265px,1fr);gap:24px}figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0b0d0c}
+aside{align-self:center}aside img{display:block;width:100%;max-height:240px;object-fit:contain;background:#0b0d0c;margin:12px 0 4px}
+aside p{font-size:14px;margin:12px 0;color:#c2cac3}aside a,footer{font-size:13px}footer{justify-content:space-between;margin-top:9px;color:#b6c1b9;flex-wrap:wrap;gap:5px 12px}
+#go{display:inline-block;font-size:16px;font-weight:bold;margin-top:6px}#frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:18px}
+#frames button{min-width:0;color:#bac3bb;text-align:left;font-size:14px}#frames img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:3px solid transparent;margin-bottom:5px}
+#frames [aria-pressed=true] img{border-color:#ffd791}#frames [aria-pressed=true]{color:#ffd791}
+@media(max-width:950px){.pair{grid-template-columns:1fr;gap:14px}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:start}aside .ref{grid-row:1/5;grid-column:1}aside img{margin:0}aside h2{font-size:18px}aside p{margin:0}#frames{grid-template-columns:repeat(3,1fr)}header{gap:12px}h1{font-size:22px}}
+@media(max-width:540px){header{flex-wrap:wrap;font-size:13px}h1{width:100%}header a:first-of-type{margin-left:0}nav{font-size:14px;gap:5px 16px;padding:10px 0}aside{gap:5px 10px;grid-template-columns:40% 1fr}aside h2{font-size:16px}aside p,#frames button,aside a{font-size:12px}#frames{gap:12px 8px}#go{font-size:14px}footer{font-size:12px}}
+</style>
+<header><h1>南方医科大学 · 顺德校区</h1><a href="index.html">春风园与单车</a><a href="../Shunde-Campus.blend">Blender 工程</a></header>
+<main>
+<nav id="tabs" aria-label="校园分区"></nav>
+<div class="pair">
+  <figure><a id="full" target="_blank"><img id="image" alt=""></a><footer><span>Blender Cycles · 1920 × 1080</span><span id="counter"></span></footer></figure>
+  <aside><h2 id="title"></h2><div class="ref"><a id="enlarge" target="_blank"><img id="refImage" alt=""></a><a id="source" target="_blank" rel="noopener"></a></div><p id="detail"></p><a id="go">到这里漫游 ↗</a></aside>
+</div>
+<div id="frames"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const catalog={
+  tower:['../src/photos/tower.png','学生处 · 凌云塔与虹桥','https://portal.smu.edu.cn/xsc/info/1002/1689.htm'],
+  plan:['references/plan-01.jpg','后勤保障部 · 首期平面图','https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm'],
+  map:['../src/photos/map.jpg','顺德校区 · 校方地图','https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm'],
+  gate:['../src/photos/gate.jpg','校园风光 · 北大门','https://www.smu.edu.cn/info/1033/1043.htm'],
+  screen:['references/project-11.jpg','后勤保障部 · 首期工程相册','https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm'],
+  wall:['../src/screen-reference.jpg','校方《顺德新园记》图版','https://portal.smu.edu.cn/nydw/info/1012/1015.htm'],
+  flag:['references/flag-00.jpeg','新闻中心 · 升旗仪式','https://news.smu.edu.cn/info/1012/132966.htm'],
+  track:['references/track-00.png','南医 · 顺德校区运动会','https://www.smu.edu.cn/info/1139/56699.htm']
+}
+const shots=[
+  ['lingyun','广场望凌云塔','lingyun','tower','塔前文化广场位于景湖岸边。塔按十层建模，塔身和塔檐比例参照航拍。'],
+  ['from-tower','塔下望医务室','across','plan','朝广场另一侧望去，珠江大道对面是倚水居。广场标点稍偏离塔心和门诊部之间的直线。'],
+  ['from-clinic','医务室望凌云塔','clinic','map','从倚水居前方沿原路回望塔尖。两座建筑之间保留了道路和广场。'],
+  ['square','塔、广场与珠江大道','lingyun','plan','按校方总图校准后，塔心到广场标点约 38.3 米。铺地、坐凳与广场边界仍为近似设计。'],
+  ['clinic','倚水居门诊部','clinic','plan','医务室位于倚水居一楼。模型保留门诊部地图轮廓，门廊、楼高与招牌样式仍待现场照片核对。'],
+  ['gate','北大门正面','north','gate','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参照实拍视频第 218 秒。'],
+  ['passage','穿过主门洞','north','gate','主拱后方是独立照壁，信道从两侧绕行。门洞高度和照壁距离为模型估值。'],
+  ['screen','照壁正面','screen','screen','校名石面取自校方图版。中央高、两侧低的瓦顶和墙脚花带分开建模。'],
+  ['inscription','照壁背面','inscription','wall','石面纹理取自《顺德新园记》图版。原图字迹有限，远近关系依影像估算。'],
+  ['flag','行政楼升旗广场','flag','flag','旗台位于行政楼前方中轴。游戏里的旗面会随风摆动，旗台位置和杆高仍待实测。'],
+  ['track','田径场护栏','track','track','护栏分直道和弯道，沿跑道形成可碰撞的边界。栏高、间隔和开口位置暂为游戏配置。'],
+  ['stadium','运动场鸟瞰','track','map','依据足球场四角计算中心线及偏角，对应北面的游泳池和综合馆。']
+]
+const groups=[['凌云塔与医务室',0],['北门与照壁',5],['行政楼',9],['运动场',10]]
+function select(i){
+  const [key,title,destination,ref,note]=shots[i], [file,label,url]=catalog[ref]
+  $('image').src=$('full').href=`Shunde-${key}.png`;$('image').alt=title;$('title').textContent=title
+  $('enlarge').href=$('refImage').src=file;$('refImage').alt=label;$('source').href=url;$('source').textContent=label+' ↗'
+  $('detail').textContent=note;$('go').href='../dist/index.html#'+destination;$('counter').textContent=`${i+1} / ${shots.length}`
+  Array.from($('frames').children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+  Array.from($('tabs').children).forEach((b,n)=>b.setAttribute('aria-pressed',groups[n][1]<=i&&i<(groups[n+1]?.[1]??shots.length)))
+  location.hash=key
+}
+for(const [name,i] of groups){const tab=document.createElement('button');tab.textContent=name;tab.onclick=()=>select(i);$('tabs').append(tab)}
+shots.forEach(([key,title],i)=>{
+  const b=document.createElement('button'),img=document.createElement('img');img.alt='';img.src=`Shunde-${key}.png`
+  b.append(img,title);b.onclick=()=>{select(i);$('tabs').scrollIntoView({block:'nearest'})};$('frames').append(b)
+})
+function openHash(){select(Math.max(0,shots.findIndex(s=>s[0]===location.hash.slice(1))))}
+window.onhashchange=openHash;openHash()
+</script>
+</html>

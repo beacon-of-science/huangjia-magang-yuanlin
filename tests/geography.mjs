@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import {footprints,roads,bridges,water,gateway,entrance,canRow,mooring,walkable,insideBlock,mixPoint,tower,terraces,ground,hong,spans,autumnWings} from '../src/layout.js'
+import {accessible,routeBetween} from '../src/routes.js'
+import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
+import {polygonShape} from '../src/blocks.js'
+import {chunfengSites} from '../src/layout.js'
+import {fromPlan,toPlan,plan,standBoxes} from '../src/official-plan.js'
+import original from '../src/campus.json' with {type:'json'}
+import occlusion from '../src/chunfeng-ao.json' with {type:'json'}
+import {crankAngle,wheelRadius,gearRatio,legPose,thigh,shin,hipY,hipZ,pedalHalf,soleOffset,crankRadius,hubHeight} from '../src/cycling.js'
+
+const residences=chunfengSites.map(id=>entrance(id).block)
+assert.deepEqual(residences.map(b=>b.id),[1347352441,1347352442,1347352444])
+assert(residences[0].box.z>residences[1].box.z&&residences[1].box.z>residences[2].box.z)
+for(const b of residences){
+  assert.equal(b.levels,6)
+  const ao=Buffer.from(occlusion['Chunfeng_'+b.id].occlusion,'base64')
+  assert.equal(ao.length,[41472,40968,33576][residences.indexOf(b)])
+  assert(ao.length%24===0&&ao.some(v=>v>200)&&ao.some(v=>v<10))
+}
+
+const lap=wheelRadius*gearRatio*2*Math.PI
+const near=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`)
+assert.equal(spans,17)
+assert.equal(plan.samples.filter(s=>s.adjusted).length,22)
+assert.equal(plan.samples.filter(s=>s.check).length,9)
+const errors=[]
+for(const s of plan.samples){
+  const block=footprints.find(f=>f.id===s.id)
+  const [l,t,r,b]=s.sourceBox
+  const [x,z]=fromPlan([(l+r)/2,(t+b)/2])
+  const [i,j]=toPlan([x,z]);near(i,(l+r)/2);near(j,(t+b)/2)
+  if(s.check)errors.push(Math.hypot(x-s.originalCenter[0],z-s.originalCenter[1]))
+  if(!s.adjusted)continue
+  const uv=block.ring.map(toPlan)
+  for(const axis of [0,1]){
+    near(Math.min(...uv.map(p=>p[axis])),s.sourceBox[axis]);near(Math.max(...uv.map(p=>p[axis])),s.sourceBox[axis+2])
+  }
+  assert.notDeepEqual(block.ring,original.footprints.find(f=>f.id===s.id).ring)
+  for(const [u,v] of block.ring)assert(walkable(u,v)&&!footprints.some(f=>f!==block&&!f.link&&insideBlock(f,u,v)),`Collision ${s.name}`)
+}
+near(+Math.sqrt(errors.reduce((sum,v)=>sum+v*v,0)/errors.length).toFixed(2),plan.stats.rms)
+for(const corners of standBoxes)assert(!accessible(...mixPoint(corners[0],corners[2],.5)))
+console.log('Plan registration: 22 building bounds, 9 independent map checks, 17 openings and both stands verified')
+near(crankAngle(0),0);near(crankAngle(lap),2*Math.PI)
+const right=d=>legPose(crankAngle(d),1)
+near(right(0).pedalY,hubHeight+crankRadius)
+near(right(lap/4).pedalZ,-crankRadius)
+near(right(lap/2).pedalY,hubHeight-crankRadius)
+near(right(3*lap/4).pedalZ,crankRadius)
+for(let step=0;step<=360;step++){
+  const phase=crankAngle(lap*step/360)
+  const a=legPose(phase,1),b=legPose(phase,-1)
+  near(a.pedalZ,-b.pedalZ);near(a.pedalY+b.pedalY,2*hubHeight)
+  for(const {hip,knee,ankle,pedalY,pedalZ} of [a,b]){
+    near(hip+knee+ankle,0)
+    near(hipY-thigh*Math.cos(hip)-shin*Math.cos(hip+knee)-soleOffset,pedalY+pedalHalf)
+    near(hipZ-thigh*Math.sin(hip)-shin*Math.sin(hip+knee)-.055,pedalZ)
+  }
+}
+console.log('Three Blender bakes, forward rotation and 722 leg poses verified')
+
+const area=r=>Math.abs(ShapeUtils.area(r.map(([x,y])=>new Vector2(x,y))))
+const autumn=autumnWings.map(id=>entrance(id).block.box)
+assert.deepEqual(autumn.map(b=>b.z> -300?1:2),[1,2,2,1,1])
+assert(autumn[0].x>autumn[4].x&&autumn[4].x>autumn[3].x&&autumn[1].x>autumn[2].x)
+for(const p of [...footprints,...water]){
+  const g=new ShapeGeometry(polygonShape(p)).toNonIndexed(),pos=g.attributes.position
+  let triangles=0
+  for(let i=0;i<pos.count;i+=3)triangles+=area([i,i+1,i+2].map(j=>[pos.getX(j),pos.getY(j)]))
+  const expected=area(p.ring)-p.holes.reduce((s,r)=>s+area(r),0)
+  assert(Math.abs(triangles-expected)/expected<.0001,`Polygon ${p.id} area mismatch`)
+}
+for(let i=0;i<40;i++){
+  const {x,z}=i===22?{x:tower[0],z:tower[1]+10}:entrance(i)
+  assert(walkable(x,z)&&!footprints.some(b=>insideBlock(b,x,z)),`Entrance ${i} blocked`)
+  const route=routeBetween([gateway.x,37],[x,z])
+  assert(route.length>1,`No route to ${i}`)
+  for(let j=1;j<route.length;j++)for(let t=0;t<1;t+=.05)assert(accessible(...mixPoint(route[j-1],route[j],t)),`Route ${i} crosses a wall or lake`)
+}
+for(const p of terraces)for(let j=1;j<=p.steps;j++){
+  const d=p.length-p.tread*(j-.5)
+  assert(Math.abs(ground(p.x-d*p.s,p.z+d*p.c)-j*p.rise)<.001)
+}
+for(const b of bridges)for(let j=1;j<b.points.length;j++)for(let t=0;t<=1;t+=.01){
+  assert(walkable(...mixPoint(b.points[j-1],b.points[j],t)),`Bridge ${b.id} blocked`)
+}
+assert(canRow(...mooring))
+const center=mixPoint(...hong.points,.5)
+const [a,b]=hong.points,theta=Math.atan2(b[1]-a[1],b[0]-a[0])
+for(let d=-8;d<=8;d+=.2)assert(canRow(center[0]-Math.sin(theta)*d,center[1]+Math.cos(theta)*d),'Central arch obstructed')
+for(let j=1;j<spans;j++)assert(!canRow(...mixPoint(a,b,j/spans)),`Boat crosses pier ${j}`)
+assert.equal(footprints.length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
+for(const [id,metres] of [[1234356433,397.12],[22070478,555.64]]){
+  const {box}=footprints.find(b=>b.id===id)
+  assert(Math.abs(Math.hypot(gateway.x-box.x,gateway.z-box.z)-metres)<.01)
+}
+console.log('Geometry verified: 48 outlines, 3 water rings, 16 bridges, 40 routes, 17 steps and mapped axis distances')

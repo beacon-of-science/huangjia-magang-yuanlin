@@ -1,0 +1,15 @@
+import { defineConfig } from 'vite'
+import { viteSingleFile } from 'vite-plugin-singlefile'
+import { readFileSync,writeFileSync } from 'node:fs'
+
+const notices = ['three','lucide','ngraph.graph','ngraph.path','ngraph.events'].map(name=>readFileSync(new URL(`./node_modules/${name}/LICENSE`,import.meta.url),'utf8')).join('\n')
+export default defineConfig({plugins:[viteSingleFile(),{
+  name:'licenses',apply:'build',
+  transformIndexHtml(html){return html.replace('</body>',`<!--\n${notices}\n-->\n</body>`)},
+  closeBundle(){
+    const html=readFileSync('dist/index.html','utf8')
+    for(const [file,key] of [['Chunfeng','chunfeng'],['NorthGate','north'],['Lingyun','lingyun'],['Plan','plan']]){
+      writeFileSync(`dist/${file}.html`,html.replace('<html lang=',`<html data-start="${key}" lang=`))
+    }
+  }
+}]})
