@@ -25,7 +25,7 @@ export const archive={
 export function buildingRecord(block){
   const i=block.site
   const item=(name,kind,refs,design,uncertainty)=>({name,kind,refs,design,uncertainty})
-  if(i===0)return item('行政楼','admin',['built','flag','student'],1,'升旗台座标、阶数及窗格')
+  if(i===0)return item('行政楼','admin',['built','flag','student'],1,'升旗台坐标、阶数及窗格')
   if(i===1||i===36)return item(i===1?'图书馆':'图书馆中心楼','library',['library','built'],2,'中庭分区与穿廊尺寸')
   if(i===35)return item('紫荆坛','rotunda',['rotunda','map'],null,'檐口半径与栏杆分段')
   if([2,5,16,17,18,33].includes(i))return item(i===33?'春华堂塔楼':'春华堂','teaching',['spring','built','guide'],0,i===5?'原图层重复标第四栋，暂配二栋':'楼群实景，逐栋门窗未核实')

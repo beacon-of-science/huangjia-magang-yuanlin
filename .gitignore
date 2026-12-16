@@ -13,7 +13,6 @@ __pycache__/
 .env*
 *.zip
 *.bundle
-Shunde-Explorer.html
 renders/*.png
 renders/references/*
 !renders/references/index.json

@@ -1,7 +1,7 @@
 import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,MapPinned,Tags,Plus,Minus,Search,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
-  LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon } from 'lucide'
+  LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2 } from 'lucide'
 import { places,photo,viewpoint,fieldViews,fieldView } from './places.js'
 import { maps } from './map.js'
 import { sites } from './places.js'
@@ -11,7 +11,7 @@ import {autumnWings,chunfengSites,culture,stadium,screenWall,flagBase} from './l
 
 const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,ArrowUpFromLine,Footprints,MapPinned,Tags,Plus,Minus,Search,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
-  X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon}
+  X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2}
 const $=s=>document.querySelector(s)
 const aliases='學学 樓楼 館馆 圖图 雲云 壇坛 華华 實实 園园 暉晖 語语 風风 軒轩 醫医 復复 運运 動动 場场 門门 診诊 棟栋 區区 書书 總总 務务 網网 絡络 辦办 閱阅 覽览 體体 綜综 會会 議议 廳厅 碼码 頭头 東东 離离 討讨 論论 習习 觀观 臺台 階阶 師师 進进 報报 檔档 驗验 廚厨 計计 機机 數数 電电 一1 二2 三3 四4 五5'
 const searchChars=new Map(aliases.split(' ').map(pair=>[pair[0],pair[1]]))

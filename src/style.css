@@ -224,7 +224,20 @@ dialog::backdrop{background:#0d232c75;backdrop-filter:blur(7px)}
 .plan-bar button{gap:4px;font-size:13px;height:30px;min-width:48px}
 .plan-bar svg{width:16px;height:16px}
 .plan-bar [aria-pressed=true],#arrive{color:var(--gold)}
-.aligned #labels{opacity:.48}
+#scene.measuring{cursor:crosshair}
+#rulerBar{border-top:1px solid #ffffff40;padding-top:5px;gap:6px}
+#rulerPair{max-width:none;font-size:12px;padding:0 2px}
+#distance{min-width:60px;text-align:center;color:var(--gold);font-weight:700}
+#rulerBar button{min-width:32px;height:32px;border-radius:5px}
+#rulerBar button:disabled{opacity:.38;cursor:default}
+#rulerBar button:enabled:hover{background:#ffffff24}
+#rulerTrace{position:absolute;pointer-events:none;transform-origin:0 0;height:0}
+#rulerTrace:before{content:'';position:absolute;inset:-2.5px 0;background:#143434;border-block:1px solid white}
+#rulerTrace:after{content:'';position:absolute;inset:-1.5px 0;border-top:3px dashed #ffcd64}
+#rulerTrace span{position:absolute;z-index:1;translate:-50% -50%;width:13px;height:13px;background:#ffca55;border:2px solid #193632;box-shadow:0 0 0 2px white,0 1px 6px #142625;border-radius:50%}
+#rulerTrace #rulerEnd{left:100%;background:#ff865c}
 @media(max-width:930px){#planControls{top:140px}}
 @media(max-width:740px){#planControls{top:119px}#projection{max-width:calc(100% - 18px)}#projection button{min-width:32px;padding:3px 7px}}
-@media(max-height:520px) and (min-width:581px){#planControls{top:54px;left:12px;translate:0;width:270px}#survey.aligned #north{bottom:58px}#survey.aligned #scale{bottom:22px}}
+@media(max-width:450px){.aerial #directory{top:var(--edge);right:calc(var(--edge) + 123px);width:35px;height:35px}}
+@media(max-width:370px){.aerial #directory{right:calc(var(--edge) + 105px);width:31px;height:31px}.aerial .loc{max-width:149px}}
+@media(max-height:520px) and (min-width:581px){#planControls{top:70px;left:12px;translate:0;width:270px}#survey.aligned #north{bottom:58px}#survey.aligned #scale{bottom:22px}}

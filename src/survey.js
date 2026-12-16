@@ -1,15 +1,89 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {boundary,limits,footprints,lanes,water,fields,gate,plaza,tower,culture,stadium,clinicDoor} from './layout.js'
+import {boundary,limits,footprints,lanes,water,fields,gate,gateway,screenWall,plaza,tower,culture,stadium,clinicDoor} from './layout.js'
 import {places,viewpoint,sites,fieldView} from './places.js'
 import {plan,planOutline,standBoxes,centerLawn,axisLawn} from './official-plan.js'
 import sourcePlan from './official-plan.webp'
 import {polygonShape} from './blocks.js'
 
 const $=id=>document.getElementById(id)
+
+function planRuler(canvas,camera,state,focus){
+  const points=[],ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
+  const trace=$('rulerTrace'),tool=$('measure'),pair=$('rulerPair')
+  const presets={
+    square:['塔心至广场','tower',tower,culture],
+    clinic:['广场至门诊（估）','tower',culture,clinicDoor],
+    across:['塔心至门诊（估）','tower',tower,clinicDoor],
+    screen:['北门至照壁（估）','gate',[gateway.x,gateway.z],[screenWall.x,screenWall.z]]
+  }
+  for(const [id,[name]] of Object.entries(presets))pair.add(new Option(name,id))
+  let enabled=false,press=null
+  function project(){
+    if(!points.length)return
+    const [a,b=a]=points.map(point=>point.clone().project(camera))
+    const dx=(b.x-a.x)*innerWidth/2,dy=(a.y-b.y)*innerHeight/2
+    trace.style.left=`${(a.x+1)*innerWidth/2}px`
+    trace.style.top=`${(1-a.y)*innerHeight/2}px`
+    trace.style.width=`${Math.hypot(dx,dy)}px`
+    trace.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`
+  }
+  function refresh(){
+    const [start,end]=points
+    if(!end)pair.value=''
+    trace.hidden=!start;$('rulerEnd').hidden=!end
+    $('clearPoints').disabled=$('undoPoint').disabled=!start
+    $('distance').value=end?`${start.distanceTo(end).toFixed(1)} 米`:start?'已选起点':'待选起点'
+    project()
+  }
+  function clear(){press=null;points.length=0;refresh()}
+  function toggle(on){
+    enabled=on;tool.setAttribute('aria-pressed',String(on));tool.classList.toggle('chosen',on)
+    canvas.classList.toggle('measuring',on);$('rulerBar').hidden=!on;clear()
+  }
+  tool.onclick=()=>toggle(!enabled)
+  pair.onchange=()=>{
+    const preset=presets[pair.value]
+    pair.blur()
+    if(!preset)return clear()
+    const [,area,a,b]=preset
+    focus(area)
+    camera.updateMatrixWorld()
+    points.length=0
+    for(const [x,z] of [a,b])points.push(new T.Vector3(x,0,z))
+    refresh()
+  }
+  $('undoPoint').onclick=()=>{points.pop();refresh()}
+  $('clearPoints').onclick=clear
+  // OrbitControls owns the drag and pinch gestures. Only a stationary primary tap picks a point.
+  const cancel=()=>{press=null}
+  canvas.addEventListener('pointerdown',e=>{
+    press=enabled&&state.aerial&&e.isPrimary&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
+  })
+  const moved=e=>Math.hypot(e.clientX-press.x,e.clientY-press.y)>(e.pointerType==='touch'?8:4)
+  canvas.addEventListener('pointermove',e=>{if(press?.id===e.pointerId&&moved(e))cancel()})
+  canvas.addEventListener('pointercancel',cancel)
+  canvas.addEventListener('wheel',cancel,{passive:true})
+  window.addEventListener('blur',cancel)
+  canvas.addEventListener('pointerup',e=>{
+    if(press?.id!==e.pointerId)return
+    const tap=!moved(e);cancel()
+    if(!tap||!enabled||!state.aerial||state.paused)return
+    const r=canvas.getBoundingClientRect()
+    camera.updateMatrixWorld()
+    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera)
+    const point=ray.ray.intersectPlane(ground,new T.Vector3())
+    if(!point)return
+    if(points.length===2)points.length=0
+    points.push(point);refresh()
+  })
+  return {project,clear,show(on){tool.hidden=!on;$('labels').hidden=on;toggle(false)}}
+}
+
 export function survey(scene,canvas,state,travel,clear){
   const camera=new T.OrthographicCamera(-1,1,1,-1,1,5800)
   const orbit=new OrbitControls(camera,canvas)
+  const ruler=planRuler(canvas,camera,state,area=>{$('planFocus').value=area;reset(true)})
   orbit.enabled=false;orbit.minZoom=.6;orbit.maxZoom=12;orbit.maxPolarAngle=Math.PI*.416
   orbit.screenSpacePanning=false;orbit.zoomToCursor=true
   const layer=new T.Group();scene.add(layer);layer.visible=false
@@ -78,9 +152,14 @@ export function survey(scene,canvas,state,travel,clear){
     const offset=aligning?new T.Vector3(0,2100,-.01):portrait?new T.Vector3(flat?.01:1290,2100,0):flat?new T.Vector3(0,2100,.01):new T.Vector3(-240,1370,1790)
     if(aligning){
       const [x,z,w,h]=areas[$('planFocus').value]||[limits.x,limits.z,limits.w+57,limits.d+34]
-      unit=Math.max(w/(innerWidth-32),h/Math.max(140,innerHeight-(innerHeight<520?100:218)))
+      const sidePanel=innerHeight<=520&&innerWidth>580
+      const panel=$('planControls').getBoundingClientRect()
+      const left=sidePanel?panel.right+12:16,right=sidePanel?$('magnify').getBoundingClientRect().left-10:innerWidth-16
+      const top=sidePanel?54:panel.bottom+12+($('rulerBar').hidden?46:0)
+      const bottom=$('walk').getBoundingClientRect().top-10
+      unit=Math.max(w/(right-left),h/Math.max(140,bottom-top))
       camera.left=-(camera.right=innerWidth*unit/2);camera.bottom=-(camera.top=innerHeight*unit/2)
-      orbit.target.set(x,0,z+unit*(innerHeight<520?0:32))
+      orbit.target.set(x+unit*(left+right-innerWidth)/2,0,z+unit*(top+bottom-innerHeight)/2)
     }
     camera.position.copy(orbit.target).add(offset)
     orbit.enableRotate=!flat
@@ -92,7 +171,7 @@ export function survey(scene,canvas,state,travel,clear){
   function align(on){
     aligning=on;overlay.visible=on;$('planControls').hidden=!on
     $('alignment').classList.toggle('chosen',on);$('alignment').setAttribute('aria-pressed',String(on))
-    $('survey').classList.toggle('aligned',on);$('pins').hidden=on||!labels;$('labels').disabled=on
+    $('survey').classList.toggle('aligned',on);$('pins').hidden=on||!labels;ruler.show(on)
     if(on&&!ink.map){
       ink.map=new T.TextureLoader().load(sourcePlan,tex=>{tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;loaded=true;inkLevel();$('alignment').dataset.ready='true'})
       ink.needsUpdate=true
@@ -110,17 +189,18 @@ export function survey(scene,canvas,state,travel,clear){
   $('walk').onclick=()=>toggle(false);$('oblique').onclick=()=>{if(aligning)align(false);reset()};$('vertical').onclick=()=>align(false)
   $('alignment').onclick=()=>align(!aligning);$('opacity').oninput=inkLevel
   $('linework').onclick=()=>{showLines=!showLines;$('linework').setAttribute('aria-pressed',String(showLines));inkLevel()}
-  $('planFocus').onchange=()=>{reset(true);$('planFocus').blur()}
+  $('planFocus').onchange=()=>{ruler.clear();reset(true);$('planFocus').blur()}
   $('arrive').onclick=()=>{
     const key=areas[$('planFocus').value]?.[4]??'north'
     travel(typeof key==='number'?viewpoint(places[key]):fieldView(key))
   }
-  $('resetOrbit').onclick=()=>{if(aligning)$('planFocus').value='all';reset(flat)};$('zoomIn').onclick=()=>zoom(1.4);$('zoomOut').onclick=()=>zoom(1/1.4)
+  $('resetOrbit').onclick=()=>{if(aligning){ruler.clear();$('planFocus').value='all'}reset(flat)};$('zoomIn').onclick=()=>zoom(1.4);$('zoomOut').onclick=()=>zoom(1/1.4)
   $('labels').onclick=()=>{labels=!labels;$('pins').hidden=!labels}
   orbit.addEventListener('change',()=>dirty=true);addEventListener('resize',()=>reset(flat))
   function update(){
     orbit.update();if(!dirty)return
     camera.updateMatrixWorld();dirty=false
+    if(aligning)ruler.project()
     const north=new T.Vector3(0,0,1).transformDirection(camera.matrixWorldInverse)
     $('north').style.transform=`rotate(${Math.atan2(north.x,north.y)}rad)`
     const used=[]
@@ -130,7 +210,7 @@ export function survey(scene,canvas,state,travel,clear){
       btn.hidden=x<w/2||x>innerWidth-w/2||y<(portrait?148:100)||y>innerHeight-68||used.some(([a,b])=>Math.abs(x-a)<w&&Math.abs(y-b)<34)
       if(!btn.hidden){btn.style.left=x+'px';btn.style.top=y+'px';used.push([x,y])}
     }
-    const metres=[500,200,100,50,25,10,5].find(d=>d*camera.zoom/unit<(portrait?82:140))||5
+    const metres=[500,200,100,50,25,10,5,2,1,.5,.2,.1].find(d=>d*camera.zoom/unit<(portrait?82:140))||.1
     $('scale').textContent=`${metres} m`;$('scale').style.width=metres*camera.zoom/unit+'px'
     return true
   }

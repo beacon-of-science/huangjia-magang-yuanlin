@@ -20,7 +20,7 @@
 
 | 游戏配对 | OSM 轮廓 | 最长边（米） | 层数 | 依据 | 仍待核实 |
 | --- | --- | ---: | --- | --- | --- |
-| 行政楼 | [1234356433](https://www.openstreetmap.org/way/1234356433) | 126.7 | 5（类型或地图） | [首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[升旗仪式](https://news.smu.edu.cn/info/1012/132966.htm)、[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)、[design-01](renders/references/design-01.jpg) | 升旗台座标、阶数及窗格 |
+| 行政楼 | [1234356433](https://www.openstreetmap.org/way/1234356433) | 126.7 | 5（类型或地图） | [首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[升旗仪式](https://news.smu.edu.cn/info/1012/132966.htm)、[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)、[design-01](renders/references/design-01.jpg) | 升旗台坐标、阶数及窗格 |
 | 图书馆 | [22070478](https://www.openstreetmap.org/relation/22070478) | 105.6 | 7（类型或地图） | [图书馆](https://www.smu.edu.cn/info/1033/1033.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[design-02](renders/references/design-02.jpg) | 中庭分区与穿廊尺寸 |
 | 春华堂一栋 | [1347352446](https://www.openstreetmap.org/way/1347352446) | 48.9 | 6（类型或地图） | [总图](src/plan.json)、[春华堂](https://www.smu.edu.cn/info/1033/1041.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm)、[南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm)、[design-00](renders/references/design-00.jpg) | 楼群实景，逐栋门窗未核实 |
 | 秋实堂一栋 | [1580039809](https://www.openstreetmap.org/way/1580039809) | 65.8 | 7（类型或地图） | [总图](src/plan.json)、[秋实堂](https://www.smu.edu.cn/info/1033/1031.htm)、[四书院与楼栋示意图](https://www.smu.edu.cn/info/1139/25439.htm)、[首期工程表与竣工图](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) | 按分布图配对，窗列和入口估计 |

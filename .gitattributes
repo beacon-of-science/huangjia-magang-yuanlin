@@ -7,3 +7,4 @@
 *.blend binary
 *.zip binary
 *.ps1 text eol=crlf
+/Shunde-Explorer.html binary

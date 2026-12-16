@@ -7,7 +7,9 @@ export default defineConfig({plugins:[viteSingleFile(),{
   name:'licenses',apply:'build',
   transformIndexHtml(html){return html.replace('</body>',`<!--\n${notices}\n-->\n</body>`)},
   closeBundle(){
-    const html=readFileSync('dist/index.html','utf8')
+    const html=readFileSync('dist/index.html','utf8').replace(/\r+\n/g,'\n')
+    writeFileSync('dist/index.html',html)
+    writeFileSync('Shunde-Explorer.html',html)
     for(const [file,key] of [['Chunfeng','chunfeng'],['NorthGate','north'],['Lingyun','lingyun'],['Plan','plan']]){
       writeFileSync(`dist/${file}.html`,html.replace('<html lang=',`<html data-start="${key}" lang=`))
     }

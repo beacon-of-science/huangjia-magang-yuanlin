@@ -35,17 +35,25 @@
     <button id="aerial" class="glass" title="校园鸟瞰"><i data-i="MapPinned"></i></button>
     <section id="survey" hidden>
       <div id="pins"></div>
+      <div id="rulerTrace" aria-hidden="true" hidden><span id="rulerStart"></span><span id="rulerEnd"></span></div>
       <div id="projection" class="glass">
         <button id="oblique" title="斜角鸟瞰">3D</button>
         <button id="vertical" title="正上方俯视">俯视</button>
         <button id="alignment" title="校方总平面图叠加" aria-pressed="false"><i data-i="Layers"></i></button>
         <button id="labels" title="地标名称"><i data-i="Tags"></i></button>
+        <button id="measure" title="两点测距" aria-pressed="false" hidden><i data-i="Ruler"></i></button>
         <button id="reference" title="校方平面图"><i data-i="Map"></i></button>
         <button id="resetOrbit" title="回到全景"><i data-i="LocateFixed"></i></button>
       </div>
       <div id="planControls" hidden>
         <div class="plan-bar"><a id="planCredit" target="_blank" rel="noopener">校方总图 · 2019</a><input type="range" id="opacity" aria-label="校图透明度" min="0" max="100" value="64"><output for="opacity" id="amount">64%</output></div>
         <div class="plan-bar"><select id="planFocus" aria-label="校图区域"><option value="all">全校</option><option value="gate">北门与照壁</option><option value="axis">南方大道</option><option value="classes">教学区</option><option value="plaza">行政楼与旗台</option><option value="lake">景湖与十七孔桥</option><option value="tower">凌云塔与医务室</option><option value="rooms">春风园</option><option value="athletics">运动场</option><option value="library">图书馆</option></select><button id="linework" aria-pressed="true" title="显示模型轮廓"><i data-i="ScanEye"></i>轮廓</button><button id="arrive" title="前往所选区域"><i data-i="Navigation"></i>前往</button></div>
+        <div class="plan-bar" id="rulerBar" hidden>
+          <select id="rulerPair" aria-label="模型直线距离" title="模型直线距离"><option value="">自由测距</option></select>
+          <output id="distance" for="rulerPair" aria-label="模型直线距离" aria-live="polite"></output>
+          <button id="undoPoint" title="撤销上一点"><i data-i="Undo2"></i></button>
+          <button id="clearPoints" title="清除测量"><i data-i="Trash2"></i></button>
+        </div>
       </div>
       <div id="magnify"><button id="zoomIn" class="glass" title="放大"><i data-i="Plus"></i></button><button id="zoomOut" class="glass" title="缩小"><i data-i="Minus"></i></button></div>
       <button id="walk" class="glass"><i data-i="Footprints"></i>进入漫游</button>

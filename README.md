@@ -1,6 +1,12 @@
 # 南方医科大学顺德校区探索
 
-以南方医科大学顺德校区为背景的非官方 3D 自由探索游戏。支持 WebGL 2 的浏览器可直接打开构建后的 `dist/index.html`。如果下载的是单文件离线版 `Shunde-Explorer.html`，直接在浏览器打开即可。探索足迹保存在本机浏览器里。
+以南方医科大学顺德校区为背景的非官方 3D 自由探索游戏。可以从北门骑车穿过校园，在景湖划船，也可以走进春风园的宿舍。
+
+**[下载单文件离线版（约 16 MB）](https://github.com/fight76897-ctrl/smu-shunde-campus-explorer/raw/refs/heads/main/Shunde-Explorer.html)** · [逐栋建模依据](Campus-evidence.md) · [春风园实景依据](Chunfeng-evidence.md)
+
+请先登录有权访问此私有仓库的 GitHub 账号。用支持 WebGL 2 的浏览器打开下载的 `Shunde-Explorer.html`，无需安装依赖或启动服务器。探索足迹保存在本机浏览器里。
+
+![Blender Cycles 渲染的凌云塔、文化广场与珠江大道](renders/campus-preview.webp)
 
 ## 快速开始
 
@@ -9,6 +15,10 @@
 ## 校图对照
 
 打开 `dist/Plan.html` 或在鸟瞰模式点图层图标。选择区域后可叠加[后勤保障部 2019 年 5 月 6 日发布的总平面规划图](https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm)，调节透明度、切换轮廓、缩放和平移。点「前往」落到对应的实机场景。管委会导览图和秋实堂分布图仍可通过地图按钮查看。
+
+点尺子图标，在校图上选两点即可查看模型中的水平直线距离。拖动或缩放地图会保留测量结果。选第三点可重新起测，也可以撤销上一点或清空测量。切换区域、返回全景或关闭校图会清除选点。
+
+「自由测距」菜单还提供四组地标。模型中凌云塔塔心至文化广场标点约 38.3 米，广场标点至倚水居门诊部推定入口约 77.8 米，塔心至该入口约 115.4 米，北门中心至照壁中心约 23.2 米。门诊入口和照壁位置为估计值。读数保留一位小数，仅用于核对模型比例，现场距离仍待实测。
 
 总平面图原稿标注 1:2000。原图像素为 9627 × 6996。使用 17 个楼体中心拟合仿射变换，另留 9 个中心比较校方图面与初始公开地图。留出点平面偏差中位数为 1.57 米、均方根为 2.37 米、最大为 5.10 米。它们描述两份地图之间的差异，不能用来推断模型相对实地的精度。
 
@@ -22,14 +32,14 @@
 
 按 `G` 可以选北门、照壁、顺德新园记、升旗广场、田径场、文化广场、凌云塔下或倚水居楼前。从「凌云塔下」沿起始朝向往前，穿过广场及珠江大道后可抵达门诊部。搜索「医务室」也能打开倚水居门诊部。`B` 切换单车，`E` 进门。
 
-本版采用地图位置和校方图像作参考。广场边线、门洞净宽、旗台座标、护栏开口及门诊部外观尚缺实测。`npm run test:field` 运行骑行、碰撞、视线与对照页测试。`python tools/field_refs.py` 可取得校方公开数据，`node tools/field-register.mjs` 产生逐栋索引及本地参照图。两个工具依赖 Python 的 Pillow、BeautifulSoup，以及 Windows 上的 curl.exe 和 Node。
+本版采用地图位置和校方图像作参考。广场边线、门洞净宽、旗台坐标、护栏开口及门诊部外观尚缺实测。`npm run test:field` 运行骑行、碰撞、视线与对照页测试。`python tools/field_refs.py` 可取得校方公开数据，`node tools/field-register.mjs` 产生逐栋索引及本地参照图。两个工具依赖 Python 的 Pillow、BeautifulSoup，以及 Windows 上的 curl.exe 和 Node。
 
 ## 春风园与 Blender
 
 - [从春风园出发](dist/Chunfeng.html)可直接到北侧入口前的步道。按住 `W` 走到门前，出现「进入春风园」时按 `E`，进大堂后按 `G` 选座别、三楼和 303 宿舍。手机可用摇杆及画面上的交互按钮。名录也能搜索「德风书院」「春风原」。
 - [实景比对](renders/index.html)左边是校方照片，右边是同一比例画框的 Cycles 渲染。拖动分界线可核对门洞、檐口和匾额。旁边两页收录十二个机位和[八秒骑乘视频](renders/Cycling.mp4)。[建模依据](Chunfeng-evidence.md)列出各项数据与限制。
 - [新版 Blender 工程](Shunde-Campus.blend)以米为单位，内嵌 127 张图像，设有 28 个机位。`Shunde campus - North Gate to Lingyun` 包含室外模型、三个宿舍集合与骑车角色。集合 `22 SMU master plan` 默认隐藏，在材质预览中开启后可通过 25 号正交相机核对地图。`Chunfeng - interior studies` 有四组独立室内场景，位置仅用于编辑。
-- 浏览器用 Three.js 即时绘制，春风园三座建筑使用 Blender Cycles 烘焙的顶点环境屏蔽，保留动态时间、天气和阴影。`renders/` 的静态图及视频原帧由 Blender Cycles 脱机算出。
+- 浏览器用 Three.js 实时绘制，春风园三座建筑使用 Blender Cycles 烘焙的顶点环境遮蔽，保留动态时间、天气和阴影。`renders/` 的静态图及视频原帧由 Blender Cycles 离线渲染。
 
 ## 校园模型
 
@@ -45,7 +55,7 @@
 
 平面几何使用 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的公开数据。`src/campus.json` 为衍生地理数据，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。使用 WGS84 原点东经 113.2237155°、北纬 22.793°，X 朝西、Z 朝北、Y 朝上。`tools/project.mjs` 将经纬度换算成原点附近的局部米制平面。未为行走时间另行缩放。
 
-采用校界 202121397、北门 1580039819、行政楼 1234356433、图书馆 22070478、景湖 22069852。包含 48 组建筑和连廊轮廓、75 段道路及步道（含 16 段桥）、38 处场地及泳池。北门至行政楼、图书馆的外置矩形中心直线距离分别约为 397 米与 556 米。距离用来核对比例，并非步行路线长度。
+采用校界 202121397、北门 1580039819、行政楼 1234356433、图书馆 22070478、景湖 22069852。包含 48 组建筑和连廊轮廓、75 段道路及步道（含 16 段桥）、38 处场地及泳池。北门至行政楼、图书馆的外接矩形中心直线距离分别约为 397 米与 556 米。距离用来核对比例，步行路线长度会随道路走向而变化。
 
 可用 [地图 API](https://api.openstreetmap.org/api/0.6/map.json?bbox=113.2156,22.7845,113.2285,22.7936) 取得同一范围的公开原始数据，运行 `node tools/project.mjs 地图文件名.json` 可重新投影。地图持续更新，对象识别码及几何可能改变。游戏运行只需已投影的 `src/campus.json`。
 
@@ -98,7 +108,7 @@
 
 ## 开发与测试
 
-`npm ci` 安装依赖，`npm run dev` 启动本机开发环境。`npm run build` 产生脱机单档，`npm test` 使用本机 Chrome 运行 Playwright 测试。测试截屏位于 `test-output/`。`tools/sources.ps1` 可用 PowerShell 7 补齐遗失的校方素材。
+`npm ci` 安装依赖，`npm run dev` 启动本机开发环境。`npm run build` 同步生成 `dist/index.html` 和根目录的 `Shunde-Explorer.html`。`npm test` 使用本机 Chrome 运行 Playwright 测试。`npm run test:plan` 在断网环境检查单文件一致性、校图测距、分区跳转与宿舍入口。测试截图位于 `test-output/`。`tools/sources.ps1` 可用 PowerShell 7 补齐遗失的校方素材。
 
 `npm run model` 导出 GLB 后以 Three.js 重载并比对全部 48 组外墙的水平边界。`node tests/geography.mjs` 另核对三角化面积、桥面与桥孔通行、楼栋顺序、阶梯高度及北门至 40 个入口的路网。这些测试验证引擎是否正确使用数据，无法替代现场量测。`npm run preview:video` 会用本机 Chrome 和 FFmpeg 重新输出实机预览。
 
@@ -117,6 +127,6 @@ npm.cmd run build
 npm.cmd test
 ```
 
-`bake` 以 64 采样、1.2 米距离烘焙三座建筑的环境屏蔽。`src/chunfeng-ao.json` 含模型矩阵指纹，几何变更后游戏会略过失配的烘焙并发出提示。`match` 产生 1600 × 1066 的入口比对图。`01` 至 `12` 可以按需指定，`reopen preview 01` 可低采样预览。室外、骑车动画与室内可分别从 `Shunde-Campus.glb`、`Rider.glb`、`Chunfeng-Rooms.glb` 导入其他软件。
+`bake` 以 64 采样、1.2 米距离烘焙三座建筑的环境遮蔽。`src/chunfeng-ao.json` 含模型矩阵指纹，几何变更后游戏会略过失配的烘焙并发出提示。`match` 产生 1600 × 1066 的入口比对图。`01` 至 `12` 可以按需指定，`reopen preview 01` 可低采样预览。室外、骑车动画与室内可分别从 `Shunde-Campus.glb`、`Rider.glb`、`Chunfeng-Rooms.glb` 导入其他软件。
 
 骑行时以实际移动距离推进曲柄，轮半径 0.356 米，曲柄长 0.17 米，齿比 3.5。双脚相差半圈，膝踝关节由鞋底接触点反解。`Rider.glb` 是原地循环，Blender 里的 `Cycling path in metres` 负责向前平移。视频依次播放侧视、半速踏板特写与前侧跟拍。三个机位均取同一段两秒动画，视频全长八秒。
