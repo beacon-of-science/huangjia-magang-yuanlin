@@ -1,6 +1,6 @@
 import createGraph from 'ngraph.graph'
 import {aStar} from 'ngraph.path'
-import {lanes,walkable,insideBlock,footprints,tower,mixPoint,nearPath,gateway,wet,inPassage,civicObstacle,nearFence} from './layout.js'
+import {lanes,walkable,insideBlock,footprints,tower,mixPoint,nearPath,gateway,wet,inPassage,inResidencePassage,civicObstacle,nearFence} from './layout.js'
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const length=(a,b)=>distance(a.data,b.data)
@@ -10,7 +10,7 @@ const search=aStar(graph,{distance:length,heuristic:length})
 
 export function accessible(x,z){
   if(!walkable(x,z)||Math.hypot(x-tower[0],z-tower[1])<8.3||civicObstacle(x,z,.59)||nearFence(x,z))return false
-  if(inPassage(x,z))return true
+  if(inPassage(x,z)||inResidencePassage(x,z))return true
   if(Math.abs(z-gateway.z)<5.5){
     const dx=Math.abs(x-gateway.x)
     if(dx>6.85&&dx<18.62||dx>21.5&&dx<72.6)return false

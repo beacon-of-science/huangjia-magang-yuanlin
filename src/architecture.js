@@ -6,6 +6,9 @@ import { buildBlocks,buildBridges } from './blocks.js'
 import { paint } from './draw.js'
 import { sites } from './places.js'
 import inscription from './gate-inscription.png'
+import entrancePhoto from './photos/chunfeng.jpg'
+import teachingImage from './photos/teaching.jpg'
+import {prepareQiushi} from './qiushi.js'
 
 const red=0xb33523,dark=0x682620,gold=0xe7ae58
 const pi=Math.PI
@@ -31,7 +34,10 @@ async function gatePlaque(){
 export async function architecture(k) {
   const {box,beam,cyl,orb,wall,mesh}=k
   const plaque=await gatePlaque()
-  const archive=new Image();archive.src=wallReference;await archive.decode()
+  const archive=new Image(),chunfeng=new Image(),directory=new Image()
+  archive.src=wallReference;chunfeng.src=entrancePhoto;directory.src=teachingImage
+  await Promise.all([archive.decode(),chunfeng.decode(),directory.decode()])
+  prepareQiushi(directory)
   // Use the two actual stone panels, excluding the surrounding buildings and the article text.
   const relief=(x,y,w,h)=>{
     const map=paint(w*2,h*2,(ctx,W,H)=>{
@@ -39,20 +45,25 @@ export async function architecture(k) {
     })
     return new T.MeshStandardMaterial({map,roughness:.87,bumpMap:map,bumpScale:.018,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.12})
   }
-  const tileMap=paint(256,256,(c,W,H)=>{
+  function tileSurface(slate){
+    const tileMap=paint(256,256,(c,W,H)=>{
     c.fillStyle='#9d4427';c.fillRect(0,0,W,H)
     for(let i=0;i<W;i+=32){
       const g=c.createLinearGradient(i,0,i+32,0)
-      ;['#572c25','#93462d','#c07042','#d38a51','#9a492c','#713827'].forEach((color,j)=>g.addColorStop(j/5,color))
+      const colors=slate?['#161b26','#27334c','#475670','#68738a','#34415c','#1d2539']:['#572c25','#93462d','#c07042','#d38a51','#9a492c','#713827']
+      colors.forEach((color,j)=>g.addColorStop(j/5,color))
       c.fillStyle=g;c.fillRect(i,0,32,H)
-      for(let j=0;j<H;j+=64){c.fillStyle='rgba(50,15,4,.3)';c.fillRect(i,j,32,3);c.fillStyle='#ffad6b';c.fillRect(i,j+4,32,1)}
+      for(let j=0;j<H;j+=64){c.fillStyle='rgba(20,18,15,.38)';c.fillRect(i,j,32,3);c.fillStyle=slate?'#99a2b6':'#ffad6b';c.fillRect(i,j+4,32,1)}
     }
   })
   tileMap.wrapS=tileMap.wrapT=T.RepeatWrapping
-  const roofMat=new T.MeshStandardMaterial({map:tileMap,bumpMap:tileMap,bumpScale:.032,roughness:.74,side:T.DoubleSide})
+    return new T.MeshStandardMaterial({map:tileMap,bumpMap:tileMap,bumpScale:.032,roughness:.74,side:T.DoubleSide})
+  }
+  const roofMat=tileSurface(false),slateMat=tileSurface(true)
   // Four sloping surfaces share a ridge. Lift each corner progressively towards the eaves.
-  function roof(x,y,z,w,d,h,detail=false){
-    const half=w/2, depth=d/2, ridge=Math.max(.15,half-depth*.74)
+  function roof(x,y,z,w,d,h,detail=false,slate=false,pyramid=false){
+    const half=w/2, depth=d/2, ridge=pyramid?.12:Math.max(.15,half-depth*.74)
+    const ridgeColor=slate?0x273449:0x903427
     const verts=[],uv=[],idx=[]
     function point(side,u,v){
       const edge=(side===1 || side===3)
@@ -74,29 +85,29 @@ export async function architecture(k) {
         const a=point(side,2*i/steps-1,1),b=point(side,2*(i+1)/steps-1,1)
         beam(0x482d2a,a,b,.18,true)
         if(detail){
-          a[1]-=.125;b[1]-=.125;beam(0xc1713c,a,b,.065,true)
+          a[1]-=.125;b[1]-=.125;beam(slate?0xc2b392:0xc1713c,a,b,.065,true)
         }
       }
-      for(let j=0;j<m;j++)beam(0x903427,point(side,1,j/m),point(side,1,(j+1)/m),.104)
+      for(let j=0;j<m;j++)beam(ridgeColor,point(side,1,j/m),point(side,1,(j+1)/m),.104)
       const a=point(side,1,1),b=[x+Math.sign(a[0]-x)*(half+.26),a[1]+h*.24,z+Math.sign(a[2]-z)*(depth+.16)]
-      beam(0x83352b,a,b,.1);orb(gold,...b,.083,.13,.083)
+      beam(ridgeColor,a,b,.1);orb(slate?ridgeColor:gold,...b,.083,.13,.083)
       if(detail&&side%2===0){
         const count=Math.ceil(w/.245)
         for(let i=0;i<count;i++){
           const u=(i+.5)/count*2-1,[px,py,pz]=point(side,u,1)
-          cyl(0xa85d33,px,py+.025,pz,.084,.19,[pi/2,0,0])
+          cyl(slate?0x293753:0xa85d33,px,py+.025,pz,.084,.19,[pi/2,0,0])
           box(0x653930,px,py-.22,pz-Math.sign(pz-z)*.43,.095,.14,.97)
         }
       }
     }
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-    geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,roofMat,0,0,0)
+    geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,slate?slateMat:roofMat,0,0,0)
     box(dark,x,y-.09,z,w-.5,.17,d-.45)
-    box(0x973626,x,y+h+.06,z,ridge*2+.5,.26,.33)
+    box(ridgeColor,x,y+h+.06,z,ridge*2+.5,.26,.33)
     for(const s of [-1,1]){
-      cyl(0xaa462d,x+s*ridge,y+h+.24,z,.19,.5)
-      orb(0xdd8741,x+s*ridge,y+h+.56,z,.135,.21,.135)
+      cyl(ridgeColor,x+s*ridge,y+h+.24,z,.19,.5)
+      orb(slate?ridgeColor:0xdd8741,x+s*ridge,y+h+.56,z,.135,.21,.135)
     }
   }
 
@@ -153,6 +164,6 @@ export async function architecture(k) {
   const woodEdge=0x78402d
   northGate(k,plaque,relief(392,2229,484,123),relief(427,1503,370,93))
   k.local(...towerPoint,1,1,1,tower,pi+towerAzimuth,'Lingyun_Tower')
-  buildBlocks(k,roof,roofMat,sites)
+  buildBlocks(k,roof,roofMat,sites,chunfeng,slateMat)
   buildBridges(k)
 }

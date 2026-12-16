@@ -2,84 +2,428 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>顺德校区 · 建筑取景</title>
+<title>顺德校区 · 实景对照图库</title>
 <style>
 *{box-sizing:border-box;letter-spacing:0}
-:root{color-scheme:dark;background:#131716;color:#f2f4f0;font:15px/1.55 'Microsoft JhengHei','Microsoft YaHei',sans-serif}
-body,h1,h2,p,figure{margin:0}header,footer,nav{display:flex;align-items:center;gap:20px}header{padding:16px 3%;border-bottom:1px solid #38403c}
-h1{font:bold 27px/1.15 KaiTi,STKaiti,serif}h2{font-size:21px}header a:first-of-type{margin-left:auto}
-a{color:#a5ddc6;text-decoration:none}a:hover{text-decoration:underline}button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0}
-main{max-width:1640px;margin:auto;padding:0 3% 24px}nav{padding:18px 0;flex-wrap:wrap;gap:8px 22px}
-nav button{color:#bcc4bd;border-bottom:2px solid transparent;padding:6px 0}nav button[aria-pressed=true]{color:#ffda96;border-color:#ffce7c}
-button:focus-visible,a:focus-visible{outline:2px solid #ffce7c;outline-offset:3px}
-.pair{display:grid;grid-template-columns:minmax(0,3.4fr) minmax(265px,1fr);gap:24px}figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0b0d0c}
-aside{align-self:center}aside img{display:block;width:100%;max-height:240px;object-fit:contain;background:#0b0d0c;margin:12px 0 4px}
-aside p{font-size:14px;margin:12px 0;color:#c2cac3}aside a,footer{font-size:13px}footer{justify-content:space-between;margin-top:9px;color:#b6c1b9;flex-wrap:wrap;gap:5px 12px}
-#go{display:inline-block;font-size:16px;font-weight:bold;margin-top:6px}#frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:18px}
-#frames button{min-width:0;color:#bac3bb;text-align:left;font-size:14px}#frames img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:3px solid transparent;margin-bottom:5px}
-#frames [aria-pressed=true] img{border-color:#ffd791}#frames [aria-pressed=true]{color:#ffd791}
-@media(max-width:950px){.pair{grid-template-columns:1fr;gap:14px}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:start}aside .ref{grid-row:1/5;grid-column:1}aside img{margin:0}aside h2{font-size:18px}aside p{margin:0}#frames{grid-template-columns:repeat(3,1fr)}header{gap:12px}h1{font-size:22px}}
-@media(max-width:540px){header{flex-wrap:wrap;font-size:13px}h1{width:100%}header a:first-of-type{margin-left:0}nav{font-size:14px;gap:5px 16px;padding:10px 0}aside{gap:5px 10px;grid-template-columns:40% 1fr}aside h2{font-size:16px}aside p,#frames button,aside a{font-size:12px}#frames{gap:12px 8px}#go{font-size:14px}footer{font-size:12px}}
+:root{color-scheme:dark;--amber:#ffd28b;--mint:#a1e0cb;--muted:#afbbb8;--rule:#36403e;
+  background:#141817;color:#f5f6f4;font:15px/1.55 'Microsoft YaHei','PingFang SC',sans-serif}
+body,h1,h2,p,figure{margin:0}
+[hidden]{display:none!important}
+a{color:var(--mint);text-decoration:none;text-underline-offset:4px}
+a:hover{text-decoration:underline}
+button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.wrap,main{width:min(94%,1560px);margin:auto}
+header{border-bottom:1px solid var(--rule)}
+.wrap,nav,.toolbar,.stepper,figcaption,.notes{display:flex;align-items:center}
+.wrap{gap:20px;min-height:68px;font-size:14px}
+h1{font:bold 26px/1.3 KaiTi,STKaiti,serif}
+.wrap span{color:var(--muted);padding-left:18px;border-left:1px solid var(--rule);margin-right:auto}
+nav{overflow-x:auto;gap:23px;scrollbar-width:thin;scrollbar-color:#4e5b57 transparent;border-bottom:1px solid var(--rule)}
+nav button{flex:none;color:#c0cbc7;border-bottom:3px solid transparent;padding:15px 0 12px}
+nav button:focus-visible{outline-offset:-2px}
+nav button:hover,#frames button:hover{color:white}
+nav [aria-pressed=true]{color:var(--amber);border-color:currentColor}
+nav button::after,.thumb::after,#counter{font:13px/1.4 Consolas,monospace;font-variant-numeric:tabular-nums}
+nav button::after{content:attr(data-count);margin-left:6px;opacity:.85}
+nav [data-group=all]{margin-left:auto}
+.toolbar{gap:16px;padding:18px 0}
+h2{font-size:23px;line-height:1.4;margin-right:auto}
+.stepper{gap:8px}
+.stepper button,#go,#retry{display:inline-flex;align-items:center;justify-content:center;border-radius:5px;min-height:40px}
+.stepper button{width:40px;border:1px solid #48524f}
+.stepper button:hover,#retry:hover{background:#303936;color:var(--amber)}
+#counter{color:#d2dbd7;white-space:nowrap;min-width:7ch;text-align:center}
+#go{background:var(--mint);color:#102e25;font-weight:bold;text-decoration:none;gap:7px;padding:0 15px}
+#go:hover{background:#c6f5e5}
+.pair{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:18px}
+figure{display:flex;flex-direction:column;min-width:0}
+.stage{position:relative;flex:1 0 auto;width:100%;background:#090c0b}
+.model .stage{aspect-ratio:16/9}
+.stage>a,.stage img,#pending{position:absolute;inset:0;width:100%;height:100%}
+img{object-fit:contain;display:block}
+.stage a{cursor:zoom-in}
+#pending{display:grid;align-content:center;justify-items:center;color:var(--muted);gap:10px}
+#retry{padding:0 14px;gap:6px;color:var(--mint);border:1px solid var(--rule)}
+figcaption{gap:4px 12px;justify-content:space-between;flex-wrap:wrap;padding-bottom:9px;font-size:13px;color:var(--muted)}
+figcaption strong{font-size:15px;font-weight:600;color:var(--amber)}
+#refType{color:var(--mint)}
+#source{color:#c6d2cf}
+.notes{align-items:baseline;gap:12px;font-size:14px;color:#ccd5d2;padding:17px 0;border-bottom:1px solid var(--rule)}
+#evidence{flex:none;color:var(--mint);font-weight:600}
+#evidence[data-kind=map]{color:#abccf3}
+#evidence[data-kind=inferred]{color:var(--amber)}
+#record{margin-left:8px}
+#frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px;padding:22px 0 36px}
+#frames button{align-self:start;text-align:left;font-size:14px;color:#c1cdc9}
+.thumb{position:relative;display:block;aspect-ratio:16/9;background:#090c0b;margin-bottom:7px}
+.thumb img{width:100%;height:100%;position:absolute}
+.thumb::after{content:attr(data-camera);position:absolute;top:100%;left:0;padding-top:9px;color:var(--muted)}
+.thumb.missing{display:grid;place-items:center;font-size:12px;color:var(--muted)}
+.thumb.missing::before{content:'待补图'}
+.thumb.missing img{visibility:hidden}
+.name{display:block;margin-left:24px}
+#frames [aria-pressed=true],#frames [aria-pressed=true] .thumb::after{color:var(--amber)}
+#frames [aria-pressed=true] .thumb{outline:2px solid var(--amber);outline-offset:2px}
+@media(max-width:1100px){
+  .wrap{gap:13px}h1{font-size:22px}nav{gap:19px}#frames{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  .wrap{flex-wrap:wrap;gap:5px 16px;padding:10px 0;font-size:13px}.wrap span{display:none}.wrap a:first-of-type{margin-left:auto}
+  .pair{gap:12px}figcaption{font-size:12px;gap:3px 6px}h2{font-size:20px}.toolbar{padding:12px 0;gap:12px}
+  nav button{padding:11px 0 9px}#frames{gap:14px 10px}
+}
+@media(max-width:660px){
+  .wrap{min-height:0;justify-content:space-between}.wrap a:first-of-type{margin-left:0}h1{width:100%;font-size:20px}
+  nav{font-size:14px;gap:18px}.toolbar{display:grid;grid-template-columns:1fr auto;gap:7px 10px}
+  h2{grid-column:1/-1;font-size:19px}.stepper{gap:5px}.stepper button{width:40px}#go{font-size:14px;padding:0 12px}
+  .pair{grid-template-columns:1fr;gap:14px}.ref .stage{aspect-ratio:16/9}
+  figcaption{padding-bottom:5px}figcaption strong{font-size:14px}.notes{font-size:13px;gap:9px;padding:12px 0}
+  #frames{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:16px}#frames button{font-size:13px}
+  .thumb::after{padding-top:7px;font-size:12px}.name{margin-left:19px}
+}
+@media(max-width:360px){#frames{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{font-size:12px;gap:5px 8px}}
+@media(max-height:500px) and (min-width:661px){
+  .wrap{min-height:42px;padding:5px 0}h1{font-size:19px}nav button{padding:7px 0 5px}
+  .toolbar{padding:6px 0}h2{font-size:18px}figcaption{padding-bottom:5px}.notes{padding:10px 0}
+}
 </style>
-<header><h1>南方医科大学 · 顺德校区</h1><a href="../dist/Plan.html">校图叠加</a><a href="index.html">春风园与单车</a><a href="../Shunde-Campus.blend">Blender 工程</a></header>
+<header><div class="wrap">
+  <h1>南方医科大学 · 顺德校区</h1><span>实景对照图库</span>
+  <a href="../Shunde-Explorer.html#plan">校图叠加</a>
+  <a href="index.html">春风园与单车</a>
+  <a href="../Shunde-Campus.blend">Blender 工程</a>
+</div></header>
 <main>
-<nav id="tabs" aria-label="校园分区"></nav>
-<div class="pair">
-  <figure><a id="full" target="_blank"><img id="image" alt=""></a><footer><span id="resolution"></span><span id="counter"></span></footer></figure>
-  <aside><h2 id="title"></h2><div class="ref"><a id="enlarge" target="_blank"><img id="refImage" alt=""></a><a id="source" target="_blank" rel="noopener"></a></div><p id="detail"></p><a id="go">到这里漫游 ↗</a></aside>
-</div>
-<div id="frames"></div>
+  <nav id="tabs" aria-label="校园分区"></nav>
+  <div class="toolbar">
+    <h2 id="title" aria-live="polite"></h2>
+    <div class="stepper">
+      <button id="prev" aria-label="上一机位" title="上一机位"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <span id="counter"></span>
+      <button id="next" aria-label="下一机位" title="下一机位"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <a id="go"><span id="action">进入游戏</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+  </div>
+  <div class="pair">
+    <figure class="model">
+      <figcaption><strong>模型渲染</strong><span id="resolution"></span></figcaption>
+      <div class="stage">
+        <a id="full" target="_blank" rel="noopener" title="查看渲染原图"><img id="image" alt="" fetchpriority="high"></a>
+        <div id="pending" hidden><span role="status">渲染图暂不可用</span><button id="retry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>重新加载</button></div>
+      </div>
+    </figure>
+    <figure class="ref">
+      <figcaption><strong id="refType"></strong><a id="source" target="_blank" rel="noopener"></a></figcaption>
+      <div class="stage"><a id="enlarge" target="_blank" rel="noopener" title="放大参照图"><img id="refImage" alt="" fetchpriority="high"></a></div>
+    </figure>
+  </div>
+  <div class="notes"><span id="evidence"></span><p><span id="detail"></span><a id="record" target="_blank" rel="noopener" hidden></a></p></div>
+  <div id="frames" role="group" aria-label="机位缩略图"></div>
 </main>
+<!-- Lucide icons: ChevronLeft, ChevronRight, ArrowUpRight, RotateCw
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <script>
 const $=id=>document.getElementById(id)
+// Local references keep the gallery usable from file://. The source links open the school pages.
+const scenery='https://www.smu.edu.cn/info/1033/'
+const student='https://portal.smu.edu.cn/xsc/info/1002/1689.htm'
+const guide='https://www.smu.edu.cn/info/1139/25439.htm'
+const life='https://news.smu.edu.cn/info/1014/95716.htm'
+const projects='https://portal.smu.edu.cn/hqbzb/info/1731/'
 const catalog={
-  master:['../src/official-plan.webp','后勤保障部 · 2019 年总平面图','https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm'],
-  bridge:['../src/photos/bridge.jpg','校园风光 · 虹桥盛景','https://www.smu.edu.cn/info/1033/1029.htm'],
-  tower:['../src/photos/tower.png','学生处 · 凌云塔与虹桥','https://portal.smu.edu.cn/xsc/info/1002/1689.htm'],
-  plan:['references/plan-01.jpg','后勤保障部 · 首期平面图','https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm'],
-  map:['../src/photos/map.jpg','顺德校区 · 校方地图','https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm'],
-  gate:['../src/photos/gate.jpg','校园风光 · 北大门','https://www.smu.edu.cn/info/1033/1043.htm'],
-  screen:['references/project-11.jpg','后勤保障部 · 首期工程相册','https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm'],
-  wall:['../src/screen-reference.jpg','校方《顺德新园记》图版','https://portal.smu.edu.cn/nydw/info/1012/1015.htm'],
-  flag:['references/flag-00.jpeg','新闻中心 · 升旗仪式','https://news.smu.edu.cn/info/1012/132966.htm'],
-  track:['references/track-00.png','南医 · 顺德校区运动会','https://www.smu.edu.cn/info/1139/56699.htm']
+  library:['../src/photos/library.jpg','校园风光 · 图书馆外观',scenery+'1033.htm'],
+  spring:['../src/photos/spring.jpg','校园风光 · 春华堂',scenery+'1041.htm'],
+  springPassage:['../src/photos/springPassage.png','学生处 · 春华堂走廊',student],
+  lecture:['../src/photos/lecture.jpeg','卫生管理学院 · 4102 课堂','https://www.smu.edu.cn/info/1140/55829.htm'],
+  autumn:['../src/photos/autumn.jpg','校园风光 · 秋实堂',scenery+'1031.htm'],
+  teaching:['../src/photos/teaching.jpg','新生指南 · 秋实堂教室分布图',guide,'校方地图'],
+  admin:['../src/photos/admin.png','学生处 · 行政楼',student],
+  bridge:['../src/photos/bridge.jpg','校园风光 · 虹桥盛景',scenery+'1029.htm'],
+  tower:['../src/photos/tower.png','学生处 · 凌云塔与虹桥',student],
+  gate:['../src/photos/gate.jpg','校园风光 · 北大门',scenery+'1043.htm'],
+  screen:['previews/project-11.webp','后勤保障部 · 首期工程相册',projects+'16971.htm','校方图版'],
+  wall:['../src/screen-reference.jpg','《顺德新园记》图版','https://portal.smu.edu.cn/nydw/info/1012/1015.htm','校方图版'],
+  flag:['previews/flag-00.webp','新闻中心 · 升旗仪式','https://news.smu.edu.cn/info/1012/132966.htm'],
+  track:['previews/track-00.webp','南医 · 顺德校区运动会','https://www.smu.edu.cn/info/1139/56699.htm'],
+  arena:['../src/photos/arena.jpg','校园风光 · 综合馆外观',scenery+'1027.htm'],
+  chunfeng:['../src/photos/chunfeng.jpg','新生指南 · 春风园入口',guide],
+  colleges:['../src/photos/colleges.jpeg','生活指南 · 四书院入口',life],
+  dorm:['../src/photos/dorm.jpeg','生活指南 · 学生宿舍',life],
+  dorm2:['../src/photos/dorm2.jpeg','生活指南 · 宿舍内景',life],
+  rehab:['reference-rehab.webp','后勤保障部 · 康复楼',projects+'16881.htm','工程配图'],
+  bme:['reference-bme.webp','后勤保障部 · 医工楼',projects+'16811.htm','工程配图'],
+  overview:['../src/photos/overview.jpg','校园风光 · 顺德校区大观',scenery+'1042.htm'],
+  master:['../src/official-plan.webp','后勤保障部 · 2019 年总平面图','https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm','校方地图'],
+  plan:['previews/plan-01.webp','后勤保障部 · 首期平面图',projects+'17001.htm','校方地图'],
+  map:['../src/photos/map.jpg','顺德校区 · 校方地图','https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm','校方地图']
 }
-const shots=[
-  ['lingyun','广场望凌云塔','lingyun','tower','塔前文化广场位于景湖岸边。塔按十层建模，塔身和塔檐比例参照航拍。'],
-  ['from-tower','塔下望医务室','across','plan','朝广场另一侧望去，珠江大道对面是倚水居。广场标点稍偏离塔心和门诊部之间的直线。'],
-  ['from-clinic','医务室望凌云塔','clinic','map','从倚水居前方沿原路回望塔尖。两座建筑之间保留了道路和广场。'],
-  ['square','塔、广场与珠江大道','lingyun','plan','按校方总图校准后，塔心到广场标点约 38.3 米。铺地、坐凳与广场边界仍为近似设计。'],
-  ['clinic','倚水居门诊部','clinic','plan','医务室位于倚水居一楼。模型保留门诊部地图轮廓，门廊、楼高与招牌样式仍待现场照片核对。'],
-  ['gate','北大门正面','north','gate','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参照实拍视频第 218 秒。'],
-  ['passage','穿过主门洞','north','gate','主拱后方是独立照壁，通道从两侧绕行。门洞高度和照壁距离为模型估值。'],
-  ['screen','照壁正面','screen','screen','校名石面取自校方图版。中央高、两侧低的瓦顶和墙脚花带分开建模。'],
-  ['inscription','照壁背面','inscription','wall','石面纹理取自《顺德新园记》图版。原图字迹有限，远近关系依影像估算。'],
-  ['flag','行政楼升旗广场','flag','flag','旗台位于行政楼前方中轴。游戏里的旗面会随风摆动，旗台位置和杆高仍待实测。'],
-  ['track','田径场护栏','track','track','护栏分直道和弯道，沿跑道形成可碰撞的边界。栏高、间隔和开口位置暂为游戏配置。'],
-  ['stadium','运动场鸟瞰','track','map','依据足球场四角计算中心线及偏角，对应北面的游泳池和综合馆。'],
-  ['stands','西侧看台','track','master','按总图上的两段已建轮廓放置。看台的排数、挑檐和座位颜色为游戏设计。'],
-  ['plan','全校正投影','plan','master','校方总图以北为上。已用 17 个楼体中心配准，再用 9 个独立位置核对。点下方链接可在游戏中调整底图透明度。'],
-  ['avenue','南方大道中轴','avenue','master','绿地、两侧道路与横向步道向南延伸至教学区。绿化品种和种植间距为近似值。'],
-  ['bridge','景湖十七孔桥','bridge','bridge','按总图中的十七孔桥标注调整桥孔。中央桥洞保留游戏划船通道，桥墩与栏杆细部仍待测量。']
+const records={
+  reading:['图书馆服务导览，第 69 页起','https://fxxjy.smu.edu.cn/userfiles/files/2022/2d02b2de41974e2.pdf#page=69'],
+  lecture:['4102 教室活动报道','https://www.smu.edu.cn/info/1140/55829.htm'],
+  dance:['校报 · 街舞大赛','https://news.smu.edu.cn/info/1021/114976.htm']
+}
+const kinds={photo:'实拍对照',map:'地图定位',inferred:'推测还原',plate:'图版对照'}
+// Camera number, PNG stem, caption, game hash, reference, evidence, scope, optional document.
+const groups=[
+  ['library','图书馆',[
+    [29,'library','图书馆北入口','library','library','photo','从北侧看，中央大拱门与两侧楼翼相接。校方照片可对照拱门轮廓，拱高和台阶数尚未实测。'],
+    [53,'library-arch','图书馆拱门近景','library','library','photo','近看门廊内侧与拱脚。拱券厚度、门洞进深和石材分缝按照片估算。'],
+    [30,'library-aerial','图书馆内院鸟瞰','library','master','map','总图标出图书馆周边道路和主体位置。内院通道、屋面高差与中央楼体的衔接仍待核对。'],
+    [32,'library-lobby','图书馆大堂','libraryLobby','library','inferred','外观照用于辨认馆舍。大堂的服务台、门厅尺度与采光方式按游戏动线布置。','reading'],
+    [33,'library-study','图书馆自习室','study','library','inferred','馆舍外观见校方照片。自习室的桌列、灯具与座位编号由游戏设定。','reading'],
+    [36,'library-digital','二楼电子阅览区','digital','library','inferred','外观照只能确认馆舍。电脑桌的行距、屏幕数量与窗边通道为推测布置。','reading'],
+    [37,'library-pods','单人学习舱','pods','library','inferred','游戏将学习舱分排设置。舱位数量、隔断材料和安放位置均未实测，照片仅示馆舍外观。','reading'],
+    [44,'library-meeting','研讨室公共区','seminar','library','inferred','模型用一条公共通道串联研讨室。门牌顺序与房间位置待核，照片仅示馆舍外观。','reading'],
+    [38,'library-seminar','一号研讨室','discussion','library','inferred','室内采用围桌讨论布局。座位数、桌椅朝向与门窗位置为游戏设计，照片仅示馆舍外观。','reading'],
+    [43,'library-social','三楼中文社科书库','social','library','inferred','模型在书架之间留出阅读区。书架朝向、藏书分区与座位布局待核，照片仅示馆舍外观。','reading'],
+    [39,'library-donations','四楼赠书专区','donations','library','inferred','模型按主题摆放赠书。实际书架数量、类别与标牌样式待核，照片仅示馆舍外观。','reading']
+  ]],
+  ['chunhua','春华堂',[
+    [57,'chunhua','春华堂楼前','chunhua','spring','photo','春华堂在南方大道西侧，北接翰林路。校方实拍可对照楼群外观，各栋的窗列与门位尚待核对。'],
+    [59,'chunhua-gallery','春华堂连廊','gallery','springPassage','inferred','学生处的照片可对照走廊砖栏和檐下收边。具体拍摄楼栋未核实，柱距和架空高度为推测。'],
+    [61,'lecture','春华堂 4102 教室','lecture','lecture','photo','对照卫生管理学院在春华堂 4102 的课堂实拍。讲台和黑板参考报道配图，座位排数与室内尺度为推测。'],
+    [66,'teaching-aerial','春华堂与秋实堂鸟瞰','avenue','master','map','南方大道把两组教学楼分在东西两侧。总图可核对楼群的平面关系，屋顶与连廊高度为估值。']
+  ]],
+  ['qiushi','秋实堂',[
+    [58,'qiushi','秋实堂楼前','qiushi','autumn','photo','秋实堂在南方大道东侧，与春华堂相对。照片可对照实验楼群的立面，逐栋入口和窗数仍待核实。'],
+    [60,'qiushi-gallery','秋实堂连廊','eastGallery','autumn','inferred','模型按地图轮廓布置连廊。照片仅作楼群外观参照，廊下净高、柱位与通行范围为推测。'],
+    [62,'computer','秋实堂计算机实验室','computer','teaching','inferred','分布图标出一栋二楼和三楼的计算机实验室。游戏取二楼，电脑数量、桌列与走道按用途推测。'],
+    [63,'lab','秋实堂物理实验室','lab','teaching','inferred','分布图将物理实验室标在二栋一楼。实验台的排布、尺寸和室内设备为游戏设计。'],
+    [64,'anatomy','秋实堂局解实验室','anatomy','teaching','inferred','分布图标明四栋二楼为局解实验室，三楼为系解实验室。模型取二楼，陈列与分组桌位为推测。'],
+    [65,'dance','秋实堂舞房','dance','teaching','inferred','校报记载了秋实堂舞房，教室分布图未标出位置。游戏按玩家描述将舞房设在一楼，秋实堂各栋共用同一间舞房。具体栋号未核实。','dance']
+  ]],
+  ['gate','北门与行政楼',[
+    [13,'gate','北大门正面','north','gate','photo','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参考校园视频第 218 秒。'],
+    [23,'passage','穿过主门洞','north','gate','photo','主拱后方是独立照壁，通道从两侧绕行。门洞高度和照壁距离为模型估值。'],
+    [14,'screen','照壁正面','screen','screen','plate','照壁中央高、两侧低。校名石面取自工程图版，瓦顶和墙脚花带分别建模。'],
+    [15,'inscription','照壁背面','inscription','wall','plate','石面纹理取自《顺德新园记》图版。原图部分字迹较模糊，照壁与校门的距离依影像估算。'],
+    [16,'flag','行政楼升旗广场','flag','flag','photo','旗台位于行政楼前方中轴。游戏里的旗面随风摆动，旗台位置和杆高仍待实测。'],
+    [55,'admin-front','行政楼北立面','flag','admin','photo','从升旗广场看行政楼的门廊与窗列。照片提供立面参照，门窗尺寸与台阶数为估值。'],
+    [31,'admin','行政楼与广场鸟瞰','flag','master','map','总图可对照行政楼与南方大道中轴的关系。广场铺地、旗台与绿地边缘为近似布置。']
+  ]],
+  ['lake','景湖与凌云塔',[
+    [18,'lingyun','广场望凌云塔','lingyun','tower','photo','文化广场位于景湖岸边。塔按十层建模，塔身和塔檐比例参考航拍。'],
+    [54,'tower-base','凌云塔石基','across','tower','inferred','校方照片可辨认塔身与湖岸的关系。近处的石基、入口和台阶细节仍待实测。'],
+    [19,'from-tower','塔下望医务室','across','plan','map','从塔下望向广场另一侧，珠江大道对面是倚水居。广场标点稍偏离塔心和门诊部之间的直线。'],
+    [20,'from-clinic','医务室望凌云塔','clinic','map','map','从倚水居前方沿原路回望塔尖。地图可对照两座建筑之间的道路和广场。'],
+    [21,'square','塔、广场与珠江大道','lingyun','plan','map','按校方总图校准后，模型中塔心到广场标点约 38.3 米。铺地、坐凳与广场边界仍为近似设计。'],
+    [22,'clinic','倚水居门诊部','clinic','plan','inferred','医务室位于倚水居一楼。模型保留地图轮廓，门廊、楼高与招牌样式仍待现场照片核对。'],
+    [26,'bridge','景湖十七孔桥','bridge','bridge','photo','桥孔数依据校方总图的十七孔桥标注。中央桥洞保留划船通道，桥墩与栏杆细部仍待测量。']
+  ]],
+  ['sports','运动场馆',[
+    [17,'track','田径场护栏','track','track','photo','护栏沿直道和弯道围合跑道。校运会照片供场地对照，栏高、间隔和开口位置为游戏配置。'],
+    [24,'stadium','运动场鸟瞰','track','map','map','模型按足球场四角计算中线和偏角，可对照北侧的游泳池和综合馆。'],
+    [28,'stands','西侧看台','stairs','master','map','看台依据总图上两段已建轮廓放置，排数、挑檐和座位颜色为游戏设计。'],
+    [67,'stands-top','西侧看台俯瞰田径场','stands','track','inferred','校运会照片可对照田径场环境。模型从看台上方回望跑道，座席高度、通道和视线按游戏场景推测。'],
+    [49,'basketball','篮球场','basketball','map','map','按运动区的场地轮廓放置球场。球架样式、场线颜色和边界距离为游戏设计。'],
+    [50,'tennis','网球场','tennis','map','map','校图用于核对运动场地的相对位置。球网高度、铺面颜色与围网细节待核。'],
+    [51,'badminton','羽毛球场','badminton','map','map','地图用于核对场地所在区域，球网、立柱与划线按运动类型布置。'],
+    [52,'arena','综合馆北入口','arena','arena','photo','综合馆位于运动区北侧。可对照校方照片中的屋面和入口，跨度与门廊尺寸为估值。'],
+    [42,'arena-inside','综合馆主球场','court','arena','inferred','参照图为综合馆外观。室内的桁架、看台、计分牌与球架位置按球场用途推测。']
+  ]],
+  ['chunfeng','春风园',[
+    [1,'entrance','春风园书院入口','chunfeng','chunfeng','photo','以校方照片中的门洞和门柱宽度对照入口。门廊进深、横匾字形与通道灯具为估计。'],
+    [2,'front','春风园正立面','chunfeng','chunfeng','photo','入口可见红褐色门柱与两侧浅色竖带。窗列与两端立面在原图之外，按宿舍类型补全。'],
+    [4,'corner','春风园东北转角','chunfeng','colleges','inferred','四书院合照右上为春风园。入口侧面的开窗、转角进深和背面轮廓仍待核实。'],
+    [3,'aerial','春风园北座鸟瞰','chunfeng','master','map','校方总图可对照公寓的平面轮廓。北座是游戏中的方位称呼，实际栋号待核。'],
+    [34,'chunfeng-court','春风园天井','courtyard','chunfeng','inferred','从入口向内看天井。现有照片只覆盖门廊，内院窗列、走廊与采光为推测。'],
+    [35,'chunfeng-aerial','春风园院落全景','courtyard','master','map','按总图核对三座公寓的外轮廓和院落间距。北、中、南座均为游戏方位名称。'],
+    [9,'dorm303','春风园 303 宿舍','room303','dorm','inferred','校方宿舍实拍可作家具类型参照，无法确认是春风园 303。房号、床位和物件布局为游戏设定。'],
+    [10,'corridor','春风园三楼走廊','corridor','dorm2','inferred','参照图为宿舍内景。三楼走廊的长度、门牌次序与窗户位置为推测。'],
+    [11,'kitchen','书院学生厨房','kitchen','map','inferred','校图仅用于定位春风园。学生厨房的楼层、灶台与操作台位置按公共空间用途推测。'],
+    [12,'reading','书院阅览室','reading','map','inferred','校图仅用于定位春风园。阅览室内的书架、桌椅与窗列为推测布置。']
+  ]],
+  ['life','校园生活',[
+    [46,'store','如意坊便利店','seven','map','map','如意坊位于春霖园附近。地图可核对楼体位置，街边店面和招牌按游戏场景布置。'],
+    [40,'cashier','便利店收银台','auntie','map','inferred','校图仅供查找如意坊。便利店内的收银台、货架、商品和人物均为游戏创作。'],
+    [41,'balcony','春霖园宿舍阳台','chunlin303','dorm2','inferred','校方宿舍内景供类型参考，具体楼栋不明。春霖园 303 的阳台、门窗与晾衣位置为推测。'],
+    [45,'wishes','许愿树下','wish','map','inferred','校图仅供查看周边方位。土坡高度、树形和许愿牌位置均为游戏设计。'],
+    [5,'bicycle','单车侧面跟拍','chunfeng','chunfeng','inferred','校方照片提供春风园入口背景。骑手、车辆和骑行路径为游戏动画，漫游从书院门前出发。'],
+    [7,'pedals','单车踏板特写','chunfeng','chunfeng','inferred','特写展示模型中脚踏与曲柄的联动。照片只作校园环境参照，车辆与动作均由游戏制作。'],
+    [8,'tracking','单车前侧跟拍','chunfeng','chunfeng','inferred','从骑手前侧跟随拍摄。书院照片只作环境参照，骑行路线与跟拍机位为游戏设计。']
+  ]],
+  ['faculty','康复与医工',[
+    [47,'rehab','康复楼门前','rehab','rehab','plate','后勤保障部的工程配图可对照方塔、竖窗和门廊。塔顶高度、柱距与门前座石的位置仍为估值。'],
+    [48,'bme','医工楼门前','bme','bme','plate','参照工程配图中的浅色基座、砖色分隔和连续窗带。拱口曲率与入口尺寸仍待实测。'],
+    [56,'faculty-aerial','医工楼与康复楼鸟瞰','bme','map','inferred','康复楼位于医工楼南侧。校图作为区域参照，医工楼外轮廓、两楼中心距与中庭尺寸仍为估计。']
+  ]],
+  ['campus','总图与中轴',[
+    [25,'plan','全校正投影','plan','master','map','校方总图以北为上。模型按建筑中心配准，正投影保留整幅画面。游戏中的校图叠加可调整底图透明度。'],
+    [6,'campus','顺德校区全景','plan','overview','photo','从高处对照中轴、景湖和两侧楼群。校方全景与模型视角不同，绿地和远处天际线为近似表现。'],
+    [27,'avenue','南方大道中轴','avenue','master','map','绿地、两侧道路与横向步道向南延伸至教学区。绿化品种和种植间距为近似值。']
+  ]]
 ]
-const groups=[['凌云塔与医务室',0],['北门与照壁',5],['行政楼',9],['运动场',10],['总图与中轴',13]]
-function select(i){
-  const [key,title,destination,ref,note]=shots[i], [file,label,url]=catalog[ref]
-  $('image').src=$('full').href=`Shunde-${key}.png`;$('image').alt=title;$('title').textContent=title
-  $('resolution').textContent='Blender Cycles · 1920 × '+(key==='plan'?1480:1080)
-  $('go').textContent=key==='plan'?'打开校图叠加 ↗':'到这里漫游 ↗'
-  $('enlarge').href=$('refImage').src=file;$('refImage').alt=label;$('source').href=url;$('source').textContent=label+' ↗'
-  $('detail').textContent=note;$('go').href='../dist/index.html#'+destination;$('counter').textContent=`${i+1} / ${shots.length}`
-  Array.from($('frames').children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
-  Array.from($('tabs').children).forEach((b,n)=>b.setAttribute('aria-pressed',groups[n][1]<=i&&i<(groups[n+1]?.[1]??shots.length)))
-  location.hash=key
+const shots=groups.flatMap(([group,,rows])=>rows.map(([number,key,title,destination,ref,kind,note,record])=>({
+  group,number,key,title,destination,ref,kind,note,record,
+  camera:String(number).padStart(2,'0'),file:(number<=12?'Chunfeng-':'Shunde-')+key+'.png',
+  preview:'previews/'+(number<=12?'Chunfeng-':'Shunde-')+key+'.webp'
+})))
+const byNumber=[...shots].sort((a,b)=>a.number-b.number)
+let active,filter,visible
+
+function changeGroup(group){
+  filter=group
+  const all=group==='all'
+  visible=all?byNumber:shots.filter(s=>s.group===group)
+  for(const tab of $('tabs').children){
+    const on=tab.dataset.group===group
+    tab.setAttribute('aria-pressed',on)
+    if(on){
+      const bounds=tab.getBoundingClientRect(),strip=$('tabs').getBoundingClientRect()
+      if(bounds.left<strip.left||bounds.right>strip.right)$('tabs').scrollLeft+=bounds.left-strip.left-12
+    }
+  }
+  // Keep every button addressable without requesting all the full-size PNGs on first load.
+  for(const shot of shots){
+    shot.button.hidden=!all&&shot.group!==group
+    if(!shot.button.hidden&&!shot.thumb.hasAttribute('src'))shot.thumb.src=shot.preview
+  }
+  $('frames').replaceChildren(...(all?byNumber:shots).map(s=>s.button))
+  $('frames').dataset.group=group
 }
-for(const [name,i] of groups){const tab=document.createElement('button');tab.textContent=name;tab.onclick=()=>select(i);$('tabs').append(tab)}
-shots.forEach(([key,title],i)=>{
-  const b=document.createElement('button'),img=document.createElement('img');img.alt='';img.src=`Shunde-${key}.png`
-  b.append(img,title);b.onclick=()=>{select(i);$('tabs').scrollIntoView({block:'nearest'})};$('frames').append(b)
-})
-function openHash(){select(Math.max(0,shots.findIndex(s=>s[0]===location.hash.slice(1))))}
-window.onhashchange=openHash;openHash()
+function loadImage(){
+  $('pending').hidden=true
+  $('full').hidden=false
+  $('image').dataset.state='loading'
+  $('resolution').textContent='Blender Cycles'
+  $('full').href=active.file
+  $('image').src=active.file
+}
+$('image').onload=()=>{
+  const img=$('image')
+  img.dataset.state='ready'
+  $('resolution').textContent='Blender Cycles · '+img.naturalWidth+' × '+img.naturalHeight
+  if(active.thumb.parentElement.classList.contains('missing'))active.thumb.src=active.file
+}
+$('image').onerror=()=>{
+  if($('image').getAttribute('src')===active.file){
+    $('full').href=active.preview
+    $('image').src=active.preview
+    return
+  }
+  $('image').dataset.state='missing'
+  $('full').hidden=true
+  $('pending').hidden=false
+}
+$('retry').onclick=loadImage
+
+function select(shot,group=filter==='all'?'all':shot.group){
+  if(group!==filter)changeGroup(group)
+  if(active)active.button.setAttribute('aria-pressed','false')
+  active=shot
+  const {key,camera,title,destination,ref,kind,note,record}=shot
+  const [src,label,source,type='校方实拍']=catalog[ref]
+  shot.button.setAttribute('aria-pressed','true')
+  $('title').textContent=title
+  $('counter').textContent=camera+' / '+shots.length
+  $('counter').setAttribute('aria-label','机位编号 '+camera+'，共 '+shots.length+' 个机位')
+  $('image').alt=title+' · 模型渲染'
+  $('image').dataset.camera=camera
+  loadImage()
+  $('refType').textContent=type
+  $('enlarge').href=src
+  $('refImage').alt=type+' · '+label
+  if($('refImage').getAttribute('src')!==src)$('refImage').src=src
+  $('source').href=source
+  $('source').textContent=label+' ↗'
+  $('evidence').dataset.kind=kind
+  $('evidence').textContent=kinds[kind]
+  $('detail').textContent=note
+  $('record').hidden=!record
+  if(record){
+    $('record').textContent=records[record][0]+' ↗'
+    $('record').href=records[record][1]
+  }
+  $('go').href='../Shunde-Explorer.html#'+destination
+  $('action').textContent=destination==='plan'?'校图叠加':'进入游戏'
+  if(location.hash!=='#'+key)location.hash=key
+}
+
+for(const [group,name,rows] of [...groups,['all','全部机位',shots]]){
+  const tab=document.createElement('button')
+  tab.textContent=name
+  tab.dataset.group=group
+  tab.dataset.count=rows.length
+  tab.setAttribute('aria-controls','frames')
+  tab.onclick=()=>select(group==='all'?active:shots.find(s=>s.group===group),group)
+  $('tabs').append(tab)
+}
+$('frames').dataset.count=shots.length
+for(const shot of shots){
+  const {camera,key,group,title,file,destination,kind}=shot
+  const button=document.createElement('button'),thumb=document.createElement('span')
+  const img=document.createElement('img'),label=document.createElement('span')
+  Object.assign(button.dataset,{camera,shot:key,group,file,destination,kind})
+  button.setAttribute('aria-pressed','false')
+  button.setAttribute('aria-label',camera+' '+title)
+  thumb.className='thumb'
+  thumb.dataset.camera=camera
+  img.alt=''
+  img.loading='lazy'
+  img.decoding='async'
+  img.onerror=()=>thumb.classList.add('missing')
+  img.onload=()=>thumb.classList.remove('missing')
+  thumb.append(img)
+  label.className='name'
+  label.textContent=title
+  button.append(thumb,label)
+  button.onclick=()=>{
+    select(shot)
+    $('tabs').scrollIntoView({block:'nearest'})
+  }
+  shot.button=button
+  shot.thumb=img
+}
+function step(delta){select(visible[(visible.indexOf(active)+delta+visible.length)%visible.length])}
+$('prev').onclick=()=>step(-1)
+$('next').onclick=()=>step(1)
+function openHash(){
+  const key=location.hash.slice(1)
+  if(key===active?.key)return
+  const shot=shots.find(s=>s.key===key)||shots[0]
+  if(key!==shot.key)history.replaceState(null,'','#'+shot.key)
+  select(shot,shot.group)
+}
+addEventListener('hashchange',openHash)
+openHash()
 </script>
 </html>

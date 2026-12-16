@@ -18,6 +18,13 @@ preview = 'preview' in ARGS
 reopen = 'reopen' in ARGS
 blend = ROOT / 'Shunde-Campus.blend'
 registration=json.loads((ROOT/'src/plan.json').read_text(encoding='utf8'))
+teaching_views={
+    '61':('Chunhua 4102',(-1.03,-11.05,2.47),(1.71,5.82,1.4),20),
+    '62':('Computing',(7.36,-10.16,1.92),(-1.6,1.83,1.25),19),
+    '63':('Teaching lab',(-1.32,-10.13,1.98),(2.75,4.15,1.48),18),
+    '64':('Anatomy gallery',(-.67,.47,1.63),(.39,10.38,1.54),19),
+    '65':('Dance studio',(6.97,-6.4,1.59),(-2.82,7.56,1.55),20),
+}
 
 
 def use_cycles(scene):
@@ -222,7 +229,7 @@ def rider(group, cameras):
 
 def interiors():
     campus=bpy.context.scene
-    rooms=bpy.data.scenes.new('Chunfeng - interior studies')
+    rooms=bpy.data.scenes.new('Campus - interior studies')
     bpy.context.window.scene=rooms
     rooms.unit_settings.system='METRIC'
     rooms['reference']='Game interiors from SMU guides. Door numbers, widths, lamps and furniture arrangements are illustrative.'
@@ -234,10 +241,21 @@ def interiors():
     rooms.render.filepath='//renders/Chunfeng-dorm303.png'
     bpy.ops.import_scene.gltf(filepath=str(ROOT/'Chunfeng-Rooms.glb'),import_pack_images=True)
     cameras=collection(rooms,'13 Interior views')
+    lamp_counts={}
     for group in [o for o in rooms.objects if o.parent is None and o.type=='EMPTY']:
+        code=group.name[:2]
         dest=collection(rooms,group.name)
         for obj in [group,*group.children_recursive]:
             move_to(obj,dest)
+            if obj.name.startswith(('Studio mirror','Studio_mirror')):
+                mat=bpy.data.materials.new('Silvered practice mirror')
+                if not mat.node_tree:
+                    mat.use_nodes=True
+                shader=mat.node_tree.nodes['Principled BSDF']
+                shader.inputs['Base Color'].default_value=(.85,.91,.95,1)
+                shader.inputs['Metallic'].default_value=1
+                shader.inputs['Roughness'].default_value=.055
+                obj.active_material=mat
             if 'BoxGeometry' in obj.name:
                 # The source boxes have split face normals. Weld only coincident points before beveling.
                 weld=obj.modifiers.new('Joined edges','WELD')
@@ -251,22 +269,50 @@ def interiors():
         def light(name,loc,energy,w,h,colour,rotation=(0,0,0)):
             data=bpy.data.lights.new(name,'AREA')
             data.shape='RECTANGLE';data.size=w;data.size_y=h
-            data.energy=energy*{'09':1,'10':.53,'11':.21,'12':.22}[group.name[:2]]
+            data.energy=energy*{'09':1,'41':1,'10':.53,'11':.21,'12':.22,'40':.42,'42':1}.get(group.name[:2],.32)
             data.color=colour
             lamp=bpy.data.objects.new(name,data)
             lamp.location=(x+loc[0],loc[1],loc[2]);lamp.rotation_euler=rotation
             dest.objects.link(lamp)
         warm=(1,.91,.79)
-        if group.name.startswith('09'):
+        if group.name.startswith(('09','41')):
             for s in (-1,1):
                 for y in (-4,0,4):
                     light('Dorm light',(s*1.395,y,2.73),44,2.02,.66,warm)
-            light('Balcony daylight',(-.88,4.61,1.74),245,3.32,1.78,(.73,.85,1),(-math.pi/2,0,0))
+            light('Balcony daylight',(.88,4.61,1.74),245,3.32,1.78,(.73,.85,1),(-math.pi/2,0,0))
         elif group.name.startswith('10'):
             for s in (-1,1):
                 light('Hall daylight',(s*10.61,0,1.69),240,1.72,3.7,(.74,.88,1),(0,s*math.pi/2,0))
                 light('Hall light',(s*5.48,0,2.72),172,2,.66,warm)
             light('Central downlight',(0,0,2.91),89,2,.66,warm)
+        elif group.name.startswith('42'):
+            for dx in (-11,-4,4,11):
+                for y in (-16,-8,0,8,16):
+                    light('Arena lighting',(dx,y,8.24),810,4,3,(1,.95,.84))
+        elif group.name.startswith('40'):
+            for dx in (-5,0,5):
+                for y in (-5,0,5):
+                    light('Store lighting',(dx,y,4.05),427,3,3,(1,.96,.91))
+        elif code in teaching_views:
+            title,eye,target,lens=teaching_views[code]
+            camera(cameras,code+' - '+title,(x+eye[0],*eye[1:]),(x+target[0],*target[1:]),lens)
+            for s in (-1,1):
+                high=code=='61' and s>0
+                light('Teaching windows',(s*9.26,0,3.61 if high else 2.45),850 if high else 1910,
+                      .9 if high else 2.51,18,(.75,.86,1),(0,s*math.pi/2,0))
+                for dx in (1.77,4.87,8.0):
+                    for y in (-7.55,0,7.55):
+                        light('Classroom lighting',(s*dx,y,4.45 if code=='61' else 4.3),185,1.2,4.53,(1,.948,.87))
+        elif group.name.startswith(('32','33','36','37','38','39','43','44')):
+            if group.name.startswith('37'):
+                for row in range(3):
+                    for col in range(6):
+                        light('Pod light',((col-2.5)*3.22,-4.25+row*5.76,2.24),71,1.53,.27,(1,.92,.8))
+            for s in (-1,1):
+                light('Library tall windows',(s*10.77,0,2.41),1750,2.5,15.9,(.71,.87,1),(0,s*math.pi/2,0))
+                for dx in (2.7,6.65,9.8):
+                    for y in (-6,0,6):
+                        light('Reading table pendant',(s*dx,y,4.02),144,.27,5.3,(1,.934,.84))
         else:
             for s in (-1,1):
                 for y in (-4,0,4):
@@ -276,12 +322,25 @@ def interiors():
             else:
                 for s in (-1,1):
                     light('Library daylight',(s*7.57,0,2.04),590,2,11.9,(.76,.88,1),(0,s*math.pi/2,0))
+        lamp_counts[code]=sum(o.type=='LIGHT' for o in dest.objects)
     rooms.camera=camera(cameras,'09 - Dorm 303',(0,-4.52,1.56),(0,2.15,1.45),15.5)
     camera(cameras,'10 - Third floor',(23.48,-.71,1.55),(34,1.35,1.62),21)
     camera(cameras,'11 - Student kitchen',(59.3,-3.95,1.72),(64.05,5.24,.98),26)
     camera(cameras,'12 - Reading room',(101.55,-5.31,1.92),(95.6,3.51,1.14),26)
     print('ROOMS',len(rooms.objects),'objects',len([o for o in rooms.objects if o.type=='LIGHT']),'lights',flush=True)
-    assert len([o for o in rooms.objects if o.type=='LIGHT'])==27
+    camera(cameras,'32 - Library lobby',(128,-8.29,1.69),(127.1,4.65,1.83),19.5)
+    camera(cameras,'33 - Study hall',(160.74,-8.1,1.59),(158.66,3.7,1.41),21)
+    camera(cameras,'36 - Library electronics',(192.6,-1.63,1.69),(192,7.6,1.5),23)
+    camera(cameras,'37 - Study pods',(224.6,-9.31,1.58),(223.4,.13,1.4),17.5)
+    camera(cameras,'38 - Discussion room',(260.43,-4.94,1.66),(255.87,1,1.38),25)
+    camera(cameras,'39 - Donations',(282.06,-8.51,1.61),(280.26,1.05,1.41),24)
+    camera(cameras,'40 - Ruyi counter',(320.13,-3.2,1.57),(320,1.95,1.34),26)
+    camera(cameras,'41 - Chunlin balcony',(352,1.17,1.61),(352,4.45,1.29),16)
+    camera(cameras,'42 - Arena court',(384,-15.02,4.41),(384,4.5,2.07),18)
+    camera(cameras,'43 - Social sciences',(420.44,-7.69,1.68),(422.94,5.7,1.48),24)
+    camera(cameras,'44 - Discussion lobby',(448,-8.3,1.69),(448,7.2,1.73),22)
+    assert sum(n for code,n in lamp_counts.items() if code not in teaching_views)==241, lamp_counts
+    assert all(lamp_counts.get(code)==20 for code in teaching_views), lamp_counts
     bpy.ops.object.select_all(action='DESELECT')
     bpy.context.window.scene=campus
     return rooms
@@ -331,15 +390,23 @@ def build():
     cameras=collection(scene,'06 Views and daylight')
     cycling=collection(scene,'07 Student and bicycle')
     stands=collection(scene,'21 Athletics stands')
+    teaching={key:collection(scene,title) for key,title in [('Chunhua','31 Chunhua classrooms'),('Qiushi','32 Qiushi laboratories')]}
     zones={key:collection(scene,name) for key,name in [
         ('NorthGate_1580039819','14 North gate'),('Zhaobi','15 Inscription screen'),
         ('Administration_Flag','16 Flag court'),('Athletics_Fence','17 Athletics'),
         ('Lingyun_Platform','18 Tower terrace and square'),('Lingyun_Tower','19 Lingyun tower'),
-        ('Yishui_Clinic','20 Yishui clinic')]}
+        ('Yishui_Clinic','20 Yishui clinic'),('Library_Center','23 Library central hall'),
+        ('Library_Wings','24 Library wings and canopy'),('Administration_Hall','25 Administration hall'),
+        ('Rehab_Hall','26 Rehabilitation'),('BME_Hall','27 Biomedical engineering - estimated position'),
+        ('WishTree','28 Wishing hill'),('Ruyi_Store','29 Ruyi convenience shop'),('Arena_1234356429','30 Arena')]}
     for obj in list(bpy.data.objects):
         tag = obj.get('zone','').split('_')[-1]
         dest = groups.get(tag,vegetation if obj.name.startswith('Canopy_') else campus)
         dest=zones.get(obj.get('zone'),dest)
+        dest=teaching.get(obj.get('zone','').split('_')[0],dest)
+        for number,zone in [(22070478,'Library_Wings'),(1580069533,'Library_Center'),(1234356433,'Administration_Hall'),(22070477,'Rehab_Hall'),('bme-estimate','BME_Hall'),(1234356429,'Arena_1234356429')]:
+            if obj.get('osmId',obj.get('modelId'))==number or obj.name=='Roof_'+str(number):
+                dest=zones[zone]
         if obj.name.startswith(('CultureSquare','Culture paving','Lingyun terrace')):
             dest=zones['Lingyun_Platform']
         if obj.name.startswith('Athletics_'):
@@ -368,6 +435,8 @@ def build():
             bevel.use_clamp_overlap=False
     for tag,group in groups.items():
         assert len(group.objects)>8, (tag,len(group.objects))
+    for group in teaching.values():
+        assert sum('osmId' in obj for obj in group.objects)>=9, group.name
     for mat in bpy.data.materials:
         if not mat.node_tree:
             continue
@@ -402,7 +471,7 @@ def build():
     main=camera(cameras,'13 - North Gate',(1.88,-49.6,2.32),(1.88,-3.75,9.74),27.5)
     camera(cameras,'14 - Screen from main arch',(1.43,2.05,1.71),(1.43,19.4,2.85),28)
     camera(cameras,'15 - Shunde Xinyuan Ji',(1.43,34,1.72),(1.43,19.4,2.86),25)
-    camera(cameras,'16 - Flag court',(-8.15,316.65,2.15),(1,379,11.7),26)
+    camera(cameras,'16 - Flag court',(-16.4,312.7,2.15),(3.43,372,10.57),23)
     camera(cameras,'17 - Running track',(506.25,227,1.83),(549,182.5,3.24),27)
     camera(cameras,'18 - Tower from culture square',(199.6,548.3,1.7),(173.2,499.44,17.9),24)
     camera(cameras,'19 - Tower facing clinic',(180.8,512.4,1.75),(212.22,608,5.88),41)
@@ -416,6 +485,29 @@ def build():
     camera(cameras,'26 - Seventeen arches',(80,468,6.5),(162,429,4.8),34)
     camera(cameras,'27 - Avenue and lecture wings',(6,38,98),(3,282,4),29)
     camera(cameras,'28 - Grandstand',(550,170,5.2),(627,202,4),28)
+    camera(cameras,'29 - Library north entrance',(2.34,460.1,2.62),(2.34,521,12.9),19)
+    camera(cameras,'30 - Library courtyard',(77.9,461,95),(2.3,550,8),29)
+    camera(cameras,'31 - Administration and flag plaza',(67,294,51),(2.87,373.6,5.5),27)
+    camera(cameras,'34 - Chunfeng open court',(331.34,563.39,1.68),(350.64,563.39,8.45),17)
+    camera(cameras,'35 - Chunfeng dormitory courts',(456,509,123),(363,617,6),32)
+    camera(cameras,'45 - Wishing hill',(302,494,2.13),(302,514,7.82),20)
+    camera(cameras,'46 - Ruyi shop',(473.92,435.81,1.82),(471,420,2.58),25)
+    camera(cameras,'47 - Rehabilitation',(-338.1,315.52,2.1),(-324.9,356.45,11.85),19)
+    camera(cameras,'48 - Engineering',(-381.72,166.18,2.42),(-369.49,204.76,11.67),21)
+    camera(cameras,'56 - Engineering and rehabilitation',(-232,170,141),(-338,310,7.25),28)
+    camera(cameras,'49 - Basketball',(450.6,251.9,3.71),(444.7,234,2.21),25)
+    camera(cameras,'50 - Tennis',(456.65,195.54,2.17),(462.67,178.65,.95),25)
+    camera(cameras,'51 - Badminton',(457.55,123.32,2.44),(453.9,115.4,1.21),21)
+    camera(cameras,'52 - Arena north entrance',(471,-28.01,3.2),(470.7,10.72,9.86),19)
+    camera(cameras,'53 - Library arch detail',(-5.64,487.62,2.03),(2.35,510,10.13),19)
+    camera(cameras,'54 - Lingyun stone base',(181.05,513.58,1.85),(173.2,499.44,2.14),21)
+    camera(cameras,'55 - Administration north',(3.42,350.6,2.1),(3.4,381.8,10.8),19)
+    camera(cameras,'57 - Chunhua north',(52.5,235.5,3.12),(61.3,281.1,12.4),25)
+    camera(cameras,'58 - Qiushi north',(-53.8,222.5,3.51),(-61.5,275.3,13.7),23)
+    camera(cameras,'59 - Chunhua gallery',(146.4,303.5,2.21),(146.9,328,5.01),21)
+    camera(cameras,'60 - Qiushi gallery',(-163.6,291.1,2.04),(-185.6,292.43,4.28),20)
+    camera(cameras,'66 - Teaching district',(12,31,210),(0,291,5),22)
+    camera(cameras,'67 - Top of the west stand',(631.36,260.30,6.36),(553.36,208.95,1.92),19)
     register_drawing(scene)
     # A studio base under the site keeps the surveyed boundary legible from orbit.
     bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-.65))
@@ -456,7 +548,7 @@ if reopen:
     bpy.ops.wm.open_mainfile(filepath=str(blend))
     scene=bpy.context.scene
     use_cycles(scene)
-    use_cycles(bpy.data.scenes['Chunfeng - interior studies'])
+    use_cycles(bpy.data.scenes['Campus - interior studies'])
 else:
     scene=build()
 if 'bake' in ARGS:
@@ -472,10 +564,18 @@ if 'match' in ARGS:
 views={'01':'entrance','02':'front','03':'aerial','04':'corner','05':'bicycle','06':'campus','07':'pedals','08':'tracking'}
 views.update({'09':'dorm303','10':'corridor','11':'kitchen','12':'reading'})
 views.update({'25':'plan','26':'bridge','27':'avenue','28':'stands'})
+views.update({'29':'library','30':'library-aerial','31':'admin','32':'library-lobby','33':'library-study','34':'chunfeng-court','35':'chunfeng-aerial'})
+views.update({'36':'library-digital','37':'library-pods','38':'library-seminar','39':'library-donations',
+              '40':'cashier','41':'balcony','42':'arena-inside','43':'library-social','44':'library-meeting',
+              '45':'wishes','46':'store','47':'rehab','48':'bme','49':'basketball','50':'tennis',
+              '51':'badminton','52':'arena','53':'library-arch','54':'tower-base','55':'admin-front','56':'faculty-aerial'})
 views.update({'13':'gate','14':'screen','15':'inscription','16':'flag','17':'track','18':'lingyun',
               '19':'from-tower','20':'from-clinic','21':'square','22':'clinic','23':'passage','24':'stadium'})
+views.update({'57':'chunhua','58':'qiushi','59':'chunhua-gallery','60':'qiushi-gallery','61':'lecture',
+              '62':'computer','63':'lab','64':'anatomy','65':'dance','66':'teaching-aerial','67':'stands-top'})
 for code in (s for s in ARGS if s in views):
-    target=bpy.data.scenes['Chunfeng - interior studies'] if 9<=int(code)<=12 else scene
+    target=bpy.data.scenes['Campus - interior studies'] if 9<=int(code)<=12 or code in ('32','33') or 36<=int(code)<=44 or code in teaching_views else scene
+    target.view_settings.exposure=1.55 if code=='34' else 0 if target!=scene else -.05
     target.camera=next(o for o in target.objects if o.type=='CAMERA' and o.name.startswith(code+' -'))
     target.render.resolution_percentage=40 if preview else 100
     target.render.resolution_y=1480 if code=='25' else 1080

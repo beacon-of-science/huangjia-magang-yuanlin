@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {tower,towerAzimuth,culture,flagBase,stadium,trackGaps} from './layout.js'
-import {standBoxes} from './official-plan.js'
+import {tower,towerAzimuth,culture,flagBase,stadium,trackGaps,stands} from './layout.js'
+import {flagSquare} from './official-plan.js'
 
 const pi=Math.PI,stone=0xc7bfb1,pale=0xe3dacb,maroon=0x844131,sill=0x716e66
 
@@ -25,82 +25,194 @@ function paving(stonework){
 }
 
 export function towerCourt(k){
-  const {box,cyl,orb,beam}=k
-  const surround=paving(true),square=paving(false)
-  function floor(x,z,r,y,mat,name,n=112){
-    const g=new T.CircleGeometry(r,n).rotateX(-pi/2)
+  const {box,cyl,orb,wall,instance}=k
+  const square=paving(false),surround=square.clone()
+  surround.color.set(0xe6e6e6)
+  const oct=new T.CylinderGeometry(1,1,1,8,1,false,pi/8)
+  function pave(g,mat,h,name){
     const {position:p,uv}=g.attributes
     for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/8,p.getZ(i)/8)
-    k.mesh(g,mat,x,y,z,false).name=name
+    k.mesh(g,mat,0,h,0,false).name=name
   }
-  function ring(x,z,r,width,h,c){
-    const g=new T.RingGeometry(r-width,r,128).rotateX(-pi/2)
-    k.mesh(g,new T.MeshStandardMaterial({color:c,roughness:.76}),x,h,z,false).name='Culture paving band'
-  }
-  const [x,z]=culture
-  // The POI fixes the centre. The radius and stone patterns are a visual reconstruction.
-  floor(x,z,23.3,.003,square,'CultureSquare_11456207124')
-  for(const [r,w,c] of [[23.29,.55,sill],[22.65,.11,maroon],[19.1,.19,stone],[6.74,.18,maroon],[6.23,.4,sill],[3.15,.12,maroon]])ring(x,z,r,w,.011,c)
-  for(let j=0;j<24;j++){
-    const a=towerAzimuth+j*pi/12,at=(r,h)=>[x+Math.sin(a)*r,h,z-Math.cos(a)*r]
-    box(0x958c7f,...at(14.62,.008),.067,.009,16.18,[0,-a,0],false)
-    if([2,3,4,8,9,10,14,15,16,20,21,22].includes(j)){
+
+  function plaza(){
+    // The POI fixes the centre. The rim and the paving pattern are estimates.
+    pave(new T.CircleGeometry(23.3,112).rotateX(-pi/2),square,.003,'CultureSquare_11456207124')
+    for(const [r,w,color] of [[23.29,.55,sill],[22.65,.11,maroon]]){
+      const g=new T.RingGeometry(r-w,r,112).rotateX(-pi/2)
+      k.mesh(g,new T.MeshStandardMaterial({color,roughness:.76}),0,.011,0,false).name='Culture paving band'
+    }
+    // Leave both the bridge path (1580045774) and the western spur unobstructed.
+    for(const j of [2,5,7,10,14,15,16,20,21,22]){
+      const a=j*pi/12,at=(r,h)=>[Math.sin(a)*r,h,-Math.cos(a)*r]
       const [bx,,bz]=at(23.9,0)
       box(stone,bx,.22,bz,3.15,.44,.57,[0,-a,0]);box(pale,bx,.465,bz,3.22,.073,.62,[0,-a,0])
-      k.wall(bx,bz,3.15,.57,.57,0,-a)
-      if(j%3===0){
+      wall(bx,bz,3.15,.57,.57,0,-a)
+      if([2,10,15,21].includes(j)){
         const [lx,,lz]=at(25.2,0)
         cyl(0x3e4642,lx,2.05,lz,.071,4.1);cyl(sill,lx,.32,lz,.17,.67)
         cyl(0x3e4642,lx,4.36,lz,.36,.07);orb(0xf6e0b1,lx,4.15,lz,.244,.185,.244)
-        k.wall(lx,lz,.32,.32,4.1)
+        wall(lx,lz,.32,.32,4.1)
       }
     }
   }
-  const [tx,tz]=tower
-  floor(tx,tz,15.7,.004,surround,'Lingyun terrace')
-  ring(tx,tz,15.6,.33,.012,maroon)
-  k.local(tx,tz,1,1,1,()=>{
-    const corners=(j,r,y)=>[r*Math.sin(j*pi/4+pi/8),y,r*Math.cos(j*pi/4+pi/8)]
+
+  function squarePiers(){
+    // Flat-topped pair in the SMU exercise photo and BV1Sm41197KE at 01:14.5.
+    // Preserve the observed height/spacing ratio while keeping the central axis clear.
+    for(const x of [-12.4,12.4]){
+      const z=20.6
+      const course=(base,top,r,color)=>instance(oct,color,x,(base+top)/2,z,r,top-base,r)
+      course(.003,.19,1.02,0xa39286)
+      course(.19,.31,.915,0xd1bcac)
+      course(.31,7.98,.753,0x937f76)
+      for(let i=0;i<6;i++)course(.31+i*1.27,1.56+i*1.27,.775,i%2?0xc6ab9c:0xc2a696)
+      course(7.98,8.05,.792,0xd5bbaa)
+      wall(x,z,1.46,1.46,8.05)
+      wall(x,z,1.86,1.86,.31)
+    }
+  }
+
+  // The orange outline includes the two returns and the projecting approach. Keep
+  // it flush where the path from Hongqiao crosses the west return. See Tower-evidence.md.
+  function apron(){
+    const outline=[[13.11,10.429],[3.987,9.697],[2.896,14.812],[-4.437,13.742],
+      [-4.263,8.875],[-13.299,7.828],[-12.44,1.121],[-9.236,1.186],[-7.632,-12.43],
+      [-1.363,-17.258],[6.686,-16.323],[11.74,-10.137],[10.312,2.85],[13.768,3.834]]
+    const g=new T.ShapeGeometry(new T.Shape(outline.map(([u,v])=>new T.Vector2(u,-v)))).rotateX(-pi/2)
+    pave(g,surround,.009,'Lingyun terrace - SMU 2019')
+    outline.forEach(([u,v],i)=>{
+      const [a,b]=outline[(i+1)%outline.length],len=Math.hypot(a-u,b-v),yaw=Math.atan2(v-b,a-u)
+      for(const [inset,w,c] of [[.126,.25,0xd4d0c5],[.298,.068,0x78766d]]){
+        box(c,(u+a)/2+Math.sin(yaw)*inset,.012,(v+b)/2+Math.cos(yaw)*inset,len+.04,.01,w,[0,yaw,0],false)
+      }
+    })
+    // Join the irregular front edge to the existing square without raising the walking surface.
+    box(0xbab4a8,0,-.036,15.35,5.76,.075,3.48,null,false)
+    for(const side of [-1,1])box(sill,side*2.72,.006,15.35,.105,.01,3.48,null,false)
+  }
+
+  function plinth(){
+    // Top faces must agree with the four discontinuities in layout.ground().
     for(let step=0;step<4;step++){
       const top=(step+1)*.144,r=10.58-step*.37
-      const plinth=k.mesh(new T.CylinderGeometry(r,r,.147,8,1,pi/8),new T.MeshStandardMaterial({color:step%2?pale:stone}),0,top-.073,0)
-      plinth.name='Lingyun octagonal plinth '+step
+      instance(oct,0xa59d91,0,top-.094,0,r-.024,.1,r-.024)
+      instance(oct,0x787369,0,top-.041,0,r-.017,.014,r-.017)
+      instance(oct,0xd9d5c9,0,top-.017,0,r,.034,r)
+      for(let j=0;j<8;j++){
+        const a=j*pi/4,c=Math.cos(a),s=Math.sin(a),d=(r-.185)*Math.cos(pi/8)
+        for(let i=-2;i<=2;i++){
+          const u=i*r*Math.sin(pi/8)/3
+          box(0x928b80,u*c+d*s,top+.001,d*c-u*s,.014,.003,.335,[0,a,0],false)
+        }
+      }
     }
+  }
+
+  function balustrade(){
+    // One pierced stone panel shared by all bays, with one collider per uninterrupted run.
+    const shape=new T.Shape().moveTo(-.5,-.25).lineTo(.5,-.25).lineTo(.5,.25).lineTo(-.5,.25)
+    for(const u of [-.307,0,.307]){
+      shape.holes.push(new T.Path(Array.from({length:8},(_,j)=>{
+        const a=pi/8+j*pi/4
+        return new T.Vector2(u+.134*Math.cos(a),.19*Math.sin(a))
+      })))
+    }
+    const panel=new T.ExtrudeGeometry(shape,{depth:.09,bevelEnabled:false}).translate(0,0,-.045)
+    const cap=new T.LatheGeometry([[0,0],[.118,0],[.118,.056],[.079,.075],[.106,.135],[.077,.193],[0,.221]].map(([r,h])=>new T.Vector2(r,h)),8)
+    const half=9.18*Math.sin(pi/8),depth=9.18*Math.cos(pi/8)
     for(let j=0;j<8;j++){
-      const a=corners(j,9.18,0),b=corners(j+1,9.18,0)
-      const pt=(t,h)=>[a[0]+(b[0]-a[0])*t,h,a[2]+(b[2]-a[2])*t]
-      const gap=j===7||j===3
-      for(let i=0;i<10;i++){
-        if(gap&&i>1&&i<8)continue
-        box(pale,...pt(i/10,.996),.15,.92,.15)
-        if(i===0||i===8||i===1)orb(stone,...pt(i/10,1.53),.107,.125,.107)
-        for(const h of [.72,1.39])beam(stone,pt(i/10,h),pt((i+1)/10,h),.12,true)
+      const a=j*pi/4,c=Math.cos(a),s=Math.sin(a),rot=[0,a,0]
+      const pt=(u,h)=>[u*c+depth*s,h,depth*c-u*s]
+      function post(u){
+        box(stone,...pt(u,.666),.31,.18,.31,rot)
+        box(pale,...pt(u,1.128),.208,.77,.208,rot)
+        box(stone,...pt(u,1.512),.267,.075,.267,rot)
+        instance(cap,0xd4cabb,...pt(u,1.549),1,1,1)
       }
-      for(const [l,r] of gap?[[0,.2],[.8,1]]:[[0,1]]){
-        const [px,,pz]=pt((l+r)/2,0)
-        k.wall(px,pz,7.03*(r-l),.18,1.46,0,(j+1)*pi/4)
+      const runs=j%4===0?[[-half,-2.12,1],[2.12,half,1]]:[[-half,half,4]]
+      for(const [l,r,n] of runs){
+        const mid=(l+r)/2,span=(r-l)/n
+        for(const [y,h,d,color] of [[.682,.12,.197,stone],[.788,.092,.143,pale],[1.36,.085,.148,stone],[1.44,.081,.2,pale]]){
+          box(color,...pt(mid,y),r-l,h,d,rot)
+        }
+        for(let i=0;i<n;i++){
+          post(l+i*span)
+          instance(panel,0xd6cec0,...pt(l+(i+.5)*span,1.078),span-.19,1,1,rot)
+        }
+        if(r<half)post(r)
+        const [u,,v]=pt(mid,0)
+        wall(u,v,r-l,.21,1.51,0,a)
       }
     }
-    for(const s of [-1,1]){
-      box(0x542b24,0,2.1,6.33*s,3.72,3.12,.38)
-      for(const side of [-1,1]){
-        box(0x833725,side*.83,2.03,6.56*s,1.57,2.82,.15)
-        for(let i=-2;i<=2;i++)box(0x492d23,side*.83+i*.22,2.57,s*6.66,.071,1.35,.105)
-        orb(0xba8952,side*.16,1.65,6.72*s,.084,.084,.084)
+  }
+
+  function porch(s){
+    // Recess the dark doorway behind the red columns and keep the plaque below the first eave.
+    const timber=0x672c22,red=0x9d3927,bronze=0xaf814b
+    box(0x382d2a,0,1.975,5.73*s,4.54,2.8,.18)
+    box(0x293538,0,1.81,5.84*s,4.03,2.06,.065)
+    box(stone,0,.83,5.935*s,4.28,.11,.32)
+    for(let i=-2;i<=2;i++)box(timber,i,1.84,5.92*s,.076,2.01,.108)
+    for(const y of [.99,2.49,2.82])box(timber,0,y,5.93*s,4.14,.084,.109)
+    for(let i=-7;i<=7;i++)if(i%4)box(0x865239,i*.25,2.65,5.935*s,.026,.28,.055)
+    for(const side of [-1,1]){
+      const u=side*2.59
+      cyl(bronze,side*.135,1.65,6.02*s,.023,.52)
+      for(const y of [1.43,1.87])box(bronze,side*.135,y,5.99*s,.04,.04,.1)
+      box(stone,u,.673,7.52*s,.575,.194,.575)
+      for(const [y,r,h,color] of [[.824,.29,.116,pale],[.915,.247,.084,stone],[1.976,.211,2.05,red],[3.003,.25,.086,timber]]){
+        cyl(color,u,y,7.52*s,r,h)
       }
-      k.sign('凌云塔',0,3.33,6.8*s,2.71,.59,s<0?pi:0)
+      box(timber,u,3.08,7.02*s,.54,.144,1.91)
+      box(red,u,3.191,7.57*s,1.07,.11,.55)
+      wall(u,7.52*s,.45,.45,3.09)
     }
+    box(timber,0,3.205,7.54*s,6.12,.255,.41)
+    box(0xd4c8ae,0,3.344,7.56*s,6.21,.052,.45)
+    box(0x482e27,0,3.027,7.77*s,2.39,.643,.151)
+    k.sign('凌云塔',0,3.025,7.855*s,2.27,.536,s<0?pi:0)
+    wall(0,5.79*s,4.46,.25,3.21)
+  }
+
+  function fallenFlowers(){
+    // Match the three golden trees retained by the path exclusions in landscape.gardens().
+    const flower=new T.ShapeGeometry(new T.Shape(Array.from({length:10},(_,i)=>{
+      const a=i*pi/5,r=i%2?.57:1
+      return new T.Vector2(Math.sin(a)*r,Math.cos(a)*r)
+    }))).rotateX(-pi/2)
+    for(const i of [3,7,8]){
+      const a=i*.42+.4,x=21*Math.cos(a),z=23*Math.sin(a)
+      for(let j=0;j<28;j++){
+        const theta=a+j*2.4,d=.35+1.64*Math.sqrt(j/28),r=.046+.023*Math.sin(j*13)
+        instance(flower,j%3?0xf6c244:0xffde72,x+d*Math.cos(theta),-.057,z+d*Math.sin(theta),r,1,r,[0,theta,0],false)
+      }
+    }
+  }
+
+  k.local(...culture,1,1,1,plaza,towerAzimuth,'Lingyun_Platform')
+  k.local(...tower,1,1,1,fallenFlowers,0,'Lingyun_Platform')
+  k.local(...tower,1,1,1,()=>{
+    apron();plinth();balustrade();porch(1);porch(-1);squarePiers()
   },pi+towerAzimuth,'Lingyun_Platform')
 }
 
-function grandstand(k,ring,number){
-  const [a,b,c]=ring,depth=Math.hypot(a[0]-b[0],a[1]-b[1]),length=Math.hypot(b[0]-c[0],b[1]-c[1])
-  const half=length/2,front=-depth/2,back=depth/2,rows=10,step=1.09
-  k.local((a[0]+c[0])/2,(a[1]+c[1])/2,1,1,1,()=>{
+function grandstand(k,stand,number){
+  const {depth,length,rows,step,blocks,section,yaw}=stand
+  const half=length/2,front=-depth/2,back=depth/2
+  k.local(stand.x,stand.z,1,1,1,()=>{
     const {box,wall,beam,cyl}=k
-    wall(0,0,depth,length,5.42)
-    box(0xa09c90,0,.22,0,depth,.44,length)
-    box(0xb35239,back-2.31,2.42,0,4.62,4.62,length)
+    wall(back-.29,0,.58,length,6.1)
+    for(const s of [-1,1]){
+      wall(0,s*(half-.09),depth,.18,6.1)
+      box(0x718481,back-2.21,5.6,s*(half-.1),4.28,.095,.096)
+      beam(0x718481,[front+.25,1.23,s*(half-.09)],[back-4.46,5.6,s*(half-.09)],.071)
+    }
+    for(const h of [4.86,5.54])box(0x657573,back-.46,h,0,.085,.083,length)
+    box(0xa09c90,0,.11,0,depth,.22,length)
+    const rearWidth=depth-stand.rearStart
+    box(0xb35239,back-rearWidth/2,2.28,0,rearWidth,4.56,length)
+    box(stone,back-rearWidth/2,4.59,0,rearWidth,.06,length)
     const bays=Math.round(length/8.1),span=length/bays
     for(let i=0;i<bays;i++){
       const z=-half+(i+.5)*span
@@ -114,33 +226,41 @@ function grandstand(k,ring,number){
       beam(0x7e8788,[back-.36,8.62,z],[front+1.1,8.12,z],.21,true)
       for(let j=0;j<5;j++)box(0x8c9893,back-1.5-j*2.15,7.65+j*.052,z,.086,1.64-j*.236,.075)
     }
-    const blocks=Math.max(3,Math.round(length/14)),section=length/blocks
     for(let i=0;i<rows;i++){
       const x=front+1.09+i*step,y=.69+i*.422
-      box(i%2?stone:0xbebcb5,x,y*.5,0,step+.018,y,length)
-      box(pale,x-step*.47,y,0,.086,.07,length)
       for(let j=0;j<blocks;j++){
         const mid=-half+section*(j+.5)
-        const hue=[0x39756a,0x488e82,0x335f64,0x42797c][(i+number)%4]
-        box(hue,x-.01,y+.102,mid,.5,.18,section-1.63)
-        box(hue,x+.219,y+.283,mid,.09,.4,section-1.63,[0,0,-.1])
-        for(const side of [-1,1])box(0xd2c9b8,x-.277,y-.106,mid+side*(section/2-.397),.54,.224,.78)
+        box(i%2?stone:0xbebcb5,x,y*.5,mid,step+.004,y,section-1.72)
+        box(pale,x-step*.47,y,mid,.086,.07,section-1.72)
+        if(!i)wall(front+.545+rows*step/2,mid,rows*step,section-1.72,5.02)
+        const seats=Math.floor((section-1.68)/.54)
+        for(let seat=0;seat<seats;seat++){
+          const z=mid+(seat-(seats-1)/2)*.54
+          const hue=i===4?0xd8b473:[0x287365,0x377d76,0x306679][(j+number)%3]
+          box(hue,x-.01,y+.127,z,.47,.109,.489)
+          box(hue,x+.21,y+.313,z,.076,.396,.482,[0,0,-.11])
+        }
+        for(const side of [-1,1])for(const q of [-1,1]){
+          const top=q<0?y-.211:y,v=mid+side*(section/2-.43)
+          box(0xd2c9b8,x+q*step/4,top/2,v,step/2+.003,top,.86)
+          box(0xe6be74,x+(q-1)*step/4+.045,top+.006,v,.074,.012,.86)
+        }
       }
     }
     for(let i=0;i<=blocks;i++){
-      const z=-half+.16+i*(length-.32)/blocks
-      beam(0x7e8784,[front+.58,1.49,z],[front+11.84,5.83,z],.042)
+      const z=-half+i*section+(i===blocks?-.8:.8)
+      beam(0x7e8784,[front+.58,1.49,z],[front+11.33,5.53,z],.042)
       for(let j=0;j<5;j++)cyl(0x919c99,front+1.1+j*2.68,1.24+j*1.03,z,.046,.92)
     }
     box(0x8b4733,0,8.49,0,depth-.76,.22,length+.47,[0,0,.037])
     box(0xc1c4be,0,8.66,0,depth-.65,.15,length+.56,[0,0,.037])
     box(0x724534,front+.37,8.16,0,.25,.44,length+.6)
     for(let i=0;i<length;i+=1.2)box(0xd1d4cb,0,8.76,i-half,depth-.6,.06,.052,[0,0,.037])
-  },Math.atan2(a[1]-b[1],a[0]-b[0]),'Stand_'+number)
+  },yaw,'Stand_'+number)
 }
 
 export function trackBoundary(k){
-  standBoxes.forEach((box,i)=>grandstand(k,box,i+1))
+  stands.forEach((stand,i)=>grandstand(k,stand,i+1))
   const {halfStraight:L,radius:R}=stadium
   const green=0x246257,pipe=0xc2cccb
   k.local(stadium.x,stadium.z,1,1,1,()=>{
@@ -186,7 +306,7 @@ export function trackBoundary(k){
       }
     }
   },stadium.yaw,'Athletics_Fence')
-  const scale=10,extent=stadium.radius+.05
+  const scale=14,extent=stadium.radius+.05
   const track=paint(Math.round(extent*2*scale),Math.round((extent+L)*2*scale),(c,w,h)=>{
     c.translate(w/2,h/2);c.scale(scale,scale)
     c.fillStyle='#698b55';c.fillRect(-extent,-extent-L,extent*2,2*(extent+L))
@@ -194,6 +314,7 @@ export function trackBoundary(k){
       c.beginPath();c.arc(0,-L,r,pi,2*pi);c.arc(0,L,r,0,pi);c.closePath()
     }
     lap(47.14);c.fillStyle='#ad4b3a';c.fill()
+    for(let i=0;i<8;i+=2){lap(36.5+(i+.5)*1.22);c.strokeStyle='#ba5946';c.lineWidth=1.22;c.stroke()}
     lap(36.5);c.fillStyle='#588865';c.fill()
     c.strokeStyle='#f7e7d5';c.lineWidth=.084
     for(let lane=0;lane<=8;lane++){lap(36.5+lane*1.22);c.stroke()}
@@ -204,6 +325,16 @@ export function trackBoundary(k){
       for(let j=0;j<5;j++)c.fillRect(x,-36+16*j,.48,.095)
     }
     c.fillRect(36.5,-L,9.77,.11)
+    for(const s of [-1,1]){
+      c.fillStyle='#e6d9b6';c.fillRect(s*41.38-4.88,-L-1.12,9.76,.12)
+      for(let lane=0;lane<8;lane++){
+        const x=s*(37.11+lane*1.22)
+        c.fillStyle='#fffcf2';c.fillText(String(lane+1),x,-L-1.62)
+        for(const v of [-23,21]){
+          c.fillStyle=v<0?'#ffcf53':'#aed9df';c.beginPath();c.moveTo(x-.32,v);c.lineTo(x+.32,v);c.lineTo(x,v+.8*s);c.fill()
+        }
+      }
+    }
   })
   const g=new T.PlaneGeometry(extent*2,2*(extent+L)).rotateX(-pi/2).rotateY(-stadium.yaw)
   k.mesh(g,new T.MeshStandardMaterial({map:track,roughness:.96}),stadium.x,-.04,stadium.z,false).name='Athletics_1580045776'
@@ -248,12 +379,32 @@ export function clinicFront(k,site,h){
 
 export function flagCourt(k){
   const {x,z}=flagBase
+  const outline=new T.Shape(flagSquare.map(([a,b])=>new T.Vector2(a,-b)))
+  const g=new T.ShapeGeometry(outline).rotateX(-pi/2),{position:p,uv}=g.attributes
+  for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-x)/7,(p.getZ(i)-z)/7)
+  const apron=k.mesh(g,paving(true),0,.014,0,false);apron.name='Administration_Forecourt';apron.userData.zone='Administration_Flag'
   k.local(x,z,1,1,1,()=>{
-    for(let i=0;i<4;i++){
-      k.box(i===3?pale:stone,0,.075+i*.15,0,4.24-i*.47,.15,3.92-i*.47)
-      k.box(sill,0,.048+i*.15,0,4.25-i*.47,.024,3.93-i*.47)
+    for(const s of [-1,1]){
+      for(const d of [2.16,10.4,21.58,34.7])k.box(sill,s*d,.023,-17.5,.108,.014,38.42,null,false)
+      for(let n=0;n<6;n++){
+        const u=2.92+n*.33,top=(6-n)*.135
+        k.box(stone,s*u,top/2,0,.34,top,3.72)
+      }
+      for(const q of [-1,1]){
+        const v=q*1.74
+        for(let i=0;i<5;i++){
+          const u=s*(1.39+i*.85),y=.81-Math.max(0,i-1)*.255
+          k.box(pale,u,y+.38,v,.158,.86,.169);k.box(stone,u,y+.86,v,.216,.123,.212)
+          if(i===4)continue
+          const run=i===0?0:.255
+          k.box(0xb9b5aa,u+s*.425,y+.34-run/2,v,.89,.56,.109,[0,0,-s*Math.atan(run/.85)])
+          k.beam(pale,[u,y+.69,v],[u+s*.85,y+.69-run,v],.142,true)
+        }
+      }
+      for(let i=0;i<27;i++)k.blob([0x3a6332,0x58773a,0x548040][i%3],s*(2.2+i*.67),.43,4.61,.59,.54,.62)
     }
-    k.wall(0,0,4.24,3.92,.78)
+    k.box(stone,0,.412,0,5.56,.824,3.84)
+    k.wall(0,0,flagBase.half*2,flagBase.depth*2,1.55)
     k.box(0x9f9b96,0,.84,0,1.14,.54,1.14);k.cyl(0xc0c2bc,0,1.2,0,.29,.24)
     const pole=new T.MeshStandardMaterial({color:0xbec6c7,metalness:.51,roughness:.27})
     k.mesh(new T.CylinderGeometry(.057,.123,16.92,24),pole,0,9.56,0).name='Flagstaff'
@@ -274,7 +425,7 @@ export function flagCourt(k){
     const flag=k.mesh(g,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.89,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.125}),.082,16.64,0)
     flag.name='Administration_FiveStars';flag.frustumCulled=false
     setWind(flag,0,0)
-  },0,'Administration_Flag')
+  },Math.atan2(flagSquare[0][1]-flagSquare[1][1],flagSquare[0][0]-flagSquare[1][0]),'Administration_Flag')
 }
 
 export function setWind(flag,t,weather){

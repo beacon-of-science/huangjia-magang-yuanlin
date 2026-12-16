@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {build} from 'vite'
-import {mkdirSync,existsSync} from 'node:fs'
+import {mkdirSync,existsSync,readdirSync} from 'node:fs'
 import {trackPoint,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
 import {accessible,routeBetween} from '../src/routes.js'
 
@@ -42,7 +42,7 @@ try{
   await p.locator('#load').waitFor({state:'hidden'})
   for(const [width,height] of [[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
-    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue']){
+    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery']){
       await p.click('#directory');await p.click('#field-'+key);await p.waitForTimeout(210)
       const count=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,120,70)
@@ -61,23 +61,38 @@ try{
   assert.deepEqual(blocked,[])
   console.log('Gate openings, screen, flag plinth, stadium rails, gaps and sightlines verified')
   const withGallery=existsSync('renders/Shunde-plan.png')&&existsSync('renders/references/plan-01.jpg')
-  if(withGallery)await p.goto(pathToFileURL('renders/campus.html').href)
+  if(withGallery){
+    await p.goto(pathToFileURL('renders/campus.html').href)
+    assert.equal(await p.getAttribute('#image','data-camera'),'29')
+    const images=readdirSync('renders').filter(f=>/^(Shunde|Chunfeng)-.+\.png$/.test(f)&&f!=='Chunfeng-match.png').sort()
+    const files=await p.locator('#frames button').evaluateAll(btn=>btn.map(el=>el.dataset.file).sort())
+    assert.deepEqual(files,images)
+    assert.equal(files.length,67)
+  }
   for(const [width,height] of withGallery?[[1440,900],[390,844],[320,640],[844,390]]:[]){
     await p.setViewportSize({width,height})
-    assert.equal(await p.locator('#frames button').count(),16)
-    for(const b of await p.locator('#frames button').all()){
-      await b.click()
-      const stats=await p.evaluate(async()=>{
+    await p.locator('#tabs [data-group="all"]').click()
+    assert.equal(await p.locator('#frames button:visible').count(),67)
+    const shots=await p.locator('#frames button').all()
+    for(const b of width===320||width===844?shots.filter((_,i)=>[0,24,28,56,57,64,66].includes(i)):shots){
+      const stats=await b.evaluate(async button=>{
+        button.click()
         const scene=document.querySelector('#image'),ref=document.querySelector('#refImage')
         await Promise.all([scene.decode(),ref.decode()])
-        return [scene.naturalWidth,scene.naturalHeight,ref.naturalWidth>0,document.documentElement.scrollWidth<=innerWidth]
+        const game=document.querySelector('#go')
+        return [scene.naturalWidth,scene.naturalHeight,ref.naturalWidth>0,document.documentElement.scrollWidth<=innerWidth,
+          [scene,ref].every(img=>getComputedStyle(img).objectFit==='contain'&&img.clientHeight>0),
+          scene.getAttribute('src')===button.dataset.file,game.hash==='#'+button.dataset.destination&&game.pathname.endsWith('/Shunde-Explorer.html')]
       })
-      const isPlan=(await b.innerText())==='全校正投影'
-      assert.deepEqual(stats,[1920,isPlan?1480:1080,true,true])
+      const id=await b.getAttribute('data-camera')
+      assert.deepEqual(stats,[1920,id==='25'?1480:1080,true,true,true,true,true],`Camera ${id} at ${width}`)
     }
-    await p.locator('#tabs button').first().click();await p.evaluate(()=>window.scrollTo(0,0))
+    await p.locator('#tabs [data-group="chunhua"]').click();await p.evaluate(()=>window.scrollTo(0,0))
+    assert.equal(await p.getAttribute('#image','data-camera'),'57')
+    await p.click('#next');assert.equal(await p.getAttribute('#image','data-camera'),'59')
+    await p.click('#prev');await p.locator('#image').evaluate(img=>img.decode())
     await p.screenshot({path:`test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
-  console.log('Nine outdoor stops verified across desktop and mobile.',withGallery?'Checked 16 Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
+  console.log('26 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
 }finally{await browser.close()}

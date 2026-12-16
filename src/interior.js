@@ -1,7 +1,13 @@
 import * as T from 'three'
 import { kit } from './draw.js'
-import { photo } from './places.js'
-import {chunfengSites} from './layout.js'
+import { photo,teachingFloor,danceRoom } from './places.js'
+import {chunfengSites,autumnWings,springWings} from './layout.js'
+import {teachingInterior} from './teaching-interiors.js'
+import {linksFrom} from './teaching-access.js'
+import {bedDesk,balcony} from './residence-room.js'
+import {libraryRoom} from './library.js'
+import {shopInterior} from './convenience.js'
+import {arenaInterior} from './sports.js'
 
 const wood=0xa56b44,oak=0xe3b582,steel=0x40545b,light=0xfff7e9,teal=0x276561
 const colors=[0x478fa4,0xd9875d,0x8b9f52,0x7c7db2,0xb65c6d,0x5d92cb]
@@ -13,15 +19,22 @@ export function roomNames(site,floor){
 // Keep the outdoor world resident. Only the active interior owns GPU resources.
 export function interior(site,room,floor){
   const scene=new T.Scene(),k=kit(scene),{box,wall,cyl,orb,sign}=k
-  const doors=[],windows=[]
+  const doors=[],windows=[],seats=[]
   const hall=!room,letters=roomNames(site,floor),seed=site.id+(parseInt(room)||letters.indexOf(room)+1)
   const shared={'健身房':'fitness','会议室':'office','职涯规划室':'office','活动室':'class','交流室':'class','学生厨房':'kitchen','二楼小吃街':'food','二楼爱心妈妈小屋':'staff'}
   const roomType=hall?'lobby':shared[room]||(/办公|借阅服务台|教室管理/.test(room)?'office':/自习|阅览/.test(room)?'library':/研讨|讨论/.test(room)?'class':site.type)
   const corridor=hall&&site.type==='dorm'
-  const residence=chunfengSites.includes(site.id),compact=residence&&floor>1
-  const dorm=roomType==='dorm',width=dorm?2.79:corridor?11:7.9,depth=dorm?5:corridor?(compact?2.38:5.3):8
-  const ceiling=compact?3.06:4.6
-  const guidePos=dorm?[-.84,-1.33]:[-1.65,hall?-.9:1.35]
+  const residence=chunfengSites.includes(site.id),compact=(residence||site.id===11||site.id===8)&&floor>1
+  const library=site.type==='library',shop=site.id===24&&room==='一楼 7-Eleven'
+  const dorm=roomType==='dorm',bath=dorm&&room==='卫浴'
+  const court=site.id===7&&room==='主球场'
+  const academic=springWings.includes(site.id)||autumnWings.includes(site.id)
+  const teaching=academic&&/教室$|实验室|数字语音|舞房|舞蹈/.test(room)
+  const lecture=teaching&&room.endsWith('教室')
+  const width=teaching?9.8:court?18:library?11.4:bath?1.56:dorm?2.79:corridor?11:7.9
+  const depth=teaching?(lecture?12.8:11.8):court?24:library?10:bath?1.91:dorm?5:corridor?(compact?2.38:5.3):8
+  const ceiling=teaching?(lecture?5.1:4.8):court?11:compact?3.06:4.6
+  const guidePos=teaching?[-.98,-depth+4.65]:court?[-4.8,10.6]:library?[-6.4,-1.8]:dorm?[-.84,-1.33]:[-1.65,hall?-.9:1.35]
   scene.background=new T.Color(0xc2d9e9)
   const key=new T.DirectionalLight(0xfff2d4,1.8);key.position.set(5,10,5);key.castShadow=true
   Object.assign(key.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:.1,far:32})
@@ -37,7 +50,7 @@ export function interior(site,room,floor){
     box(teal,s*(width-.1),.5,0,.09,1,depth*2)
     box(teal,0,.5,s*(depth-.1),width*2,1,.09)
     for(let i=-1;i<=1;i++){
-      if(compact&&corridor&&i)continue
+      if((bath||compact&&corridor)&&i)continue
       const z=i*Math.min(4,depth*.8)
       box(0xd4d0c5,s*width*.5,ceiling-.19,z,2.12,.13,.74)
       box(0xfffffc,s*width*.5,ceiling-.28,z,2.04,.055,.67)
@@ -82,17 +95,37 @@ export function interior(site,room,floor){
       for(let i=0;i<20;i++)box(colors[(i*j+i+seed)%colors.length],x-1.15+i*.12,.53+j*.46,z+.26,.104,.29+(i%3)*.045,.2)
     }
   }
-  if(corridor){
-    const theme=residence?0x477567:colors[site.id%colors.length]
+  if(teaching){
+    teachingInterior(k,{room,width,depth,ceiling,windowPane,solid,plant,portal,doors})
+  }else if(court||site.id===7&&room==='社团活动室'){
+    arenaInterior(k,{room,width,depth})
+  }else if(shop){
+    const [x,z]=shopInterior(k,{box,wall,sign,solid,plant})
+    guidePos[0]=x;guidePos[1]=z
+  }else if(library){
+    libraryRoom(k,{room,letters,width,depth,doors,seats,windowPane,portal,plant,pc,stacks,solid})
+  }else if(corridor){
+    const theme=residence?0x477567:site.id===11?0x446c83:colors[site.id%colors.length]
     for(const s of [-1,1]){
       windowPane(s*10.84,compact?1.65:2.23,0,compact?3.9:6.2,compact?1.82:2.6,-s*Math.PI/2)
       plant(s*10,depth*.64);plant(s*10,-depth*.64)
-      sign(`${floor}F`,s*10.72,compact?1.72:2.15,0,1.55,1.18,-s*Math.PI/2,true)
+      if(compact){
+        table(s*10.35,0,.88,1.43);chair(s*9.53,0,theme)
+        for(let i=0;i<3;i++)box(colors[i],s*10.44,.93+i*.049,.33,.38,.043,.51)
+      }
+      sign(`${site.name} ${floor}F`,s*10.72,compact?1.84:2.15,0,2.38,.56,-s*Math.PI/2,true)
       box(theme,0,ceiling-(compact?.18:.63),s*(depth-.19),22,compact?.13:.37,.14)
       box(theme,0,.005,s*depth*.615,22,.028,.08,null,false)
       for(let j=0;j<4;j++){
         const x=[-8.4,-3.02,3.02,8.4][j],z=s*(depth-.2),name=letters[j+(s>0?4:0)]
         portal(x,z,name,s>0?Math.PI:0);doors.push({x,z,name})
+        if(compact){
+          for(const a of [-1,1])box(theme,x+a*.60,1.09,z-s*.09,.07,2.18,.089)
+          box(theme,x,2.20,z-s*.09,1.26,.074,.089)
+          box(steel,x+.38,1.05,z-s*.12,.092,.28,.041)
+          box(0xcbd5d4,x+.31,1.01,z-s*.16,.21,.032,.052)
+          box(0xfff8d8,x,2.862,z-s*.47,.85,.048,.16)
+        }
         box(0x988364,x+1.13,1.52,z-s*.11,.26,.41,.15)
         box(0xfff0cb,x+1.13,1.55,z-s*.21,.19,.15,.07)
       }
@@ -100,6 +133,31 @@ export function interior(site,room,floor){
     sign('楼层',0,compact?2.63:3.23,.29-depth,1.83,compact?.38:.62)
     for(const s of [-1,1])box(steel,s*.51,compact?1.1:1.36,.18-depth,.99,compact?2.2:2.72,.17)
     doors.push({x:0,z:.3-depth,levels:true})
+  }else if(hall&&(academic||site.id===33||site.id===34)){
+    const names=letters.filter(name=>academic?teachingFloor(name)===floor:floor===1)
+    if(floor===1&&autumnWings.includes(site.id))names.push(danceRoom)
+    const links=floor===2?linksFrom(site.id):[]
+    const tone=site.type==='lab'?0x325965:0x974438
+    for(const side of [-1,1]){
+      windowPane(side*(width-.18),2.26,0,11.4,2.42,-side*Math.PI/2)
+      box(tone,side*(width-.27),1.07,0,.19,.14,14.91)
+      box(tone,side*1.25,.009,0,.064,.012,15.35)
+      for(const z of [-5.4,4.2])plant(side*6.7,z)
+      solid(wood,side*5.35,2.55,3.21,.58,.49)
+    }
+    sign(`${site.name} · ${floor}F`,0,4.05,-depth+.27,5.43,.76,0,true)
+    const cells=names.length+links.length+1
+    for(let i=0;i<cells;i++){
+      const x=(i-(cells-1)/2)*Math.min(3.64,13.4/cells),z=-depth+.23
+      const gallery=links[i-names.length]
+      if(gallery){
+        const number=links.length>1?String(i-names.length+1):''
+        const name='二层连廊'+number
+        portal(x,z,name);doors.push({x,z,name,gallery})
+      }else{
+        portal(x,z,names[i]||'楼层与房间');doors.push({x,z,name:names[i],levels:!names[i]})
+      }
+    }
   }else if(hall){
     const perRow=Math.min(4,letters.length)
     letters.forEach((name,i)=>{
@@ -114,35 +172,39 @@ export function interior(site,room,floor){
     solid(wood,-3.65,-.3,3.26,1,1.04);pc(-3.7,-.45)
     sign(site.name,-3.65,.65,.23,2.62,.61,0,true)
     box(0x3e8279,0,.012,2.23,2.47,.016,11.29,null,false)
-  }else if(room==='卫浴'){
-    windowPane(0,2.6,-4.82,4,1.7)
-    solid(0x81b3b8,-.15,-3.1,.1,3.5,2.8)
-    cyl(steel,-1.5,1.33,-4.48,.045,2.62);cyl(steel,-1.5,2.61,-4.31,.24,.09)
-    solid(light,1.38,-4.3,.69,.48,1.06);orb(light,1.38,.38,-3.72,.43,.29,.65)
-    solid(0xe9e2cf,2.12,1.21,1.1,2.55,.86);orb(light,2.1,.91,1.21,.44,.17,.63)
+  }else if(bath){
+    windowPane(0,2.27,-1.743,2.56,.79)
+    solid(0xabcac9,0,-1.02,.085,1.49,2.03)
+    box(steel,0,2.05,-1.02,.095,.041,1.5)
+    for(const s of [-1,1])box(0xa0bcb9,s*.72,.008,-.95,1.34,.017,1.57)
+    cyl(steel,-.77,1.65,-1.66,.019,1.34)
+    box(steel,-.77,2.30,-1.48,.036,.04,.39);cyl(steel,-.77,2.27,-1.29,.134,.047)
+    box(steel,-.77,1.05,-1.61,.33,.059,.09);box(steel,-.77,.024,-1.4,.16,.014,.16)
+    solid(light,.78,-1.46,.55,.33,.84);orb(light,.78,.34,-1.01,.325,.23,.47)
+    wall(.78,-1,.64,.93,.56);orb(0xc1d2ce,.78,.548,-.94,.23,.043,.318)
   }else if(dorm){
-    windowPane(-.88,compact?1.74:2.25,-depth+.16,3.35,compact?1.78:2.2)
+    const mirror=residence||site.id===11?-1:1
+    windowPane(-.88*mirror,compact?1.74:2.25,-depth+.16,3.35,compact?1.78:2.2)
     for(const s of [-1,1]){
       solid(0xf4ead0,s*1.93,-2.86,1.65,.14,ceiling-.19)
       box(teal,s*1.09,compact?1.12:1.5,-2.85,.13,compact?2.24:3,.15)
     }
     box(teal,0,compact?2.24:3,-2.85,2.26,.12,.15)
     box(0x86b6c3,0,.006,-3.89,5.43,.02,2.12)
-    for(let i=-5;i<=5;i++)box(steel,i*.31-.87,.83,-4.7,.033,1.66,.045)
-    box(steel,-.87,1.66,-4.7,3.23,.056,.053)
-    solid(0xdadbd3,-1.86,-4.18,1.48,.82,.84);orb(light,-1.86,.92,-4.13,.55,.14,.38)
+    for(let i=-5;i<=5;i++)box(steel,i*.31-.87*mirror,.83,-4.7,.033,1.66,.045)
+    box(steel,-.87*mirror,1.66,-4.7,3.23,.056,.053)
+    balcony(k,doors,depth,mirror)
     const clothesHeight=compact?2.56:2.86
     for(const z of [-3.47,-4.16]){
-      for(const x of [-2.24,.45])cyl(steel,x,(clothesHeight+ceiling)/2,z,.014,ceiling-clothesHeight)
-      box(0xb6bec0,-.89,clothesHeight,z,2.81,.035,.035)
+      for(const x of [-2.24,.45])cyl(steel,x*mirror,(clothesHeight+ceiling)/2,z,.014,ceiling-clothesHeight)
+      box(0xb6bec0,-.89*mirror,clothesHeight,z,2.81,.035,.035)
       for(let i=0;i<6;i++){
-        const x=-2.04+i*.38
+        const x=(-2.04+i*.38)*mirror
         k.beam(0x9aa9ad,[x,clothesHeight,z],[x-.145,clothesHeight-.155,z],.009)
         k.beam(0x9aa9ad,[x,clothesHeight,z],[x+.145,clothesHeight-.155,z],.009)
         box(0x9aa9ad,x,clothesHeight-.155,z,.291,.016,.016)
       }
     }
-    cyl(steel,-1.86,1.11,-4.45,.038,.42);box(steel,-1.86,1.31,-4.3,.07,.07,.37)
     solid(light,-2.26,3.81,.63,.63,1.07);cyl(0x76adc9,-2.26,1.35,3.81,.26,.56)
     box(steel,-2.26,.8,4.13,.39,.27,.05)
     for(const s of [-1,1])for(let i=0;i<2;i++){
@@ -151,38 +213,13 @@ export function interior(site,room,floor){
       box(light,x,1.85,z,.90,.14,1.90);box(c,x,1.985,z+.22,.89,.13,1.42)
       box(0xf0dfba,x,1.99,z-.7,.74,.14,.38)
       for(const a of [-1,1])for(const b of [-1,1])box(steel,x+a*.48,1.19,z+b*.98,.068,2.38,.068)
-      box(steel,x-s*.48,2.23,z,.055,.083,1.96)
-      for(let j=1;j<6;j++)box(steel,x-s*.62,j*.29,z+.69,.26,.05,.49)
-      table(x,z-.41,1.01,1.15)
-      box(steel,x+s*.19,1.24,z-.41,.05,.43,.72);box(0x81bcd3,x+s*.159,1.24,z-.41,.016,.37,.65)
-      box(steel,x+s*.19,1,z-.41,.047,.2,.086);box(steel,x-s*.2,.935,z-.41,.16,.025,.52)
-      box(c,x-s*.91,.47,z-.41,.48,.095,.49);box(c,x-s*1.14,.78,z-.41,.07,.58,.49)
-      cyl(steel,x-s*.91,.21,z-.41,.07,.42);wall(x-s*.91,z-.41,.48,.49,.91)
-      for(let j=0;j<4;j++)box(colors[(j+seed)%6],x+s*.12,1.15,z+.014+j*.053,.29,.46,.047)
-      solid(oak,x,z+.6,.93,.68,1.62);box(wood,x-s*.48,.89,z+.61,.06,.46,.059)
-      for(const h of [1.19,2.17]){
-        box(0xf7f5e8,x+s*.403,h,z-.73,.044,.131,.274)
-        for(const t of [-.074,-.018])box(steel,x+s*.375,h,z-.73+t,.012,.042,.012)
-        box(0x444b4c,x+s*.374,h,z-.646,.012,.048,.061)
-      }
-      box(c,x,2.88,z,1.03,.04,2.04);box(c,x-s*.48,2.52,z-.81,.11,.72,.34)
-      if(residence){
-        for(let j=0;j<6;j++)box(c,x-s*(.48+.021*Math.sin(j*1.7)),2.48,z-.95+j*.062,.046,.79,.064)
-        for(const a of [-1,1]){
-          box(0xd6a46c,x-s*.47,.83,z+.6+a*.164,.028,1.52,.315)
-          box(steel,x-s*.5,.84,z+.6+a*.053,.035,.21,.024)
-        }
-        box(steel,x+s*.08,.94,z-.82,.18,.04,.17)
-        cyl(steel,x+s*.08,1.15,z-.82,.018,.42)
-        box(steel,x-s*.05,1.36,z-.82,.3,.046,.07)
-        box(light,x-s*.12,1.33,z-.82,.15,.02,.061)
-        for(let j=0;j<3;j++)box(j===2?c:light,x-s*.19,.93+j*.022,z-.12,.26,.021,.18,[0,.09*j,0])
-      }
+      const chairZ=bedDesk(k,x,z,s,c,colors)
+      wall(x-s*.91,chairZ,.48,.49,.91)
+      wall(x-s*.55,z+s*.75,.14,.43,1.79)
+      box(c,x,2.88,z,1.03,.04,2.04)
     }
-    portal(1.76,-depth+.2,'卫浴')
     const ac=compact?2.65:3.53
     box(light,0,ac,-2.73,compact?1.56:2.3,compact?.46:.64,.43);box(steel,0,ac-.16,-2.5,compact?1.4:1.98,.076,.026)
-    doors.push({x:1.76,z:-depth+.2,name:'卫浴'})
   }else if(roomType==='class'&&room.endsWith('教室')){
     for(const s of [-1,1]){
       windowPane(s*(width-.17),2.28,0,12.8,2.21,-s*Math.PI/2)
@@ -314,16 +351,17 @@ export function interior(site,room,floor){
     }
     plant(-6.46,-6);plant(6.46,-6)
   }
-  if(!hall&&!compact)sign(room,0,3.92,-depth+.32,4.33,.66,0,true)
+  if(!hall&&!compact&&!library&&!teaching)sign(room,0,3.92,-depth+.32,4.33,.66,0,true)
+  if(teaching)sign(room,0,ceiling-.53,depth-.32,4.33,.66,Math.PI,true)
   const world=k.finish()
   function dispose(){
     const materials=new Set(),geometries=new Set()
     scene.traverse(o=>{
-      if(o.isInstancedMesh)o.dispose()
+      if(o.isInstancedMesh||o.isReflector)o.dispose()
       if(o.geometry)geometries.add(o.geometry)
       if(o.material)materials.add(o.material)
     })
     materials.forEach(m=>{m.map?.dispose();m.dispose()});geometries.forEach(g=>g.dispose());key.shadow.dispose()
   }
-  return {site,room,floor,scene,world,doors,guidePos,depth,width,dispose,windows,spawnZ:compact&&corridor?0:depth-3.85}
+  return {site,room,floor,scene,world,doors,seats,guidePos,depth,width,dispose,windows,shop,spawnZ:bath?.98:compact&&corridor?0:depth-3.85}
 }

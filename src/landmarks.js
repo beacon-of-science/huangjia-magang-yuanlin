@@ -4,91 +4,41 @@ import {altar,terraces,pavilion,locationOf} from './layout.js'
 const granite=0xcac6ba,white=0xeee7d5,red=0x9c3926,rose=0xc15d38,dark=0x552e29,glaze=0x2b554e,brass=0xc49754
 
 // Offset along the facade's local tangent and outward normal, preserving the measured skew.
-export function portico(k,site,height,roof){
-  const {x,z,c,s,w,rise,steps,tread,landing,h,yaw}=terraces[site.id]
-  const library=site.id===1,rotation=[0,-yaw,0]
+export function frontSteps(k,id){
+  const {x,z,c,s,w,rise,steps,tread,landing,h,yaw,rest=0}=terraces[id]
+  const rotation=[0,-yaw,0]
   const at=(u,y,v)=>[x+u*c-v*s,y,z+u*s+v*c]
   function box(color,u,y,v,width,dy,d){k.box(color,...at(u,y,v),width,dy,d,rotation)}
-  function column(u,v,top,r){
-    const [a,,b]=at(u,0,v)
-    k.cyl(red,a,(h+top)/2,b,r,top-h)
-    box(granite,u,h+.22,v,r*3,.44,r*3)
-    for(const [y,q,mat] of [[h+.49,1.36,white],[h+.62,1.16,dark],[top-1.12,1.04,brass],[top-.92,1.12,glaze]])k.cyl(mat,a,y,b,r*q,.115)
-    for(let i=0;i<3;i++)box([dark,glaze,rose][i],u,top-.69+i*.25,v,r*(2.6+i*1.5),.24,r*(2.8+i*.86))
-    k.wall(a,b,r*2.8,r*2.8,top)
-  }
   box(white,0,h/2,landing/2,w,h,landing+.24)
   for(let j=0;j<steps;j++){
-    const top=h-j*rise,d=landing+tread*(j+.5)
+    const top=h-j*rise,d=landing+tread*(j+.5)+(j>=steps/2?rest:0)
     box(granite,0,top/2,d,w,top,tread+.004)
     box(white,0,top-.018,d+tread*.5,w,.036,.056)
   }
+  const mid=landing+tread*steps/2
+  if(rest)box(granite,0,h/4,mid+rest/2,w,h/2,rest+.02)
   for(const sign of [-1,1]){
-    for(const edge of [w/2-.19,w/2-4]){
+    for(const edge of [w/2-.19,id===1?w/6:w/2-4]){
+      if(id===1){
+        const inner=edge<w/3
+        for(let j=0;j<steps;j++){
+          const d=landing+tread*(j+.5),y=h-j*rise+.77
+          box(white,edge*sign,y/2,d,inner?1.27:.7,y,tread+.01)
+          if(inner)k.blob(j%2?0x62823a:0x476b38,...at(edge*sign,y+.14,d),.53,.43,.39,[0,j,0])
+        }
+        k.beam(white,at(edge*sign,h+.78,landing),at(edge*sign,.78,landing+steps*tread),.24,true)
+        continue
+      }
       for(let j=0;j<=steps;j+=2){
-        const d=landing+tread*j,y=h-j*rise
+        const d=landing+tread*j+(j>steps/2?rest:0),y=h-j*rise
         box(white,edge*sign,y+.43,d,.24,1.05,.24)
         k.orb(granite,...at(edge*sign,y+1,d),.15,.18,.15)
       }
-      for(const y of [.31,.84])k.beam(granite,at(edge*sign,h+y,landing),at(edge*sign,y,landing+steps*tread),.135,true)
+      for(const y of [.31,.84]){
+        const line=[[landing,h],[mid,h/2],[mid+rest,h/2],[landing+steps*tread+rest,0]]
+        for(let i=1;i<line.length;i++)k.beam(granite,...line.slice(i-1,i+1).map(([v,r])=>at(edge*sign,r+y,v)),.135,true)
+      }
     }
-  }
-  // Recessed entry glazing, screen mullions, stone sills and a two-storey covered threshold.
-  const breadth=library?22:18,top=library?12.1:10.4
-  const lintel=library?6.5:h
-  if(library){
-    const arch=new T.Shape();arch.moveTo(-3.4,7.9);arch.lineTo(-3.4,3.12)
-    arch.absarc(0,3.12,3.4,Math.PI,0,true);arch.lineTo(3.4,7.9);arch.closePath()
-    const surround=new T.ExtrudeGeometry(arch,{depth:.48,bevelEnabled:false})
-    k.mesh(surround,new T.MeshLambertMaterial({color:granite}),x,.04,z+.76)
-    for(let i=0;i<=32;i++){
-      const a=i*Math.PI/32
-      k.box(i===16?rose:0xc6a576,...at(3.41*Math.cos(a),3.16+3.41*Math.sin(a),1.25),.34,.39,.16,[0,-yaw,a])
-    }
-  }
-  box(dark,0,(lintel+top)/2,.45,breadth+.4,top-lintel,.55)
-  for(let i=-7;i<=7;i++){
-    const u=i*breadth/15
-    if(library&&Math.abs(i)<=2)continue
-    box(i%3===0?0x234247:0x375862,u,(h+top)/2,.79,breadth/15-.096,top-h-.55,.093)
-    box(0x784535,u,h+3.7,.85,breadth/15,.12,.09)
-    if(Math.abs(i)<3)box(brass,u+.52,h+1.5,.94,.04,.92,.09)
-  }
-  for(const sign of [-1,1]){
-    for(const dist of [3.8,7.65,11.04])column(dist*sign,3.25,top,.41)
-    if(library)column(13.5*sign,3.25,top,.36)
-  }
-  const span=library?29:24
-  for(let i=0;i<4;i++)box([dark,glaze,brass,red][i],0,top-.59+i*.19,2.43,span+i*.34,.19,4.64+i*.14)
-  for(let i=-18;i<=18;i++)box(i%2?glaze:rose,span*i/37,top+.13,4.78,.27,.36,1.78)
-  box(dark,0,top-1.52,3.53,8.4,1.82,.34)
-  k.sign(library?'图书馆':'行政楼',...at(0,top-1.5,3.74),7.78,1.64,-yaw)
-  roof(x,top+.38,z+1.12,span+2.45,9.37,2.23,true)
-  k.wall(x,z+2.6,span,5.7,2.01,top-1)
-  for(const sign of [-1,1]){
-    const length=library?35:45,centre=sign*(length/2+span/2)
-    const rows=library?[2,4,6]:[1,3]
-    for(const j of rows){
-      const y=j*height/site.block.levels
-      box(granite,centre,y,.77,length,.36,1.92)
-      box(white,centre,y+.41,1.61,length,.69,.17)
-      box(red,centre,y+.83,1.61,length,.12,.22)
-      for(let n=0;n<length;n+=2.4)box(white,centre+n-length*.5,y+.39,1.62,.21,1.02,.28)
-    }
-    for(let i=0;i<=8;i++){
-      const u=centre+length*(i/8-.5)
-      box(library?0xa54a32:0xb55337,u,height*.49,1.07,.6,height*.98,.75)
-      box(granite,u,.69,1.07,.76,1.38,.92)
-      const [a,,b]=at(u,0,1.07);k.wall(a,b,.63,.75,height)
-    }
-    box(dark,centre,height-.39,.68,length,.8,2.72)
-    box(rose,centre,height-.1,1.95,length,.17,.27)
-  }
-  if(!library){
-    box(0x924331,0,height+1.92,-12.53,27,4.76,22)
-    for(let i=-5;i<=5;i++)box(0x3a5859,i*2.3,height+2.47,-1.4,1.66,2.43,.2)
-    roof(x,height+4.42,z-12.45,35,27,3.8,true)
-    for(const sign of [-1,1])roof(x+sign*51,height+1.26,z-12.65,23.76,26.6,3.56)
   }
 }
 

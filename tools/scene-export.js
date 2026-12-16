@@ -13,6 +13,7 @@ import { crankAngle,gearRatio,wheelRadius,pedalHalf,soleOffset } from '../src/cy
 import {bake} from '../src/static-mesh.js'
 import {interior} from '../src/interior.js'
 import {sites} from '../src/places.js'
+import {shopKeeper} from '../src/convenience.js'
 
 function download(data,name){
   const link=document.createElement('a');link.download=name
@@ -23,10 +24,22 @@ export async function rooms(){
   const scene=new T.Scene()
   const matte=new T.MeshStandardMaterial({vertexColors:true,roughness:.74})
   const light=new T.MeshStandardMaterial({color:0xbce6eb,emissive:0xc4eaff,emissiveIntensity:1.85,roughness:.26})
-  const models=[['09 Dorm 303','303 宿舍',3],['10 Third floor','',3],['11 Student kitchen','學生廚房',1],['12 Reading room','書院閱覽室',1]]
-  for(const [i,[name,room,floor]] of models.entries()){
-    const model=interior(sites[9],room,floor),group=new T.Group()
+  const models=[['09 Dorm 303','303 宿舍',3],['10 Third floor','',3],['11 Student kitchen','学生厨房',1],['12 Reading room','书院阅览室',1],
+    ['32 Library lobby','',2,1],['33 Study hall','自习室',2,1],['36 Electronic reading','二楼电子阅览区',2,1],
+    ['37 Study pods','单人学习舱',2,1],['38 Seminar','研讨室 1',2,1],['39 Donations','四楼赠书专区',4,1],
+    ['40 Shop','一楼 7-Eleven',1,24],['41 Chunlin dorm','303 宿舍',3,11],['42 Arena','主球场',1,7],
+    ['43 Social sciences','三楼中文社科书库',3,1],['44 Seminar lobby','研讨室',2,1],
+    ['61 Chunhua 4102','4102 教室',1,17],['62 Computing','2F 计算机实验室',2,3],
+    ['63 Teaching lab','1F 物理实验室',1,4],['64 Anatomy gallery','2F 局解实验室',2,20],
+    ['65 Dance studio','一楼舞房',1,3]]
+  for(const [i,[name,room,floor,site=9]] of models.entries()){
+    const model=interior(sites[site],room,floor),group=new T.Group()
     group.name=name;group.position.x=32*i;scene.add(group)
+    if(model.shop){
+      const keeper=shopKeeper(group)
+      keeper.root.position.set(model.guidePos[0],0,model.guidePos[1]);keeper.root.rotation.y=Math.PI
+      keeper.animate(.3)
+    }
     for(const item of [...model.scene.children]){
       if(!item.isMesh)continue
       const piece=item.isInstancedMesh?bake(item,matte):item
@@ -110,8 +123,9 @@ export async function save(){
   const result=await new GLTFLoader().parseAsync(data,'')
   let confirmed=0
   result.scene.traverse(m=>{
-    if(!m.userData.osmId)return
-    const b=footprints.find(b=>b.id===m.userData.osmId),box=new T.Box3().setFromObject(m)
+    const identity=m.userData.osmId??m.userData.modelId
+    if(!identity)return
+    const b=footprints.find(b=>b.id===identity),box=new T.Box3().setFromObject(m)
     if(!b||Math.max(Math.abs(box.min.x-b.box.left),Math.abs(box.max.x-b.box.right),Math.abs(box.min.z-b.box.top),Math.abs(box.max.z-b.box.bottom))>.001)throw Error(`Bad bounds: ${m.name}`)
     confirmed++
   })

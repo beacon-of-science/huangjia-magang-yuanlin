@@ -9,6 +9,10 @@
     "cycling:video": "node tools/cycling-video.mjs",
     "test:field": "node tests/field.mjs",
     "test:plan": "node tests/plan.mjs",
+    "test:study": "node tests/study.mjs",
+    "test:life": "node tests/campus-life.mjs",
+    "test:teaching": "node tests/teaching-interior-geometry.js && node tests/teaching.mjs",
+    "test:walkway": "node tests/walkway.mjs",
     "preview:video": "node tools/preview.mjs",
     "pretest": "node tests/geography.mjs",
     "test": "node tests/explore.mjs"

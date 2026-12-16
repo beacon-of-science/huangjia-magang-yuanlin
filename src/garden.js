@@ -1,12 +1,14 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint, pick,rand } from './draw.js'
-import { boundary,footprints,fields,wet,contains,treesClear,lanes,plaza,parks,gateway,tower,clearVista } from './layout.js'
+import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista } from './layout.js'
 import { sites } from './places.js'
 import {polygonShape} from './blocks.js'
 import {gardens,foliage} from './landscape.js'
 import {trackBoundary} from './courts.js'
+import {sportsFields} from './sports.js'
 import {axisLawn,centerLawn} from './official-plan.js'
+import {wishTree} from './wish-tree.js'
 
 const pi=Math.PI
 function surface(kind) {
@@ -63,8 +65,7 @@ function groundMesh(k){
       }
     }
     if(foot){
-      planes.push(new T.ShapeGeometry(polygonShape({ring:plaza})).rotateX(-pi/2))
-      for(const [x,z,w,d] of [[gateway.x,20,61,61],[1,-19,43,31],[1,-469,65,76],[0,-45,48,13],[11,-389,114,41],[212.2,-599,42,21]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
+      for(const [x,z,w,d] of [[gateway.x,20,61,61],[1,-19,43,31],[1,-469,65,76],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
       for(const site of sites)planes.push(new T.PlaneGeometry(14,12).rotateX(-pi/2).rotateY(-site.yaw).translate(site.x,0,site.z))
     }
     k.mesh(tile(mergeGeometries(planes),10),foot?stone:road,0,foot?-.029:-.014,0,false).name=foot?'Footways':'Roads'
@@ -74,65 +75,13 @@ function groundMesh(k){
     k.mesh(ring,new T.MeshLambertMaterial({color:0xaa6951}),1,-.006,-467,false)
   }
   trackBoundary(k)
-  const courts=new Map(),rim=new T.TorusGeometry(.23,.025,6,24).rotateX(pi/2),orange=new T.MeshLambertMaterial({color:0xdd541d})
-  const net=paint(128,128,c=>{
-    c.strokeStyle='#efefe2';c.lineWidth=2.9
-    for(let n=0;n<128;n+=16){c.beginPath();c.moveTo(0,n);c.lineTo(128,n);c.moveTo(n,0);c.lineTo(n,128);c.stroke()}
-  })
-  net.wrapS=net.wrapT=T.RepeatWrapping
-  const netting=new T.MeshLambertMaterial({map:net,side:T.DoubleSide,alphaTest:.45})
-  function netPanel(x,y,z,w,h){
-    const geo=tile(new T.PlaneGeometry(w,h).rotateX(-pi/2),1.28).rotateX(pi/2)
-    k.mesh(geo,netting,x,y,z,false)
-  }
-  for(const {ring,kind} of fields){
-    if(!courts.has(kind)){
-      const color={basketball:'#b1664d',soccer:'#489964',tennis:'#498c86',badminton:'#427c75',volleyball:'#719b95',pool:'#40acc1'}[kind]
-      const map=paint(256,512,c=>{
-        c.fillStyle=color;c.fillRect(0,0,256,512);c.strokeStyle='#fff7df';c.lineWidth=3;c.strokeRect(5,5,246,502)
-        c.beginPath();c.moveTo(5,256);c.lineTo(251,256);c.stroke()
-        if(kind==='pool')for(let i=1;i<8;i++)c.fillRect(i*32,0,2,512)
-        else if(kind==='tennis'||kind==='badminton')c.strokeRect(29,108,198,296)
-        else{
-          c.beginPath();c.arc(128,256,35,0,2*pi);c.stroke()
-          for(const y of [5,416])c.strokeRect(84,y,88,91)
-        }
-      });courts.set(kind,new T.MeshLambertMaterial({map}))
-    }
-    const [a,b,c]=ring,len=Math.hypot(a[0]-b[0],a[1]-b[1]),w=Math.hypot(c[0]-b[0],c[1]-b[1])
-    const geo=new T.PlaneGeometry(Math.min(len,w),Math.max(len,w)).rotateX(-pi/2).rotateY(Math.atan2(a[1]-b[1],b[0]-a[0])+(len>w?pi/2:0))
-    const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,width=Math.min(len,w),depth=Math.max(len,w)
-    k.mesh(geo,courts.get(kind),x,-.023,z,false)
-    for(const s of [-1,1]){
-      const end=z+s*(depth/2-.24)
-      if(kind==='basketball'){
-        k.cyl(0x275754,x,1.51,end,.1,3.1);k.wall(x,end,.28,.28,3.1)
-        k.box(0x2a5c51,x,2.93,end-.47*s,.14,.18,1.02)
-        k.box(0xf2f3e9,x,3.37,end-.97*s,1.81,1.07,.088)
-        k.box(0xc35238,x,3.3,end-1.03*s,.71,.5,.035)
-        k.box(0xf2f2eb,x,3.3,end-1.055*s,.63,.42,.024)
-        k.mesh(rim,orange,x,3.05,end-1.28*s)
-      }else if(kind==='soccer'){
-        for(const side of [-1,1]){
-          k.cyl(0xfcfcf9,x+side*3.66,1.22,end,.068,2.44);k.wall(x+side*3.66,end,.14,.14,2.44)
-          k.beam(0xfcfcf9,[x+side*3.66,2.44,end],[x+side*3.66,.03,end+s*1.5],.055)
-        }
-        k.box(0xfcfcf9,x,2.44,end,7.43,.13,.13);netPanel(x,1.2,end+s*1.32,7.32,2.4)
-      }else if(kind!=='pool'){
-        const h=kind==='volleyball'?2.35:kind==='tennis'?.96:1.52
-        k.cyl(0x385458,x+s*width/2,h*.5,z,.048,h);k.wall(x+s*width/2,z,.12,.12,h)
-        if(s>0){
-          k.box(0xf1f0dd,x,h,z,width,.061,.055);netPanel(x,h-.41,z,width,.82)
-          k.wall(x,z,width,.08,h)
-        }
-      }
-    }
-  }
+  sportsFields(k)
 }
 
 export function garden(k){
   const {box,orb,cyl,beam,wall,blob}=k
   groundMesh(k)
+  wishTree(k)
   const treePositions=[]
   const greens=[[0x326847,0x4f933e,0x75ad3c,0xaacb42],[0x255b46,0x41804b,0x52983a,0x8aba43],[0x42652b,0x769833,0x9fbc3d,0xcad94e]]
   const pink=[0x95435a,0xd65074,0xf5829a,0xffafbb]
@@ -202,7 +151,7 @@ export function garden(k){
   }
   gardens(k,tree)
   for(const [x,z] of [[314,-535],[341,-535],[302,-539],[353,-539],[309,-520],[346,-520],[338,-593],[399,-596],[363,-644],[403,-644]])tree(x,z,7.8+rand()*2.7,false)
-  for(const x of [316.5,339.5]){
+  for(const x of [316.5,345.8]){
     border(x,-538,8.5,false);lamp(x,-531,false)
   }
   const reserved=[...sites,{x:tower[0],z:tower[1]}]
@@ -219,12 +168,17 @@ export function garden(k){
     const id=`${Math.round(x/6)}:${Math.round(z/6)}`
     if(occupied.has(id)||!allowed(x,z))return
     occupied.add(id)
-    const h=5+rand()*8,flowers=rand()<.045,colors=flowers?pink:pick(greens)
+    // Keep the sightlines across the two teaching forecourts clear. Use the same random
+    // draws for the understory so the planting elsewhere stays in place.
+    const front=Math.abs(Math.abs(x)-60)<Math.min(23,15+(-z-220)*.19)&&z< -211&&z> -280
+    const court=(Math.abs(x-146)<8&&z< -294&&z> -322)||(x< -155&&x> -186&&Math.abs(z+292)<7)
+    const arena=z> -6&&z<39&&Math.abs(x-471)<16
+    const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045,colors=flowers?pink:pick(greens)
     treePositions.push([x,z,h,flowers])
-    box(trunk,x,h*.31,z,.29,h*.63,.29)
+    if(!low)box(trunk,x,h*.31,z,.29,h*.63,.29)
     for(let j=0;j<3;j++){
-      const r=h*(.17+rand()*.12),angle=j*2.4,spread=j?.14*h:0
-      blob(colors[j===0?3:1+j%3],x+spread*Math.cos(angle),h*(j===0?.88:.66+rand()*.16),z+spread*Math.sin(angle),r,r*.9,r,[rand(),rand(),rand()])
+      const r=h*((low?.57:.17)+rand()*.12),angle=j*2.4,spread=j?(low?.51:.14)*h:0
+      blob(colors[j===0?3:1+j%3],x+spread*Math.cos(angle),h*(j===0?.88:.66+rand()*.16)*(low?.5:1),z+spread*Math.sin(angle),r,r*.9,r,[rand(),rand(),rand()])
     }
   }
   for(const lane of lanes.filter(r=>!r.foot&&!r.bridge))for(let i=1;i<lane.points.length;i++){

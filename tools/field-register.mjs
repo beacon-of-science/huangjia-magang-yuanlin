@@ -21,8 +21,9 @@ const rows=footprints.slice().sort((a,b)=>(a.site<0?90:a.site)-(b.site<0?90:b.si
   const text=b.ring.map(([x,z],j)=>{const end=b.ring[(j+1)%b.ring.length];return Math.hypot(end[0]-x,end[1]-z)})
   const source=(b.planBox?'[总图](src/plan.json)、':'')+links(s.refs)+(s.design===null?'':'、'+shot('design-'+String(s.design).padStart(2,'0')))
   const id=String(b.id).length<9?'relation':'way'
-  const levels=[25,33,34,35,37,38,39,6,23].includes(b.site)||b.link?'推估':b.site===24?'地图':'类型或地图'
-  return `| ${s.name}${labels[b.site]||''} | [${b.id}](https://www.openstreetmap.org/${id}/${b.id}) | ${Math.max(...text).toFixed(1)} | ${b.levels}（${levels}） | ${source} | ${s.uncertainty} |`
+  const levels=b.estimated||[25,33,34,35,37,38,39,6,23].includes(b.site)||b.link?'推估':b.site===24?'地图':'类型或地图'
+  const link=b.estimated?'独立估算':`[${b.id}](https://www.openstreetmap.org/${id}/${b.id})`
+  return `| ${s.name}${labels[b.site]||''} | ${link} | ${Math.max(...text).toFixed(1)} | ${b.levels}（${levels}） | ${source} | ${s.uncertainty} |`
 })
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]).toFixed(1)
 const summary=`# 顺德校区建筑定位与实景依据
@@ -38,12 +39,12 @@ ${links(['plan','map','square','clinic'])}。另见 ${shot('plan-01')} 和 ${sho
 ## 北门、旗台、运动场
 
 - 北大门使用地图轮廓 1580039819 的宽度、校方正面照、中拱和侧门的像素比例，以及工作区视频 BV1Sm41197KE 第 218 秒。${links(['gate','stone'])}。校名和碑文是两块不同的材质，取自校方照片中各自的石面。正面、背面方向由视频和照片推定。校门后的独立照壁距离、瓦件和柱础尺寸尚待测量。另见 ${shot('design-12')}、${shot('project-11')}。
-- 行政楼广场依地图轮廓 1580039825，旗台位置按中轴及${links(['flag'])}推估。旗杆、旗面尺寸和台阶层数是模型参数。参考 ${shot('flag-00')}。
+- 行政楼前广场结合中轴、原地图广场及${links(['flag'])}推估。楼前铺装北端与草坪边界按现场描述调整，旗台四角均处在广场内。旗杆、旗面尺寸和台阶层数是模型参数。参考 ${shot('flag-00')}。
 - 运动场依球场 1580045776 的中心和朝向，配合${links(['track'])}。栏杆依用户现场描述补入。八道跑道、栏高、杆距和八个开口是可通行的近似设计。参考 ${shot('track-00')}。
 
 ## 逐栋清单
 
-以下 ${rows.length} 组包括 39 组楼体与 9 组连接体。门楼与凌云塔另列于上方。最长边是地图轮廓一段直线边的投影长度，不能等同于建筑总长。楼层为本版模型采用的设置，工程表可确认建筑类别，部分仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。
+以下 ${rows.length} 组包括 39 组已有楼体、9 组连接体与一组独立估算的医工楼。门楼与凌云塔另列于上方。最长边是模型轮廓一段直线边的投影长度，不能等同于建筑总长。楼层为本版模型采用的设置，工程表可确认建筑类别，部分仅能对应到楼群。design 为设计方案，project 为工程页配图，均不可直接认定为当前实景。
 
 | 游戏配对 | OSM 轮廓 | 最长边（米） | 层数 | 依据 | 仍待核实 |
 | --- | --- | ---: | --- | --- | --- |

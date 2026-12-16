@@ -3,8 +3,8 @@ import {footprints,roads,bridges,water,gateway,entrance,canRow,mooring,walkable,
 import {accessible,routeBetween} from '../src/routes.js'
 import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
 import {polygonShape} from '../src/blocks.js'
-import {chunfengSites} from '../src/layout.js'
-import {fromPlan,toPlan,plan,standBoxes} from '../src/official-plan.js'
+import {chunfengSites,contains,plaza,flagBase,stands} from '../src/layout.js'
+import {fromPlan,toPlan,plan,centerLawn} from '../src/official-plan.js'
 import original from '../src/campus.json' with {type:'json'}
 import occlusion from '../src/chunfeng-ao.json' with {type:'json'}
 import {crankAngle,wheelRadius,gearRatio,legPose,thigh,shin,hipY,hipZ,pedalHalf,soleOffset,crankRadius,hubHeight} from '../src/cycling.js'
@@ -15,14 +15,28 @@ assert(residences[0].box.z>residences[1].box.z&&residences[1].box.z>residences[2
 for(const b of residences){
   assert.equal(b.levels,6)
   const ao=Buffer.from(occlusion['Chunfeng_'+b.id].occlusion,'base64')
-  assert.equal(ao.length,[41472,40968,33576][residences.indexOf(b)])
+  assert.equal(ao.length,[53448,52584,43080][residences.indexOf(b)])
+  assert.equal(b.holes.length,1)
+  assert(contains(b.holes[0],b.box.x,b.box.z)&&!insideBlock(b,b.box.x,b.box.z))
+  for(let z=b.box.top;z<=b.box.bottom;z+=.2)assert(accessible(b.box.x,z),`Dorm passage ${b.id}`)
   assert(ao.length%24===0&&ao.some(v=>v>200)&&ao.some(v=>v<10))
 }
 
 const lap=wheelRadius*gearRatio*2*Math.PI
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`)
 assert.equal(spans,17)
-assert.equal(plan.samples.filter(s=>s.adjusted).length,22)
+assert.equal(plan.samples.filter(s=>s.adjusted).length,26)
+assert.equal(entrance(1).block.ring.length,22)
+assert.equal(entrance(0).block.ring.length,22)
+assert.equal(entrance(40).block.levels,6)
+assert.equal(entrance(40).block.holes.length,2)
+assert(entrance(40).z>entrance(23).z)
+for(const s of [-1,1])for(const t of [-1,1]){
+  const pos=[flagBase.x+s*flagBase.half,flagBase.z+t*flagBase.depth]
+  assert(contains(plaza,...pos)&&!contains(centerLawn,...pos))
+}
+assert(flagBase.z-flagBase.depth>terraces[0].z+terraces[0].length)
+assert(Math.abs(terraces[0].x-flagBase.x)<.3)
 assert.equal(plan.samples.filter(s=>s.check).length,9)
 const errors=[]
 for(const s of plan.samples){
@@ -33,15 +47,28 @@ for(const s of plan.samples){
   if(s.check)errors.push(Math.hypot(x-s.originalCenter[0],z-s.originalCenter[1]))
   if(!s.adjusted)continue
   const uv=block.ring.map(toPlan)
+  const bounds=({0:[4708,3294,5247,3390],37:[2687,1670,2818,1925]})[block.site]||s.sourceBox
   for(const axis of [0,1]){
-    near(Math.min(...uv.map(p=>p[axis])),s.sourceBox[axis]);near(Math.max(...uv.map(p=>p[axis])),s.sourceBox[axis+2])
+    near(Math.min(...uv.map(p=>p[axis])),bounds[axis]);near(Math.max(...uv.map(p=>p[axis])),bounds[axis+2])
   }
   assert.notDeepEqual(block.ring,original.footprints.find(f=>f.id===s.id).ring)
   for(const [u,v] of block.ring)assert(walkable(u,v)&&!footprints.some(f=>f!==block&&!f.link&&insideBlock(f,u,v)),`Collision ${s.name}`)
 }
 near(+Math.sqrt(errors.reduce((sum,v)=>sum+v*v,0)/errors.length).toFixed(2),plan.stats.rms)
-for(const corners of standBoxes)assert(!accessible(...mixPoint(corners[0],corners[2],.5)))
-console.log('Plan registration: 22 building bounds, 9 independent map checks, 17 openings and both stands verified')
+for(const s of stands){
+  for(const aisle of s.aisles){
+    assert(!accessible(...s.local(0,aisle+s.section/2)))
+    assert(routeBetween([gateway.x,37],s.local(5.17,aisle)).length>2,'No route to the stands')
+    let level=0
+    for(let d=-.5;d<s.depth-1;d+=.07){
+      const p=s.local(d-s.depth/2,aisle),height=ground(...p)
+      assert(accessible(...p)&&height>=level&&height-level<.27)
+      level=height
+    }
+    near(level,4.62)
+  }
+}
+console.log('Plan registration: 26 building bounds, 9 independent map checks, flag plaza, courts and stands verified')
 near(crankAngle(0),0);near(crankAngle(lap),2*Math.PI)
 const right=d=>legPose(crankAngle(d),1)
 near(right(0).pedalY,hubHeight+crankRadius)
@@ -71,7 +98,7 @@ for(const p of [...footprints,...water]){
   const expected=area(p.ring)-p.holes.reduce((s,r)=>s+area(r),0)
   assert(Math.abs(triangles-expected)/expected<.0001,`Polygon ${p.id} area mismatch`)
 }
-for(let i=0;i<40;i++){
+for(let i=0;i<41;i++){
   const {x,z}=i===22?{x:tower[0],z:tower[1]+10}:entrance(i)
   assert(walkable(x,z)&&!footprints.some(b=>insideBlock(b,x,z)),`Entrance ${i} blocked`)
   const route=routeBetween([gateway.x,37],[x,z])
@@ -79,7 +106,7 @@ for(let i=0;i<40;i++){
   for(let j=1;j<route.length;j++)for(let t=0;t<1;t+=.05)assert(accessible(...mixPoint(route[j-1],route[j],t)),`Route ${i} crosses a wall or lake`)
 }
 for(const p of terraces)for(let j=1;j<=p.steps;j++){
-  const d=p.length-p.tread*(j-.5)
+  const d=p.length-p.tread*(j-.5)-(j>p.steps/2?p.rest||0:0)
   assert(Math.abs(ground(p.x-d*p.s,p.z+d*p.c)-j*p.rise)<.001)
 }
 for(const b of bridges)for(let j=1;j<b.points.length;j++)for(let t=0;t<=1;t+=.01){
@@ -90,9 +117,9 @@ const center=mixPoint(...hong.points,.5)
 const [a,b]=hong.points,theta=Math.atan2(b[1]-a[1],b[0]-a[0])
 for(let d=-8;d<=8;d+=.2)assert(canRow(center[0]-Math.sin(theta)*d,center[1]+Math.cos(theta)*d),'Central arch obstructed')
 for(let j=1;j<spans;j++)assert(!canRow(...mixPoint(a,b,j/spans)),`Boat crosses pier ${j}`)
-assert.equal(footprints.length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
-for(const [id,metres] of [[1234356433,397.12],[22070478,555.64]]){
+assert.equal(footprints.length,49);assert.equal(footprints.filter(b=>!b.estimated).length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
+for(const [id,metres] of [[1234356433,396.63],[22070478,560.28]]){
   const {box}=footprints.find(b=>b.id===id)
   assert(Math.abs(Math.hypot(gateway.x-box.x,gateway.z-box.z)-metres)<.01)
 }
-console.log('Geometry verified: 48 outlines, 3 water rings, 16 bridges, 40 routes, 17 steps and mapped axis distances')
+console.log('Geometry verified: 49 outlines, 3 water rings, 16 bridges, 41 routes, 44 steps and mapped axis distances')

@@ -1,8 +1,18 @@
 import data from './campus.json' with {type:'json'}
-import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan} from './official-plan.js'
+import {hill,hillHeight} from './wish-tree.js'
+import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan,axisCentre,flagSquare} from './official-plan.js'
 
-export const {boundary,gate,plaza,water,fields,parks,roads,points}=data
+export const {boundary,gate,water,fields,parks,roads,points}=data
+export const plaza=flagSquare
 export const footprints=calibratedBlocks(data.footprints)
+// The later engineering complex is a separate reconstruction, not an OSM feature.
+export const engineeringId='bme-estimate'
+const engPoint=([u,v])=>[-355+u*Math.cos(.31)-v*Math.sin(.31),-250+u*Math.sin(.31)+v*Math.cos(.31)]
+footprints.push({id:engineeringId,name:'医工楼',type:'university',levels:6,estimated:true,
+  ring:[[22.5,47.5],[-22.5,47.5],[-22.5,-47.5],[22.5,-47.5]].map(engPoint),
+  holes:[-24,24].map(v=>[[-9.5,v+10.75],[9.5,v+10.75],[9.5,v-10.75],[-9.5,v-10.75]].map(engPoint))})
+export const shopDoor={x:471,z:-423.8,yaw:Math.PI,name:'如意坊 7-Eleven'}
+export const wishPoint={x:hill.x,z:hill.z+3,yaw:0,name:'许愿树'}
 export const locationOf=name=>points.find(p=>p.name===name).point
 export const pathTo=id=>roads.find(r=>r.id===id)
 export const bounds=ring=>{
@@ -14,13 +24,34 @@ export const gateway=bounds(gate),limits=bounds(boundary)
 export const tower=planTower
 export const culture=locationOf('校区文化广场')
 export const screenWall={x:1.43,z:-19.4,half:8.5,depth:1.42}
-export const flagBase={x:.86,z:-348.3,half:2.12,depth:1.96}
+export const flagBase={x:axisCentre[0],z:axisCentre[1],half:4.76,depth:1.92}
 export const trackRing=fields.find(f=>f.id===1580045776).ring
 const [northEast,northWest,southWest]=trackRing
 export const stadium={x:(northEast[0]+southWest[0])/2,z:(northEast[1]+southWest[1])/2,
   yaw:Math.atan2(northEast[1]-northWest[1],northEast[0]-northWest[0]),halfStraight:42.2,radius:50.6}
 export const trackPoint=(u,v)=>[stadium.x+u*Math.cos(stadium.yaw)-v*Math.sin(stadium.yaw),stadium.z+v*Math.cos(stadium.yaw)+u*Math.sin(stadium.yaw)]
 export const trackGaps=[-32,0,32]
+export const stands=standBoxes.map(([a,b,c])=>{
+  const depth=Math.hypot(a[0]-b[0],a[1]-b[1]),length=Math.hypot(b[0]-c[0],b[1]-c[1])
+  const yaw=Math.atan2(a[1]-b[1],a[0]-b[0]),x=(a[0]+c[0])/2,z=(a[1]+c[1])/2
+  const cs=Math.cos(yaw),sn=Math.sin(yaw),blocks=Math.max(3,Math.round(length/14)),section=length/blocks
+  const local=(u,v)=>[x+u*cs-v*sn,z+u*sn+v*cs]
+  const aisles=Array.from({length:blocks-1},(_,i)=>-length/2+(i+1)*section)
+  const rows=10,step=1.09
+  return {depth,length,yaw,x,z,cs,sn,local,blocks,section,aisles,rows,step,rearStart:(rows+.5)*step}
+})
+function standFloor(x,z){
+  if(x<616||x>637||z> -139||z< -290)return null
+  for(const s of stands){
+    const dx=x-s.x,dz=z-s.z,d=dx*s.cs+dz*s.sn+s.depth/2,v=dz*s.cs-dx*s.sn
+    if(d<0||d>s.depth||Math.abs(v)>s.length/2)continue
+    const rear=d>=s.rearStart,aisle=s.aisles.some(a=>Math.abs(v-a)<.84)
+    const blocked=Math.abs(v)>s.length/2-.32||d>s.depth-.75||(!rear&&!aisle&&d>s.step/2)
+    const height=rear?4.62:d<s.step/2?.22:.479+Math.floor((d-s.step/2)/(s.step/2))*.211
+    return {height,blocked}
+  }
+  return null
+}
 export function nearFence(x,z){
   if(Math.abs(x-stadium.x)>54||Math.abs(z-stadium.z)>96)return false
   const dx=x-stadium.x,dz=z-stadium.z,c=Math.cos(stadium.yaw),s=Math.sin(stadium.yaw)
@@ -30,8 +61,8 @@ export function nearFence(x,z){
   return Math.abs(Math.hypot(u,Math.max(0,v-stadium.halfStraight))-stadium.radius)<.62
 }
 export function civicObstacle(x,z,pad=0){
-  return [screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
-    (x>613&&z< -115&&standBoxes.some(r=>contains(r,x,z)))
+  return Math.hypot(x-hill.x,z-hill.z)<.93+pad||[screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
+    !!standFloor(x,z)?.blocked
 }
 export const hong=pathTo(1580045775)
 export const pavilion=[142.3,-385.9]
@@ -55,7 +86,10 @@ export function contains(ring,x,z){
   return hit
 }
 export const wet=(x,z)=>water.some(w=>contains(w.ring,x,z))
-export const inPassage=(x,z)=>Math.abs(x)<3.1&&z>=-525&&z<=-510.7
+export const inPassage=(x,z)=>Math.abs(x-terraces[1].x)<3.1&&z>=terraces[1].z-17.4&&z<=terraces[1].z+.1
+export function inResidencePassage(x,z){
+  return residencePassages.some(t=>Math.abs((x-t.x)*t.c+(z-t.z)*t.s)<1.59&&Math.abs(z-t.z)<t.d/2+.18)
+}
 export const insideBlock=(block,x,z)=>contains(block.ring,x,z)&&!block.holes.some(h=>contains(h,x,z))
 export const bridges=roads.filter(r=>r.bridge)
 export function nearPath(line,x,z,pad=0){
@@ -69,18 +103,22 @@ export function archSoffit(t){
   return (bridgeHeight(t)-.32)*Math.sqrt(Math.max(0,1-phase**2))-.24
 }
 export function ground(x,z){
+  const stand=standFloor(x,z)
+  if(stand)return stand.height
+  const slope=hillHeight(x,z)
+  if(slope>0)return slope
   if(Math.abs(x-tower[0])<11&&Math.abs(z-tower[1])<11){
     const a=Math.atan2(x-tower[0],z-tower[1])+towerAzimuth
     const edge=Math.hypot(x-tower[0],z-tower[1])*Math.cos(a-Math.round(a/(Math.PI/4))*Math.PI/4)/Math.cos(Math.PI/8)
     return Math.max(0,Math.min(4,Math.ceil((10.58-edge)/.37)))*.144
   }
-  if(inPassage(x,z))return 1.45*Math.min(1,Math.max(0,(z+524.7)/10))
+  if(inPassage(x,z))return terraces[1].h*Math.min(1,Math.max(0,(z-terraces[1].z+17)/13))
   for(const t of terraces){
     const dx=x-t.x,dz=z-t.z
-    if(Math.abs(dx)>25||Math.abs(dz)>20)continue
+    if(Math.abs(dx)>25||Math.abs(dz)>t.length+1)continue
     const depth=dz*t.c-dx*t.s
     if(depth<-.4||depth>t.length||Math.abs(dx*t.c+dz*t.s)>t.w/2)continue
-    return Math.min(t.steps,Math.ceil((t.length-depth)/t.tread))*t.rise
+    return stairHeight(t,depth)
   }
   const radius=Math.hypot(x-altar.x,z-altar.z)
   if(radius<18.8)return Math.min(7,Math.ceil((18.8-radius)/.41))*.15
@@ -104,6 +142,8 @@ export function canRow(x,z){
 // Door locations are estimates on actual footprint edges. Numbering is distinct from source identities.
 // The 2023 and 2024 university diagrams put 1, 5, 4 by Hanlin Road and 2, 3 by Qinghui Road.
 export const autumnWings=[3,4,19,20,21]
+export const springWings=[2,5,16,17,18]
+export const isTeachingLink=b=>b.link&&b.box.z> -360
 // Directional names are for navigation only. No public source maps these footprints to room rosters.
 export const chunfengSites=[9,29,31]
 const matches=[1234356433,22070478,1347352446,1580039809,1580039807,1347352454,
@@ -112,8 +152,8 @@ const matches=[1234356433,22070478,1347352446,1580039809,1580039807,1347352454,
   1347352448,1580039808,1580039811,1580039810,null,
   22070477,1347205996,1347453885,1347352436,1347352437,1347352439,1347352442,
   1347352443,1347352444,1347352445,1347352451,1580039812,1580039823,1580069533,
-  1580069559,1580069560,1580069561]
-const axes={1234356431:[-332,14],1347352440:[604,-365],1347352448:[123,-317],
+  1580069559,1580069560,1580069561,engineeringId]
+const axes={[engineeringId]:engPoint([0,49]),1234356435:fromPlan([3452,3222]),1234356431:[-332,14],1347352440:[604,-365],1347352448:[123,-317],
   1347352450:[163,-312],1347352454:[144,-246],1347352446:[60,-275],1580039809:[-60,-269],1580069563:[-269,-470],
   22070477:[-326,-353],1580069560:[579,-12],1580069561:[-297,-449]}
 // SMU phase-one structural storeys, used per complex where individual heights are unavailable.
@@ -138,17 +178,26 @@ export function entrance(id){
   const p=mixPoint(a,b,onPath([x,z],a,b)),angle=Math.atan2(b[1]-a[1],b[0]-a[0])
   const yaw=Math.cos(angle)<0?angle+Math.PI:angle
   const door={x:p[0]-Math.sin(yaw)*3.6,z:p[1]+Math.cos(yaw)*3.6,yaw,block,point:p}
-  door.inferred=(!block.name&&!autumnWings.includes(id))||id===5
+  door.inferred=!!block.estimated||(!block.name&&!autumnWings.includes(id))||id===5
   return door
 }
 export const altar=footprints.find(b=>b.id===1580039823).box
+const residencePassages=chunfengSites.map(id=>{
+  const {block:{box},yaw}=entrance(id)
+  return {...box,c:Math.cos(yaw),s:Math.sin(yaw)}
+})
 export const terraces=[
-  {id:0,w:23.4,steps:7,rise:.15,tread:.42,landing:4.45},
-  {id:1,w:28.8,steps:10,rise:.145,tread:.44,landing:4.9}
+  {id:0,w:23.4,steps:20,rise:.155,tread:.42,landing:4.45,rest:2.18},
+  {id:1,w:34.72,steps:24,rise:.16,tread:.422,landing:13.76}
 ].map(t=>{
   const {point:[x,z],yaw}=entrance(t.id)
-  return {...t,x,z,c:Math.cos(yaw),s:Math.sin(yaw),yaw,length:t.landing+t.steps*t.tread,h:t.steps*t.rise}
+  return {...t,x,z,c:Math.cos(yaw),s:Math.sin(yaw),yaw,length:t.landing+t.steps*t.tread+(t.rest||0),h:t.steps*t.rise}
 })
+export function stairHeight(t,depth){
+  const bottom=t.length-depth,half=t.steps/2*t.tread
+  const run=bottom-Math.max(0,Math.min(t.rest||0,bottom-half))
+  return Math.min(t.steps,Math.ceil(run/t.tread))*t.rise
+}
 // The landing is a game feature on the western lake, placed off the traced shore.
 export const dock={x:62,z:-419.4}
 export const mooring=[62,-427.6]
@@ -157,30 +206,57 @@ export const towerAzimuth=heading(tower,culture)
 export const towerLanding=[tower[0]+Math.sin(towerAzimuth)*10.6,tower[1]-Math.cos(towerAzimuth)*10.6]
 export const clinicApproach=[clinicDoor[0],clinicDoor[1]+6.2]
 export const towerWalk=[towerLanding,culture,[201.56,-554.8],[206.3,-574.42],clinicApproach,clinicDoor]
+// Centre lines follow the bends in each registered gallery. Ground paths run below the decks.
+export const galleryWalks=[
+  [1347352447,[[92.5,-275.3],[91,-288],[91,-296.6],[108.3,-297.6],[109.1,-319.4]]],
+  [1347352449,[[137.1,-330],[143.55,-329.64],[143.65,-325.5],[152.8,-326.58]]],
+  [1347352452,[[107.5,-263.4],[115.7,-263.7]]],
+  [1347352455,[[183.4,-265],[178.1,-265],[176.2,-277],[178.55,-316.5]]],
+  [1580039813,[[-90.2,-267.55],[-91.8,-271.55]]],
+  [1580039814,[[-94.25,-258.4],[-119,-258.4]]],
+  [1580039815,[[-181,-257.3],[-185,-257.3],[-185.54,-274],[-185.98,-307.3]]]
+].map(([id,points])=>({id,points,width:2.3,foot:true}))
 export function clearVista(x,z){
+  if(Math.hypot(x-hill.x,z-hill.z)<hill.radius+4||x>402&&x<548&&z< -420&&z> -446)return true
+  if(x< -291&&x> -400&&z< -180&&z> -368)return true
   if(Math.abs(x)<35&&z>-37&&z<47)return true
   if(Math.abs(x)<38&&z< -310&&z> -382)return true
   if(x<140||x>245||z> -470||z< -606)return false
   return segmentDistance(x,z,tower,clinicDoor)<11||Math.hypot(x-culture[0],z-culture[1])<25||Math.hypot(x-tower[0],z-tower[1])<16
 }
 export const paths=[
+  ...galleryWalks.map(({points,width})=>({points,width})),
   {width:15,points:[[gateway.x,48],[gateway.x,-37]]},
   ...axisPaths,...avenueCrossings,
-  {width:4.2,points:[fromPlan([4875.5,3240]),[.9,-370],fromPlan([5083.5,3240])]},
-  {width:5,points:[[.9,-370],[.9,-377]]},
-  {width:9,points:[[0,-452],[0,-510]]},
+  {width:4.2,points:[fromPlan([4875.5,3110]),[flagBase.x,flagBase.z+4],fromPlan([5083.5,3110])]},
+  {width:5,points:[[flagBase.x,flagBase.z-4],entrance(0).point]},
+  {width:9,points:[[0,-452],[terraces[1].x,-510]]},
   {width:4,points:[[33,-415],[62,-416],[68,-415]]},
   {width:4,points:[hong.points[1],[166,-476],[158,-484],[154,-493]]},
   {width:4,points:[[398,-328],[392,-389]]},
   {width:4,points:[[415,-328],[635,-328]]},
   {width:4,points:[[0,-343],[-70,-343]]},
   {width:4,points:[[0,-343],[67,-343]]},
-  {width:4,points:[[0,-451],[0,-464],[0,-507],[0,-529]]},
+  {width:4,points:[[0,-451],[0,-464],[terraces[1].x,-507],[terraces[1].x,terraces[1].z-17.8],entrance(36).point]},
   {width:4,points:[[60,-273.7],[60,-239]]},
   {width:4,points:[[-60,-267.5],[-60,-237]]},
+  ...[2,3,5,16,20,21,33,34].map(id=>{
+    const {x,point}=entrance(id)
+    return {width:3.6,points:[point,[x,-238]]}
+  }),
+  {width:4.1,points:[[67,-311],[80,-311],[99,-311],[122.98,-311],[164,-311],[199,-311],[235,-311]]},
+  {width:4.1,points:[[-70,-310],[-76,-305],[-104,-305],[-135,-305],[-173,-304],[-207,-304],[-215,-313]]},
+  ...[4,17,18,19].map(id=>{
+    const {x,point}=entrance(id)
+    return {width:3.6,points:[point,[x,x>0?-311:-305]]}
+  }),
   {width:4,points:[[399,-85],[410,-84],[410,1],[531,1]]},
   {width:4,points:[[409,-462],[409,-432]]},
   {width:4,points:[[495,-438],[556,-438]]},
+  {width:5.3,points:[entrance(11).point,[521.5,-438],[493,-438],[486,-431],[471,-431],[shopDoor.x,shopDoor.z]]},
+  {width:3.8,points:[[329,-509],[327,-495],[hill.x,hill.z+hill.radius],[wishPoint.x,wishPoint.z]]},
+  {width:4.3,points:[[-294,-297],[-317,-308],[-331,-337],entrance(23).point]},
+  {width:4.6,points:[[-330,-193],[-342,-193],engPoint([0,59]),engPoint([0,47.5])]},
   {width:4,points:[[206,-667],[184,-645],[184,-600],[199,-579]]},
   {width:4,points:[[-332,17],[-287,17],[-245,-37]]},
   {width:3.8,points:[[214,-600],[199,-579]]},
@@ -190,7 +266,7 @@ export const paths=[
   {width:4.5,points:[[371.8,-588],[417,-588],[417,-650],[412.8,-650.78]]},
   ...[-1,1].flatMap(s=>[
     {width:5.6,points:[[gateway.x,1],[1.5,-7],[1.5+11.5*s,-12],[1.5+11.5*s,-26],[1,-33],[1,-37]]},
-    {width:5,points:[[0,-337],[s*5,-345],[s*5,-352],[0,-359]]},
+    {width:5,points:[fromPlan([4978-s*104,3080]),[flagBase.x+s*7,flagBase.z+5],[flagBase.x+s*7,flagBase.z-4],[flagBase.x,flagBase.z-5.2]]},
     {width:4,points:[trackPoint(s*55,42),trackPoint(s*55,0),trackPoint(s*55,-42)]}
   ]),
   {width:6.2,points:towerWalk},
@@ -199,7 +275,12 @@ export const paths=[
   {width:4.8,points:[[470.76,-1],[429,0],[429,-85],[503,-85],trackPoint(-55,42)]},
   {width:4.2,points:[[503,-328],trackPoint(-55,-42)]},
   {width:4.8,points:[[503,-85],[562,-85],trackPoint(0,78)]},
-  {width:4.8,points:[[562,-328],trackPoint(0,-78)]}
+  {width:4.8,points:[[562,-328],trackPoint(0,-78)]},
+  {width:3.5,points:[[616,-328],[616,-285],[616,-145],[616,-85],[562,-85]]},
+  ...stands.flatMap(s=>[
+    {width:1.66,points:s.aisles.map(v=>s.local(5.17,v))},
+    ...s.aisles.map(v=>({width:1.66,points:[s.local(-s.depth/2-2,v),s.local(-s.depth/2,v),s.local(5.17,v)]}))
+  ])
 ]
 export const lanes=[...roads,...paths.map(path=>({...path,foot:true}))]
 export const treesClear=(x,z)=>lanes.every(r=>!nearPath(r,x,z,1.4))

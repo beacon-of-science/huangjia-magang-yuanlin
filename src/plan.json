@@ -48,7 +48,7 @@
         -393.365
       ],
       "difference": 2.436,
-      "adjusted": false,
+      "adjusted": true,
       "span": [
         124.119,
         19.895
@@ -323,7 +323,7 @@
         -381.63
       ],
       "difference": 1.547,
-      "adjusted": false,
+      "adjusted": true,
       "span": [
         78.524,
         68.243
@@ -648,7 +648,7 @@
         -38.01
       ],
       "difference": 1.205,
-      "adjusted": false,
+      "adjusted": true,
       "span": [
         25.1,
         58.99
@@ -673,7 +673,7 @@
         -551.885
       ],
       "difference": 5.097,
-      "adjusted": false,
+      "adjusted": true,
       "span": [
         103.394,
         68.243

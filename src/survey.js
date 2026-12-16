@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {boundary,limits,footprints,lanes,water,fields,gate,gateway,screenWall,plaza,tower,culture,stadium,clinicDoor} from './layout.js'
 import {places,viewpoint,sites,fieldView} from './places.js'
-import {plan,planOutline,standBoxes,centerLawn,axisLawn} from './official-plan.js'
+import {plan,planOutline,standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery} from './official-plan.js'
 import sourcePlan from './official-plan.webp'
 import {polygonShape} from './blocks.js'
 
@@ -105,14 +105,20 @@ export function survey(scene,canvas,state,travel,clear){
     gate:[2,-1,122,90,'north'],axis:[3,-151,188,295,'avenue'],classes:[0,-293,509,180,7],
     plaza:[1,-367,208,140,'flag'],lake:[118,-428,296,214,5],
     tower:[(tower[0]+clinicDoor[0])/2,(tower[1]+clinicDoor[1])/2,180,212,'lingyun'],
-    rooms:[359,-613,194,206,10],athletics:[stadium.x-29,stadium.z+29,314,333,'track'],library:[0,-550,194,171,3]
+    rooms:[359,-613,194,206,10],athletics:[stadium.x-29,stadium.z+29,314,333,'track'],library:[0,-550,194,171,'library'],
+    rehab:[-314,-388,142,154,'rehab'],bme:[-355,-247,155,142,'bme'],wish:[302,-514,72,72,'wish'],
+    chunhua:[131,-295,222,133,'chunhua'],qiushi:[-132,-291,226,128,'qiushi'],stands:[625,-213,90,177,'stands'],
+    seven:[478,-429,171,109,'seven'],basketball:[443,-268,115,104,'basketball'],tennis:[452,-161,104,83,'tennis'],badminton:[455,-116,89,43,'badminton'],arena:[471,-38,101,114,'arena']
+  }
+  for(const id of ['chunhua','qiushi','rehab','bme','wish','seven','basketball','tennis','badminton','arena','stands']){
+    $('planFocus').add(new Option(fieldView(id).name,id))
   }
   function outline(group,ring,c,y){
     const geo=new T.BufferGeometry().setFromPoints(ring.map(([x,z])=>new T.Vector3(x,y,z)))
     group.add(new T.LineLoop(geo,new T.LineBasicMaterial({color:c})))
   }
   outline(layer,boundary,0xd9e9c3,2)
-  for(const r of [gate,plaza,...standBoxes,centerLawn,axisLawn])outline(trace,r,0xffd581,39)
+  for(const r of [gate,plaza,...standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery])outline(trace,r,0xffd581,39)
   for(const [p,r] of [[tower,10.58],[culture,23.3]])outline(trace,Array.from({length:64},(_,i)=>[p[0]+Math.sin(i*Math.PI/32)*r,p[1]+Math.cos(i*Math.PI/32)*r]),0xffe4b2,39)
   for(const b of footprints)for(const r of [b.ring,...b.holes])outline(trace,r,0xffe4b2,39)
   for(const w of water)outline(trace,w.ring,0xa2fbf9,39)

@@ -148,7 +148,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
   })
   const shade=new T.Mesh(new T.PlaneGeometry(1.1,.87).rotateX(-pi/2),new T.MeshBasicMaterial({map:smudge,transparent:true,depthWrite:false}))
   root.add(shade);shade.position.y=.032
-  function animate(t,phase,v,riding,jump,rowing=false,raining=false){
+  function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false){
     umbrella.visible=raining&&!riding&&!rowing
     umbrella.position.y=2.07+Math.abs(Math.sin(phase))*.037
     const amp=Math.min(v/2,1),run=Math.min(v/6,1),lift=riding?.123:Math.abs(Math.sin(phase))*.057*amp
@@ -169,6 +169,12 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       elbow.rotation.x=riding?.47:.13+run*.61
       if(umbrella.visible&&s>0){arm.rotation.x=.77;arm.rotation.z=-.21;elbow.rotation.x=1.94}
       leg.position.y=.91+lift;leg.position.z=body.position.z
+      if(seated){
+        body.position.set(0,.552,-.02);body.rotation.x=-.21;head.rotation.x=-.25+.036*Math.sin(t*1.7)
+        leg.position.set(.114*s,.554,-.02);leg.rotation.x=1.57;knee.rotation.x=-1.47;foot.rotation.x=-.1
+        arm.rotation.set(.73+.037*Math.sin(t*1.8),0,-s*.13);elbow.rotation.x=1.06
+        continue
+      }
       if(riding){
         leg.position.set(.114*s,hipY,hipZ)
         const down=body.position.y+.505*Math.cos(body.rotation.x)-1.14

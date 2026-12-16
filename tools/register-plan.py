@@ -66,11 +66,10 @@ for row in samples:
     xy_bounds=np.array([[x,y],[u,y],[u,v],[x,v]])
     corners=project(xy_bounds)
     size=np.linalg.norm(corners[[1,2]]-corners[[0,1]],axis=1)
-    # The roof edge and the wall line can differ. Keep the more detailed OSM perimeter for compound plans.
-    adjusted=identity not in (1234356433,22070478,1234356435,1580069559)
+    # Compound silhouettes and internal courts use separate traced profiles in official-plan.js.
     details.append(dict(id=identity,name=name,sourceBox=[x,y,u,v],check=identity in check,
         measuredCenter=actual.round(3).tolist(),originalCenter=original.round(3).tolist(),
-        difference=round(float(distance),3),adjusted=adjusted,span=size.round(3).tolist()))
+        difference=round(float(distance),3),adjusted=True,span=size.round(3).tolist()))
     print(name,actual.round(2),size.round(2),round(distance,2),'check' if identity in check else '')
 
 errors=np.array([d['difference'] for d in details if d['check']])

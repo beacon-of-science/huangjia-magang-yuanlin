@@ -7,7 +7,7 @@ const vermilion=0xa65c4e,red=0xae513a,wood=0x57362f,dark=0x352725,ochre=0xce9960
 const granite=0xb9b3a9,stone=0xe6dece,rail=0x56544a
 const lobby=4.55,storey=3.22,eaves=lobby+5*storey
 
-export function residenceKit(k,tiles){
+export function residenceKit(k,reference,roof){
   const pane=paint(512,512,c=>{
     const gradient=c.createLinearGradient(0,0,0,512)
     gradient.addColorStop(0,'#213333');gradient.addColorStop(.54,'#527276');gradient.addColorStop(1,'#24372f')
@@ -30,6 +30,15 @@ export function residenceKit(k,tiles){
   const glass=new T.MeshStandardMaterial({map:pane,roughness:.32,metalness:.15,emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0,side:T.DoubleSide})
   glass.name='CampusWindows'
   const masonry=new T.MeshStandardMaterial({color:0xded2be,roughness:.9,side:T.DoubleSide})
+  const brickMap=paint(512,1024,(c,w,h)=>{
+    c.fillStyle='#a94e40';c.fillRect(0,0,w,h)
+    for(let j=0;j<64;j++){
+      c.fillStyle='#cc8b70';c.fillRect(0,16*j,w,1.47)
+      for(let i=0;i<10;i++)c.fillRect(i*54+(j%2)*27,j*16,1.42,16)
+    }
+  })
+  const redBrick=new T.MeshStandardMaterial({map:brickMap,bumpMap:brickMap,bumpScale:.011,roughness:.86})
+  const doorGlass=new T.MeshStandardMaterial({color:0x64888a,transparent:true,opacity:.35,metalness:.11,roughness:.18,side:T.DoubleSide,depthWrite:false})
 
   function board(text,x,y,z,w,h,vertical=false){
     const tex=paint(vertical?176:1280,vertical?896:224,(c,W,H)=>{
@@ -40,13 +49,13 @@ export function residenceKit(k,tiles){
       Array.from(text).forEach((char,i)=>{
         const u=vertical?W/2:W*(.162+.676*(i+.5)/text.length)
         const v=vertical?H*(.08+.84*(i+.5)/text.length):H*.545
-        c.fillStyle='#6a4e27';c.fillText(char,u+2,v+4);c.fillStyle='#e8c588';c.fillText(char,u,v)
+        c.fillStyle='#142621';c.fillText(char,u+2,v+4);c.fillStyle=vertical?'#67c9aa':'#e8c588';c.fillText(char,u,v)
       })
     })
     const mesh=k.mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tex,roughness:.62,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.21}),x,y,z,false)
     mesh.name='Inscription_'+text
   }
-  function entrance(site){
+  function entrance(site,depth,front,rear){
     // Front photograph: opening x=312..518, principal piers x=232..311 and 519..601.
     const {box,cyl,wall}=k
     for(const s of [-1,1]){
@@ -62,24 +71,52 @@ export function residenceKit(k,tiles){
         box(stone,u,.24,1.45,.56,.49,1.53)
       }
       for(let i=0;i<3;i++)box(wood,s*(2.24+i*.17),3.11+i*.197,2.52,.49+i*.31,.19,.48)
-      for(let i=0;i<10;i++)box(0xa75a4d,s*(2.16+i*.14),2.13,2.461,.012,3.45,.006)
+      k.mesh(new T.PlaneGeometry(1.561,3.36),redBrick,s*2.82,2.024,2.471)
+      for(const u of [1.23,1.95])box(0x4d4240,s*u,1.49,1.73,.055,2.99,.068)
+      for(const y of [.12,1.03,2.95])box(0x4d4240,s*1.59,y,1.73,.76,.062,.069)
+      k.mesh(new T.PlaneGeometry(.693,2.8),doorGlass,s*1.59,1.53,1.73)
+      const angle=s*1.29
+      k.mesh(new T.PlaneGeometry(1.17,2.8),doorGlass,s*1.39,1.53,1.15).rotateY(angle)
+      for(const y of [.12,1.03,2.95])box(0x4d4240,s*1.39,y,1.15,1.2,.062,.069,[0,angle,0])
+      box(0x4d4240,s*1.55,1.49,.576,.059,2.99,.065)
+      cyl(0xd4cec0,s*1.48,1.23,.742,.022,.69)
       box(0x70422e,s*1.94,1.48,.165,.12,2.9,.34)
     }
+    box(wood,0,3.02,1.73,4.09,.124,.131)
+    k.mesh(new T.PlaneGeometry(3.94,.61),doorGlass,0,3.38,1.73)
+    for(let j=-2;j<=2;j++)box(wood,j*.77,3.38,1.73,.047,.65,.08)
     for(const [y,w,h,d,z,mat] of [[3.91,21,.45,3.18,1.27,vermilion],[4.24,22.14,.28,4.24,1.71,wood],[4.47,22.76,.18,4.36,1.78,stone],[4.66,23.12,.23,4.6,1.78,granite]])box(mat,0,y,z,w,h,d)
     box(0x4a2e2b,0,4.72,1.7,21.96,.92,3.88)
     box(granite,0,5.22,1.7,22.4,.13,4.15)
     for(let i=-31;i<=31;i++)box(0x6e3930,i*.348,4.078,2.23,.142,.117,3.13)
     box(granite,0,4.04,3.83,4.24,.82,.54)
     box(0x42312e,0,4.02,4.16,3.79,.63,.14)
-    board('春风园',0,4.02,4.24,3.76,.58)
+    const inscription=paint(910,135,(ctx,w,h)=>{
+      ctx.filter='brightness(148%) contrast(111%)'
+      ctx.drawImage(reference,325,119,181,27,0,0,w,h)
+    })
+    inscription.name='Chunfeng plaque - SMU entrance photograph'
+    k.mesh(new T.PlaneGeometry(3.74,.557),new T.MeshStandardMaterial({map:inscription,emissiveMap:inscription,emissive:0xffffff,emissiveIntensity:.27}),0,4.02,4.24,false).name='Inscription_春风园'
     if(site.id===9){
-      board('德风书院',2.79,2.11,2.535,.48,2.45,true)
-      box(0xa2937d,-2.76,1.56,2.53,.92,.58,.08)
-      k.sign('春风园',-2.76,1.56,2.58,.85,.45,0,true)
+      board('德风书院',2.69,2.12,2.535,.51,2.41,true)
+      for(const [u,h] of [[-2.92,.83],[-2.38,1.22]]){
+        cyl(0x353b35,u,.15,2.78,.177,.3);cyl(0xf3e5c1,u,h/2+.19,2.78,.205,h)
+        for(let i=-1;i<=1;i++){
+          const a=u+i*.168,top=h+.78+.21*Math.cos(i*2)
+          k.beam(0x62713c,[u,h,2.78],[a,top,2.76],.018)
+          for(let j=0;j<10;j++)k.orb(0xebbb37,a+.106*Math.sin(j*.628),top+.106*Math.cos(j*.628),2.8,.057,.071,.031)
+          k.orb(0x74422b,a,top,2.84,.078,.078,.037)
+        }
+      }
+      for(const s of [-1,1]){
+        const x=s*5.38
+        box(stone,x,2.29,2.52,1.82,2.44,.18);box(wood,x,2.28,2.638,1.54,2.16,.092)
+        for(let j=0;j<2;j++)for(let i=0;i<3;i++)box(0x3f595b,x+(j-.5)*.75,1.6+i*.682,2.69,.674,.602,.057)
+      }
     }
     for(let j=0;j<3;j++){
       const z=3.05+j*.39
-      box(j%2?granite:stone,0,.028-j*.012,z,9.56,.09-j*.023,.39)
+      box(j%2?0xe2c8b8:0xf0ddcb,0,.19-j*.063,z,10.62,.38-j*.126,.39)
     }
     for(const s of [-1,1]){
       box(granite,s*6.59,.29,3.09,3.67,.58,1.46);box(stone,s*6.59,.59,3.09,3.75,.095,1.57)
@@ -89,15 +126,18 @@ export function residenceKit(k,tiles){
         k.blob([0x4c813b,0x648b3f,0x477138][j%3],x,.87,3.15,.42,.41,.6,[.18,j,0])
         for(let n=0;n<4;n++)k.blob([0xc53555,0xe66576,0xefac9b][(j+n)%3],x+.11*Math.sin(n+j),1.16+.1*Math.cos(j*n),3.25+.32*Math.cos(n+j),.106,.104,.095,[0,j,n])
       }
-      for(const z of [-1.8,-7.2,-12.55,-17.8,-23.2]){
+      for(const z of [-1.8,-front+.52,-depth+rear-.52,-depth+1.12]){
         cyl(0x7b3026,1.85*s,1.9,z,.135,3.8);wall(1.85*s,z,.26,.26,3.8)
         if(s>0){
           box(wood,0,3.84,z,4.38,.22,.24)
           box(0xede5d0,0,3.695,z,1.24,.07,.18)
         }
         box(granite,1.85*s,.17,z,.35,.34,.35)
-        box(0x793d32,2.082*s,.43,z,.09,.86,5.32)
-        box(stone,2.03*s,.91,z,.14,.1,5.32)
+      }
+      for(const [z,len] of [[-front/2,front],[-depth+rear/2,rear]]){
+        box(0x793d32,2.082*s,.43,z,.09,.86,len)
+        box(stone,2.03*s,.91,z,.14,.1,len)
+        for(const edge of [-1,1])box(0x87523d,2.07*s,2.17,z+edge*(len/2-.36),.12,4.27,.38)
       }
     }
   }
@@ -106,6 +146,9 @@ export function residenceKit(k,tiles){
     const {block,yaw,point}=site,[x,z]=point,zone=`Chunfeng_${block.id}`
     const span=Math.hypot(block.ring[0][0]-block.ring[1][0],block.ring[0][1]-block.ring[1][1])
     const depth=Math.hypot(block.ring[2][0]-block.ring[1][0],block.ring[2][1]-block.ring[1][1])
+    const [a,b,,d]=block.holes[0],length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+    const court=length(a,b),gap=length(a,d),endWidth=(span-court)/2
+    const front=depth*(site.id===29?.34:.35),rear=depth-gap-front
     const half=span*.5,count=Math.round((half-3.65)/3.65),bay=(half-3.65)/count
     const surface=(positions,indices,uv,material,name)=>{
       const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -118,13 +161,51 @@ export function residenceKit(k,tiles){
     envelope.userData={osmId:block.id,zone,levels:6,source:source.refs.map(key=>archive[key][1]).join(' '),scope:source.uncertainty}
     k.local(x,z,1,1,1,()=>{
       const {box,wall}=k
-      wall(0,-depth/2,span,depth,eaves-lobby,lobby)
-      box(0xc7bda7,0,lobby-.15,-depth/2,span,.3,depth)
       box(0xbfb5a2,0,.006,-depth/2,span,.036,depth)
+      for(const [z,len,side] of [[-front/2,front,-1],[-depth+rear/2,rear,1]]){
+        wall(0,z,span,len,eaves-lobby,lobby)
+        box(0xc7bda7,0,lobby-.15,z,span,.3,len)
+        const edge=z+side*len/2
+        for(const s of [-1,1]){
+          const mid=s*(half+2.105)/2
+          wall(mid,z,half-2.105,len,lobby);box(0xe2d5bb,mid,2.17,z,half-2.105,4.34,len)
+          box(wood,s*3.85,1.43,edge+side*.09,1.84,2.86,.17)
+          box(0x436569,s*3.85,1.7,edge+side*.19,1.58,1.86,.09)
+          box(0xeadcb8,s*3.85,1.31,edge+side*.27,.055,.74,.067)
+        }
+        const cols=Math.round(court/3.6)
+        for(let j=0;j<=cols;j++){
+          const u=(j/cols-.5)*court
+          if(Math.abs(u)<2.1)continue
+          box(red,u,eaves*.5,edge+side*.38,.26,eaves,.33)
+          wall(u,edge+side*.38,.26,.33,4.5)
+        }
+        for(let i=0;i<5;i++){
+          const y=lobby+storey*i
+          box(stone,0,y,edge+side*.45,court,.2,1.13)
+          box(wood,0,y+1.04,edge+side*.95,court,.089,.077)
+          box(0xd5d0c4,0,y+.48,edge+side*.93,court,.75,.12)
+          for(let j=0;j<cols;j++){
+            const u=((j+.5)/cols-.5)*court
+            box(wood,u,y+1.22,edge+side*.044,.96,2.44,.13)
+            box(0x3e6469,u+1.13,y+1.69,edge+side*.048,.84,.94,.14)
+          }
+        }
+        box(0x743126,0,eaves+.2,z,span+.9,.39,len+2.41)
+        roof(0,eaves+.49,z-side*.49,span+2.54,len+2.88,2.38)
+      }
+      const midZ=-front-gap/2
       for(const s of [-1,1]){
-        const mid=s*(half+2.105)/2
-        wall(mid,-depth/2,half-2.105,depth,lobby)
-        box(0xe2d5bb,mid,2.17,-depth/2,half-2.105,4.34,depth)
+        const u=s*(half-endWidth/2)
+        box(stone,u,eaves/2,midZ,endWidth,eaves,gap+.08);wall(u,midZ,endWidth,gap,eaves)
+        roof(u,eaves+.52,midZ,endWidth+1.6,gap+.98,1.86)
+        for(let n=0;n<5;n++)box(0xb89b7c,s*(court/2-.48),n*.096+.048,midZ,1.17-n*.18,.096,3.15)
+        const len=court/2-5.42,px=s*(court/4+1.18)
+        box(granite,px,.21,midZ,len,.42,2.26);wall(px,midZ,len,2.26,.5)
+        box(0x466b3b,px,.45,midZ,len-.28,.29,1.94)
+        for(let j=0;j<Math.floor(len*1.7);j++)k.blob([0x588046,0x799446,0x3f6e41][j%3],px-len/2+.45+j*.57,.7,midZ,.51,.43,.87)
+      }
+      for(const s of [-1,1]){
         for(const v of [0,-depth]){
           const face=v===0?1:-1
           for(let j=0;j<count;j++){
@@ -182,17 +263,7 @@ export function residenceKit(k,tiles){
           }
         }
       }
-      entrance(site)
-      box(0x733426,0,eaves+.24,-depth/2,span+2.35,.49,depth+4.43)
-      box(0xb86142,0,eaves+.54,-depth/2,span+2.66,.15,depth+4.71)
-      const end=half+1.49,y=eaves+.6,ridge=half-8.83,top=eaves+4.84
-      const a=[-end,y,2.44],b=[end,y,2.44],c=[end,y,-depth-2.44],d=[-end,y,-depth-2.44],p=[-ridge,top,-depth/2],q=[ridge,top,-depth/2]
-      for(const [i,tri] of [[a,b,p,p,b,q],[b,c,q],[c,d,q,q,d,p],[d,a,p]].entries()){
-        const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(tri.flat(),3))
-        geo.setAttribute('uv',new T.Float32BufferAttribute(tri.flatMap(([u,,v])=>i%2?[v/1.4,u/1.9]:[u/1.4,v/1.9]),2));geo.computeVertexNormals()
-        k.mesh(geo,tiles,0,0,0).name=zone+'_tiles'
-      }
-      for(const [a1,b1] of [[a,p],[b,q],[c,q],[d,p],[p,q]])k.beam(0x713527,a1,b1,.315,true)
+      entrance(site,depth,front,rear)
       for(const s of [-1,1])for(let j=0;j<3;j++)box(j===1?ochre:wood,0,eaves-.13-j*.16,s>0?1.84:-depth-1.84,span+.86,.1,.34)
     },yaw,zone)
   }

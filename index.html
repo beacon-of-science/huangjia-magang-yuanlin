@@ -65,6 +65,26 @@
     <button id="interact" class="glass" hidden></button>
     <button id="leave" class="glass" title="返回" hidden><i data-i="LogOut"></i></button>
     <button id="marker" hidden></button>
+    <aside id="study" aria-label="自习座位" hidden>
+      <div class="desk-tools">
+        <b id="seatNumber"></b><time id="focusTime">00:00</time>
+        <button id="focusPause" title="暂停计时"><i data-i="Pause"></i></button>
+        <button id="deskView" title="切换自习视角"><i data-i="ScanEye"></i></button>
+        <button id="standUp" title="结束自习并离座"><i data-i="LogOut"></i>离座</button>
+      </div>
+      <div class="desk-content">
+        <div class="desk-row">
+          <select id="bookTitle" aria-label="选择读物"></select>
+          <input type="file" id="textFile" accept=".txt,text/plain" hidden>
+          <button id="openText" title="打开本机 TXT 讲义"><i data-i="FolderOpen"></i></button>
+          <button id="noteToggle" title="学习笔记" aria-pressed="false"><i data-i="NotebookPen"></i></button>
+        </div>
+        <div id="deskMessage" role="status" hidden></div>
+        <article id="readingPage" tabindex="0"><h2 id="chapterTitle"></h2><p id="passage"></p></article>
+        <textarea id="studyNote" placeholder="本页笔记" aria-label="本页笔记" maxlength="12000" hidden></textarea>
+        <div class="desk-row" id="bookNav"><button id="previousPage" title="上一页"><i data-i="ChevronLeft"></i></button><output id="pageCounter"></output><button id="nextPage" title="下一页"><i data-i="ChevronRight"></i></button></div>
+      </div>
+    </aside>
     <aside id="referencePhoto" hidden>
       <button id="photoToggle" title="实景参照"><i data-i="Images"></i><span></span></button>
       <button id="photoLarge" title="查看原图"><img alt=""></button>

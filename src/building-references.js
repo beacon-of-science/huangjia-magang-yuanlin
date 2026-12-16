@@ -14,6 +14,10 @@ export const archive={
   clinic:['倚水居一楼','https://m.sohu.com/a/917093177_121124526/'],
   student:['学生处校园游记','https://portal.smu.edu.cn/xsc/info/1002/1689.htm'],
   library:['图书馆','https://www.smu.edu.cn/info/1033/1033.htm'],
+  libraryGuide:['图书馆资源与服务导览（第 69 至 71 页）','https://fxxjy.smu.edu.cn/userfiles/files/2022/2d02b2de41974e2.pdf#page=69'],
+  rehab:['康复楼图版','https://portal.smu.edu.cn/__local/7/D9/DD/D671CBD5E102229766476D8BC90_187E0D09_1AF0B.jpg'],
+  bme:['医工楼图版','https://portal.smu.edu.cn/__local/E/4C/CC/2C8CC9320D2C6020FCB445B72FC_EB169061_57852.png'],
+  furniture:['宿舍家具标注图','https://news.smu.edu.cn/__local/8/D5/A0/284BA30391DE0A976FEB5E1F849_9EC2BBCB_8965.jpeg'],
   spring:['春华堂','https://www.smu.edu.cn/info/1033/1041.htm'],
   autumn:['秋实堂','https://www.smu.edu.cn/info/1033/1031.htm'],
   arena:['综合馆','https://www.smu.edu.cn/info/1033/1027.htm'],
@@ -26,7 +30,7 @@ export function buildingRecord(block){
   const i=block.site
   const item=(name,kind,refs,design,uncertainty)=>({name,kind,refs,design,uncertainty})
   if(i===0)return item('行政楼','admin',['built','flag','student'],1,'升旗台坐标、阶数及窗格')
-  if(i===1||i===36)return item(i===1?'图书馆':'图书馆中心楼','library',['library','built'],2,'中庭分区与穿廊尺寸')
+  if(i===1||i===36)return item(i===1?'图书馆':'图书馆中心楼','library',['library','built','libraryGuide'],2,'拱高、台阶数及楼层布局未实测')
   if(i===35)return item('紫荆坛','rotunda',['rotunda','map'],null,'檐口半径与栏杆分段')
   if([2,5,16,17,18,33].includes(i))return item(i===33?'春华堂塔楼':'春华堂','teaching',['spring','built','guide'],0,i===5?'原图层重复标第四栋，暂配二栋':'楼群实景，逐栋门窗未核实')
   if(autumnWings.includes(i)||i===34)return item(i===34?'秋实堂塔楼':'秋实堂','lab',['autumn','dorm','built'],null,'按分布图配对，窗列和入口估计')
@@ -37,9 +41,11 @@ export function buildingRecord(block){
   if(i===25)return item('倚水居门诊部','clinic',['plan','clinic'],null,'确认一楼用途，招牌、入口、楼高和后立面待核')
   if(i===10)return item('倚云居','staff',['map','built'],8,'教工宿舍类型对照，阳台开间待核')
   if(i===37||i===38)return item(i===37?'运动区东馆':'泳池附楼','sport',['map','plan','built'],null,'地图有轮廓，独立楼名及楼高未核实')
-  if(i===23||i===39)return item(i===23?'康复医学院':'东区教学楼','faculty',['map','plan'],null,'用地轮廓，当前各楼层用途待核')
+  if(i===40)return item('医工楼','faculty',['bme','map'],null,'独立估算轮廓，坐标、中庭、立面尺寸待核')
+  if(i===23)return item('康复楼','faculty',['rehab','map'],null,'门廊、竖窗及塔楼高度按图估计')
+  if(i===39)return item('东区教学楼','faculty',['map','plan'],null,'用地轮廓，当前各楼层用途待核')
   if(block.link)return item(block.id===1580039824?'行政楼至紫荆坛连接体':block.id===1580069562?'东区连接体':block.id<1500000000?'春华堂连接体':'秋实堂连接体','link',['plan','map'],null,'轮廓可定位，架空高度和开放程度待核')
-  if(chunfengSites.includes(i))return item('春风园','chunfeng',['dorm','guide','built'],6,'北中南为方位标示，同一张入口照片无法证实三座门面')
+  if(chunfengSites.includes(i))return item('春风园','chunfeng',['dorm','guide','built','furniture'],6,'北中南为方位标示，同一张入口照片无法证实三座门面')
   if([8,11,12].includes(i))return item(['春草园','春霖园','春晖园'][[8,11,12].indexOf(i)],'residence',['guide','dorm','map'],6,'书院园区配对，未确定实际楼号')
   if(i===13||i===15)return item(i===13?'春语园':'道康苑','residence',['guide','map'],null,'地图楼名，逐窗外观待核')
   return item('学生公寓','residence',['built','map'],6,'仅有公寓类型和轮廓，字母代号为游戏暂称')

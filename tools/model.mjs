@@ -9,9 +9,11 @@ try{
   await page.addScriptTag({content:js.code})
   for(const [action,file] of [['rooms','Chunfeng-Rooms.glb'],['rider','Rider.glb'],['save','Shunde-Campus.glb']]){
     if(process.argv.includes('--rooms')&&action!=='rooms')continue
-    const download=page.waitForEvent('download',{timeout:90000})
-    const report=await page.evaluate(key=>Model[key](),action)
-    await (await download).saveAs(file)
+    const [download,report]=await Promise.all([
+      page.waitForEvent('download',{timeout:90000}),
+      page.evaluate(key=>Model[key](),action)
+    ])
+    await download.saveAs(file)
     console.log(file,report)
   }
 }finally{await browser.close()}

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { rand,vec } from './draw.js'
-import {water,gateway} from './layout.js'
+import {water,gateway,contains} from './layout.js'
+import {galleries} from './teaching-access.js'
 import {polygonShape} from './blocks.js'
 
 const noise=`
@@ -141,9 +142,11 @@ export function atmosphere(scene,small){
     rain.visible=weather===2
     if(rain.visible){
       rain.position.copy(p)
+      const nearby=galleries.filter(({block:{box:b}})=>p.x>b.left-20&&p.x<b.right+20&&p.z>b.top-20&&p.z<b.bottom+20)
       for(let i=0;i<rainPositions.length;i+=6){
-        const y=((i*3.257-t*14)%19+19)%19-1
+        let y=((i*3.257-t*14)%19+19)%19-1
         const x=(i*11.545%32)-16+y*.09,z=(i*8.631%33)-16.5
+        if(y+p.y<7.9&&nearby.some(g=>contains(g.block.ring,p.x+x,p.z+z)))y=-p.y-2
         rainPositions[i]=x;rainPositions[i+1]=y;rainPositions[i+2]=z
         rainPositions[i+3]=x+.044;rainPositions[i+4]=y+.49;rainPositions[i+5]=z
       }

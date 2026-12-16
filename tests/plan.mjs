@@ -95,10 +95,10 @@ try{
     assert(original.filter((v,i)=>Math.abs(v-bare[i])>48).length>1600)
     await p.click('#linework');await opacity(62)
     assert.equal(await p.locator('#amount').innerText(),'62%')
-    for(const region of ['all','gate','axis','classes','plaza','lake','tower','rooms','athletics','library']){
+    for(const region of ['all','gate','axis','classes','chunhua','qiushi','plaza','lake','tower','rooms','athletics','stands','library','seven','wish','bme','rehab','tennis','basketball','badminton','arena']){
       await p.selectOption('#planFocus',region)
       const colors=new Set(await sample(p));assert(colors.size>60,region+' is blank')
-      if(['all','classes','rooms','tower','athletics'].includes(region))await p.screenshot({path:`test-output/map-${region}-${width}.png`})
+      if(['all','classes','chunhua','qiushi','rooms','tower','athletics','stands'].includes(region))await p.screenshot({path:`test-output/map-${region}-${width}.png`})
     }
     await measure(p,width,height)
     for(const [w,h] of [[width,height],[320,640],[375,667],[844,390],[667,375],[600,320],[1024,768]]){

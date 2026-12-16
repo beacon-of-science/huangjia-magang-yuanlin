@@ -1,6 +1,7 @@
 import {boundary,gate,water,footprints,fields,parks,lanes,plaza,screenWall,flagBase,stadium,culture,tower} from './layout.js'
 import {places} from './places.js'
-import {axisLawn,centerLawn,standBoxes} from './official-plan.js'
+import {axisLawn,centerLawn,standBoxes,libraryCanopy,libraryGallery} from './official-plan.js'
+import {hill} from './wish-tree.js'
 
 const pi=Math.PI
 function path(c,points){
@@ -19,7 +20,7 @@ export function maps(trees,state){
   area(boundary,'#a9c895');c.strokeStyle='#34715f';c.lineWidth=2;c.stroke()
   for(const p of parks)area(p.ring,'#90b67d')
   for(const [x,z,h,pink] of trees)circle(c,x,z,h*.37,pink?'#d6a398':'#75a576')
-  area(plaza,'#e6dec6');for(const f of fields)area(f.ring,f.kind==='pool'?'#39acc6':'#61978a')
+  for(const f of fields)area(f.ring,f.kind==='pool'?'#39acc6':'#61978a')
   for(const lawn of [axisLawn,centerLawn])area(lawn,'#93bc7d')
   for(const stand of standBoxes)area(stand,'#9e5a3e')
   circle(c,...culture,23.3,'#e4d8c2');circle(c,...culture,6.23,'#c8b69b')
@@ -32,7 +33,10 @@ export function maps(trees,state){
     c.beginPath();path(c,r.points);c.lineWidth=r.width;c.strokeStyle=r.foot?'#fff5dc':'#ffffff';c.stroke()
   }
   area(gate,'#ae4f37')
+  area(plaza,'#e6dec6')
+  for(const [r,color] of [[hill.radius,'#86b46a'],[12,'#70994d'],[6,'#386c43'],[2,'#c0382d']])circle(c,hill.x,hill.z,r,color)
   for(const o of [screenWall,flagBase]){c.fillStyle='#9d3d2f';c.fillRect(o.x-o.half,o.z-o.depth,o.half*2,o.depth*2)}
+  for(const ring of [libraryCanopy,libraryGallery])area(ring,'#b77052')
   for(const b of footprints){area(b.ring,b.link?'#998f84':'#c67956',b.holes);c.strokeStyle='#88492d';c.lineWidth=.86;c.stroke()}
   function player(ctx,x,y,yaw,size){
     ctx.save();ctx.translate(x,y);ctx.rotate(yaw)

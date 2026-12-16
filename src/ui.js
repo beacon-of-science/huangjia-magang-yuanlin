@@ -1,17 +1,19 @@
 import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,MapPinned,Tags,Plus,Minus,Search,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
-  LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2 } from 'lucide'
-import { places,photo,viewpoint,fieldViews,fieldView } from './places.js'
+  LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen } from 'lucide'
+import { places,photo,viewpoint,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js'
 import { maps } from './map.js'
 import { sites } from './places.js'
 import { roomNames } from './interior.js'
+import {studySeats} from './library.js'
+import {linksFrom} from './teaching-access.js'
 import {navigator,street} from './routes.js'
-import {autumnWings,chunfengSites,culture,stadium,screenWall,flagBase} from './layout.js'
+import {autumnWings,springWings,chunfengSites,culture,stadium,screenWall,flagBase,shopDoor,wishPoint} from './layout.js'
 
 const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,ArrowUpFromLine,Footprints,MapPinned,Tags,Plus,Minus,Search,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
-  X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2}
+  X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen}
 const $=s=>document.querySelector(s)
 const aliases='學学 樓楼 館馆 圖图 雲云 壇坛 華华 實实 園园 暉晖 語语 風风 軒轩 醫医 復复 運运 動动 場场 門门 診诊 棟栋 區区 書书 總总 務务 網网 絡络 辦办 閱阅 覽览 體体 綜综 會会 議议 廳厅 碼码 頭头 東东 離离 討讨 論论 習习 觀观 臺台 階阶 師师 進进 報报 檔档 驗验 廚厨 計计 機机 數数 電电 一1 二2 三3 四4 五5'
 const searchChars=new Map(aliases.split(' ').map(pair=>[pair[0],pair[1]]))
@@ -54,7 +56,7 @@ export function interfaceFor(trees,state,api){
   function mark(p){
     if(state.aerial)api.aerial()
     if(state.lookout)api.travel(sites[22])
-    if(state.inside)api.travel(state.inside.site)
+    if(state.inside)api.travel(state.inside.shop?shopDoor:state.inside.site)
     if(state.boat)api.sail()
     state.target=state.target===p?null:p
     state.route=guide(state.pos,state.target)
@@ -82,15 +84,25 @@ export function interfaceFor(trees,state,api){
     modal.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>detail(places[Number(b.dataset.place)],journal))
   }
   function detail(p,back=journal,index=0){
-    const shot=photo(p.photos[index]),len=p.photos.length
-    panel('place','Images',p.name,`
+    const key=p.photos[index],shot=photo(key),len=p.photos.length
+    const lecture=key==='lecture',corridor=key==='springPassage'
+    const target=lecture?sites[17]:corridor?sites[5]:p
+    const text=lecture?'卫生管理学院的课堂实拍。模型按照片布置投影幕、绿板和阶梯座位。':corridor?'学生处拍摄的教学走廊。楼栋和拍摄楼层待核实。':p.description
+    panel('place','Images',lecture||corridor?shot.title:p.name,`
       <img class="real" src="${shot.src}" alt="${shot.title}">
-      <div class="row"><p>${p.description}</p>${len>1?`<button id="prev" title="上一张" class="xbtn"><i data-i="ChevronLeft"></i></button>${index+1} / ${len}<button id="next" title="下一张" class="xbtn"><i data-i="ChevronRight"></i></button>`:''}</div>
-      <div class="foot">${imageCredit(shot)}${cmd('compare','Images','实景参照')}${cmd('pin','Flag',state.target===p?'取消标记':'标记目的地')}${cmd('travel','Navigation','快速前往',true)}</div>`,back)
-    $('#compare').onclick=()=>{api.travel({...viewpoint(p),index,expanded:true});close()}
+      <div class="row"><p>${text}</p>${len>1?`<button id="prev" title="上一张" class="xbtn"><i data-i="ChevronLeft"></i></button>${index+1} / ${len}<button id="next" title="下一张" class="xbtn"><i data-i="ChevronRight"></i></button>`:''}</div>
+      <div class="foot">${imageCredit(shot)}${cmd('compare','Images','实景参照')}${cmd('pin','Flag',state.target===target?'取消标记':'标记目的地')}${cmd('travel','Navigation','快速前往',true)}</div>`,back)
+    function go(compare){
+      if(lecture)api.enter(sites[17],'4102 教室',1)
+      else if(corridor)api.crossGallery(linksFrom(5).find(g=>g.exits.some(e=>e.site===33)),sites[5])
+      else api.travel(compare?viewpoint(p):p)
+      if(compare)state.vista={x:state.pos.x,z:state.pos.z,landmark:p,index,expanded:true}
+      close()
+    }
+    $('#compare').onclick=()=>go(true)
     if(len>1){$('#prev').onclick=()=>detail(p,back,(index-1+len)%len);$('#next').onclick=()=>detail(p,back,(index+1)%len)}
-    $('#pin').onclick=()=>mark(p)
-    $('#travel').onclick=()=>{api.travel(p);close()}
+    $('#pin').onclick=()=>mark(target)
+    $('#travel').onclick=()=>go(false)
   }
   function campus(){
     panel('map','Map','校园地图',`<div id="bigmap"></div><div class="foot">${cmd('original','ImageIcon','校方平面图')}${cmd('sites','Building2','建筑')}${cmd('book','BookOpen','探索足迹',true)}</div>`)
@@ -120,18 +132,29 @@ export function interfaceFor(trees,state,api){
     $('#save').onclick=()=>{const link=document.createElement('a');link.download=`南医-${$('#place').textContent}-${Date.now()}.jpg`;link.href=src;link.click()}
   }
   function buildings(){
-    const categories=[['校园地标',[0,1,35,22,36,6]],['教学区',[2,5,16,17,18,33,3,4,19,20,21,34,23,39]],['生活与运动',[14,24,25,7,37,38,10]],['学生宿舍',[8,9,11,12,13,15,26,27,28,29,30,31,32]]]
+    const categories=[['校园地标',[0,1,35,22,36,6]],['教学区',[2,5,16,17,18,33,3,4,19,20,21,34,23,40,39]],['生活与运动',[14,24,25,7,37,38,10]],['学生宿舍',[8,9,11,12,13,15,26,27,28,29,30,31,32]]]
     const groups=categories.map(([title,ids],n)=>`<section class="district"><h3>${title}</h3><div class="grid">${ids.map(i=>cmd('site'+i,'Building2',sites[i].name)).join('')}${n===0?cmd('dock','Ship','景湖码头',true):''}</div></section>`)
     const views=Object.entries(fieldViews).map(([id,[name]])=>cmd('field-'+id,'MapPin',name)).join('')
     panel('directory','Building2','校园建筑',`<label class="search"><i data-i="Search"></i><input id="findSite" aria-label="搜索建筑或房间" placeholder="建筑、部门或房间" type="search"></label><section class="district"><h3>户外取景</h3><div class="stops">${views}</div></section>${groups.join('')}<p id="noSites" hidden>找不到相符的建筑</p>`,campus)
     for(const id of Object.keys(fieldViews))$('#field-'+id).onclick=()=>{api.travel(fieldView(id));cameraLabel();close()}
+    const teachingGroup=$('#site3').closest('.district')
+    teachingGroup.insertAdjacentHTML('beforeend',`<div class="stops">${cmd('danceHall','DoorOpen','秋实堂一楼舞房')}</div>`);decorate()
+    $('#danceHall').onclick=()=>{api.enter(sites[3],danceRoom,1);close()}
     $('#findSite').oninput=event=>{
       const term=searchable(event.target.value)
+      $('#danceHall').hidden=!searchable('秋实堂一楼舞房 舞蹈室 形体室 排练室').includes(term)
       for(const [id,[name,,,,aliases]] of Object.entries(fieldViews))$('#field-'+id).hidden=!searchable(name+' '+aliases).includes(term)
       for(const site of sites){
         const options=[site.name,...(site.rooms||['宿舍','学生公寓',...roomNames(site,1)])]
+        if(site.id===0)options.push('新政楼','行政办公楼')
+        if(site.id===1)options.push('顺德馆','顺德分馆','学习','自习','自修')
+        if(site.id===3)options.push('机房','电脑房','电脑室','電腦房','電腦室')
+        if(site.id===20)options.push('解剖实验室','解剖教室','局部解剖','系统解剖','揭破实验')
         if(chunfengSites.includes(site.id))options.push('德风书院','春风原',site.id===9?'春风园北座':site.name)
         if(site.id===25)options.push('医务室','门诊部')
+        if(site.id===23)options.push('康复医学院','康复教学综合楼')
+        if(site.id===24)options.push('711','7-11','便利店','红阿姨','紅阿姨')
+        if(site.id===40)options.push('生物医学工程学院','医工学院','醫工樓')
         $('#site'+site.id).hidden=!options.some(text=>searchable(text).includes(term))
       }
       $('#dock').hidden=!searchable('景湖码头划船').includes(term)
@@ -141,12 +164,41 @@ export function interfaceFor(trees,state,api){
     for(const s of sites)$('#site'+s.id).onclick=()=>rooms(s,1)
     $('#dock').onclick=()=>{api.travel(places[4]);close()}
   }
-  function rooms(site,floor){
+  function rooms(site,floor,selected=0){
     const dorm=site.type==='dorm',names=roomNames(site,floor)
     const levels=dorm?`<div class="row floors">${Array.from({length:site.block.levels},(_,n)=>cmd('floor'+(n+1),'',`${n+1} 楼`,n+1===floor)).join('')}</div>`:''
     panel('directory','Building2',site.name,`<p class="note">${site.inferred?'楼名与位置配对待核实 · ':''}${dorm?'四人宿舍 · 房号与格局为游戏设置':'室内与部门位置为游戏设置'}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${dorm?cmd('dormPic','Images','宿舍实景'):''}${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
     names.forEach((room,i)=>$('#room'+i).onclick=()=>{api.enter(site,room,floor);close()})
     $('#front').insertAdjacentHTML('beforebegin',cmd('routeTo','Flag',state.target===site?'取消标记':'步行路线'));decorate()
+    const wings=autumnWings.includes(site.id)?autumnWings:springWings.includes(site.id)?springWings:null
+    if(wings){
+      const floors=[...new Set([1,...names.map(teachingFloor).filter(Boolean),...(linksFrom(site.id).length?[2]:[])])].sort((a,b)=>a-b)
+      const blockButtons=wings.map((id,i)=>cmd('teachingWing'+id,'',`${i+1} 栋`,id===site.id)).join('')
+      const floorButtons=[0,...floors].map(n=>cmd('teachingFloor'+n,'',n?`${n} 楼`:'全部',selected===n)).join('')
+      $('.note').textContent=wings===springWings?'春华堂 · 门牌参考校方资料，走廊与桌椅布局为模拟设置。':'秋实堂 · 舞房设在一楼，具体栋号待核实。'
+      $('.note').insertAdjacentHTML('afterend',`<div class="row floors">${blockButtons}</div><div class="row floors">${floorButtons}</div>`)
+      for(const id of wings)$('#teachingWing'+id).onclick=()=>rooms(sites[id],1)
+      for(const n of [0,...floors])$('#teachingFloor'+n).onclick=()=>rooms(site,n||floor,n)
+      for(const [i,name] of names.entries()){
+        const level=teachingFloor(name)
+        $('#room'+i).hidden=!!selected&&level!==selected
+        if(!level)$('#room'+i).append(' · 楼层待核')
+      }
+      if(wings===autumnWings&&selected<=1){
+        $('.grid').insertAdjacentHTML('beforeend',cmd('danceHall','DoorOpen','秋实堂一楼舞房'))
+        $('#danceHall').onclick=()=>{api.enter(site,danceRoom,1);close()}
+      }
+      $('#routeTo').insertAdjacentHTML('beforebegin',cmd('teachingPhoto','Images','楼群实景'));decorate()
+      const classroom=site.id===17&&state.inside?.room==='4102 教室'
+      if(classroom)$('#teachingPhoto').lastChild.textContent='4102 实景'
+      $('#teachingPhoto').onclick=()=>detail(places[wings===springWings?7:8],()=>rooms(site,floor,selected),classroom?2:0)
+    }
+    if(!selected||selected===2)for(const gallery of linksFrom(site.id)){
+      const to=gallery.exits.filter(e=>e.site!==site.id).map(e=>sites[e.site].name.slice(3)).join('、')
+      const id='link'+gallery.id
+      $('#routeTo').insertAdjacentHTML('beforebegin',cmd(id,'Footprints','二层连廊 · '+to));decorate()
+      $('#'+id).onclick=()=>{api.crossGallery(gallery,site);close()}
+    }
     if(chunfengSites.includes(site.id)){
       $('.note').textContent='德风书院 · 座别按地图方位暂称，楼号、房号和室内配置为游戏设置。'
       $('.note').insertAdjacentHTML('afterend',`<div class="row floors">${chunfengSites.map((id,j)=>cmd('wing'+id,'',['北座','中座','南座'][j],site.id===id)).join('')}${cmd('outside','Images','入口实景')}</div>`)
@@ -154,10 +206,19 @@ export function interfaceFor(trees,state,api){
       $('#outside').onclick=()=>detail(places[10],()=>rooms(site,floor))
       decorate()
     }
+    if(site.id===24||site.id===11){
+      $('#routeTo').insertAdjacentHTML('beforebegin',cmd('routeShop','Navigation','到便利店'));decorate()
+      $('#routeShop').onclick=()=>mark(shopDoor)
+    }
+    if(site.type==='library'){
+      $('.note').textContent='顺德校区图书馆 · 游戏座号与学习空间布局为模拟设置'
+      $('#routeTo').insertAdjacentHTML('beforebegin',cmd('libraryPhoto','Images','图书馆实景')+cmd('selectSeat','BookOpen','自助选座',true));decorate()
+      $('#selectSeat').onclick=()=>selectSeat(site,state.inside?.site===site&&state.inside?.seats.length?state.inside.room:'自习室')
+      $('#libraryPhoto').onclick=()=>detail(places[3],()=>rooms(site,floor))
+    }
     if(autumnWings.includes(site.id)){
-      $('.note').textContent='楼层名称参照 2023 年校方分布图，室内陈设与动线为游戏设置。'
       $('#routeTo').insertAdjacentHTML('beforebegin',cmd('wingPlan','Map','教室分布图'));decorate()
-      $('#wingPlan').onclick=()=>reference(()=>rooms(site,floor),'teaching')
+      $('#wingPlan').onclick=()=>reference(()=>rooms(site,floor,selected),'teaching')
     }
     $('#routeTo').onclick=()=>mark(site)
     $('#front').onclick=()=>{api.travel(site);close()}
@@ -170,7 +231,43 @@ export function interfaceFor(trees,state,api){
       }
     }
   }
+  function selectSeat(site,room){
+    const areas=site.rooms.flatMap(name=>name==='研讨室'?Array.from({length:7},(_,i)=>`研讨室 ${i+1}`):studySeats(name).length?[name]:[])
+    if(!areas.includes(room))room=areas[0]
+    const seats=studySeats(room)
+    panel('directory','BookOpen','自助选座',`<div class="seat-area"><select id="readingArea" aria-label="学习区域">${areas.map(a=>`<option ${a===room?'selected':''}>${a}</option>`).join('')}</select><span>游戏座位 · ${seats.length} 席</span></div><section id="seats" class="${seats.length===4?'small':''}">${seats.map(s=>cmd('seat-'+s.id,'',s.id)).join('')}</section>`,()=>rooms(site,1))
+    $('#readingArea').onchange=e=>selectSeat(site,e.target.value)
+    for(const s of seats)$('#seat-'+s.id).onclick=()=>{api.takeSeat(site,room,s.id);close()}
+  }
   function directory(){if(state.inside)rooms(state.inside.site,state.inside.floor);else if(state.lookout)rooms(sites[22],1);else buildings()}
+  function auntie(){
+    const greeting=state.weather===2?'外面下雨了，先在店里歇会儿吧。':state.hour<10?'早呀！第一节课前，记得吃点热乎的。':state.hour>=18?'这么晚还去自习啊？记得早点回去休息。':'从春霖园过来的吧？饭团刚热好，豆浆也还有。'
+    panel('talk','MessageCircle','红阿姨',`<p class="speech" id="reply"></p><div class="grid">${cmd('breakfast','Sun','来份饭团和豆浆')}${cmd('askTree','MapPin','许愿树在哪儿？')}${cmd('askStudy','BookOpen','去图书馆自习')}${cmd('bye','Check','谢谢阿姨')}</div>`)
+    dialog.className='compact';$('#reply').textContent=greeting
+    $('#breakfast').onclick=()=>{
+      $('#reply').textContent='拿好啦，小心烫。别光顾着赶路，慢慢吃。'
+      $('#breakfast').textContent='已拿到早餐';$('#breakfast').disabled=true;audio.chime(712)
+    }
+    $('#askTree').onclick=()=>{
+      $('#reply').textContent='往春风园那头走，见到小山丘就往上看。树上有好多小红牌，你也去写一张吧。'
+      $('#askTree').textContent='带我到上山的路口';$('#askTree').onclick=()=>{api.travel(fieldView('wish'));close()}
+      $('#bye').textContent='标记步行路线';$('#bye').onclick=()=>mark(wishPoint)
+    }
+    $('#askStudy').onclick=()=>mark(sites[1]);$('#bye').onclick=close
+  }
+  function wish(){
+    panel('wish','Tags','树下的许愿牌',`<form id="wishForm"><textarea id="wishText" maxlength="40" rows="3" aria-label="心愿" placeholder="写下心愿"></textarea><div class="row"><p id="wishInfo">仅保存在本机</p><output id="wishCount"></output></div><div class="foot">${state.wish?'<button id="unhang" type="button" class="cmd" title="取下许愿牌"><i data-i="Trash2"></i>取下</button>':''}<button id="hang" type="submit" class="cmd primary"><i data-i="Check"></i>挂上许愿牌</button></div></form>`)
+    dialog.className='compact'
+    const text=$('#wishText');text.value=state.wish
+    text.oninput=()=>{$('#wishCount').value=`${text.value.length} / 40`;$('#hang').disabled=!text.value.trim()}
+    text.oninput()
+    const finish=value=>{
+      const saved=api.hangWish(value);audio.chime(875)
+      if(saved)close();else $('#wishInfo').textContent='浏览器未开放存储，仅在本次漫游有效。'
+    }
+    $('#wishForm').onsubmit=e=>{e.preventDefault();if(text.value.trim())finish(text.value.trim())}
+    if($('#unhang'))$('#unhang').onclick=()=>finish('')
+  }
   const outdoors=[['迎新志愿者','我刚从行政楼回来。要一起去学生办吗？',1],['摄影社同学','我想去桥顶拍一张塔影。',5],['图书馆助理','今天的还书车已经回到图书馆了。',3],['校园向导','我最常在紫荆坛和朋友碰头。',2],['课代表','春华堂的同学已经下课了。',7],['划艇社同学','木栈道旁就是码头，船还系在那里。',4],['校史志愿者','沿着虹桥向西就是凌云塔。',6],['篮球队员','我们待会在综合馆练球。',9],['实验课助教','我要回秋实堂整理今天的课堂笔记。',8]]
   outdoors.push(['书院同学','我刚从宿舍骑过来，待会到图书馆借本书。',3],['美术社同学','我们在湖边画塔影。黄昏的水面会变成金色。',4])
   function talk(i){
@@ -198,7 +295,7 @@ export function interfaceFor(trees,state,api){
     if(!currentView)return
     const p=currentView.landmark,shot=photo(p.photos[currentView.index||0])
     ref.classList.toggle('expanded',!!currentView.expanded)
-    $('#photoToggle span').textContent=`${p.name}实景`
+    $('#photoToggle span').textContent=p.photos[currentView.index]==='lecture'?'4102 实景':`${p.name}实景`
     $('#photoLarge img').src=shot.src;$('#photoLarge img').alt=shot.title
   }
   function cameraLabel(){
@@ -228,7 +325,7 @@ export function interfaceFor(trees,state,api){
       const h=state.hour;state.hour=h<6||h>=19?10.5:h>=17?21:17.75
     },
     bike(){
-      if(state.boat||state.inside||state.lookout)return
+      if(state.boat||state.inside||state.lookout||state.deck)return
       state.bike=!state.bike;state.sideView=false;cameraLabel()
       $('#bike').classList.toggle('active',state.bike);$('#bike').title=state.bike?'下车':'骑单车'
       $('#run').title=state.bike?'切换加速':'切换奔跑';decorate();audio.chime(860)
@@ -247,6 +344,11 @@ export function interfaceFor(trees,state,api){
   }
   $('#marker').onclick=()=>{
     if(!state.target)return
+    if(state.target===shopDoor||state.target===wishPoint){
+      const p=state.target
+      panel('target','Navigation',p.name,`<div class="foot">${cmd('unpin','Flag','取消标记')}${cmd('jumpStop','MapPin','快速前往',true)}</div>`)
+      $('#unpin').onclick=()=>mark(p);$('#jumpStop').onclick=()=>{api.travel(p);close()};return
+    }
     if(sites.includes(state.target))rooms(state.target,1)
     else detail(state.target,campus)
   }
@@ -259,17 +361,21 @@ export function interfaceFor(trees,state,api){
     }
     const timeText=[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':')
     if($('#time b').textContent!==timeText){$('#time b').textContent=timeText;$('#time svg').replaceWith(icon(hour<6||hour>=19?'Moon':hour>=17?'Sunset':'Sun'))}
-    $('#leave').hidden=!inside;$('#bike').hidden=!!inside||boat;$('#jump').hidden=boat;$('#bike').classList.toggle('active',state.bike)
+    $('#leave').hidden=!inside&&!state.deck;$('#bike').hidden=!!inside||boat||!!state.deck;$('#jump').hidden=boat||!!state.deck;$('#bike').classList.toggle('active',state.bike)
     document.body.classList.toggle('lookout',state.lookout)
     const action=$('#interact');action.hidden=!near
-    if(near&&action.dataset.label!==near.label){action.dataset.label=near.label;action.replaceChildren(icon(near.label==='交谈'?'MessageCircle':near.label.includes('船')||boat?'Ship':'DoorOpen'),near.label)}
+    if(near&&action.dataset.label!==near.label){
+      const glyph=near.seat||near.label==='自助选座'?'BookOpen':/交谈|阿姨/.test(near.label)?'MessageCircle':near.label.includes('许愿')?'Tags':near.label.includes('船')||boat?'Ship':'DoorOpen'
+      action.dataset.label=near.label;action.replaceChildren(icon(glyph),near.label)
+    }
     if(inside||boat||near)$('#toast').hidden=true
     document.body.classList.toggle('indoor',!!inside)
+    document.body.classList.toggle('onDeck',!!state.deck)
     if(state.lookout){
       $('#place').textContent='凌云塔 · 观景台';$('#marker').hidden=true;hud();return
     }
     if(inside){
-      $('#place').textContent=inside.site.name+' · '+(inside.room||`${inside.floor} 楼大堂`)
+      $('#place').textContent=inside.room===danceRoom?'秋实堂 · 一楼舞房':inside.site.name+' · '+(inside.room||`${inside.floor} 楼大堂`)
       $('#marker').hidden=true;audio.step(t,speed,false);return
     }
     let nearest,dist=Infinity
@@ -287,13 +393,13 @@ export function interfaceFor(trees,state,api){
     if(near)$('#toast').hidden=true
     const district=pos.x>310?'生活与运动区':pos.x< -240?'东区':pos.z< -630?'湿地公园':Math.abs(pos.x)<35?'中轴线':'校园步道'
     if(state.field&&Math.hypot(pos.x-state.field.x,pos.z-state.field.z)>9)state.field=null
-    const area=Math.hypot(pos.x-culture[0],pos.z-culture[1])<24?'文化广场':Math.hypot(pos.x-screenWall.x,pos.z-screenWall.z)<13?'照壁':
+    const area=Math.hypot(pos.x-wishPoint.x,pos.z-wishPoint.z)<16?'许愿树':Math.hypot(pos.x-shopDoor.x,pos.z-shopDoor.z)<13?'如意坊 · 7-Eleven':Math.hypot(pos.x-culture[0],pos.z-culture[1])<24?'文化广场':Math.hypot(pos.x-screenWall.x,pos.z-screenWall.z)<13?'照壁':
       Math.hypot(pos.x-flagBase.x,pos.z-flagBase.z)<22?'升旗广场':Math.hypot(pos.x-stadium.x,Math.max(0,Math.abs(pos.z-stadium.z)-stadium.halfStraight))<56?'田径场':''
-    const name=state.vista?.landmark.name||state.field?.name||area||(boat?'景湖 · 划船':dist<12?nearest.name:near?.label.startsWith('进入')?near.label.slice(2):dist<46?nearest.name:street(pos.x,pos.z)||district)
+    const name=state.deck?.gallery.name||state.vista?.landmark.name||state.field?.name||area||(boat?'景湖 · 划船':dist<12?nearest.name:near?.label.startsWith('进入')?near.label.slice(2):dist<46?nearest.name:street(pos.x,pos.z)||district)
     if($('#place').textContent!==name)$('#place').textContent=name
     const counter=`${visited.size} / ${places.length}`
     if($('#count').textContent!==counter)$('#count').textContent=counter
-    if(target&&sites.includes(target)&&Math.hypot(pos.x-target.x,pos.z-target.z)<4)state.target=null
+    if(target&&(sites.includes(target)||target===wishPoint||target===shopDoor)&&Math.hypot(pos.x-target.x,pos.z-target.z)<4)state.target=null
     state.route=guide(pos,state.target)
     const marker=$('#marker');marker.hidden=!state.target
     if(state.target){
@@ -308,6 +414,6 @@ export function interfaceFor(trees,state,api){
     }
     audio.step(t,speed,state.bike);hud()
   }
-  return {shortcut,update,talk,directory}
+  return {shortcut,update,talk,directory,selectSeat,wish,auntie}
 }
 const pi=Math.PI

@@ -1,8 +1,8 @@
 # 南方医科大学顺德校区探索
 
-以南方医科大学顺德校区为背景的非官方 3D 自由探索游戏。可以从北门骑车穿过校园，在景湖划船，也可以走进春风园的宿舍。
+以南方医科大学顺德校区为背景的非官方 3D 自由探索游戏。可以从北门骑车到春华堂，沿架空连廊走进相邻教学楼，在图书馆选座读书，也可以在景湖划船、到春风园看宿舍。
 
-**[下载单文件离线版（约 16 MB）](https://github.com/fight76897-ctrl/smu-shunde-campus-explorer/raw/refs/heads/main/Shunde-Explorer.html)** · [逐栋建模依据](Campus-evidence.md) · [春风园实景依据](Chunfeng-evidence.md)
+**[下载单文件离线版（约 17 MB）](https://github.com/fight76897-ctrl/smu-shunde-campus-explorer/raw/refs/heads/main/Shunde-Explorer.html)** · [逐栋建模依据](Campus-evidence.md) · [教学区楼层与门牌](Teaching-sources.md) · [图书馆](Library-evidence.md) · [春风园](Chunfeng-evidence.md)
 
 请先登录有权访问此私有仓库的 GitHub 账号。用支持 WebGL 2 的浏览器打开下载的 `Shunde-Explorer.html`，无需安装依赖或启动服务器。探索足迹保存在本机浏览器里。
 
@@ -10,7 +10,28 @@
 
 ## 快速开始
 
-源码版在项目根目录运行 `npm ci` 和 `npm run build`，再打开 `dist/index.html`。开发时可用 `npm run dev`。游戏所需贴图和校准结果已包含在源码中。大型 Blender 工程、渲染图册、原始视频和中间模型保留在本地，文中的相关本地链接在生成这些文件后可用。
+源码版在项目根目录运行 `npm ci` 和 `npm run build`，再打开 `dist/index.html`。开发时可用 `npm run dev`。游戏所需贴图和校准结果已包含在源码中。[实景对照图库](renders/campus.html)附带 67 张轻量预览，目录中有高清 PNG 时优先显示原图。大型 Blender 工程、高清原图、原始视频和中间模型保留在本地，相关链接在生成这些文件后可用。
+
+## 教学区
+
+[春华堂](dist/Chunhua.html) · [秋实堂](dist/Qiushi.html) · [二层连廊](dist/Walkway.html) · [4102 教室](dist/Lecture.html) · [机房](dist/Computer.html) · [物理实验室](dist/Lab.html) · [局解教学陈列](dist/Anatomy.html) · [舞房](dist/Dance.html)
+
+| 春华堂 | 秋实堂 |
+| --- | --- |
+| ![春华堂主立面渲染](renders/previews/Shunde-chunhua.webp) | ![秋实堂主立面渲染](renders/previews/Shunde-qiushi.webp) |
+| ![春华堂 4102 教室渲染](renders/previews/Shunde-lecture.webp) | ![秋实堂一楼舞房渲染](renders/previews/Shunde-dance.webp) |
+
+按 `G` 搜索楼名、房号或用途，可在楼群内切换栋号和楼层。两组各五栋，合计 48 个目录条目，另有两座塔楼。楼层待核的条目只列在「全部」中。秋实堂一栋二、三楼可进入计算机实验室，四栋二、三楼分别为局解、系解教学空间。校报提到秋实堂舞房，游戏按玩家回忆将它设在一楼，五栋的目录通往同一场景。尚未核实具体栋号和门牌。
+
+在有连廊的楼栋选「二层连廊」可来到室外廊道。沿栏杆走到另一端，按 `E` 进入对面楼栋的二楼大堂。七段连廊下方的地面步道独立通行。秋实堂五栋的侧门也能进出。连廊开放状态、廊面高度、柱距和门洞尺寸均为游戏设定。通过「探索足迹」打开春华堂，可以翻看校方外观、走廊与 4102 课堂照片并进入相应场景。
+
+外观与配准记录见[春华堂](Chunhua-evidence.md)和[秋实堂](Qiushi-evidence.md)。游戏采用独立室内场景，室内门厅、座位和器材位置尚缺逐层实测图。
+
+## 学习与生活
+
+- [图书馆](dist/Library.html)从正门台阶进入二楼大堂。通过选座机或 `G` 选择[自习室](dist/Study.html)、[单人学习舱](dist/Pods.html)、研讨室或书库。在座位上可以翻页、打开不超过 2 MB 的本机 TXT、记笔记、计时和离座。阅读进度与笔记保存在当前浏览器。重新打开本机讲义时需要再次选择文件。
+- 从[春霖园](dist/Chunlin.html)沿初始朝向前行，走到如意坊楼下的[便利店](dist/Store.html)，可以进店和红阿姨交谈。[许愿树](dist/WishTree.html)旁可以挂上、修改和取下本机保存的个人许愿牌。山丘和店面的准确坐标尚待核实。
+- [田径场](dist/Athletics.html)西侧的两段[看台](dist/Stands.html)共有九条可上行的楼梯。另有篮球、网球、羽毛球、排球等场地与[综合馆](dist/Arena.html)。[运动区](Sports-evidence.md)、[康复楼及医工楼](Faculty-evidence.md)、[凌云塔与文化广场](Tower-evidence.md)分别记录了资料支持范围。
 
 ## 校图对照
 
@@ -22,13 +43,13 @@
 
 总平面图原稿标注 1:2000。原图像素为 9627 × 6996。使用 17 个楼体中心拟合仿射变换，另留 9 个中心比较校方图面与初始公开地图。留出点平面偏差中位数为 1.57 米、均方根为 2.37 米、最大为 5.10 米。它们描述两份地图之间的差异，不能用来推断模型相对实地的精度。
 
-本版将 22 组建筑的外接范围对齐到校图中的已建主体，保留原有平面转折和连廊连接点。行政楼、图书馆、陶然轩和运动区附楼的主体、屋檐及附属部分难以统一界定，保留其原地图外轮廓。凌云塔定位、运动场西侧看台、南方大道两侧步道和绿地另作校准。总图上标为「十七孔桥」的位置对应游戏中的虹桥，拱高、孔宽和船只净空按游戏估计。
+配准记录中有 26 组建筑标记为已调整。行政楼、图书馆、陶然轩及运动区附楼按图面折角重绘，另绘图书馆中心楼。春风园三座均保留天井。凌云塔定位、运动场西侧看台、南方大道两侧步道和绿地另作校准。总图上标为「十七孔桥」的位置对应游戏中的虹桥，拱高、孔宽和船只净空按游戏估计。
 
 可在 [plan.json](src/plan.json) 查看每个图面框、原始中心、校准矩阵、地图来源与校验值。将该文件 `original` 所指的原图放在 `test-output/master-full.jpg`，使用装有 Pillow 与 NumPy 的 Python 运行 `python tools/register-plan.py` 即可重新生成底图和参数。`npm run test:plan` 检查校图对照和分区跳转。
 
 ## 校门与凌云塔
 
-[从北门走进校园](dist/NorthGate.html) · [从学生文化广场出发](dist/Lingyun.html) · [十六个室外机位和取景参照](renders/campus.html) · [逐栋依据](Campus-evidence.md)
+[从北门走进校园](dist/NorthGate.html) · [从学生文化广场出发](dist/Lingyun.html) · [67 个机位和取景参照](renders/campus.html) · [逐栋依据](Campus-evidence.md)
 
 按 `G` 可以选北门、照壁、顺德新园记、升旗广场、田径场、文化广场、凌云塔下或倚水居楼前。从「凌云塔下」沿起始朝向往前，穿过广场及珠江大道后可抵达门诊部。搜索「医务室」也能打开倚水居门诊部。`B` 切换单车，`E` 进门。
 
@@ -38,7 +59,7 @@
 
 - [从春风园出发](dist/Chunfeng.html)可直接到北侧入口前的步道。按住 `W` 走到门前，出现「进入春风园」时按 `E`，进大堂后按 `G` 选座别、三楼和 303 宿舍。手机可用摇杆及画面上的交互按钮。名录也能搜索「德风书院」「春风原」。
 - [实景比对](renders/index.html)左边是校方照片，右边是同一比例画框的 Cycles 渲染。拖动分界线可核对门洞、檐口和匾额。旁边两页收录十二个机位和[八秒骑乘视频](renders/Cycling.mp4)。[建模依据](Chunfeng-evidence.md)列出各项数据与限制。
-- [新版 Blender 工程](Shunde-Campus.blend)以米为单位，内嵌 127 张图像，设有 28 个机位。`Shunde campus - North Gate to Lingyun` 包含室外模型、三个宿舍集合与骑车角色。集合 `22 SMU master plan` 默认隐藏，在材质预览中开启后可通过 25 号正交相机核对地图。`Chunfeng - interior studies` 有四组独立室内场景，位置仅用于编辑。
+- [Blender 工程](Shunde-Campus.blend)以米为单位，本次导出内嵌 263 张图像，设有 67 个机位。`Shunde campus - North Gate to Lingyun` 包含室外模型、宿舍、教学楼群与骑车角色。集合 `22 SMU master plan` 默认隐藏，在材质预览中开启后可通过 25 号正交相机核对地图。`Campus - interior studies` 有 20 组独立室内场景，排列位置仅用于编辑。
 - 浏览器用 Three.js 实时绘制，春风园三座建筑使用 Blender Cycles 烘焙的顶点环境遮蔽，保留动态时间、天气和阴影。`renders/` 的静态图及视频原帧由 Blender Cycles 离线渲染。
 
 ## 校园模型
@@ -49,13 +70,13 @@
 
 按 `G` 搜索楼名、教室或部门，选「步行路线」可从目前位置沿校园路网前往。小地图会显示路线，画面箭头指向下一个转弯。无法接入路网时改为标出直线距离。游戏路线包含推定的连接步道，实际到校请依现场标示。
 
-`Shunde-Campus.glb` 是室外静态模型，包含建筑、道路、水系、运动场与示意景观，单位为米。可在 Blender 以 glTF 2.0 导入。选取外墙网格可查找自订属性 `osmId`。室内为游戏的独立场景，未包含在 GLB 中。
+`Shunde-Campus.glb` 是室外静态模型，包含建筑、道路、水系、运动场与示意景观，单位为米。可在 Blender 以 glTF 2.0 导入。选取外墙网格可查找自定义属性 `osmId`。独立估算的医工楼用 `modelId` 标识。室内另存为 `Chunfeng-Rooms.glb`。
 
 ### 地图数据
 
 平面几何使用 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 的公开数据。`src/campus.json` 为衍生地理数据，依 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。使用 WGS84 原点东经 113.2237155°、北纬 22.793°，X 朝西、Z 朝北、Y 朝上。`tools/project.mjs` 将经纬度换算成原点附近的局部米制平面。未为行走时间另行缩放。
 
-采用校界 202121397、北门 1580039819、行政楼 1234356433、图书馆 22070478、景湖 22069852。包含 48 组建筑和连廊轮廓、75 段道路及步道（含 16 段桥）、38 处场地及泳池。北门至行政楼、图书馆的外接矩形中心直线距离分别约为 397 米与 556 米。距离用来核对比例，步行路线长度会随道路走向而变化。
+采用校界 202121397、北门 1580039819、行政楼 1234356433、图书馆 22070478、景湖 22069852。包括公开地图中的 48 组建筑和连廊轮廓、75 段道路及步道（含 16 段桥）、38 处场地及泳池。另加入医工楼候选轮廓和游戏步道。北门至行政楼、图书馆的外接矩形中心直线距离分别约为 397 米与 560 米。距离用来核对比例，步行路线长度会随道路走向而变化。
 
 可用 [地图 API](https://api.openstreetmap.org/api/0.6/map.json?bbox=113.2156,22.7845,113.2285,22.7936) 取得同一范围的公开原始数据，运行 `node tools/project.mjs 地图文件名.json` 可重新投影。地图持续更新，对象识别码及几何可能改变。游戏运行只需已投影的 `src/campus.json`。
 
@@ -63,7 +84,7 @@
 
 公开地图反映制图时已收录的对象，校方总图还含有规划项目。没有把图上所有规划建筑都当成已建建筑。场景采用平地，楼高、外立面、屋顶、树木、步道宽度、门口、部分广场连接线与码头经过简化。工程表提供建筑类别层数，未提供各翼实测高度。凌云塔外形参照工作区视频 BV1Sm41197KE 的 78 至 86 秒片段推估。
 
-游戏有 40 个可交互入口，对应 39 组建筑轮廓及凌云塔。另有 9 组轮廓按架空连廊处理。游戏中图书馆的穿廊、阶梯数、紫荆坛的屋顶曲线、观景台位置和街道设施均为近似设计。北门匾额的字形取自工作区视频 BV1Sm41197KE 第 218 秒，裁出原画面左上角 (304, 230) 起的 1264 × 126 像素区域，再以色差提取笔迹。原始视频保持不变。
+游戏有 41 个建筑主入口，对应 40 组建筑轮廓及凌云塔。另有 9 组轮廓为连接体。图书馆穿廊、阶梯数、紫荆坛屋顶曲线、观景台位置和街道设施均为近似设计。北门匾额的字形取自工作区视频 BV1Sm41197KE 第 218 秒，裁出原画面左上角 (304, 230) 起的 1264 × 126 像素区域，再以色差提取笔迹。原始视频保持不变。
 
 秋实堂参照校方两年新生指南的分布图，依照翰林路一侧从西向东一、五、四栋，清辉路一侧二、三栋配对。公开图层把 1347352450 和 1347352454 都标成春华堂 4 栋，后者暂配二栋。春华堂的教室清单只收录部分门牌，没有完整的楼层平面图。部分书院及道康苑位置尚待核对。五栋没有可靠楼名的宿舍以 A、B、C、E、G 为游戏代号。模型保留了地图原始数据，游戏中的名称配对单独存放在 `src/layout.js` 和 `src/places.js`。
 
@@ -104,13 +125,13 @@
 | [2023 年新生生活指南](https://www.smu.edu.cn/info/1139/25439.htm) | 秋实堂分布图、陶然轩、如意坊及书院功能房 |
 | [校园风光](https://www.smu.edu.cn/xygk/xyfg.htm)与[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm) | 建筑外观、学生活动路线和校景实拍 |
 
-`sources.json` 可对照全部 19 张照片和两张地图，图片位于 `src/photos/`。原图与视频权利归相应校方及作者，本地原型保留来源，公开发行前需核对素材授权。未取得可确认各房间格局的微信公众号原文。游戏不包含宿舍住户数据。
+`sources.json` 可对照 21 张照片和两张地图，图片位于 `src/photos/`。原图与视频权利归相应校方及作者，本地原型保留来源，公开发行前需核对素材授权。未取得可确认各房间格局的微信公众号原文。游戏不包含宿舍住户数据。
 
 ## 开发与测试
 
 `npm ci` 安装依赖，`npm run dev` 启动本机开发环境。`npm run build` 同步生成 `dist/index.html` 和根目录的 `Shunde-Explorer.html`。`npm test` 使用本机 Chrome 运行 Playwright 测试。`npm run test:plan` 在断网环境检查单文件一致性、校图测距、分区跳转与宿舍入口。测试截图位于 `test-output/`。`tools/sources.ps1` 可用 PowerShell 7 补齐遗失的校方素材。
 
-`npm run model` 导出 GLB 后以 Three.js 重载并比对全部 48 组外墙的水平边界。`node tests/geography.mjs` 另核对三角化面积、桥面与桥孔通行、楼栋顺序、阶梯高度及北门至 40 个入口的路网。这些测试验证引擎是否正确使用数据，无法替代现场量测。`npm run preview:video` 会用本机 Chrome 和 FFmpeg 重新输出实机预览。
+`npm run model` 导出 GLB 后以 Three.js 重载并比对全部 49 组轮廓的水平边界。`node tests/geography.mjs` 另核对三角化面积、桥面与桥孔通行、楼栋顺序、阶梯高度及北门至 41 个入口的路网。`npm run test:teaching` 检查教室、机房和实验室等室内空间，`npm run test:walkway` 实走二层连廊，`npm run test:study` 和 `npm run test:life` 分别检查图书馆和校园生活。`npm run test:field` 检查 26 个室外取景点、碰撞及已生成的本地图库。测试验证引擎如何使用数据，精度仍需现场量测。`npm run preview:video` 会用本机 Chrome 和 FFmpeg 重新输出实机预览。
 
 ### 重建 Blender 工程
 
@@ -121,12 +142,16 @@ $blender = 'E:\tools\blender\blender.exe'
 npm.cmd run model
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- bake match 01 02 03 04 05 06 07 08 09 10 11 12
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28
+& $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen (29..56)
+& $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen (57..67)
+& $blender --background Shunde-Campus.blend --python-exit-code 1 --python tests/blender-framing.py
+node tools/gallery-previews.mjs
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen motion
 npm.cmd run cycling:video
 npm.cmd run build
 npm.cmd test
 ```
 
-`bake` 以 64 采样、1.2 米距离烘焙三座建筑的环境遮蔽。`src/chunfeng-ao.json` 含模型矩阵指纹，几何变更后游戏会略过失配的烘焙并发出提示。`match` 产生 1600 × 1066 的入口比对图。`01` 至 `12` 可以按需指定，`reopen preview 01` 可低采样预览。室外、骑车动画与室内可分别从 `Shunde-Campus.glb`、`Rider.glb`、`Chunfeng-Rooms.glb` 导入其他软件。
+`bake` 以 64 采样、1.2 米距离烘焙三座建筑的环境遮蔽。`src/chunfeng-ao.json` 含模型矩阵指纹，几何变更后游戏会略过失配的烘焙并发出提示。`match` 产生 1600 × 1066 的入口比对图。`01` 至 `67` 可以按需指定，`reopen preview 57` 可低采样预览春华堂。室外、骑车动画与室内可分别从 `Shunde-Campus.glb`、`Rider.glb`、`Chunfeng-Rooms.glb` 导入其他软件。
 
 骑行时以实际移动距离推进曲柄，轮半径 0.356 米，曲柄长 0.17 米，齿比 3.5。双脚相差半圈，膝踝关节由鞋底接触点反解。`Rider.glb` 是原地循环，Blender 里的 `Cycling path in metres` 负责向前平移。视频依次播放侧视、半速踏板特写与前侧跟拍。三个机位均取同一段两秒动画，视频全长八秒。
