@@ -64,7 +64,7 @@ async function measure(p,width,height){
   assert(await p.locator('#labels').isVisible())
   await p.click('#alignment');assert.equal(await p.locator('#measure').getAttribute('aria-pressed'),'false')
   await p.click('#measure')
-  for(const [id,area,metres] of [['screen','gate',23.2],['square','tower',38.3],['clinic','tower',77.8],['across','tower',115.4]]){
+  for(const [id,area,metres] of [['screen','gate',58.4],['square','tower',38.3],['clinic','tower',77.8],['across','tower',115.4]]){
     await p.selectOption('#rulerPair',id)
     assert.equal(await p.inputValue('#planFocus'),area)
     assert.equal(await read(),metres+' 米')

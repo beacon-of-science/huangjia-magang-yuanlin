@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint} from './draw.js'
 import {gateway,screenWall} from './layout.js'
+import {patina} from './photo-surfaces.js'
 
 const pi=Math.PI
 const brick=0x9b3b2b,red=0xa33e29,wood=0x642c21,soffit=0x452920,stone=0xbfbeb7,white=0xdad8ce,base=0x95938b,cap=0x585552
@@ -15,6 +16,7 @@ function finish(hex,scale,roughness){
       data.data[q]=col.r*255+m;data.data[q+1]=col.g*255+m;data.data[q+2]=col.b*255+m;data.data[q+3]=255
     }
     c.putImageData(data,0,0)
+    patina(c,hex===stone?'stone':'clay',5)
   })
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(scale,scale)
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.004,roughness})
@@ -25,7 +27,7 @@ export function northGate(k,plaque,inscription,schoolName){
   const stucco=finish(brick,.29,.87),granite=finish(stone,.39,.8)
   const front=(mat,x,y,z,w,h,name)=>{
     const m=mesh(new T.PlaneGeometry(w,h),mat,x,y,z,false);m.name=name
-    if(z<0)m.rotation.y=pi
+    if(z<0)m.rotateY(pi)
     return m
   }
   // Reference gate.jpg at 720 x 443. The central opening spans roughly x=271..449.
@@ -123,7 +125,7 @@ export function northGate(k,plaque,inscription,schoolName){
     box(0x373636,x,y+rise+.22,0,2*ridge+.51,.095,.43)
     for(const sign of [-1,1])box(cap,x+sign*ridge,y+rise+.23,0,.245,.53,.42,[0,0,sign*.25])
   }
-  const clay=[0xb46831,0xd69343,0x90542a,0xb67735,0xb7652a,0xbc7139]
+  const clay=[0xc97c2c,0xe7a345,0xb66925,0xd18d38,0xd1872b,0xce7d34]
   function cornice(x,y,w,d){
     for(const [dy,dw,h,c] of [[-.38,.13,.38,stone],[-.15,.33,.13,white],[0,.65,.18,base],[.22,.94,.26,white],[.48,1.17,.24,wood],[.71,1.6,.27,soffit]]){
       box(c,x,y+dy,0,w+dw,h,d+dw)
@@ -174,18 +176,20 @@ export function northGate(k,plaque,inscription,schoolName){
     }
     box(wood,0,11.38,0,32.27,.43,8.27)
     cornice(0,11.98,32.38,8.46)
-    box(brick,0,13.64,0,31.97,1.92,8.46)
-    cornice(0,14.63,32.38,8.86)
-    box(soffit,0,15.81,0,36.11,.94,11.75)
+    box(brick,0,13.81,0,31.97,2.44,8.46)
+    cornice(0,15.04,32.38,8.86)
+    box(soffit,0,16.13,0,36.11,.82,11.75)
     for(const s of [-1,1]){
-      box(stone,0,13.44,4.35*s,16.6,2.14,.37)
-      box(base,0,13.44,4.56*s,16.18,1.85,.14)
-      for(const y of [12.42,14.46])box(white,0,y,4.52*s,16.94,.134,.49)
-      if(s===1)front(plaque,0,13.44,4.646,15.94,1.69,'NorthGate_Calligraphy')
-      for(let j=0;j<38;j++)box(wood,(j-18.5)*.937,15.73,s*5.59,.37,.71,2.62)
+      // The face must be proud of both cornices even when viewed from the arch.
+      box(stone,0,13.6,4.85*s,18.44,2.83,1.36)
+      box(base,0,13.6,5.55*s,17.96,2.52,.12)
+      for(const y of [12.24,14.96])box(white,0,y,5.23*s,18.84,.16,.94)
+      for(const u of [-9.06,9.06])box(white,u,13.6,5.55*s,.2,2.64,.24)
+      if(s===1)front(plaque,0,13.6,5.64,17.82,2.32,'NorthGate_Calligraphy')
+      for(let j=0;j<38;j++)box(wood,(j-18.5)*.937,15.94,s*5.59,.37,.71,2.62)
     }
     wall(0,0,33,8.2,5.4,11.37)
-    roof(0,16.52,41.29,14.12,3.84,clay)
+    roof(0,16.55,41.29,14.12,3.84,clay)
   },Math.atan2(.14,56.98),'NorthGate_1580039819')
 
   // The screen is distinct from the arch. The campus project photo shows a taller central panel.

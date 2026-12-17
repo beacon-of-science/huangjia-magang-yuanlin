@@ -4,7 +4,8 @@ import {accessible,routeBetween} from '../src/routes.js'
 import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
 import {polygonShape} from '../src/blocks.js'
 import {chunfengSites,contains,plaza,flagBase,stands} from '../src/layout.js'
-import {fromPlan,toPlan,plan,centerLawn} from '../src/official-plan.js'
+import {fromPlan,toPlan,plan,centerLawn,zijing} from '../src/official-plan.js'
+import {screenWall,entryCrossing,canStep,onEntranceLanding,stairApproach,shopDoor,segmentDistance} from '../src/layout.js'
 import {guide} from '../src/guide.js'
 import {hill} from '../src/wish-tree.js'
 import {parks,fields,wetlandTrails,apricotPark,libraryArcade} from '../src/layout.js'
@@ -32,7 +33,7 @@ assert(residences[0].box.z>residences[1].box.z&&residences[1].box.z>residences[2
 for(const b of residences){
   assert.equal(b.levels,6)
   const ao=Buffer.from(occlusion['Chunfeng_'+b.id].occlusion,'base64')
-  assert.equal(ao.length,[53448,52584,43080][residences.indexOf(b)])
+  assert.equal(ao.length,[54408,53544,44040][residences.indexOf(b)])
   assert.equal(b.holes.length,1)
   assert(contains(b.holes[0],b.box.x,b.box.z)&&!insideBlock(b,b.box.x,b.box.z))
   for(let z=b.box.top;z<=b.box.bottom;z+=.2)assert(accessible(b.box.x,z),`Dorm passage ${b.id}`)
@@ -136,7 +137,12 @@ for(const p of [...footprints,...water]){
 }
 for(let i=0;i<45;i++){
   const {x,z}=i===22?{x:tower[0],z:tower[1]+10}:entrance(i)
-  assert(walkable(x,z)&&!footprints.some(b=>insideBlock(b,x,z)),`Entrance ${i} blocked`)
+  const overhead=footprints.filter(b=>insideBlock(b,x,z))
+  assert(walkable(x,z)&&overhead.every(b=>i===21&&b.id===1580039814&&b.link),`Entrance ${i} blocked`)
+  if(i!==11&&i!==22){
+    const {block,point:[a,b],yaw}=entrance(i),sn=Math.sin(yaw),cs=Math.cos(yaw)
+    assert(!contains(block.ring,a-.2*sn,b+.2*cs)&&contains(block.ring,a+.2*sn,b-.2*cs),`Door ${i} faces into the wall`)
+  }
   const route=routeBetween([gateway.x,37],[x,z])
   assert(route.length>1,`No route to ${i}`)
   for(let j=1;j<route.length;j++)for(let t=0;t<1;t+=.05)assert(accessible(...mixPoint(route[j-1],route[j],t)),`Route ${i} crosses a wall or lake`)
@@ -145,6 +151,25 @@ for(const p of terraces)for(let j=1;j<=p.steps;j++){
   const d=p.length-p.tread*(j-.5)-(j>p.steps/2?p.rest||0:0)
   assert(Math.abs(ground(p.x-d*p.s,p.z+d*p.c)-j*p.rise)<.001)
 }
+assert(gateway.z>entryCrossing[1]+6&&entryCrossing[1]-6>screenWall.z+screenWall.depth)
+assert(ground(stairApproach(35).x,stairApproach(35).z)===0)
+assert(!onEntranceLanding(35,...zijing.point(0,22)))
+assert(onEntranceLanding(35,...zijing.point(0,14)))
+assert(!onEntranceLanding(1,terraces[1].x,terraces[1].z+20))
+for(const f of [zijing.upper,zijing.lower]){
+  for(let j=0;j<f.count;j++)near(ground(...zijing.point(0,f.end-(j+.5)*f.tread)),f.base+(j+1)*zijing.rise)
+  assert(!canStep(...zijing.point(f.start+.08,0),...zijing.point(f.start-.08,0)))
+  for(const u of [-3.5,0,3.5])for(let v=f.end+1;v>f.start-1;v-=.1){
+    const a=zijing.point(u,v),b=zijing.point(u,v-.1)
+    assert(canStep(...a,...b)&&canStep(...b,...a))
+  }
+}
+assert(Math.abs(entrance(33).block.box.w-12)<.2&&Math.abs(entrance(34).block.box.w-10.4)<.2)
+const edgeDistance=(ring,p)=>Math.min(...ring.map((a,i)=>segmentDistance(...p,a,ring[(i+1)%ring.length])))
+assert(edgeDistance(entrance(24).block.ring,shopDoor.point)<.02)
+for(const [id,side] of [[3,1],[4,-1],[19,1],[20,1],[21,-1],[7,1],[17,-1],[18,1]])assert(Math.sin(entrance(id).yaw)*side>.98)
+for(const id of [5,14,24,35,37])assert(Math.cos(entrance(id).yaw)<-.98)
+console.log('Verified door normals, tower footprints, gate-road-screen order and 22 Zijing risers')
 for(const b of bridges)for(let j=1;j<b.points.length;j++)for(let t=0;t<=1;t+=.01){
   assert(walkable(...mixPoint(b.points[j-1],b.points[j],t)),`Bridge ${b.id} blocked`)
 }

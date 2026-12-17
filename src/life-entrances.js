@@ -1,9 +1,12 @@
 import * as T from 'three'
 import {paint} from './draw.js'
 import {archive} from './building-references.js'
+import {buildingPalette} from './building-palette.js'
+import {brickSurface,reflectedTrees} from './photo-surfaces.js'
 
-const brick=0xa64b39,red=0x933c2c,wood=0x61382d,bronze=0xb78a53
-const stone=0xe3d6bf,granite=0xaba69d,metal=0x394747,light=0xffe5b3
+const brick=buildingPalette(14).wall,red=0x933c2c,wood=0x61382d,bronze=0xb78a53
+const {wall:clay,trim:stone}=buildingPalette(8)
+const granite=0xaba69d,metal=0x394747,light=0xffe5b3
 
 function plaque(k,text,x,y,z,w,h,face=1){
   const vertical=h>w
@@ -50,7 +53,7 @@ function glazing(k){
 function dutyRoom(k,pane){
   const {box,wall}=k,x=7.28,w=2.96
   wall(x,0,w,3.48,3.92)
-  box(brick,x,.46,0,w,.92,3.12)
+  box(clay,x,.46,0,w,.92,3.12)
   box(granite,x,.14,0,w,.28,3.26)
   box(stone,x,.94,0,w,.12,3.48)
   box(wood,x,3.41,0,w,1.02,3.14)
@@ -116,24 +119,16 @@ function chunlinDoors(k,pane){
 function chunlin(k){
   const {box,wall}=k
   paving(k,19.6,-3.55,3.85)
-  const bond=paint(256,256,(c,w,h)=>{
-    c.fillStyle='#ac5140';c.fillRect(0,0,w,h)
-    c.fillStyle='#d28b71'
-    for(let j=0;j<16;j++){
-      c.fillRect(0,j*16,w,1.1)
-      for(let i=0;i<4;i++)c.fillRect(i*64+(j%2)*32,j*16,1.1,16)
-    }
-  })
-  bond.wrapS=bond.wrapT=T.RepeatWrapping;bond.repeat.set(1.5,3)
-  const masonry=new T.MeshStandardMaterial({map:bond,bumpMap:bond,bumpScale:.012,roughness:.88})
+  const masonry=portalBrick(),pierFace=brickPanel(1.4,3.34)
   for(const s of [-1,1]){
     const x=s*4.95
-    box(brick,x,1.98,0,1.7,3.96,3.96);wall(x,0,1.84,4.1,3.96)
+    box(clay,x,1.98,0,1.7,3.96,3.96);wall(x,0,1.84,4.1,3.96)
     box(granite,x,.21,0,1.84,.42,4.1)
     box(stone,x,.46,0,1.8,.1,4.04)
     box(stone,s*5.62,2.2,0,.22,3.4,4.06)
     for(const face of [-1,1]){
-      k.mesh(new T.PlaneGeometry(1.4,3.34),masonry,s*4.81,2.18,face*1.989).rotateY(face<0?Math.PI:0)
+      k.mesh(pierFace,masonry,s*4.81,2.18,face*1.989,false).rotateY(face<0?Math.PI:0)
+      box(stone,s*4.105,1.96,face*2.008,.124,2.97,.106)
       for(let j=0;j<3;j++)box(wood,s*(4.12+j*.16),3.38+j*.19,face*1.9,.46+j*.46,.2,.64+j*.21)
     }
     // Readers stay against the jambs, clear of the central through route.
@@ -149,14 +144,14 @@ function chunlin(k){
 
     // Both dorm corners are 15.64 m from the axis. Their plinths project another .615 m.
     const end=15.52,span=end-9.46,mid=s*(9.46+span/2)
-    box(brick,mid,.55,-.94,span,.58,.46);wall(mid,-.94,span,.64,2.25)
+    box(clay,mid,.55,-.94,span,.58,.46);wall(mid,-.94,span,.64,2.25)
     box(granite,mid-s*.265,.08,-.94,span-.53,.36,.68)
     box(stone,mid,.85,-.94,span,.12,.57)
     for(const y of [1.04,2.08,2.27])box(wood,mid,y,-.94,span,.08,.11)
     const n=Math.round(span/.24)
     for(let i=0;i<n;i++)box(metal,s*(9.46+span*(i+.5)/n),1.59,-.94,.046,1.38,.06)
     for(const u of [9.46+span/2,end-.29]){
-      box(brick,s*u,1.34,-.94,.58,2.16,.64)
+      box(clay,s*u,1.34,-.94,.58,2.16,.64)
       box(stone,s*u,2.43,-.94,.72,.14,.78)
       box(wood,s*u,2.55,-.94,.77,.1,.83)
     }
@@ -166,15 +161,28 @@ function chunlin(k){
   chunlinDoors(k,pane)
   plaque(k,'尚进书院',4.8,1.98,2.05,.54,2.46)
   for(const [color,y,w,h,d] of [[red,4.16,19.1,.58,4.04],[wood,4.53,19.9,.18,4.95],
-    [brick,4.85,20.4,.46,5.32],[stone,5.14,20.83,.14,5.6],[granite,5.28,21.04,.15,5.81],
+    [clay,4.85,20.4,.46,5.32],[stone,5.14,20.83,.14,5.6],[granite,5.28,21.04,.15,5.81],
     [red,5.51,18.92,.33,4.13],[stone,5.71,19.16,.1,4.34]])box(color,0,y,0,w,h,d)
   for(let i=-27;i<=27;i++)box(wood,i*.352,4.38,0,.106,.14,5.15)
   for(const s of [-1,1]){
     box(stone,0,4.44,s*2.45,6.16,1.27,.89)
     box(granite,0,4.44,s*2.913,5.88,1.1,.076)
+    for(const end of [-1,1])box(stone,end*3.01,4.44,s*2.945,.17,1.25,.2)
+    box(stone,0,5.055,s*2.94,6.44,.13,.4)
     plaque(k,'春霖园',0,4.44,s*3.015,5.57,.921,s)
     box(light,s*2.48,3.858,0,.25,.055,1.55)
   }
+}
+
+// The shared brick texture covers sixteen stretchers by forty-eight courses.
+let entranceBrick
+function portalBrick(){return entranceBrick??=brickSurface(clay)}
+
+function brickPanel(w,h){
+  const geometry=new T.PlaneGeometry(w,h)
+  const uv=geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/3.84,uv.getY(i)*h/3.84)
+  return geometry
 }
 
 // The building's collision shell stays in place. Recess the counter backdrop behind
@@ -212,6 +220,15 @@ function diningBays(k){
 // Guide-evidence.md, 2024 exterior: lettering stands directly in front of the arched glazing.
 function restaurantArch(k){
   const {box,mesh}=k,half=6.95,spring=8.02,rise=2.52,base=5.08
+  // Mask the repetitive shell windows and the floor band behind the two-storey arch.
+  box(brick,0,8.08,.43,16.68,6.12,.84)
+  mesh(brickPanel(16.68,6.12),brickSurface(brick),0,8.08,.856,false)
+  for(const s of [-1,1]){
+    box(brick,s*8.36,8.08,.65,.64,6.12,1.29)
+    box(stone,s*8.36,8.08,1.315,.23,6.12,.109)
+    box(stone,s*7.25,spring,1.206,.89,.16,.66)
+    box(stone,s*8.36,10.93,.85,.94,.34,1.48)
+  }
   const arch=(width,height)=>{
     const path=new T.Shape()
     path.moveTo(width,base);path.lineTo(width,spring)
@@ -222,10 +239,15 @@ function restaurantArch(k){
   const cut=arch(half,rise),glass=new T.ShapeGeometry(cut,36)
   const {position,uv}=glass.attributes
   for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/(2*half),(position.getY(i)-base)/(spring+rise-base))
-  const reflection=paint(32,256,(c,w,h)=>{
+  const reflection=paint(1024,384,(c,w,h)=>{
     const g=c.createLinearGradient(0,0,0,h)
-    g.addColorStop(0,'#669198');g.addColorStop(.36,'#254347');g.addColorStop(1,'#142e31')
+    g.addColorStop(0,'#718998');g.addColorStop(.36,'#314853');g.addColorStop(1,'#192f32')
     c.fillStyle=g;c.fillRect(0,0,w,h)
+    for(let i=0;i<2;i++)reflectedTrees(c,i*w/2,0,w/2,h,i+2,.35)
+    for(let i=0;i<14;i++){
+      c.fillStyle=i%2?'#d8e9f214':'#11242624';c.fillRect(i*w/14,0,w/14,h)
+      c.fillStyle='#c7e1e745';c.fillRect(i*w/14+5,0,2,h)
+    }
   })
   const panes=new T.MeshStandardMaterial({map:reflection,roughness:.28,metalness:.16,emissive:0x58472a,emissiveIntensity:0})
   panes.name='CampusWindows'
@@ -241,6 +263,11 @@ function restaurantArch(k){
   for(let i=-6;i<=6;i++){
     const top=spring+rise*Math.sqrt(1-(i/7)**2)
     box(metal,i*half/7,(base+top)/2,.99,i%2?.065:.104,top-base,.142)
+  }
+  for(let i=1;i<16;i++){
+    const a=Math.PI*i/16
+    const joint=t=>[(half+t)*Math.cos(a),spring+(rise+t)*Math.sin(a),1.418]
+    k.beam(0xb4a999,joint(.1),joint(.5),.021,true)
   }
   for(const y of [6.42,7.31,8.02,9.77]){
     const w=2*half*Math.sqrt(1-(Math.max(0,y-spring)/rise)**2)
@@ -269,7 +296,12 @@ function diningGallery({box,wall}){
     box(granite,x,.134,2.43,.906,.468,.906);wall(x,2.43,.906,.906,10.8)
     box(stone,x,5.58,2.43,.638,10.5,.638)
     box(0xf3e8d3,x,5.58,2.766,.27,10.5,.066)
-    box(stone,x,10.73,2.43,.978,.39,.978)
+    box(stone,x,.55,2.43,.806,.36,.806)
+    for(const y of [3.72,7.44,11.16]){
+      box(stone,x,y-.51,2.43,.81,.17,.81)
+      box(stone,x,y-.335,2.43,1.14,.2,.92)
+      box(wood,x,y-.255,1.42,.28,.24,2.16)
+    }
   }
   for(const y of [3.72,7.44,11.16]){
     box(stone,14.86,y,1.86,8.59,.242,1.99)
@@ -279,6 +311,26 @@ function diningGallery({box,wall}){
     box(wood,14.86,y+1.06,2.57,7.19,.105,.144)
     for(let i=-15;i<=15;i++)box(stone,14.86+i*.223,y+.73,2.57,.074,.621,.091)
   }
+}
+
+// The small roof lantern is on the return beyond the right colonnade in the SMU photo.
+function diningLantern({box},roof){
+  const y=15.48,z=-4.28
+  box(brick,0,y-1.31,z,4.94,2.62,3.74)
+  box(stone,0,y-1.51,z,5.15,.19,3.95)
+  box(metal,0,y-.83,z+1.89,4.31,1.1,.118)
+  for(let i=-3;i<=3;i++){
+    box(0x51696e,i*.6,y-.83,z+1.958,.533,.96,.036)
+    box(stone,i*.6-.3,y-.83,z+1.989,.061,1.08,.114)
+  }
+  box(stone,2.1,y-.83,z+1.989,.061,1.08,.114)
+  for(const s of [-1,1]){
+    box(metal,s*2.48,y-.83,z,.121,1.1,3.1)
+    for(let j=-2;j<=2;j++)box(stone,s*2.55,y-.83,z+j*.61,.083,1.08,.088)
+  }
+  box(wood,0,y-.146,z,5.42,.23,4.23)
+  box(stone,0,y+.03,z,5.64,.12,4.45)
+  roof(0,y+.19,z,5.92,4.73,1.03,false,true)
 }
 
 function taoran(k,roof){
@@ -331,6 +383,7 @@ function taoran(k,roof){
   box(wood,0,4.54,2.09,17.35,.36,.85)
   k.sign('一楼自选餐厅',0,3.96,2.429,3.73,.53,0,true)
   box(wood,0,4.66,5.83,19.91,.34,.96)
+  for(let i=-8;i<=8;i++)box(wood,i*1.1,4.61,4.16,.145,.19,3.68)
   box(0x966149,0,4.83,4.45,20.1,.26,4.98)
   box(stone,0,4.98,4.45,20.64,.13,5.22)
   box(wood,0,5.09,4.45,20.78,.12,5.29)
@@ -350,6 +403,22 @@ function windowFrame({box},u,y,pitch,rise,dorm){
 }
 
 const fabrics=[0xb8d7dd,0xf1eee2,0x728ea5,0xc58b74,0x799a8b,0xe7c98e]
+
+// Reuse the pierced clay pattern from the room balcony, with real openings at oblique angles.
+let screen
+export function balconyScreen({instance},x,y,z,w,h){
+  if(!screen){
+    const panel=new T.Shape()
+    panel.moveTo(-.5,-.5);panel.lineTo(-.5,.5);panel.lineTo(.5,.5);panel.lineTo(.5,-.5);panel.closePath()
+    for(let i=-3;i<=3;i++){
+      const u=i/7,hole=new T.Path()
+      hole.moveTo(u,-.4);hole.lineTo(u+.06,0);hole.lineTo(u,.4);hole.lineTo(u-.06,0);hole.closePath()
+      panel.holes.push(hole)
+    }
+    screen=new T.ExtrudeGeometry(panel,{depth:1,bevelEnabled:false}).translate(0,0,-.5)
+  }
+  instance(screen,clay,x,y,z,w,h,.126,null,false)
+}
 
 function laundry({box},u,ceiling,variant){
   const rail=ceiling-.59
@@ -373,21 +442,23 @@ function balconyRun(k,face,floor,first,last){
   const left=first*pitch-length/2,w=(last-first)*pitch,mid=left+w/2,y=floor*rise
   box(stone,mid,y,.864,w,.218,1.56)
   box(wood,mid,y-.12,1.59,w,.082,.137)
-  box(0xb36048,mid,y+.216,1.49,w,.222,.162)
-  box(bronze,mid,y+.61,1.49,w,.054,.053)
-  box(wood,mid,y+.962,1.49,w,.108,.164)
+  box(red,mid,y+.216,1.49,w,.222,.162)
+  box(red,mid,y+.962,1.49,w,.108,.164)
   box(stone,mid,y+1.043,1.49,w,.076,.205)
   for(let n=first;n<=last;n++){
-    const x=n*pitch-length/2
-    box(red,x,y+rise/2,1.49,.203,rise-.19,.267)
-    box(n===first||n===last?brick:stone,x,y+rise/2,.76,.126,rise-.19,1.36)
+    const x=n*pitch-length/2,end=n===first||n===last
+    box(end?clay:red,x,y+rise/2,1.49,end?.32:.203,rise-.19,.267)
+    box(end?clay:stone,x,y+rise/2,.76,.126,rise-.19,1.36)
+    if(end||n%2===0)box(stone,x,y+rise/2,1.644,end?.17:.086,rise-.19,.066)
     if(n===last)break
     const u=x+pitch/2,variant=(block.site*13+edge*17+n*11+floor*(7+n*3))%29
-    box(0xe9d8ba,u,y+.62,1.49,pitch-.93,.61,.14)
-    box(0xb8694b,u,y+.724,1.568,pitch-1.31,.064,.027,null,false)
+    // Pair the service returns around one party wall and keep the drying area clear.
+    const side=n%2?1:-1,returnX=u+side*(pitch/2-.43)
+    box(stone,returnX,y+rise/2,1.39,.68,rise-.216,.18)
+    balconyScreen(k,u-side*.34,y+.617,1.49,pitch-.92,.59)
     if(variant<11)laundry(k,u,y+rise,variant)
     if(variant%4===1){
-      const a=u+(n%2?1:-1)*(pitch/2-.57)
+      const a=u+side*(pitch/2-1.16)
       box(granite,a,y+2.352,.347,.82,.055,.7)
       box(0xd9d8ca,a,y+2.62,.422,.77,.49,.47)
       box(0x5d6963,a,y+2.62,.665,.6,.335,.034)
@@ -403,12 +474,20 @@ function dormFace(k,face){
   const gateBay=block.site===11&&edge===3?0:block.site===30&&edge===1?bays-1:-1
   box(wood,0,height-.132,depth/2,length+.16,.15,depth)
   box(stone,0,height+.016,depth/2,length+.26,.155,depth+.08)
-  box(brick,0,height+.233,.427,length+.78,.278,.903)
+  box(clay,0,height+.233,.427,length+.78,.278,.903)
   if(!balcony){
     // Deep paired reveals on the end walls facing the shared gate and outer lane.
     for(const u of [-length/2+.27,0,length/2-.27]){
-      box(brick,u,height/2,.227,.51,height-.46,.282)
+      box(clay,u,height/2,.227,.51,height-.46,.282)
       box(stone,u,height/2,.383,.122,height-.54,.062)
+    }
+  }else if(door!==null){
+    // The through passage reads as a recessed stair bay above both long elevations.
+    box(wood,door,rise-.16,.28,4.36,.22,.65)
+    box(stone,door,rise+.015,.32,4.68,.15,.76)
+    for(const s of [-1,1]){
+      box(clay,door+s*2.17,rise/2,.15,.46,rise-.35,.32)
+      box(stone,door+s*pitch,(height+rise)/2,.55,.32,height-rise,1.09)
     }
   }
   for(let floor=0;floor<block.levels;floor++){
@@ -422,12 +501,15 @@ function dormFace(k,face){
     if(!balcony){
       box(red,0,y+rise-.288,.218,length,.18,.446)
       box(stone,0,y+rise-.208,.428,length+.12,.085,.21)
-    }else if(floor===1&&door!==null){
-      // The retained entrance of block 30 spans four bays at the second-floor slab.
-      const first=Math.floor((door-5.55+length/2)/pitch),last=Math.ceil((door+5.55+length/2)/pitch)
+    }else if(floor>0&&door!==null){
+      const gap=floor===1?5.55:pitch*.9
+      const first=Math.floor((door-gap+length/2)/pitch),last=Math.ceil((door+gap+length/2)/pitch)
       balconyRun(k,face,floor,0,first)
       balconyRun(k,face,floor,last,bays)
-      box(wood,(first+last-bays)*pitch/2,y+rise-.42,.205,(last-first)*pitch,.185,.422)
+      const w=(last-first)*pitch
+      box(wood,door,y+rise-.24,.425,w,.17,.86)
+      box(stone,door,y+rise-.095,.49,w,.138,1.04)
+      for(let n=-5;n<=5;n++)box(n===0?clay:stone,door+n*pitch/6,y+(rise-.27)/2,.452,n===0?.37:.109,rise-.27,.43)
     }else if(floor>0)balconyRun(k,face,floor,0,bays)
   }
 }
@@ -458,14 +540,15 @@ function diningCourses(k,block,faces,rise,zone){
 
 // The SMU dining report locates a procurement board on the north side of level one.
 // Its precise bay and the vertical screens on the two polygonal wings are estimates.
-function diningFace(k,face){
+function diningFace(k,face,roof){
   const {box}=k,{edge,block,length,bays,pitch,rise,door}=face
   const faceted=edge>=4&&edge<=8||edge>=10&&edge<=14
+  if(edge===13)diningLantern(k,roof)
   for(let floor=0;floor<block.levels;floor++){
     const y=floor*rise,portal=door!==null&&floor===0
     for(let n=0;n<bays;n++){
       const u=(n+.5)*pitch-length/2
-      if(portal&&Math.abs(u-door)<8.62)continue
+      if(door!==null&&Math.abs(u-door)<8.62)continue
       windowFrame(k,u,y,pitch,rise,false)
       if(faceted){
         for(const s of [-1,1])box(0xb79669,u+s*pitch*.1875,y+rise*.54,.165,.074,rise*.67,.314)
@@ -507,7 +590,7 @@ function diningFace(k,face){
   }
 }
 
-function facades(k,block,point=null){
+function facades(k,block,point=null,roof){
   const {ring,levels}=block,dorm=block.type==='dormitory'
   const zone=dorm?courtZone(block):'Taoran_Facades'
   const height=block.height||levels*(dorm?3.32:3.72),rise=height/levels
@@ -526,7 +609,7 @@ function facades(k,block,point=null){
   })
   if(!dorm)diningCourses(k,block,faces,rise,zone)
   const detail=dorm?dormFace:diningFace
-  for(const face of faces)k.local(face.a,face.b,1,1,1,()=>detail(k,face),face.yaw,zone)
+  for(const face of faces)k.local(face.a,face.b,1,1,1,()=>detail(k,face,roof),face.yaw,zone)
 }
 
 const courtZone=b=>[11,30].includes(b.site)?'Chunlin_Dorm_'+b.site:'Residence_Court_'+b.site
@@ -534,17 +617,28 @@ const courtZone=b=>[11,30].includes(b.site)?'Chunlin_Dorm_'+b.site:'Residence_Co
 function collegePortal(k,site,photo,z){
   const {box,wall}=k,grass=site.id===8
   const wide=grass?3.72:3.97,h=grass?.96:1.08,depth=grass?2.87:2.48
-  const plaqueY=grass?4.17:4.05
+  const plaqueY=grass?4.17:4.05,front=z+depth,jamb=grass?1.81:1.95
+  const masonry=portalBrick(),pierFace=brickPanel(2.12,2.74),frame=grass?0x755046:0x873f35
+  const head=grass?2.28:2.39,glassZ=front-.32
+  glazing(k)(0,(head+3.04)/2,glassZ,jamb*2,3.04-head)
+  for(const y of [head,3.04])box(frame,0,y,glassZ,2*jamb,.086,.155)
+  for(let i=-1;i<=1;i++)box(frame,i*jamb/2,(head+3.04)/2,glassZ,.068,3.04-head,.1)
   for(const s of [-1,1]){
-    const u=s*(grass?2.87:3.01)
-    box(brick,u,1.96,z+depth/2,2.12,3.92,depth)
+    const u=s*(jamb+1.06)
+    box(clay,u,1.96,z+depth/2,2.12,3.92,depth)
     wall(u,z+depth/2,2.12,depth,3.92)
+    k.mesh(pierFace,masonry,u,1.73,front+.009,false)
     box(granite,u,.18,z+depth/2,2.18,.36,depth+.08)
-    box(stone,u+s*.81,1.89,z+depth,.21,3.76,.19)
-    box(wood,s*1.83,1.52,z+depth-.32,.12,3.04,.21)
-    for(const y of [.13,1.04,2.93])box(metal,s*1.58,y,z+depth-.32,.49,.08,.12)
-    box(metal,s*1.34,1.51,z+depth-.32,.072,2.87,.11)
-    box(0x5f7776,s*1.59,1.56,z+depth-.35,.44,2.73,.04)
+    box(stone,u+s*.81,1.89,front,grass?.254:.214,3.76,.19)
+    box(stone,s*(jamb+.078),1.7,front-.115,.168,2.78,.415)
+    box(stone,u+s*.81,3.72,front,.49,.22,.35)
+    box(granite,u+s*.81,.48,front,.38,.24,.34)
+    const leaf=jamb-1.34
+    box(frame,s*jamb,1.52,glassZ,.12,3.04,.21)
+    for(const y of [.13,1.04])box(frame,s*(1.34+leaf/2),y,glassZ,leaf,.08,.12)
+    box(frame,s*1.34,head/2,glassZ,.072,head,.11)
+    box(0x5f7776,s*(1.34+leaf/2),head/2,glassZ-.03,leaf-.06,head-.13,.04)
+    box(bronze,s*1.46,1.31,glassZ+.078,.038,.49,.053)
     for(let i=0;i<3;i++)box(wood,s*(1.99+.22*i),2.99+.19*i,z+depth,.42+.32*i,.16,.45)
     const px=s*(grass?4.78:5.15)
     box(0xbeb5ac,px,.27,z+1.91,1.75,.56,1.35);wall(px,z+1.91,1.75,1.35,1.25)
@@ -553,9 +647,15 @@ function collegePortal(k,site,photo,z){
       k.blob(i%2?0x3e6938:0x62864b,px+.222*i,.63+v*.44,z+1.89,.39,v+.15,.53,[0,i,.2])
     }
   }
-  box(brick,0,3.99,z+depth/2,8.21,1.78,depth+.1)
+  box(clay,0,3.99,z+depth/2,8.21,1.78,depth+.1)
+  k.mesh(brickPanel(8.21,1.78),masonry,0,3.99,front+.06,false)
   box(wood,0,3.07,z+depth/2,3.86,.14,depth+.16)
-  box(stone,0,4.98,z+depth/2,8.57,.21,depth+.47)
+  box(stone,0,3.13,front+.07,2*jamb+.36,.137,.21)
+  const overhang=grass?.57:.36
+  box(wood,0,4.84,front+.1,8.55,.16,.48)
+  box(stone,0,4.98,z+depth/2,8.57,.21,depth+2*overhang)
+  box(granite,0,5.108,z+depth/2,8.78,.097,depth+2*overhang+.15)
+  box(stone,0,plaqueY,front+.152,wide+.29,h+.214,.197)
   box(0x827970,0,plaqueY,z+depth+.12,wide+.095,h+.08,.26)
   // Rectify the cropped sign face one scanline at a time. Both source photos are 800 x 533.
   const map=paint(768,192,(ctx,w,height)=>{
@@ -587,14 +687,14 @@ export function residenceCourt(k,site,roof,height,photo){
         box(0xd5cbb7,sign*(half+.045),step/2,v,.16,step,d)
         box(0x855041,sign*half,.4,v,.12,.8,d)
         for(const face of [edge,end]){
-          box(brick,sign*(half+.12),step/2,face,.41,step,.59)
+          box(clay,sign*(half+.12),step/2,face,.41,step,.59)
           box(granite,sign*(half+.12),.19,face,.48,.38,.67)
         }
       }
       box(stone,0,step-.095,v,half*2,.19,d)
       for(const dz of [-1.75,1.75])box(light,0,step-.224,v+dz,1.1,.083,.17)
       box(wood,0,height+.51,v,outer.w+1.1,.12,d+.9)
-      roof(0,height+.64,v+s*.32,outer.w+2.85,d+2.1,2.25)
+      roof(0,height+.64,v+s*.32,outer.w+2.85,d+2.1,2.25,false,true,false,true)
       const bays=Math.round(inner.w/3.6),span=inner.w/bays
       for(let i=0;i<=bays;i++){
         const u=inner.left+i*span
@@ -617,7 +717,7 @@ export function residenceCourt(k,site,roof,height,photo){
       const ix=s>0?inner.right:inner.left,ox=s>0?outer.right:outer.left
       const u=(ix+ox)/2,spanX=Math.abs(ox-ix)
       wall(u,inner.z,spanX,inner.d,step)
-      roof(u,height+.65,inner.z,spanX+1.35,inner.d+1.6,1.66)
+      roof(u,height+.65,inner.z,spanX+1.35,inner.d+1.6,1.66,false,true)
       const bed=Math.abs(ix)-5.2,px=s*(3.38+bed/2)
       box(granite,px,.19,inner.z,bed,.38,1.82);wall(px,inner.z,bed,1.82,.73)
       box(0x647b44,px,.43,inner.z,bed-.19,.19,1.56)
@@ -628,7 +728,7 @@ export function residenceCourt(k,site,roof,height,photo){
 }
 
 export function lifeEntrance(k,site,roof){
-  if(site.id===14)facades(k,site.block,site.point)
+  if(site.id===14)facades(k,site.block,site.point,roof)
   k.local(...site.point,1,1,1,()=>{
     if(site.id===11)chunlin(k)
     else taoran(k,roof)

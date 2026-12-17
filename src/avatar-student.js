@@ -185,7 +185,9 @@ export function makeStudent(frame,shirt,bag,hero,variant){
   const hair=[0x2b2123,0x412a26,0x221f23][variant%3]
   const pants=[0x28384e,0x476478,0x303143,0x75685c][variant%4]
   const look={shirt,bag,hero,style,skin,hair,pants}
-  const body=joint(frame,'Torso',0,.9),head=joint(body,'Head',0,.724,-.019)
+  const body=joint(frame,'Torso',0,.9),head=joint(body,'Head',0,.657,-.019)
+  // Preserve the hand and pedal constraints while bringing the crown to 1.75 m.
+  head.scale.set(.68,.69,.69)
   part(body,`torso:${shirt}:${bag}:${skin}:${pants}:${hero}:${style%2}`,m=>outfit(m,look))
   part(head,`face:${style}:${skin}:${hair}:${style===2?bag:0}:${hero}`,m=>portrait(m,look))
   const limbs=sides.map(side=>{

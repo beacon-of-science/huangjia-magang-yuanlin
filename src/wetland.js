@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {paint} from './draw.js'
+import {patina} from './photo-surfaces.js'
 import {plantRandom} from './foliage-textures.js'
 import {water,wet,ground,nearPath,lanes,entrance,wetlandTrails} from './layout.js'
 
@@ -34,6 +35,7 @@ export function wetlandPark(k){
       c.fillStyle=shades[Math.floor(random()*shades.length)]
       c.fillRect(w*(i+(j%2)*.5)/13,h*j/26,w/13-1.25,h/26-1.5)
     }
+    patina(c,'brick',8)
     for(const s of [0,495]){c.fillStyle='#d5c1a6';c.fillRect(s,0,17,512)}
   })
   map.wrapT=T.RepeatWrapping

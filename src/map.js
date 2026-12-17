@@ -1,7 +1,8 @@
 import {boundary,gate,water,footprints,fields,parks,lanes,plaza,screenWall,flagBase,stadium,culture,tower} from './layout.js'
 import {guide,guideMatch} from './guide.js'
+import {buildingLabels,buildingMatch,buildingStop,labelText,searchable} from './building-labels.js'
 import {gardenCenters,apricotPark} from './layout.js'
-import {axisLawn,centerLawn,standBoxes,libraryCanopy,libraryGallery} from './official-plan.js'
+import {axisLawn,centerLawn,standBoxes,libraryCanopy,libraryGallery,zijing} from './official-plan.js'
 import {hill} from './wish-tree.js'
 
 const pi=Math.PI
@@ -37,6 +38,14 @@ export function maps(trees,state){
   }
   area(gate,'#ae4f37')
   area(plaza,'#e6dec6')
+  for(const f of [zijing.lower,zijing.upper]){
+    circle(c,zijing.x,zijing.z,f.start,'#dfd8c5');c.strokeStyle='#9d8879';c.lineWidth=.55;c.stroke()
+    area(f.ring,'#ccc0aa')
+    for(let i=0;i<=f.count;i+=3){
+      const v=f.start+i*f.tread
+      c.beginPath();path(c,[zijing.point(-f.half,v),zijing.point(f.half,v)]);c.stroke()
+    }
+  }
   for(const [r,color] of [[hill.radius,'#86b46a'],[12,'#70994d'],[6,'#386c43'],[2,'#c0382d']])circle(c,hill.x,hill.z,r,color)
   for(const o of [screenWall,flagBase]){c.fillStyle='#9d3d2f';c.fillRect(o.x-o.half,o.z-o.depth,o.half*2,o.depth*2)}
   for(const ring of [libraryCanopy,libraryGallery])area(ring,'#b77052')
@@ -89,52 +98,84 @@ export function maps(trees,state){
     const ctx=map.getContext('2d');host.append(map)
     const origin=state.inside?.site||state.pos
     const search=document.getElementById('guideSearch'),list=document.getElementById('guideList')
-    const pins=guide.map(p=>{
+    const guideTab=document.getElementById('guideTab'),buildingTab=document.getElementById('buildingTab')
+    let buildings=false
+    function makePin(p,label){
       const pin=document.createElement('button'),row=document.createElement('div')
-      pin.className='poi';pin.dataset.key=p.key;pin.dataset.category=p.category
-      pin.title=`${p.code} ${p.name}`;pin.textContent=p.code;pin.onclick=()=>open(p);host.append(pin)
-      row.className='guideRow';row.dataset.key=p.key
-      row.innerHTML=`<button class="guideGo"><b>${p.code}</b><span>${p.name}</span></button><button class="guideRoute" title="${state.target===p?'取消标记':'步行到'}${p.name}"><i data-i="Navigation"></i></button>`
+      const title=label?label.title:`${p.code} ${p.name}`
+      const text=label?labelText(label):`<b>${p.code}</b><span>${p.name}</span>`
+      if(label){
+        pin.className='buildingPin';row.className='buildingRow';pin.dataset.site=row.dataset.site=p.id
+        pin.innerHTML=`<i data-i="Building2"></i>${text}`
+      }else{
+        pin.className='poi';row.className='guideRow';pin.dataset.key=row.dataset.key=p.key
+        pin.dataset.category=p.category;pin.textContent=p.code
+      }
+      pin.title=title;pin.onclick=()=>open(label?buildingStop(p):p);host.append(pin)
+      row.innerHTML=`<button class="guideGo">${text}</button><button class="guideRoute" title="${state.target===p?'取消标记':'步行到'}${label?.title||p.name}"><i data-i="Navigation"></i></button>`
       row.firstElementChild.onclick=pin.onclick;row.lastElementChild.onclick=()=>mark(p);list.append(row)
+      row.lastElementChild.setAttribute('aria-pressed',String(state.target===p))
       function focus(on){pin.classList.toggle('active',on);row.classList.toggle('active',on)}
       for(const item of [pin,row]){
         item.onpointerenter=item.onfocusin=()=>focus(true)
         item.onpointerleave=item.onfocusout=()=>focus(false)
       }
-      return {pin,row,p}
-    })
+      return {pin,row,p,label}
+    }
+    const pins=guide.map(p=>makePin(p)),blocks=buildingLabels.map(label=>makePin(label.site,label))
+    let visible=[]
+    function filter(preferred){
+      const term=searchable(search.value),number=/^\d+号?$/.test(term)
+      const landmarks=pins.filter(({p})=>guideMatch(p,search.value)||number&&p.number===parseInt(term,10)||!number&&searchable(p.name+' '+p.aliases).includes(term))
+      const matches=blocks.filter(({label})=>!number&&buildingMatch(label,term))
+      guideTab.textContent=`校图地标 ${landmarks.length}`;buildingTab.textContent=`楼栋 ${matches.length}`
+      if(preferred!==undefined)buildings=preferred
+      else if(term)buildings=!!matches.length&&(!landmarks.length||matches.some(({label})=>searchable(label.name).includes(term)))
+      visible=buildings?matches:landmarks
+      for(const item of [...pins,...blocks])item.row.hidden=item.pin.hidden=!visible.includes(item)
+      guideTab.setAttribute('aria-pressed',String(!buildings));buildingTab.setAttribute('aria-pressed',String(buildings))
+      document.getElementById('guideEmpty').hidden=!!visible.length
+      list.scrollTop=0;draw()
+    }
     function draw(){
-      const w=host.clientWidth,h=host.clientHeight,used=[],size=w<420?17:w<600?19:22
+      const w=host.clientWidth,h=host.clientHeight,size=w<420?17:w<600?19:22
       if(!w||!h)return
+      const used=[[(origin.x+530)*w/1400,(origin.z+974)*h/1060,Math.max(10,w*.031),Math.max(10,h*.04)]]
       host.style.setProperty('--pin-size',size+'px')
       ctx.drawImage(el,0,0,1400,1060);route(ctx,530,974,1)
       player(ctx,origin.x+530,origin.z+974,state.yaw,16)
-      const visible=pins.filter(({p,pin,row})=>{
-        const match=guideMatch(p,search.value)
-        row.hidden=pin.hidden=!match
-        return match
-      })
-      document.getElementById('guideEmpty').hidden=!!visible.length
-      for(const {p,pin} of visible){
-        const x=(p.x+530)*w/1400,y=(p.z+974)*h/1060
-        // Move only the label. A leader line stays attached to the real entrance.
-        let u=x,v=y
-        for(let n=0;n<1500;n++){
-          const r=Math.sqrt(n)*3.3,a=n*2.39996323
-          u=x+r*Math.cos(a);v=y+r*Math.sin(a)
-          if(u<size/2+1||v<size/2+1||u>w-size/2-1||v>h-size/2-1)continue
-          if(used.every(([i,j])=>Math.abs(i-u)>size+1||Math.abs(j-v)>size+1))break
+      if(buildings){
+        for(const {pin} of visible)pin.classList.remove('symbolOnly')
+        for(const item of visible)item.width=item.pin.offsetWidth
+      }
+      // Prefer nearby names. Crowded groups keep a clickable symbol with a line back to the roof.
+      function place(x,y,width,attempts){
+        for(let n=0;n<attempts;n++){
+          const r=Math.sqrt(n)*3.3,a=n*2.39996323,u=x+r*Math.cos(a),v=y+r*Math.sin(a)
+          if(u<width/2+2||v<size/2+2||u>w-width/2-2||v>h-size/2-2)continue
+          if(used.every(([i,j,b,d])=>Math.abs(i-u)>(width+b)/2+2||Math.abs(j-v)>(size+d)/2+2)){
+            used.push([u,v,width,size]);return [u,v]
+          }
         }
-        used.push([u,v]);pin.style.left=u+'px';pin.style.top=v+'px'
+      }
+      for(const {p,pin,label,width} of visible){
+        const x=((label?.anchor[0]??p.x)+530)*w/1400,y=((label?.anchor[2]??p.z)+974)*h/1060
+        const full=label&&place(x,y,width,visible.length<=6?650:w<420?6:36)
+        if(label)pin.classList.toggle('symbolOnly',!full)
+        const point=full||place(x,y,size,3200)
+        pin.hidden=!point
+        if(!point)continue
+        const [u,v]=point
+        pin.style.left=u+'px';pin.style.top=v+'px'
         if(Math.hypot(x-u,y-v)>size*.49){
-          ctx.strokeStyle='#1c433ebd';ctx.lineWidth=1.3*1400/w;ctx.beginPath();ctx.moveTo(530+p.x,974+p.z);ctx.lineTo(u*1400/w,v*1060/h);ctx.stroke()
-          circle(ctx,530+p.x,974+p.z,2.2*1400/w,'#1c433e')
+          ctx.strokeStyle='#1c433ebd';ctx.lineWidth=1.3*1400/w;ctx.beginPath();ctx.moveTo(x*1400/w,y*1060/h);ctx.lineTo(u*1400/w,v*1060/h);ctx.stroke()
+          circle(ctx,x*1400/w,y*1060/h,2.2*1400/w,'#1c433e')
         }
       }
       ctx.fillStyle='#15342c';ctx.font='bold 31px Arial';ctx.fillText('N ↓',41,1010)
     }
-    search.oninput=draw
-    const observer=new ResizeObserver(draw);observer.observe(host);draw()
+    guideTab.onclick=()=>filter(false);buildingTab.onclick=()=>filter(true);search.oninput=()=>filter()
+    const observer=new ResizeObserver(draw);observer.observe(host);filter()
     return ()=>observer.disconnect()
   }
   return {hud,full}

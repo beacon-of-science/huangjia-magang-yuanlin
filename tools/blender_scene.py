@@ -394,7 +394,7 @@ def build():
     sectors={key:collection(scene,title) for key,title in [('Chunlin','33 Chunlin east gate and residences'),
         ('Taoran','34 Taoran restaurant'),('GuideGarden','35 Guide gardens and squares'),
         ('Wetland','36 Wetland park'),('Guide','37 Visitor-map buildings - estimated'),
-        ('Residence','38 Student residence courtyards')]}
+        ('Residence','38 Student residence courtyards'),('Zijing','39 Zijing hall and two stair flights')]}
     zones={key:collection(scene,name) for key,name in [
         ('NorthGate_1580039819','14 North gate'),('Zhaobi','15 Inscription screen'),
         ('Administration_Flag','16 Flag court'),('Athletics_Fence','17 Athletics'),
@@ -455,10 +455,19 @@ def build():
         bsdf=mat.node_tree.nodes.get('Principled BSDF')
         if not bsdf:
             continue
-        if mat.name.startswith('CampusWindows'):
+        if mat.get('surface')=='masonry and glazing':
+            if not bsdf.inputs['Roughness'].is_linked:
+                bsdf.inputs['Roughness'].default_value=.71
+            bsdf.inputs['Metallic'].default_value=0
+        elif mat.name.startswith('CampusWindows'):
             bsdf.inputs['Metallic'].default_value=.3
             bsdf.inputs['Roughness'].default_value=.24
             bsdf.inputs['Coat Weight'].default_value=.36
+        elif mat.name.startswith(('AmberTile','SlateTile','TeachingSlate')):
+            bsdf.inputs['Roughness'].default_value=.52
+            bsdf.inputs['Coat Weight'].default_value=.21
+        elif mat.name.startswith(('CampusBrick','Library brick')):
+            bsdf.inputs['Roughness'].default_value=.89
         else:
             bsdf.inputs['Roughness'].default_value=.72
     plaster=bpy.data.objects['Chunfeng_1347352441_BoxGeometry'].active_material.copy()
@@ -480,9 +489,9 @@ def build():
     campus_view=camera(cameras,'06 - University',(155,-1010,1510),(155,374,0),43)
     campus_view.data.type='ORTHO'
     campus_view.data.ortho_scale=1550
-    main=camera(cameras,'13 - North Gate',(1.88,-49.6,2.32),(1.88,-3.75,9.74),27.5)
-    camera(cameras,'14 - Screen from main arch',(1.43,2.05,1.71),(1.43,19.4,2.85),28)
-    camera(cameras,'15 - Shunde Xinyuan Ji',(1.43,34,1.72),(1.43,19.4,2.86),25)
+    main=camera(cameras,'13 - North Gate',(1.88,-46.8,1.62),(1.88,-3.75,10.82),24.5)
+    camera(cameras,'14 - Screen across Zhujiang Avenue',(1.885,30.1,1.59),(1.885,54.67,2.78),36)
+    camera(cameras,'15 - Shunde Xinyuan Ji',(1.885,69.5,1.59),(1.885,54.67,2.86),25)
     camera(cameras,'16 - Flag court',(-16.4,312.7,2.15),(3.43,372,10.57),23)
     camera(cameras,'17 - Running track',(506.25,227,1.83),(549,182.5,3.24),27)
     camera(cameras,'18 - Tower from culture square',(199.6,548.3,1.7),(173.2,499.44,17.9),24)
@@ -490,7 +499,7 @@ def build():
     camera(cameras,'20 - Clinic facing square',(212.22,599,2.01),(173.2,499.44,16.9),39)
     camera(cameras,'21 - Lake plaza and clinic',(297,507,107),(193,552,4),29)
     camera(cameras,'22 - Yishui clinic',(208,579,1.72),(212.22,608,7.62),24)
-    camera(cameras,'23 - Gate passage',(1.88,-20.7,1.72),(1.8,4.5,6.31),24)
+    camera(cameras,'23 - Gate passage',(1.88,-26.1,1.59),(1.88,-3.75,9.25),19)
     camera(cameras,'24 - Athletics aerial',(475,112,90),(562,214,1),24)
     survey=camera(cameras,'25 - Registered orthographic',(171.7,438.84,1570),(171.7,438.84,0),44)
     survey.rotation_euler=(0,0,math.pi);survey.data.type='ORTHO';survey.data.ortho_scale=1440
@@ -503,14 +512,14 @@ def build():
     camera(cameras,'34 - Chunfeng open court',(331.34,563.39,1.68),(350.64,563.39,8.45),17)
     camera(cameras,'35 - Chunfeng dormitory courts',(456,509,123),(363,617,6),32)
     camera(cameras,'45 - Wishing hill',(112,650,2.13),(112,670,7.82),20)
-    camera(cameras,'46 - Ruyi shop',(473.92,435.81,1.82),(471,420,2.58),25)
+    camera(cameras,'46 - Ruyi shop',(473.92,432.65,1.64),(471.1,415.23,2.58),25)
     camera(cameras,'47 - Rehabilitation',(-338.1,315.52,2.1),(-324.9,356.45,11.85),19)
     camera(cameras,'48 - Engineering',(-381.72,166.18,2.42),(-369.49,204.76,11.67),21)
     camera(cameras,'56 - Engineering and rehabilitation',(-232,170,141),(-338,310,7.25),28)
     camera(cameras,'49 - Basketball',(450.6,251.9,3.71),(444.7,234,2.21),25)
     camera(cameras,'50 - Tennis',(456.65,195.54,2.17),(462.67,178.65,.95),25)
     camera(cameras,'51 - Badminton',(457.55,123.32,2.44),(453.9,115.4,1.21),21)
-    camera(cameras,'52 - Arena north entrance',(471,-28.01,3.2),(470.7,10.72,9.86),19)
+    camera(cameras,'52 - Arena east entrance',(395.6,36.54,2.12),(436.03,36.85,10.29),19)
     camera(cameras,'53 - Library arch detail',(-5.64,487.62,2.03),(2.35,510,10.13),19)
     camera(cameras,'54 - Lingyun stone base',(181.05,513.58,1.85),(173.2,499.44,2.14),21)
     camera(cameras,'55 - Administration north',(3.42,350.6,2.1),(3.4,381.8,10.8),19)
@@ -528,6 +537,7 @@ def build():
     camera(cameras,'73 - Second dining hall',(266,638.4,2.44),(266,673,5.64),22)
     camera(cameras,'74 - Library east wing',(-35,475,11.4),(1,530,13.29),22)
     camera(cameras,'75 - Auditorium',(-40.98,506.2,1.84),(-40.98,522.23,4.44),22)
+    camera(cameras,'76 - Zijing south steps',(3.05,486,3.26),(3.06,435,12.6),26)
     register_drawing(scene)
     # A studio base under the site keeps the surveyed boundary legible from orbit.
     bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-.65))
@@ -594,7 +604,7 @@ views.update({'13':'gate','14':'screen','15':'inscription','16':'flag','17':'tra
 views.update({'57':'chunhua','58':'qiushi','59':'chunhua-gallery','60':'qiushi-gallery','61':'lecture',
               '62':'computer','63':'lab','64':'anatomy','65':'dance','66':'teaching-aerial','67':'stands-top'})
 views.update({'68':'chunlin-east','69':'taoran-south','70':'wetland','71':'xingyuan',
-              '72':'east-courts','73':'canteen','74':'library-east','75':'auditorium'})
+              '72':'east-courts','73':'canteen','74':'library-east','75':'auditorium','76':'zijing'})
 for code in (s for s in ARGS if s in views):
     target=bpy.data.scenes['Campus - interior studies'] if 9<=int(code)<=12 or code in ('32','33') or 36<=int(code)<=44 or code in teaching_views else scene
     target.view_settings.exposure=1.55 if code=='34' else 0 if target!=scene else -.05

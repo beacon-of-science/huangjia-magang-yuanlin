@@ -17,6 +17,10 @@ function floor(foot){
   return new T.Box3().setFromObject(foot,true).min.y
 }
 const gaps={foot:0,hand:0,oar:0}
+hero.root.updateMatrixWorld(true)
+const standing=new T.Box3()
+hero.root.traverseVisible(m=>{if(m.isMesh)standing.expandByObject(m,true)})
+near(standing.max.y-standing.min.y,1.75,.012)
 
 for(const rider of [hero,npc]){
   const node=name=>get(rider,name)

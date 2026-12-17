@@ -220,7 +220,7 @@ export function interior(site,room,floor){
     }
     const ac=compact?2.65:3.53
     box(light,0,ac,-2.73,compact?1.56:2.3,compact?.46:.64,.43);box(steel,0,ac-.16,-2.5,compact?1.4:1.98,.076,.026)
-  }else if(roomType==='hall'&&room.includes('报告厅')){
+  }else if(room.endsWith('报告厅')){
     const panel=0x87462f,velvet=0x8d2e30,birch=0xe4c392
     for(const s of [-1,1]){
       for(let j=0;j<17;j++)box(j%3?panel:0xa76541,s*(width-.16),2.23,-7.35+j*.91,.19,4.42,.85)
@@ -240,7 +240,7 @@ export function interior(site,room,floor){
     solid(panel,0,-6.7,15.26,2.57,.44)
     box(0x442c28,0,2.41,-7.76,9.24,3.96,.19)
     box(0xe9ece5,0,2.47,-7.61,8.97,3.64,.13)
-    sign('南方医科大学',0,2.69,-7.51,4.92,1.01,0,true)
+    sign(site.id===40?'医工楼南塔 S1-12':'南方医科大学',0,2.69,-7.51,site.id===40?6.2:4.92,1.01,0,true)
     box(panel,-3.65,1.03,-6.08,1.29,1.18,.72);box(birch,-3.65,1.66,-6.08,1.46,.087,.86)
     for(const x of [-3.96,-3.34])k.beam(0x262b2a,[x,1.72,-6.17],[x,2.1,-6.24],.023)
     guidePos[0]=-.69;guidePos[1]=-4.32

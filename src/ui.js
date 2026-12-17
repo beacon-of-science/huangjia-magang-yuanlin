@@ -1,9 +1,10 @@
 import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,MapPinned,Tags,Plus,Minus,Search,
-  Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
+  Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,EyeOff,
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
   LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen } from 'lucide'
 import { places,photo,viewpoint,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js'
 import { maps } from './map.js'
+import {buildingLabels,buildingMatch,searchable,walkingLabels} from './building-labels.js'
 import {guide as mapGuide,guideMatch} from './guide.js'
 import originalGuide from './guide-original.jpg'
 import { sites } from './places.js'
@@ -11,15 +12,12 @@ import { roomNames } from './interior.js'
 import {studySeats} from './library.js'
 import {linksFrom} from './teaching-access.js'
 import {navigator,street} from './routes.js'
-import {autumnWings,springWings,chunfengSites,culture,stadium,screenWall,flagBase,shopDoor,wishPoint} from './layout.js'
+import {autumnWings,springWings,chunfengSites,culture,stadium,screenWall,flagBase,shopDoor,wishPoint,stairApproach} from './layout.js'
 
 const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,ArrowUpFromLine,Footprints,MapPinned,Tags,Plus,Minus,Search,
-  Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,
+  Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Ship,ScanEye,EyeOff,
   X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen}
 const $=s=>document.querySelector(s)
-const aliases='學学 樓楼 館馆 圖图 雲云 壇坛 華华 實实 園园 暉晖 語语 風风 軒轩 醫医 復复 運运 動动 場场 門门 診诊 棟栋 區区 書书 總总 務务 網网 絡络 辦办 閱阅 覽览 體体 綜综 會会 議议 廳厅 碼码 頭头 東东 離离 討讨 論论 習习 觀观 臺台 階阶 師师 進进 報报 檔档 驗验 廚厨 計计 機机 數数 電电 一1 二2 三3 四4 五5'
-const searchChars=new Map(aliases.split(' ').map(pair=>[pair[0],pair[1]]))
-const searchable=text=>Array.from(text.normalize('NFKC').replace(/\s/g,'').toLowerCase(),c=>searchChars.get(c)||c).join('')
 function icon(name){return createElement(icons[name],{'aria-hidden':'true'})}
 function decorate(){
   document.querySelectorAll('[data-i]').forEach(e=>e.replaceWith(icon(e.dataset.i)))
@@ -52,6 +50,7 @@ function soundscape(){
 
 export function interfaceFor(trees,state,api){
   decorate()
+  const updateBuildingLabels=walkingLabels(state,icon)
   $('#count').textContent=`${state.visited.size} / ${places.length}`
   const {hud,full}=maps(trees,state),dialog=$('#overlay'),modal=$('#modal'),audio=soundscape()
   const guide=navigator()
@@ -109,7 +108,11 @@ export function interfaceFor(trees,state,api){
     $('#travel').onclick=()=>go(false)
   }
   function campus(){
-    panel('map','Map','校园地图',`<div class="mapWork"><div id="bigmap"></div><div class="guideRail"><label class="search"><i data-i="Search"></i><input id="guideSearch" type="search" placeholder="编号、建筑或园林" aria-label="搜索校图地标"></label><div id="guideList"></div><p id="guideEmpty" hidden>没有相符的地标</p></div></div><div class="foot">${cmd('original','ImageIcon','校方原图')}${cmd('sites','Building2','建筑')}${cmd('book','BookOpen','探索足迹',true)}</div>`)
+    panel('map','Map','校园地图',`<div class="mapWork"><div id="bigmap"></div><div class="guideRail">
+      <label class="search"><i data-i="Search"></i><input id="guideSearch" type="search" placeholder="编号、楼栋或园林" aria-label="搜索校图地标和楼栋"></label>
+      <div class="mapTabs" role="group" aria-label="地图标注"><button id="guideTab"></button><button id="buildingTab"></button></div>
+      <div id="guideList"></div><p id="guideEmpty" role="status" hidden>没有相符的地点</p></div></div>
+      <div class="foot">${cmd('original','ImageIcon','校方原图')}${cmd('sites','Building2','建筑')}${cmd('book','BookOpen','探索足迹',true)}</div>`)
     $('#sites').onclick=buildings
     clearMap=full($('#bigmap'),goToGuide,mark);decorate()
     $('#original').onclick=()=>reference(campus)
@@ -164,35 +167,26 @@ export function interfaceFor(trees,state,api){
       $('#danceHall').hidden=!searchable('秋实堂一楼舞房 舞蹈室 形体室 排练室').includes(term)
       for(const [id,[name,,,,aliases]] of Object.entries(fieldViews))$('#field-'+id).hidden=!searchable(name+' '+aliases).includes(term)
       for(const site of sites){
-        const options=[site.name,...(site.rooms||['宿舍','学生公寓',...roomNames(site,1)])]
-        if(site.id===0)options.push('新政楼','行政办公楼')
-        if(site.id===1)options.push('顺德馆','顺德分馆','学习','自习','自修')
-        if(site.id===6)options.push('学术会议中心','培训中心')
-        if(site.id===8)options.push('博雅书院')
-        if(site.id===11)options.push('春零园','尚进书院','春霖园东门')
-        if(site.id===12)options.push('知行书院')
-        if(site.id===14)options.push('第一食堂','一饭','陶然轩南门')
-        if(site.id===41)options.push('二饭','二食堂')
-        if(site.id===3)options.push('机房','电脑房','电脑室','電腦房','電腦室')
-        if(site.id===20)options.push('解剖实验室','解剖教室','局部解剖','系统解剖','揭破实验')
-        if(chunfengSites.includes(site.id))options.push('德风书院','春风原',site.id===9?'春风园北座':site.name)
-        if(site.id===25)options.push('医务室','门诊部')
-        if(site.id===23)options.push('康复医学院','康复教学综合楼')
-        if(site.id===24)options.push('711','7-11','便利店','红阿姨','紅阿姨')
-        if(site.id===40)options.push('生物医学工程学院','医工学院','醫工樓')
-        $('#site'+site.id).hidden=!options.some(text=>searchable(text).includes(term))
+        const options=site.rooms||roomNames(site,1)
+        const extras=site.id===3?['机房','电脑房','电脑室']:site.id===20?['解剖实验室','解剖教室','局部解剖','系统解剖','揭破实验']:[]
+        $('#site'+site.id).hidden=!buildingMatch(buildingLabels[site.id],term)&&![...options,...extras].some(text=>searchable(text).includes(term))
       }
       $('#dock').hidden=!searchable('景湖码头划船').includes(term)
       for(const group of modal.querySelectorAll('.district'))group.hidden=!group.querySelector('button:not([hidden])')
       $('#noSites').hidden=!!modal.querySelector('.district:not([hidden])')
     }
-    for(const s of sites)$('#site'+s.id).onclick=()=>rooms(s,1)
+    for(const {site,title,note} of buildingLabels){
+      const button=$('#site'+site.id)
+      if(note){button.dataset.note=note;button.title=title;button.setAttribute('aria-label',title)}
+      button.onclick=()=>rooms(site,1)
+    }
     $('#dock').onclick=()=>{api.travel(places[4]);close()}
   }
   function rooms(site,floor,selected=0){
     const dorm=site.type==='dorm',names=roomNames(site,floor)
     const levels=dorm?`<div class="row floors">${Array.from({length:site.block.levels},(_,n)=>cmd('floor'+(n+1),'',`${n+1} 楼`,n+1===floor)).join('')}</div>`:''
-    panel('directory','Building2',site.name,`<p class="note">${site.inferred?'楼名与位置配对待核实 · ':''}${dorm?'四人宿舍 · 房号与格局为游戏设置':'室内与部门位置为游戏设置'}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${dorm?cmd('dormPic','Images','宿舍实景'):''}${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
+    const note=buildingLabels[site.id].note||(site.inferred?'楼名与位置配对待核实':'')
+    panel('directory','Building2',site.name,`<p class="note">${note?note+' · ':''}${dorm?'四人宿舍 · 房号与格局为游戏设置':'室内与部门位置为游戏设置'}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${dorm?cmd('dormPic','Images','宿舍实景'):''}${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
     names.forEach((room,i)=>$('#room'+i).onclick=()=>{api.enter(site,room,floor);close()})
     $('#front').insertAdjacentHTML('beforebegin',cmd('routeTo','Flag',state.target===site?'取消标记':'步行路线'));decorate()
     const wings=autumnWings.includes(site.id)?autumnWings:springWings.includes(site.id)?springWings:null
@@ -200,7 +194,7 @@ export function interfaceFor(trees,state,api){
       const floors=[...new Set([1,...names.map(teachingFloor).filter(Boolean),...(linksFrom(site.id).length?[2]:[])])].sort((a,b)=>a-b)
       const blockButtons=wings.map((id,i)=>cmd('teachingWing'+id,'',`${i+1} 栋`,id===site.id)).join('')
       const floorButtons=[0,...floors].map(n=>cmd('teachingFloor'+n,'',n?`${n} 楼`:'全部',selected===n)).join('')
-      $('.note').textContent=wings===springWings?'春华堂 · 门牌参考校方资料，走廊与桌椅布局为模拟设置。':'秋实堂 · 舞房设在一楼，具体栋号待核实。'
+      $('.note').textContent=wings===springWings?`${site.id===5?'二栋位置待核实 · ':''}春华堂 · 门牌参考校方资料，走廊与桌椅布局为模拟设置。`:'秋实堂 · 舞房设在一楼，具体栋号待核实。'
       $('.note').insertAdjacentHTML('afterend',`<div class="row floors">${blockButtons}</div><div class="row floors">${floorButtons}</div>`)
       for(const id of wings)$('#teachingWing'+id).onclick=()=>rooms(sites[id],1)
       for(const n of [0,...floors])$('#teachingFloor'+n).onclick=()=>rooms(site,n||floor,n)
@@ -246,7 +240,10 @@ export function interfaceFor(trees,state,api){
       $('#wingPlan').onclick=()=>reference(()=>rooms(site,floor,selected),'teaching')
     }
     $('#routeTo').onclick=()=>mark(site)
-    $('#front').onclick=()=>{api.travel(site);close()}
+    $('#front').onclick=()=>{
+      const approach=stairApproach(site.id)
+      api.travel(approach?{...approach,name:site.name,field:true}:site);close()
+    }
     $('#lobby').onclick=()=>{api.enter(site,'',floor);close()}
     if(dorm){
       for(let i=1;i<=site.block.levels;i++)$('#floor'+i).onclick=()=>rooms(site,i)
@@ -440,6 +437,6 @@ export function interfaceFor(trees,state,api){
     }
     audio.step(t,speed,state.bike);hud()
   }
-  return {shortcut,update,talk,directory,selectSeat,wish,auntie,campus}
+  return {shortcut,update,updateBuildingLabels,talk,directory,selectSeat,wish,auntie,campus}
 }
 const pi=Math.PI

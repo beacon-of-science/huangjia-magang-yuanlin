@@ -1,16 +1,17 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {fields} from './layout.js'
+import {bounds,fields,stands} from './layout.js'
 
 const pi=Math.PI,white=0xf8f6e9,steel=0x475d62,green=0x1a675b,orange=0xda6029
 // Nominal coordinates are for line drawings only. Outdoor extents come from the map.
 const sizes={basketball:[15,28],soccer:[68,105],tennis:[10.97,23.77],badminton:[6.1,13.4],volleyball:[9,18],pool:[25,50]}
+const courtRed='#a95751',courtGreen='#53846c'
 
 function surface(kind,wood=false){
   const [w,d]=sizes[kind],a=w/2,b=d/2
   const map=paint(kind==='soccer'?1536:768,kind==='soccer'?2304:1536,(c,W,H)=>{
     c.translate(W/2,H/2);c.scale(W/w,H/d)
-    c.fillStyle={basketball:'#af5541',tennis:'#327388',badminton:'#338069',volleyball:'#cf8757',pool:'#59bcd0',soccer:'#40814c'}[kind]
+    c.fillStyle={basketball:wood?'#af5541':courtGreen,tennis:'#497799',badminton:'#338069',volleyball:'#518269',pool:'#59bcd0',soccer:'#40814c'}[kind]
     c.fillRect(-a,-b,w,d)
     if(wood){
       for(let j=0;j<100;j++)for(let i=-1;i<12;i++){
@@ -23,13 +24,17 @@ function surface(kind,wood=false){
     const line=(x,y,u,v)=>{c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
     const arc=(x,y,r,start=0,end=2*pi)=>{c.beginPath();c.arc(x,y,r,start,end);c.stroke()}
     const spot=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,2*pi);c.fillStyle='#fffdf0';c.fill()}
+    // BV1Sm41197KE, 01:49.4: red centre discs and keys on a green playing surface.
+    if(kind==='basketball'&&!wood){
+      c.beginPath();c.arc(0,0,1.8,0,2*pi);c.fillStyle=courtRed;c.fill()
+    }
     if(kind!=='pool')line(-a,0,a,0)
     if(kind==='basketball')arc(0,0,1.8)
     if(kind==='soccer'){arc(0,0,9.15);spot(0,0,.2)}
     for(const s of [-1,1]){
       c.save();c.scale(1,s);c.translate(0,-b)
       if(kind==='basketball'){
-        c.fillStyle=wood?'#227466':'#437569';c.fillRect(-2.45,0,4.9,5.8);c.strokeRect(-2.45,0,4.9,5.8)
+        c.fillStyle=wood?'#227466':courtRed;c.fillRect(-2.45,0,4.9,5.8);c.strokeRect(-2.45,0,4.9,5.8)
         arc(0,5.8,1.8,0,pi);c.setLineDash([.21,.15]);arc(0,5.8,1.8,pi,2*pi);c.setLineDash([])
         const corner=Math.acos(6.6/6.75)
         arc(0,1.575,6.75,corner,pi-corner);arc(0,1.575,1.25,0,pi)
@@ -48,7 +53,7 @@ function surface(kind,wood=false){
         for(const x of [-2.59,2.59])line(x,0,x,b)
         line(-a,.76,a,.76);line(-a,b-1.98,a,b-1.98);line(0,0,0,b-1.98)
       }else if(kind==='volleyball'){
-        c.fillStyle='#edaa75';c.fillRect(-a,b-3,w,2.96);line(-a,b-3,a,b-3)
+        c.fillStyle='#65967d';c.fillRect(-a,b-3,w,2.96);line(-a,b-3,a,b-3)
       }else{
         c.strokeStyle='#235374';c.lineWidth=.23
         for(let i=0;i<8;i++){
@@ -134,7 +139,63 @@ function equipment(k){
   return {hoop,goal,courtNet}
 }
 
+// The red run-offs link whole rows in the aerial footage (01:46-01:50).
+// Keep the separate estimated east courts out of these west-side envelopes.
+function courtAprons(k){
+  for(const [kind,padX,padZ,color] of [['basketball',1.75,1.55,courtRed],['volleyball',2.8,1.65,courtRed],
+    ['tennis',3.3,5.1,courtGreen],['badminton',2.1,1.75,courtGreen]]){
+    const points=fields.filter(f=>f.kind===kind&&!f.estimated).flatMap(f=>f.ring)
+    const area=bounds(points),w=area.w+padX*2,d=area.d+padZ*2
+    k.local(area.x,area.z,1,1,1,()=>{
+      // Below paths and court lines, above the grass. No raised kerbs at crossings.
+      k.box(color,0,-.048,0,w,.024,d,null,false)
+      for(const s of [-1,1]){
+        k.box(0xc1bdac,s*(w/2+.15),-.048,0,.3,.024,d+.6,null,false)
+        k.box(0xc1bdac,0,-.048,s*(d/2+.15),w,.024,.3,null,false)
+        k.box(0x626967,s*(w/2+.14),-.036,0,.11,.005,d,null,false)
+      }
+    },0,'Athletics_Aprons')
+  }
+}
+
+// track-00.png shows a dark open truss above a red fascia. Match the existing
+// cantilever chords in courts.js, leaving the seating and stair profiles intact.
+function standTrim(k,{x,z,yaw,depth,length,section,blocks,step},index){
+  const front=-depth/2,back=depth/2,half=length/2,bays=Math.round(length/8.1)
+  const {box,beam}=k,clay=0xbf553d,cap=0xe5ddcb
+  k.local(x,z,1,1,1,()=>{
+    box(clay,front+.21,8.16,0,.09,.43,length+.58)
+    box(cap,front+.21,8.39,0,.14,.08,length+.61)
+    box(0x613b34,front+.29,7.93,0,.22,.08,length+.56)
+    for(let i=0;i<=bays;i++){
+      const v=-half+.16+(length-.32)*i/bays
+      const joint=(u,top)=>[u,top?8.62-.5*(back-.36-u)/(depth-1.46):6.5+1.57*(back-.36-u)/(depth-2.51),v]
+      for(let j=0;j<5;j++){
+        const a=back-1.5-j*2.15
+        beam(0x576562,joint(a,j%2===0),joint(a-2.15,j%2!==0),.105,true)
+      }
+      box(cap,back-.36,6.43,v,.65,.22,.57)
+    }
+    for(let i=0;i<blocks;i++){
+      const v=-half+section*(i+.5),u=front+step/2
+      box(clay,u-.024,.445,v,.055,.43,section-1.76)
+      box(cap,u-.046,.649,v,.1,.07,section-1.76)
+    }
+    // Recesses stay on the solid end walls, behind the oblique handrails.
+    for(const side of [-1,1]){
+      const v=side*half
+      for(const [u,w,top] of [[front+7.87,2.28,2.49],[front+10.28,2.54,3.32],[back-2.34,4.66,4.56]]){
+        box(clay,u,top/2,v,w,top,.072)
+        box(0x302f30,u,1.19,v+side*.05,w-.42,2.05,.055)
+        box(cap,u,top-.09,v+side*.06,w,.14,.12)
+      }
+    }
+  },yaw,'Stand_'+(index+1))
+}
+
 export function sportsFields(k){
+  courtAprons(k)
+  stands.forEach((stand,i)=>standTrim(k,stand,i))
   const mats=new Map(),gear=equipment(k)
   for(const {id,ring:[a,b,c],kind} of fields){
     const length=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])

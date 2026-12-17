@@ -4,14 +4,14 @@ import {entrance,gateway,screenWall,flagBase,gardenCenters,ground,tower,towerLan
 // so the playable positions are independently registered to the campus, in metres.
 const guideData=[
   [1,'北大门',768,1213,[gateway.x,29],null,'校门'],
-  [2,'照壁',737,1024,[screenWall.x,-7.5],null,'顺德新园记 牌匾'],
+  [2,'照壁',737,1024,[screenWall.x,screenWall.z+12],null,'顺德新园记 牌匾 石碑'],
   [3,'教室及教学技能培训中心',356,1154,6,null,'学术会议中心 培训中心'],
   [4,'生物医学工程学院',382,836,40,null,'医工楼 生医工'],
   [5,'康复医学院',472,720,23,null,'康复楼'],
   [6,'东广场',668,946],[7,'西广场',1094,926],
   [8,'春华堂',1073,862,2,null,'教学楼'],[9,'秋实堂',632,866,3,null,'实验楼'],
   [10,'行政楼广场',944,811,[flagBase.x-8,flagBase.z+4],null,'升旗台 国旗 新政楼前'],
-  [11,'行政楼',833,735,0,null,'新政楼'],[12,'紫荆坛',922,701,35],
+  [11,'行政楼',833,735,0,null,'新政楼'],[12,'紫荆坛',922,701,35,null,'图书馆前 紫金坛 紫荆坛楼梯'],
   [13,'图书馆',970,590,1,null,'顺德馆 自习'],[14,'学术厅',894,622,44,null,'报告厅'],
   [15,'冬岭',950,519],
   [16,'湿地公园',664,560,[-211,-629],'东区','湿地 东岸'],
@@ -38,7 +38,7 @@ export const guide=guideData.map(([number,title,u,v,place,part,aliases=''])=>{
   const [x,z]=door?[door.x,door.z]:place||gardenCenters[number]
   const [ax,az]=number===17?tower:number===1?[gateway.x,gateway.z]:number===2?[screenWall.x,screenWall.z]:number===30?[stadium.x,stadium.z]:
     number===24||number===26||number===14?door.point:door?[door.block.box.x,door.block.box.z]:[x,z]
-  const height=number===17?41:number===1?17:number===14?9:door?Math.min(32,door.block.levels*3.72+4):ground(x,z)+4.5
+  const height=number===17?41:number===1?17:number===12?28:number===14?9:door?Math.min(32,door.block.levels*3.72+4):ground(x,z)+4.5
   const yaw=door?.yaw??([17,18].includes(number)?heading([x,z],tower):number===30?Math.PI/2:key==='16e'?1.42:0)
   const category=categories[gardenCenters[number]&&number>7||number===16?4:[3,4,5,8,9,13,14].includes(number)?1:
     [28,29,30,32,33].includes(number)?3:number>=19?2:0]

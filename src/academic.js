@@ -2,6 +2,9 @@ import * as T from 'three'
 import {paint} from './draw.js'
 import {terraces} from './layout.js'
 import {libraryMasonry} from './library-exterior.js'
+import {arenaExterior} from './arena-exterior.js'
+import {patina,reflectedTrees} from './photo-surfaces.js'
+import {buildingPalette} from './building-palette.js'
 export {libraryBuilding} from './library-exterior.js'
 
 const limestone=0xe2d9c6,granite=0xadaea5,umber=0x543934,red=0x913b2b,bronze=0x725438,green=0x2b5352
@@ -9,17 +12,19 @@ const limestone=0xe2d9c6,granite=0xadaea5,umber=0x543934,red=0x913b2b,bronze=0x7
 export function academicGlazing(library){
   if(library)return libraryMasonry()
   const map=paint(512,512,c=>{
-    c.fillStyle='#ab513a';c.fillRect(0,0,512,512)
+    c.fillStyle='#'+buildingPalette(0).wall.toString(16);c.fillRect(0,0,512,512)
     for(let y=0;y<512;y+=12){
       c.fillStyle='#e6bd9366';c.fillRect(0,y,512,1)
       for(let x=y%24?0:18;x<512;x+=36)c.fillRect(x,y,1,12)
     }
+    patina(c,'brick',6)
     const left=57,top=70,h=305,n=4,w=(512-left*2)/n
     c.fillStyle='#622e22';c.fillRect(left-10,top-10,w*n+20,h+20)
     const sky=c.createLinearGradient(0,top,0,top+h)
     sky.addColorStop(0,'#263f4a');sky.addColorStop(.34,'#709298');sky.addColorStop(.66,'#405b60');sky.addColorStop(1,'#213f41')
     for(let i=0;i<n;i++){
       c.fillStyle=sky;c.fillRect(left+i*w+3,top,w-6,h)
+      reflectedTrees(c,left+i*w+3,top,w-6,h,i,.27)
       c.fillStyle='#c8e1eb88';c.fillRect(left+i*w+3,top,3,h)
       c.fillStyle='#342925';c.fillRect(left+i*w,top+h*.26,w,7)
     }
@@ -128,32 +133,8 @@ function hallEntrance(k,t){
   k.sign('行政楼',0,7.65,1.46,4.28,.91)
 }
 
-export function arenaBuilding(k,b,h,roof){
-  const {x,z,w,d}=b.box
-  k.local(x,z,1,1,1,()=>{
-    const {box}=k
-    roof(0,h+.69,0,w+3.74,d+3.74,7.82,true,true)
-    for(const side of [-1,1]){
-      for(const u of [-1,1]){
-        const px=u*(w/2-4.82),pz=side*(d/2-4.76)
-        box(0x9b4434,px,h/2,pz,10.44,h+1.14,10.62)
-        roof(px,h+1.28,pz,13.86,13.86,3.37,false,true,true)
-        for(const off of [-4.79,4.79])box(limestone,px+off,h/2,pz+side*5.41,.69,h,.43)
-        for(let t=-1;t<=1;t++)box(0x38535d,px+t*2.44,9.23,pz+side*5.36,1.73,9.37,.13)
-      }
-      for(let i=-3;i<=3;i++){
-        const px=5.66*i,y=11.65,pz=side*(d/2+.59),radius=2.21
-        box(0x354d56,px,y-2.58,pz,2*radius,5.21,.46)
-        const pane=new T.CircleGeometry(radius,28,0,Math.PI)
-        k.mesh(pane,new T.MeshLambertMaterial({color:0x354d56,side:T.DoubleSide}),px,y,pz+side*.24)
-        k.mesh(new T.RingGeometry(radius,radius+.29,32,1,0,Math.PI),new T.MeshLambertMaterial({color:limestone,side:T.DoubleSide}),px,y,pz+side*.34)
-        for(const s of [-1,1])box(limestone,px+2.35*s,y-2.59,pz+side*.25,.27,5.23,.34)
-        for(let j=-2;j<=2;j++)box(umber,px+j*.79,y-1.85,pz+side*.28,.082,6.58,.11)
-        box(umber,px,y,pz+side*.28,4.42,.14,.11)
-      }
-      box(limestone,0,6.35,side*(d/2+.66),41.64,.38,1.81)
-    }
-  },0,'Arena_'+b.id)
+export function arenaBuilding(k,b,h,roof,site){
+  arenaExterior(k,b,h,roof,site)
 }
 
 export function administrationBuilding(k,b,h,roof){

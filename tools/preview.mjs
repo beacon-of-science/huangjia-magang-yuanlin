@@ -2,6 +2,7 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {renameSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 // Take the actual WebGL output before HUD composition. No source photos or video are spliced in.
@@ -13,6 +14,11 @@ page.on('pageerror',e=>problems.push(e.message))
 const keys=async (down,buttons)=>{for(const key of buttons)await page.keyboard[down?'down':'up'](key)}
 const click=selector=>page.locator(selector).click()
 const delay=ms=>page.waitForTimeout(ms)
+async function field(key,duration,button='w',first=true){
+  await click('#directory');await click('#field-'+key)
+  if(first)await page.keyboard.press('v')
+  await delay(320);await clip(key,duration,[button])
+}
 async function view(i){
   await click('#journal');await page.locator('.item').nth(i).click();await click('#compare')
   await page.locator('#referencePhoto.expanded').waitFor()
@@ -43,10 +49,24 @@ try{
   await page.evaluate(()=>window.cameraRoll.start());await delay(1750)
   await page.evaluate(()=>window.cameraRoll.pause())
   await clip('north',3050,['w'])
-  await page.keyboard.press('v');await view(7);await clip('spring',2360,['d'])
+  await field('screen',2050,'a')
+  await field('arena',2250,'d')
+  await field('stands',2250,'a')
+  await field('chunhua',2340,'d')
+  await field('gallery',2260,'w',false)
+  await field('qiushi',2440,'a')
+  await field('bme',2210,'d')
+  await field('rehab',2200,'a')
   await view(1);await clip('admin',3080,['w'])
-  await view(2);await clip('plaza',2740,['a'])
+  await field('zijing',2740,'w',false)
+  await page.keyboard.press('v')
   await view(3);await clip('library',3020,['w'])
+  await field('taoran',2210,'a')
+  await field('chunlinGate',2240,'w')
+  await field('seven',2070,'d')
+  await view(10);await clip('chunfeng',2490,['w'])
+  await field('courtyard',2040,'a')
+  await field('wetland',2420,'w')
   await view(4);await page.keyboard.press('v');await click('#interact');await delay(300);await clip('lake',2650,['w'])
   await click('#interact');await page.keyboard.press('v');await view(5);await clip('bridge',2510,['d'])
   await view(6);await clip('pagoda',2680,['a'])
@@ -58,5 +78,6 @@ try{
   await (await ready).saveAs('test-output/walk.webm')
   assert.deepEqual(problems,[])
 }finally{await browser.close()}
-const encode=spawn('ffmpeg.exe',['-loglevel','error','-y','-i','test-output/walk.webm','-ss','1.78','-an','-vf','fps=30','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-preset','fast','-movflags','+faststart','Shunde-Walk.mp4'],{windowsHide:true,stdio:'inherit'})
+const encode=spawn('ffmpeg.exe',['-loglevel','error','-y','-i','test-output/walk.webm','-ss','1.78','-an','-vf','fps=30','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-preset','fast','-movflags','+faststart','test-output/Shunde-Walk.mp4'],{windowsHide:true,stdio:'inherit'})
 const [code]=await once(encode,'close');assert.equal(code,0)
+renameSync('test-output/Shunde-Walk.mp4','Shunde-Walk.mp4')

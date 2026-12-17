@@ -2,6 +2,8 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from './draw.js'
+import { buildingPalette } from './building-palette.js'
+import { reflectedTrees } from './photo-surfaces.js'
 
 const green=0x007653,orange=0xf48222,red=0xd7382f,cream=0xfff9eb,metal=0x354446,oak=0xd7aa74
 const packaging=[0xefb932,0xc83432,0x58ada2,0x35698c,0xf4ebcf,0xda7139,0x81a346,0x85494b]
@@ -29,6 +31,38 @@ function glass(){
   return new T.MeshStandardMaterial({color:0xb2e5ef,transparent:true,opacity:.21,depthWrite:false,roughness:.18})
 }
 
+// Keep the display inside the existing glazed bay, clear of the pavement and shop approach.
+function bakeryWindow(k,x,w){
+  const caseMap=paint(512,384,(c,W,H)=>{
+    const g=c.createLinearGradient(0,0,0,H)
+    g.addColorStop(0,'#44362d');g.addColorStop(.44,'#b88d62');g.addColorStop(1,'#514339')
+    c.fillStyle=g;c.fillRect(0,0,W,H)
+    for(let j=0;j<3;j++){
+      const y=162+j*82
+      c.fillStyle='#483425';c.fillRect(0,y-9,W,18)
+      c.fillStyle='#ffe4ab';c.fillRect(0,y+4,W,4)
+      for(let i=0;i<8;i++){
+        const u=i*64+33
+        c.fillStyle=['#e4ac60','#f6cb8b','#c18442'][(i+2*j)%3]
+        c.beginPath();c.ellipse(u,y-23,28,16+j*2,-.16,0,Math.PI*2);c.fill()
+        c.strokeStyle='#936038';c.lineWidth=3
+        for(let n=-1;n<=1;n++){
+          c.beginPath();c.moveTo(u+n*12-4,y-36);c.lineTo(u+n*12+4,y-27);c.stroke()
+        }
+      }
+    }
+    reflectedTrees(c,0,0,W,H,1,.24)
+  })
+  const display=new T.MeshStandardMaterial({map:caseMap,emissiveMap:caseMap,emissive:0xffffff,emissiveIntensity:.29,roughness:.42})
+  const panel=new T.PlaneGeometry(w/4-.13,1.31)
+  for(const side of [-1,1]){
+    const u=x+side*w*3/8
+    k.mesh(panel,display,u,1.35,.902,false).name='Ruyi_BakeryDisplay'
+    k.box(oak,u,2.028,.926,w/4-.095,.061,.089)
+    k.box(metal,u,.65,.94,w/4-.082,.092,.12)
+  }
+}
+
 // One display face. The cabinet behind it supplies the collision volume.
 function stock(k,x,z,w,rows,seed,drinks=false){
   const count=Math.floor(w/(drinks?.24:.29)),pitch=w/count
@@ -51,22 +85,39 @@ function stock(k,x,z,w,rows,seed,drinks=false){
   }
 }
 
-export function shopFront(k){
+export function shopFront(k,shopDoor){
   // Local +Z faces the road. Rotate the whole shop so text and meshes share the same basis.
-  k.local(471,-420.05,1,1,1,()=>{
-    const {box,wall,mesh,sign}=k,pane=glass(),stone=0xd9cbb5,brick=0x924231
+  k.local(...shopDoor.point,1,1,1,()=>{
+    const {box,wall,mesh,sign}=k,pane=glass()
+    const {trim:stone,wall:brick}=buildingPalette(24)
+    pane.map=paint(512,256,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,0,h)
+      g.addColorStop(0,'#bacfd8');g.addColorStop(.67,'#819e9b');g.addColorStop(1,'#4d6970')
+      c.fillStyle=g;c.fillRect(0,0,w,h)
+      reflectedTrees(c,0,0,w,h,3,.55)
+    })
     const glow=new T.MeshStandardMaterial({color:cream,emissive:0xfff3d2,emissiveIntensity:.78})
     box(stone,26.9,4.63,1.31,75.94,.28,2.62)
     box(brick,26.9,4.82,2.52,75.94,.22,.32)
+    box(metal,26.9,4.506,2.628,75.94,.076,.102)
+    box(stone,26.9,4.978,2.54,75.94,.109,.43)
     box(0x69615b,26.9,.025,1.42,75.94,.05,2.82,null,false)
+    const strip=new T.BoxGeometry(2.23,.06,.169)
+    for(const x of [-5.29,0,5.29])mesh(strip,glow,x,4.46,2.17,false)
     // The western end is a single narrow bay. The longer arcade runs east to x=406.
     const bays=[[-9.5,3],...Array.from({length:8},(_,i)=>[11.55+i*7.1,7.1])]
     for(const [x,w] of bays){
       const count=w>3?4:2
       box(0x253735,x,2.24,.64,w,4.44,.38)
+      box(metal,x,3.529,.98,w-.44,.1,.25)
+      box(brick,x,4.355,1.09,w,.25,.51)
+      mesh(strip,glow,x,4.455,1.974,false)
       for(let i=0;i<count;i++){
         const a=x+w*((i+.5)/count-.5)
         box(i%2?0x486265:0x3b5159,a,1.83,.86,w/count-.08,3.29,.06)
+        box(metal,a,.158,.944,w/count,.207,.123)
+        box(0x789091,a,3.2,.902,w/count-.09,.472,.02)
+        box(metal,a,2.942,.924,w/count,.066,.092)
         box(0xb9c7bb,a,1.12,.91,w/count-.09,.052,.036)
         box(0x56747a,a,3.91,.86,w/count-.08,.68,.06)
         if(i===1||i===2)box(0xbda573,x+(i===1?-.13:.13),1.18,.97,.045,.56,.075)
@@ -75,11 +126,19 @@ export function shopFront(k){
         const a=x+side*(w/2-.13)
         box(stone,a,2.24,1.03,.26,4.49,1.26)
         box(0x918476,a,.33,1.05,.28,.66,1.28)
+        box(brick,a,2.484,1.652,.167,3.598,.075)
+        box(stone,a,4.323,1.51,.32,.3,1.85)
       }
       wall(x,.89,w,.25,4.46)
     }
+    bakeryWindow(k,...bays[1])
     sign('饼屋',11.55,3.92,1.05,2.45,.72,0,true)
     box(brick,27,5.54,.66,8.9,1.65,1.37)
+    box(stone,27,6.395,.77,9.27,.145,1.67)
+    for(const s of [-1,1]){
+      box(stone,27+s*4.22,5.54,1.385,.22,1.58,.17)
+      for(let i=0;i<3;i++)box(metal,27+s*(3.51+i*.19),5.54,1.39,.092,1.36,.16)
+    }
     sign('如意坊',27,5.54,1.38,6.6,1.44)
     sign('如意坊',-9.5,3.94,1.04,2.28,.63)
 
@@ -118,7 +177,7 @@ export function shopFront(k){
     box(metal,-7.36,4.43,2.99,.12,.18,1.53)
     box(metal,-7.36,3.81,3.22,.17,1.15,1.15)
     for(const side of [-1,1])mesh(new T.PlaneGeometry(1.09,1.09),blade,-7.36+side*.09,3.81,3.22,false).rotateY(side*Math.PI/2)
-  },Math.PI,'Ruyi_Store')
+  },shopDoor.yaw,'Ruyi_Store')
 }
 
 export function shopInterior(k,{box,wall,sign,solid,plant}){

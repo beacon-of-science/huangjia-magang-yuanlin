@@ -58,8 +58,8 @@ export function gardens(k,tree,beds=[]){
   for(const s of [-1,1]){
     for(let j=0;j<8;j++){
       const z=-57-j*22
-      hedge(k,beds,16.7*s+gateway.x*(238+z)/200,z,.93,16,.61,j%3===1)
-      if(j%2===0)bench(k,14.5*s,z+4,-s*pi/2)
+      hedge(k,beds,16.7*s+gateway.x*(238+z)/200,j===0?-68:z,.93,j===0?4:16,.61,j%3===1)
+      if(j>0&&j%2===0)bench(k,14.5*s,z+4,-s*pi/2)
     }
     for(let j=0;j<4;j++){
       const z=-320-j*14
@@ -69,8 +69,8 @@ export function gardens(k,tree,beds=[]){
     }
     for(let j=0;j<5;j++){
       const z=-426-j*16
-      if(j!==2)hedge(k,beds,s*26,z,1.22,11,.79,true)
-      const offset=j%2?21:s===1&&j<4?28:30
+      if(j!==2)hedge(k,beds,s*(j<2?30:26),z,1.22,11,.79,true)
+      const offset=j<2?32:j%2?21:s===1&&j<4?28:30
       tree(s*offset,z+2,6.1+rand()*2,j%2===0)
       if(j%2)bench(k,s*40,z,-s*pi/2)
     }

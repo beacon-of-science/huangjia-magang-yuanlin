@@ -1,9 +1,13 @@
 import * as T from 'three'
 import {paint} from './draw.js'
+import {patina} from './photo-surfaces.js'
 import {footprints,bounds,segmentDistance,insideBlock} from './layout.js'
+import {doorPlaque,teachingFrame,teachingRoof,wallFrame} from './teaching-orientation.js'
+import {archTrim,brickScreen,teachingWindow} from './teaching-gallery.js'
+import {buildingPalette} from './building-palette.js'
 
-const brick=0xa84c36,red=0xbe593b,wood=0x603129,slate=0x303e57
-const stone=0xe1d7c2,base=0xa69f94,glass=0x364e57
+const {wall:red,roofColor:slate,trim:stone}=buildingPalette(2)
+const brick=0x994331,wood=0x59332c,base=0xb2ada3,glass=0x364e57
 const links=footprints.filter(b=>[1347352447,1347352449,1347352452,1347352455].includes(b.id))
 const galleryTop=7.96 // The raised walkway's coping reaches 7.89 m.
 const nearLink=(x,z)=>links.some(b=>insideBlock(b,x,z)||b.ring.some((p,i,r)=>segmentDistance(x,z,p,r[(i+1)%r.length])<.55))
@@ -13,16 +17,6 @@ const sides=[-1,1]
 const triangle=new T.Shape()
 triangle.moveTo(-.5,0);triangle.lineTo(.5,0);triangle.lineTo(0,1);triangle.closePath()
 const tympanum=new T.ExtrudeGeometry(triangle,{depth:1,bevelEnabled:false})
-
-// The student photographs show slots open down to the slab, with a solid brick coping.
-const rail=new T.Shape()
-rail.moveTo(-.5,1);rail.lineTo(-.5,0)
-for(let j=0;j<10;j++){
-  const u=j/10-.5
-  rail.lineTo(u+.03,0);rail.lineTo(u+.03,.78);rail.lineTo(u+.07,.78);rail.lineTo(u+.07,0)
-}
-rail.lineTo(.5,0);rail.lineTo(.5,1);rail.closePath()
-const screen=new T.ExtrudeGeometry(rail,{depth:.21,bevelEnabled:false})
 
 // Draw the project footprints, since the published example directory is for Qiushi.
 const wings=[2,5,16,17,18,33].map(id=>footprints.find(b=>b.site===id))
@@ -61,8 +55,8 @@ function gable(k,x,y,z,width,rise,run,white=false){
   for(const s of sides){
     const angle=[0,0,-s*slope],u=x+s*half/2
     k.box(slate,u,(top+y+knee)/2+.09,z-run/2+.2,length+.46,.19,run+.52,angle)
-    k.box(red,u,(top+y+knee)/2-.04,z+.34,length+.26,.15,.21,angle)
-    k.box(wood,u,(top+y+knee)/2+.025,z+.46,length+.46,.1,.075,angle)
+    k.box(0xf1e3b9,u,(top+y+knee)/2-.045,z+.44,length+.28,.2,.18,angle)
+    k.box(slate,u,(top+y+knee)/2+.09,z+.49,length+.46,.09,.12,angle)
   }
   k.box(slate,x,top+.17,z-run/2+.25,.24,.2,run+.65)
   if(!white){
@@ -76,22 +70,19 @@ function gable(k,x,y,z,width,rise,run,white=false){
 }
 
 // Tall, round-headed lights and two blind arches share the same spring line.
-const arch=new T.Shape()
-arch.absarc(0,0,1.105,0,Math.PI,false)
-arch.absarc(0,0,1,Math.PI,0,true);arch.closePath()
-const surround=new T.ExtrudeGeometry(arch,{depth:.11,curveSegments:10,bevelEnabled:false})
-const fanlight=new T.CircleGeometry(1,20,0,Math.PI)
+const fanlight=new T.CircleGeometry(.88,16,0,Math.PI)
 
 let brickMaterial
 function masonry(k,width,low,high,z){
   if(!brickMaterial){
     const map=paint(256,256,(ctx,w,h)=>{
-      ctx.fillStyle='#ce8463';ctx.fillRect(0,0,w,h)
-      const bond=['#aa4c35','#ad5038','#b15139','#a94c36','#b45339']
+      ctx.fillStyle='#bc7966';ctx.fillRect(0,0,w,h)
+      const bond=[-.035,-.015,0,.012,.025].map(delta=>'#'+new T.Color(red).offsetHSL(0,0,delta).getHexString())
       for(let j=0;j<16;j++)for(let i=-1;i<4;i++){
         ctx.fillStyle=bond[(i+1+j*3+j*i+20)%bond.length]
         ctx.fillRect(i*64+(j%2)*32,j*16,63,15)
       }
+      patina(ctx,'brick',6)
     })
     map.wrapS=map.wrapT=T.RepeatWrapping
     brickMaterial=new T.MeshLambertMaterial({map})
@@ -103,28 +94,31 @@ function masonry(k,width,low,high,z){
 
 function endWall(k,width,z,h,step,tower,linked){
   const {box}=k,low=linked?galleryTop:step,band=tower?h-.53:h-step*.86
-  const r=width*(tower?.078:.068),spring=band-r-.78
+  const r=width*(tower?.087:.076),spring=band-r-.68
   if(spring<=low)return
   const span=spring-low,mid=low+span/2
   box(brick,0,(low+h)/2,z-.42,width+.06,h-low,1.08)
   masonry(k,width,low,h,z+.14)
   for(const x of [-width*.327,0,width*.327]){
     const open=x===0
-    k.instance(surround,stone,x,spring,z+.195,r,r,1)
-    for(const s of sides)box(stone,x+s*r*1.0525,mid,z+.25,r*.105,span,.11)
+    const depth=open?.32:.17
+    k.instance(archTrim,stone,x,spring,z+.135,r,r,depth)
+    for(const s of sides)box(stone,x+s*r*.94,mid,z+.135+depth/2,r*.12,span,depth)
     if(open){
-      box(glass,x,mid,z+.16,2*r,span,.1)
+      box(glass,x,mid,z+.16,1.76*r,span,.1)
       k.instance(fanlight,glass,x,spring,z+.213,r,r,1)
       for(const s of sides){
-        box(wood,x+s*r*.36,mid+r*.46,z+.23,.085,span+r*.92,.086)
-        box(red,x+s*(r+.46),mid+r*.61,z+.295,.35,span+r*1.22,.43)
+        box(wood,x+s*r*.32,mid+r*.4,z+.23,.085,span+r*.8,.086)
+        box(red,x+s*(r+.32),(low+band)/2,z+.33,.52,band-low,.67)
+        box(stone,x+s*(r+.32),band-.27,z+.39,.71,.26,.86)
       }
       for(let y=step*Math.ceil((low+.3)/step);y<spring-.5;y+=step){
-        box(wood,x,y,z+.24,2*r,.34,.16)
-        box(stone,x,y-.18,z+.33,2*r+.22,.11,.27)
+        box(wood,x,y,z+.24,1.76*r,.34,.16)
+        box(stone,x,y-.18,z+.33,1.85*r,.11,.43)
       }
     }
-    for(const dy of [0,.72])box(stone,x,spring-dy,z+.272,2*r+.15,.14,.16)
+    box(stone,x,spring,z+.19+depth/2,2*r+.27,.17,depth+.13)
+    box(stone,x,low+.1,z+.22,2*r+.21,.2,.52)
   }
   for(const s of sides){
     box(red,s*(width/2-.47),(low+band)/2,z+.22,.79,band-low,.63)
@@ -133,14 +127,17 @@ function endWall(k,width,z,h,step,tower,linked){
   box(stone,0,band,z+.23,width+.65,.23,.79)
   box(wood,0,band-.19,z+.27,width+.38,.13,.55)
   if(!tower){
-    for(let i=-3;i<=3;i++)box(stone,i*width*.143,band+.65,z+.21,.21,1.15,.22)
+    box(wood,0,band+.65,z+.18,width-.9,1.12,.12)
+    for(let i=-3;i<=3;i++)box(stone,i*width*.143,band+.65,z+.32,.26,1.15,.44)
     box(stone,0,band+1.21,z+.22,width+.48,.16,.62)
+    box(wood,0,h+.14,z+.45,width+.93,.44,1.12)
+    box(stone,0,h+.42,z+.66,width+1.32,.16,1.57)
     box(stone,0,h-.25,z+.33,width+.72,.32,1.37)
   }
 }
 
-function entrance(k,site,step,zone){
-  k.local(...site.point,1,1,1,()=>{
+function entrance(k,site,step,zone,scale){
+  k.local(...site.point,scale,1,1,()=>{
     const {box}=k,span=6.2,lintel=step*.82
     // Keep the recess against the shell, leaving the approach clear up to the threshold.
     box(0x201f21,0,lintel/2,.055,span,lintel,.11)
@@ -161,20 +158,19 @@ function entrance(k,site,step,zone){
     box(wood,0,lintel+.24,.72,8.44,.54,1.54)
     box(stone,0,step+.03,.79,8.53,.2,1.74)
     box(slate,0,step+.18,.85,8.7,.12,1.9)
-    k.sign(site.name,0,lintel+.29,1.53,3.84,.64)
+    doorPlaque(k,site.name,0,lintel+.23,1.72)
   },site.yaw,zone)
 }
 
-function walls(k,b,site,h,zone,tower){
-  const step=h/b.levels,c=Math.cos(site.yaw),s=Math.sin(site.yaw)
+function walls(k,b,site,h,zone,tower,axis){
+  const step=h/b.levels
   const [px,pz]=site.point
   for(const [i,a] of b.ring.entries()){
-    const end=b.ring[(i+1)%b.ring.length],dx=end[0]-a[0],dz=end[1]-a[1]
-    const length=Math.hypot(dx,dz),x=a[0]+dx/2,z=a[1]+dz/2
+    const end=b.ring[(i+1)%b.ring.length]
+    const {x,z,length,sign,yaw}=wallFrame(b.ring,i)
     if(length<.01)continue
-    const sign=(z-b.box.z)*dx-(x-b.box.x)*dz>0?1:-1
-    const ux=sign*dx/length,uz=sign*dz/length
-    const front=ux*c+uz*s>.9,along=Math.abs(ux*c+uz*s)>.9
+    const ux=Math.cos(yaw),uz=Math.sin(yaw),facing=Math.cos(yaw-axis)
+    const front=segmentDistance(px,pz,a,end)<.08,along=Math.abs(facing)>.9
     const door=(px-x)*ux+(pz-z)*uz
     // The tower's rear gallery covers only part of a mapped edge, including its midpoint.
     const joint=nearLink(x-.15*uz,z+.15*ux)||links.some(link=>link.ring.some((p,j,ring)=>{
@@ -183,7 +179,7 @@ function walls(k,b,site,h,zone,tower){
     }))
     const start=joint?Math.ceil((galleryTop+.25)/step):0
     const n=Math.max(1,Math.round(length/3.65)),pitch=length/n
-    const gallery=front&&length>8
+    const gallery=facing>.9&&length>2.5
     // Trim the adjoining plinth and string courses too. Some gallery ends meet the wall obliquely.
     const inset=p=>nearLink(...p)?.42:0
     const minX=-length/2+inset(sign>0?a:end),maxX=length/2-inset(sign>0?end:a)
@@ -198,6 +194,12 @@ function walls(k,b,site,h,zone,tower){
         if(!joint){
           if(!front)strip(base,0,.34,.1,length,.68,.27)
           strip(stone,0,step-.12,.14,length,.17,.52)
+          for(let j=0;j<n&&length>2.5;j++){
+            const u=(j+.5)*pitch-length/2
+            if(front&&Math.abs(u-door)<4.2+pitch*.4)continue
+            k.instance(teachingWindow,wood,u,0,.006,pitch,step,1,undefined,false)
+            strip(stone,u,step*.204,.18,pitch*.86,.13,.41)
+          }
         }
         return
       }
@@ -211,7 +213,14 @@ function walls(k,b,site,h,zone,tower){
         strip(brick,0,y+.1,.23,length,top?.78:.58,.56)
         strip(stone,0,y+(top?.51:.4),.36,length,.115,.57)
         strip(wood,0,y-.22,.34,length,.12,.53)
-        if(gallery&&top)box(stone,0,y-.34,.62,length,.16,1.34)
+        if(gallery&&top){
+          box(stone,0,y-.34,.62,length,.16,1.34)
+          box(brick,0,y+.55,1.145,length,.22,.235)
+          box(wood,0,y+.69,1.145,length,.09,.29)
+        }else{
+          strip(0x533936,0,y+.58,.18,length,.24,.17)
+          strip(stone,0,y+.204*step,.24,length,.115,.44)
+        }
       }
       for(let j=0;j<n;j++){
         const u=(j+.5)*pitch-length/2,left=u-pitch/2
@@ -221,16 +230,16 @@ function walls(k,b,site,h,zone,tower){
           strip(base,u,.27,.105,pitch,.54,.26)
           strip(stone,u,.63,.125,pitch,.21,.32)
         }
-        if(length>2.5)for(let f=first;f<b.levels;f++){
+        if(length<=2.5){
+          box(brick,u,(h+galleryTop)/2,.19,pitch,h-galleryTop,.52)
+          continue
+        }
+        for(let f=first;f<b.levels;f++){
           const y=f*step
+          k.instance(teachingWindow,wood,u,y,.006,pitch,step,1,undefined,false)
           if(gallery&&f===b.levels-1){
-            k.instance(screen,brick,u,y-.27,1.04,pitch,.93,1)
-            box(wood,u,y+.69,1.15,pitch,.09,.29)
-          }else{
-            if(f>0)strip(0x533936,u,y+.58,.18,pitch-.09,.24,.17)
-            strip(stone,u,y+.204*step,.24,pitch*.85,.115,.44)
-          }
-          strip(wood,u,y+.68*step,.08,pitch*.79,.086,.19)
+            k.instance(brickScreen,brick,u,y-.27,1.145,pitch,.73,.21)
+          }else if(!f)strip(stone,u,y+.204*step,.24,pitch*.85,.115,.44)
         }
         if(j%2)continue
         const clear=joint||nearLink(x+left*ux-.55*uz,z+left*uz+.55*ux)
@@ -244,9 +253,10 @@ function walls(k,b,site,h,zone,tower){
         const top=gallery?h-step-.27:h
         if(top>foot)box(brick,left,(top+foot)/2,.42,.64,top-foot,.91)
         if(gallery)box(red,left,h-step/2-.12,1.04,.48,step+.24,.45)
-        for(const [dy,w] of [[.34,1.05],[.55,.85]])box(red,left,h-dy,gallery?1.08:.34,w,.19,w)
+        box(brick,left,h-.54,gallery?1.04:.39,.79,.25,.82)
+        box(red,left,h-.31,gallery?1.04:.54,1.04,.22,1.12)
       }
-    },Math.atan2(uz,ux),zone)
+    },yaw,zone)
   }
 }
 
@@ -293,19 +303,17 @@ function crown(k,roof,w,d,h,step){
 
 export function chunhuaBuilding(k,b,site,h,roof){
   const zone='Chunhua_'+b.site,tower=site.id===33,step=h/b.levels
-  const c=Math.cos(site.yaw),s=Math.sin(site.yaw)
-  const {x,z,w,d}=bounds(b.ring.map(([u,v])=>[u*c+v*s,v*c-u*s]))
-  const cx=x*c-z*s,cz=x*s+z*c
-  walls(k,b,site,h,zone,tower)
-  entrance(k,site,step,zone)
+  const {cx,cz,w,d,yaw:axis}=teachingFrame(b)
+  walls(k,b,site,h,zone,tower,axis)
+  entrance(k,site,step,zone,tower?Math.min(1,Math.min(w,d)*.07):1)
   let eave=h+.73
   k.local(cx,cz,1,1,1,()=>{
     if(tower)eave=crown(k,roof,w,d,h,step)
-    else roof(0,eave,0,w+1.86,d+3.58,d*.203,false,true)
-  },site.yaw,zone)
+    else teachingRoof(k,w,d,eave)
+  },axis,zone)
   // Keep each end in one plane even where mapped gallery joints split its wall into short edges.
   for(let i=0;i<4;i++){
-    const yaw=site.yaw+i*Math.PI/2,end=i%2===1
+    const yaw=axis+i*Math.PI/2,end=i%2===1
     const width=end?d:w,depth=end?w:d
     const sn=Math.sin(yaw),cs=Math.cos(yaw),z=depth/2
     const linked=links.some(link=>link.ring.some(([u,v])=>
@@ -314,8 +322,8 @@ export function chunhuaBuilding(k,b,site,h,roof){
       if(end||tower)endWall(k,width,z,h,step,tower,linked)
       if(tower){
         if(!end)gable(k,0,eave+.12,z-.72,w*.56,d*.234,d*.43,true)
-      }else if(end)gable(k,0,eave+.01,z-.47,d*.34,d*.132,d*.29)
-      else for(const offset of sides)gable(k,offset*w*.233,eave+.01,z+.24,6.25,d*.122,d*.36)
+      }else if(end)gable(k,0,eave+.13,z+.96,d*.275,d*.107,d*.21)
+      else for(const offset of sides)gable(k,offset*w*.233,eave+.16,z+1.33,6.25,d*.104,d*.21)
     },yaw,zone)
   }
 }

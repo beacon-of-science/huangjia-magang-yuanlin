@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {build} from 'vite'
+import {PNG} from 'pngjs'
 import {mkdirSync,existsSync,readdirSync} from 'node:fs'
 import {trackPoint,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
 import {accessible,routeBetween} from '../src/routes.js'
@@ -42,7 +43,7 @@ try{
   await p.locator('#load').waitFor({state:'hidden'})
   for(const [width,height] of [[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
-    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery','chunlinGate','taoran','wetland','wetlandEast','guixin']){
+    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','zijing','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery','chunlinGate','taoran','wetland','wetlandEast','guixin']){
       await p.click('#directory');await p.click('#field-'+key);await p.waitForTimeout(210)
       const count=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,120,70)
@@ -50,7 +51,18 @@ try{
         resolve(new Set(new Uint32Array(data.buffer)).size)
       })))
       assert(count>130,`Blank canvas ${key} ${count}`)
-      await p.screenshot({path:`test-output/scene-${key}-${width}.png`})
+      const frame=await p.screenshot({path:`test-output/scene-${key}-${width}.png`})
+      if(key==='courtyard'){
+        const {data}=PNG.sync.read(frame),colors=new Map()
+        let samples=0
+        for(let y=Math.floor(height*.2);y<height*.8;y+=3)for(let x=Math.floor(width*.2);x<width*.8;x+=3){
+          const pixel=data.readUInt32BE((y*width+x)*4)
+          colors.set(pixel,(colors.get(pixel)||0)+1);samples++
+        }
+        const fraction=Math.max(...colors.values())/samples
+        console.log('Courtyard largest flat colour',width,(100*fraction).toFixed(1)+'%')
+        assert(fraction<.25,`Hedge obscures the courtyard at ${width}`)
+      }
     }
   }
   await p.goto('about:blank')
@@ -67,12 +79,12 @@ try{
     const images=readdirSync('renders').filter(f=>/^(Shunde|Chunfeng)-.+\.png$/.test(f)&&f!=='Chunfeng-match.png').sort()
     const files=await p.locator('#frames button').evaluateAll(btn=>btn.map(el=>el.dataset.file).sort())
     assert.deepEqual(files,images)
-    assert.equal(files.length,75)
+    assert.equal(files.length,76)
   }
   for(const [width,height] of withGallery?[[1440,900],[390,844],[320,640],[844,390]]:[]){
     await p.setViewportSize({width,height})
     await p.locator('#tabs [data-group="all"]').click()
-    assert.equal(await p.locator('#frames button:visible').count(),75)
+    assert.equal(await p.locator('#frames button:visible').count(),76)
     const shots=await p.locator('#frames button').all()
     for(const b of width===320||width===844?shots.filter((_,i)=>[0,24,28,56,57,64,66].includes(i)):shots){
       const stats=await b.evaluate(async button=>{
@@ -94,5 +106,5 @@ try{
     await p.screenshot({path:`test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
-  console.log('31 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
+  console.log('32 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
 }finally{await browser.close()}

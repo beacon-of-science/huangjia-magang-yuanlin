@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {altar,terraces,pavilion,locationOf,guixin,libraryArcade} from './layout.js'
+import {terraces,pavilion,locationOf,guixin,libraryArcade} from './layout.js'
+import {zijing} from './official-plan.js'
+import {paint} from './draw.js'
+import {buildingPalette} from './building-palette.js'
+import {patina} from './photo-surfaces.js'
 
 const granite=0xcac6ba,white=0xeee7d5,red=0x9c3926,rose=0xc15d38,dark=0x552e29,glaze=0x2b554e,brass=0xc49754
 
@@ -100,41 +104,127 @@ export function pavilions(k,tiles){
   }
 }
 
+function rotundaSteps(k){
+  const {box,cyl,beam,orb,wall}=k
+  const map=paint(512,512,c=>{
+    c.fillStyle='#948e83';c.fillRect(0,0,512,512)
+    for(let j=0;j<8;j++)for(let i=-1;i<4;i++){
+      const x=i*128+(j%2)*64,y=j*64,v=178+Math.round(8*Math.sin(j*35+i*13))
+      c.fillStyle=`rgb(${v+7},${v+3},${v-6})`;c.fillRect(x+1,y+1,126,62)
+      c.fillStyle='#fff3';c.fillRect(x+1,y+1,126,1)
+    }
+    patina(c,'stone',6)
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  const paving=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.009,roughness:.84})
+  const sideStone=new T.MeshStandardMaterial({color:0x99948c,roughness:.9})
+  function post(x,z,h,heavy=false){
+    const w=heavy?.44:.26
+    box(0x9b9a94,x,h+.095,z,w+.1,.19,w+.1)
+    box(0xe1dfd7,x,h+.64,z,w,1.09,w)
+    box(0xc4c1b8,x,h+1.16,z,w+.08,.095,w+.08)
+    box(white,x,h+1.25,z,w+.025,.083,w+.025)
+    if(heavy){cyl(granite,x,h+1.339,z,.144,.114);orb(white,x,h+1.51,z,.184,.201,.184)}
+  }
+  function panel(a,b){
+    const mid=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),lift=(p,y)=>[p[0],p[1]+y,p[2]]
+    for(const [h,w,col] of [[.16,.21,granite],[.89,.12,granite],[1.02,.16,white]])beam(col,lift(a,h),lift(b,h),w,true)
+    const n=Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/.29)
+    for(let i=1;i<n;i++){
+      const [x,y,z]=mid(a,b,i/n)
+      cyl(0xdedcd1,x,y+.52,z,.048,.68)
+      cyl(granite,x,y+.77,z,.064,.085)
+    }
+  }
+  for(const f of [zijing.lower,zijing.upper]){
+    const {start,end,half,base,h,tread,count}=f,r=start
+    const drum=new T.CylinderGeometry(r,r,h-base+.025,160,1,true)
+    k.mesh(drum,sideStone,0,(base+h-.025)/2,0).name='Zijing retaining wall'
+    const floor=new T.CircleGeometry(r,160).rotateX(-Math.PI/2),{uv,position}=floor.attributes
+    for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/6,position.getZ(i)/6)
+    k.mesh(floor,paving,0,h,0,false).name='Zijing circular terrace'
+    const gap=Math.asin(half/r),arc=2*(Math.PI-gap),panels=Math.round(arc*r/2.36)
+    const at=a=>[r*Math.sin(a),h,-r*Math.cos(a)]
+    // Join the straight flights to the curved rim without leaving triangular holes.
+    const join=Math.sqrt(r*r-half*half)
+    box(0xbab6ad,0,(base+h)/2-.005,-(start+join)/2,2*half,h-base,start-join+.016)
+    for(let i=0;i<=panels;i++){
+      const a=gap+arc*i/panels,p=at(a)
+      post(p[0],p[2],h,i===0||i===panels)
+      if(i===panels)continue
+      const b=a+arc/panels,q=at(b),m=(a+b)/2,len=Math.hypot(p[0]-q[0],p[2]-q[2])
+      panel(p,q)
+      const cx=(p[0]+q[0])/2,cz=(p[2]+q[2])/2
+      wall(cx,cz,len+.06,.33,h-base+1.19,base,-m)
+      for(const [y,t,w,color] of [[base+.12,.23,.35,0x7f7d76],[h-.29,.085,.32,0xadaba2],[h-.1,.19,.45,0xd7d4c9]]){
+        box(color,cx,y,cz,len+.04,t,w,[0,-m,0])
+      }
+      box(0xbab5a8,p[0],(base+h)/2,p[2],.11,h-base,.14,[0,-a,0])
+    }
+    for(let j=0;j<count;j++){
+      const top=h-zijing.rise*j,v=start+(j+.5)*tread
+      box(j%2?0xb1afa9:0xb9b7b1,0,(base+top)/2,-v,2*half,top-base,tread+.002)
+      box(0xdad7ce,0,top-.026,-v-tread*.5,2*half,.052,.047)
+      box(0x848481,0,top-.092,-v-tread*.5-.003,2*half,.079,.011)
+      for(const sign of [-1,1]){
+        for(const d of [.86,half*.56])box(0x817d76,sign*d,top+.001,-v,.016,.002,tread,null,false)
+        for(const d of [.049,.092])box(0x85817a,sign*half/2,top+.001,-v-tread/2+d,half-.03,.003,.013,null,false)
+      }
+    }
+    for(const s of [-1,1]){
+      const x=s*half
+      panel([x,h,-join],[x,h,-start])
+      wall(x,-(join+end)/2,.36,end-join+.16,h-base+1.19,base)
+      for(let j=0;j<=4;j++){
+        const v=start+(end-start)*j/4,y=h-(h-base)*j/4
+        post(x,-v,y,j===4)
+        if(j)panel([x,y,-v],[x,y+(h-base)/4,-v+(end-start)/4])
+      }
+    }
+    // Flower beds beside the stair follow the outer curve of each level.
+    for(const s of [-1,1])for(let j=0;j<30;j++){
+      const a=s*(gap+.058+j*.038),d=r+.69+.1*Math.sin(j*16),x=Math.sin(a)*d,z=-Math.cos(a)*d
+      k.blob(j%3?0x3e6743:0x52753e,x,base+.38,z,.74,.58,.78,[.08,j,.2])
+      for(let n=0;n<5;n++)k.blob([0xcb466e,0xe97494,0xc73457][(n+j)%3],x+.45*Math.sin(j+n),base+.83+.075*Math.cos(j*4+n),z+.39*Math.cos(n*3+j),.137,.092,.135)
+    }
+  }
+}
+
 export function rotunda(k,tiles){
-  const {x,z,w}=altar,r=w*.5
+  k.local(zijing.x,zijing.z,1,1,1,()=>{
+    rotundaSteps(k)
+    roundHall(k,tiles)
+  },zijing.yaw,'Zijing_Hall')
+}
+
+function roundHall(k,tiles){
+  const x=0,z=0,r=zijing.body,base=zijing.upper.h
   function disc(radius,base,h,color){
     k.mesh(new T.CylinderGeometry(radius,radius,h,80),new T.MeshLambertMaterial({color}),x,base+h/2,z)
   }
-  for(let j=0;j<7;j++)disc(18.8-j*.41,j*.15,.15,j%2?0xe0d6bf:0xd1c7b5)
   const around=(u,radius,y)=>[x+radius*Math.sin(u),y,z+radius*Math.cos(u)]
-  for(let i=0;i<64;i++){
-    const a=2*Math.PI*i/64,b=2*Math.PI*(i+1)/64
-    if((i+2)%16<4)continue
-    const v=around(a,15.4,1.59)
-    k.cyl(white,...v,.125,1.14);k.orb(granite,v[0],2.19,v[2],.14,.18,.14)
-    k.wall(v[0],v[2],.22,.22,2.24)
-    for(const y of [1.27,1.96])k.beam(white,around(a,15.4,y),around(b,15.4,y),.145,true)
-  }
-  for(const [i,[radius,y,h]] of [[r,1.05,5.28],[r*.783,8.36,3.74],[r*.55,14.3,3.15]].entries()){
-    disc(radius+.38,y,.29,dark);disc(radius+.11,y+.29,h-.4,red)
+  for(const [i,[radius,y,h]] of [[r,base,5.28],[r*.783,base+7.31,3.74],[r*.55,base+13.25,3.15]].entries()){
+    disc(radius+.38,y,.29,dark);disc(radius+.11,y+.29,h-.4,buildingPalette(35).wall)
     const n=32-i*8
     for(let j=0;j<n;j++){
       const a=2*Math.PI*j/n
       const [u,v,b]=around(a,radius+.19,y+h*.49)
-      k.box(0x342f32,u,v,b,2*Math.PI*radius/n-.44,h*.78,.17,[0,a,0])
-      for(const offset of [-.61,0,.61])k.box(0xaa4c30,u+offset*Math.cos(a)+.1*Math.sin(a),v,b-offset*Math.sin(a)+.1*Math.cos(a),.066,h*.78,.085,[0,a,0])
+      if(i||j!==n/2){
+        k.box(0x342f32,u,v,b,2*Math.PI*radius/n-.44,h*.78,.17,[0,a,0])
+        for(const offset of [-.61,0,.61])k.box(0xaa4c30,u+offset*Math.cos(a)+.1*Math.sin(a),v,b-offset*Math.sin(a)+.1*Math.cos(a),.066,h*.78,.085,[0,a,0])
+      }
       k.cyl(rose,...around(a+Math.PI/n,radius+.92,y+h/2),.199,h)
       k.box(glaze,...around(a+Math.PI/n,radius+.95,y+h-.32),.86,.51,1.44,[0,a,0])
     }
     disc(radius+1.79,y+h,.31,dark);disc(radius+1.7,y+h+.3,.14,brass)
     circularRoof(k,tiles,x,z,y+h+.51,radius+2.05,i===2?.43:radius*.7,i===2?5.43:2.73,n)
   }
-  k.cyl(brass,x,24.11,z,.29,2.33);k.orb(brass,x,25.48,z,.45,.62,.45)
-  disc(.84,23.26,.44,dark)
-  k.box(dark,x,3.02,z-r-.33,2.51,3.93,.29)
+  k.cyl(brass,x,base+23.06,z,.29,2.33);k.orb(brass,x,base+24.43,z,.45,.62,.45)
+  disc(.84,base+22.21,.44,dark)
+  k.box(dark,x,base+1.97,z-r-.33,2.51,3.93,.29)
   for(const side of [-1,1]){
-    k.box(0x914330,x+.59*side,2.97,z-r-.54,1.12,3.66,.1)
-    k.orb(brass,x+.16*side,2.6,z-r-.63,.073,.073,.073)
+    k.box(0x914330,x+.59*side,base+1.92,z-r-.54,1.12,3.66,.1)
+    k.orb(brass,x+.16*side,base+1.55,z-r-.63,.073,.073,.073)
   }
-  k.sign('紫荆坛',x,5.5,z-r-1.01,3.56,.94,Math.PI)
+  k.sign('紫荆坛',x,base+4.45,z-r-1.01,3.56,.94,Math.PI)
 }

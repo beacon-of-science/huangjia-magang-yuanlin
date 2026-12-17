@@ -7,7 +7,7 @@ import { architecture } from './architecture.js'
 import { atmosphere } from './sky.js'
 import { garden } from './garden.js'
 import { ground,places,dock,sites,viewpoint,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js'
-import {walkable,canRow,mooring,gateway,hong,tower,nearPath,flagBase,chunfengSites,shopDoor,wishPoint,springWings,autumnWings} from './layout.js'
+import {canStep,canRow,mooring,gateway,hong,tower,nearPath,flagBase,chunfengSites,shopDoor,wishPoint,springWings,autumnWings,stairApproach,onEntranceLanding} from './layout.js'
 import {shopKeeper} from './convenience.js'
 import {setWishText,hillHeight} from './wish-tree.js'
 import {campusLife} from './life.js'
@@ -54,7 +54,7 @@ async function boot(){
   }
   const capsule=new Capsule(vec(0,0,0),vec(0,0,0),.335),keys=new Set(),stick=document.querySelector('#stick')
   let pitch=0,camDist=5.5,t=0,phase=0,vertical=0,lift=0,heading=0,joyX=0,joyZ=0,dusk=0
-  let prev=performance.now(),drag,controlId,lastHud=-1,cycleDistance=0
+  let prev=performance.now(),drag,controlId,lastHud=-1,cycleDistance=0,eyeFloor=0
   const desk=studyDesk(standUp)
   function sit(seat){
     if(!state.inside?.seats.includes(seat)||state.seat)return
@@ -85,7 +85,7 @@ async function boot(){
     if(state.inside){
       scene.add(hero.root);host.root.removeFromParent();state.inside.dispose();state.inside=null
     }
-    state.near=null;state.boat=false;state.lookout=false;state.vista=null;state.field=null;state.route=null;state.deck=null
+    state.near=null;state.boat=false;state.lookout=false;state.vista=null;state.field=null;state.route=null;state.deck=null;eyeFloor=0
   }
   function enter(site,room='',floor=1,exit=state.inside?.site===site?state.inside.exit:null){
     const parent=state.inside?.room
@@ -132,8 +132,12 @@ async function boot(){
   function travel(p){
     outdoors()
     clear();state.target=null
+    // Travel starts at the foot of the stairs. An indoor exit returns to its landing.
+    if(p?.guide||p===places[3]||p===places[2]){
+      const approach=stairApproach(p.guide?p.site:p===places[3]?1:35)
+      if(approach)p={...p,...approach,field:true}
+    }
     // Back up the photographic viewpoints to frame the entrance on a narrow screen.
-    // Numbered guide stops stay at their actual door triggers.
     if(p?.field&&!p.guide&&camera.aspect<1.36){
       const frame={library:[28.6,21.2],chunlinGate:[12.8,19.5],taoran:[15.2,21.7]}[p.key]
       if(frame){
@@ -142,11 +146,13 @@ async function boot(){
         p={...p,x:p.x-extra*Math.sin(p.yaw),z:p.z+extra*Math.cos(p.yaw),pitch:Math.atan(Math.tan(p.pitch)*range/(range+extra))}
       }
     }
-    pos.set(p?.x??gateway.x,0,p?.z??(camera.aspect<.83?44:37));pos.y=ground(pos.x,pos.z)
+    const gateView=!p||p.key==='north'||p.key==='01'||p.landmark===places[0]||p===places[0]
+    pos.set(p?.x??gateway.x,0,gateView?(camera.aspect<.83?46:36):p.z);pos.y=ground(pos.x,pos.z)
     state.yaw=heading=p?.yaw||0;pitch=p===places[6]?-.23:p===places[4]?-.034:.023;camDist=5.5;lift=vertical=0
     if(p?.landmark){state.vista=p;pitch=p.pitch}
     if(p?.field){state.field=p;pitch=p.pitch;state.bike=false;state.sideView=false;state.first=false}
-    if(p===places[0])pos.z=gateway.z+5.65
+    if(gateView)pitch=camera.aspect<.83?-.212:-.253
+    eyeFloor=pos.y
     hero.root.rotation.y=-heading;lastHud=-1
   }
   const firstStop=location.hash.slice(1)
@@ -276,23 +282,26 @@ async function boot(){
         if(onDeck(state.deck.gallery,x,pos.z))pos.x=x
         if(onDeck(state.deck.gallery,pos.x,z))pos.z=z
       }else{
-        if(state.inside||walkable(x,pos.z))pos.x=x
-        if(state.inside||walkable(pos.x,z))pos.z=z
+        if(state.inside||canStep(pos.x,pos.z,x,pos.z))pos.x=x
+        if(state.inside||canStep(pos.x,pos.z,pos.x,z))pos.z=z
       }
       const floor=state.deck?deckHeight:state.inside?0:ground(pos.x,pos.z)
-      capsule.start.set(pos.x,floor+.346,pos.z);capsule.end.set(pos.x,floor+1.56,pos.z)
+      capsule.start.set(pos.x,floor+.346,pos.z);capsule.end.set(pos.x,floor+1.42,pos.z)
       const hit=(state.inside?.world||world).capsuleIntersect(capsule)
       if(hit){pos.x+=hit.normal.x*hit.depth;pos.z+=hit.normal.z*hit.depth}
     }
     pos.y=(state.deck?deckHeight:state.inside?0:ground(pos.x,pos.z))+lift
     const distance=Math.hypot(pos.x-oldX,pos.z-oldZ)
+    const stair=!state.inside&&!state.deck&&!state.bike&&Math.abs(pos.x)<23&&pos.z< -450&&pos.z> -511&&pos.y>0
     if(state.bike)cycleDistance+=distance
-    else phase+=distance*2.54
+    else phase+=distance*(stair?4.19:2.54)
     const moving=distance/dt
-    hero.animate(t,state.bike?crankAngle(cycleDistance):phase,moving,state.bike,lift,false,!state.inside&&!state.deck&&state.weather===2)
+    hero.animate(t,state.bike?crankAngle(cycleDistance):phase,moving,state.bike,lift,false,!state.inside&&!state.deck&&state.weather===2,false,stair?ground:null)
     return moving
   }
-  function follow(){
+  function follow(dt){
+    const floor=pos.y-lift
+    eyeFloor=Math.abs(floor-eyeFloor)>.55?floor:T.MathUtils.damp(eyeFloor,floor,13,dt)
     if(state.seat){
       const first=state.seat.first,booth=state.inside.room==='单人学习舱',angle=state.yaw+(first||booth?0:.63)
       hero.root.visible=!first
@@ -314,10 +323,10 @@ async function boot(){
       hero.root.visible=false;return
     }
     if(state.first||(state.boat&&nearPath(hong,pos.x,pos.z,6.5))){
-      hero.root.visible=false;camera.position.copy(pos);camera.position.y+=state.boat?1.26:1.65
+      hero.root.visible=false;camera.position.copy(pos);camera.position.y=eyeFloor+lift+(state.boat?1.26:1.59)
       return
     }
-    ray.origin.set(pos.x,pos.y-lift*.66+(side?.92:1.54),pos.z)
+    ray.origin.set(pos.x,eyeFloor+lift*.34+(side?.92:1.49),pos.z)
     ray.direction.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt)+(side?0:.51/5.5),Math.cos(yaw)*Math.cos(tilt)).normalize()
     if(state.inside&&ray.direction.y>0)ray.direction.y=Math.min(ray.direction.y,.54)
     const hit=(state.inside?.world||world).rayIntersect(ray)
@@ -371,8 +380,9 @@ async function boot(){
         offer(door,3.35,`进入${site.name}`,()=>enter(site,'',1,door))
       }
       sites.forEach(s=>{
+        if(!onEntranceLanding(s.id,pos.x,pos.z))return
         const enterSite=()=>enter(s)
-        offer(s,4.2,`进入${s.name}`,enterSite)
+        offer(s,s.id===35?2.25:4.2,`进入${s.name}`,enterSite)
         if(chunfengSites.includes(s.id)||s.block?.court){
           offer(s.block.box,3.65,`进入${s.name}`,enterSite)
           offer({x:s.block.box.x,z:s.block.box.top-.5},3.5,`进入${s.name}`,enterSite)
@@ -388,6 +398,7 @@ async function boot(){
     if(state.paused||document.hidden)return
     t+=dt
     if(state.aerial){
+      ui.updateBuildingLabels(camera,world)
       if(bird.update()||!load.hidden){sky(t,pos,dusk,state);renderer.render(scene,bird.camera);load.hidden=true}
       return
     }
@@ -403,9 +414,10 @@ async function boot(){
       host.animate(t,0,0,false,0)
       state.inside.windows.forEach(m=>m.color.set(0xc2e9fa).multiplyScalar((1-state.night*.94)*(state.weather?.68:1)))
     }else{sky(t,pos,dusk,state,heading);boatUpdate(state,heading,t,phase)}
-    follow()
+    follow(dt)
     if(t-lastHud>.047){proximity();ui.update(t,speed);lastHud=t}
     renderer.render(state.inside?.scene||scene,camera)
+    ui.updateBuildingLabels(camera,world)
     if(!load.hidden)load.hidden=true
   }
   renderer.setAnimationLoop(frame)

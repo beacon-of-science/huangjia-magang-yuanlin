@@ -1,4 +1,4 @@
-import {footprints,entrance,contains,mixPoint,segmentDistance,heading,galleryWalks} from './layout.js'
+import {footprints,entrance,contains,mixPoint,onPath,segmentDistance,heading,galleryWalks} from './layout.js'
 
 export const deckHeight=4.1
 
@@ -11,7 +11,19 @@ function landing(block,edge,site,inward,distance,t=.5){
   const x=point[0]-Math.sin(yaw)*distance,z=point[1]+Math.cos(yaw)*distance
   return {edge,site,point,yaw,x,z}
 }
-export const labSideDoors=[[3,3],[4,0],[19,4],[20,1],[21,6]].map(([id,edge])=>landing(entrance(id).block,edge,id,false,2.65))
+// Site, directory end, and previous north entrance edge. The north doors are
+// game access points. Preserve their original wall projections and landings.
+const labEnds=[[3,3,1],[4,0,1],[19,4,1],[20,1,2],[21,6,0]]
+export function labAlternates(id,{block,point}){
+  const record=labEnds.find(([site])=>site===id)
+  if(!record)return []
+  const [,end,north]=record,{ring,box}=block
+  if(segmentDistance(...point,ring[end],ring[(end+1)%ring.length])>.05)return [landing(block,end,id,false,2.65)]
+  const target=id===3?[-60,-269]:[box.x,box.bottom+1]
+  const t=onPath(target,ring[north],ring[north+1])
+  return [{...landing(block,north,id,false,3.6,t),inferred:true}]
+}
+export const labSideDoors=labEnds.flatMap(([id])=>labAlternates(id,entrance(id)))
 
 const joints={
   1347352447:[[8,33],[6,2],[3,18]],1347352449:[[3,18],[7,17]],

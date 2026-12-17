@@ -172,6 +172,7 @@ const projects='https://portal.smu.edu.cn/hqbzb/info/1731/'
 const catalog={
   library:['../src/photos/library.jpg','校园风光 · 图书馆外观',scenery+'1033.htm'],
   libraryEntry:['reference-library-entry.jpeg','学生处 · 图书馆正门',life],
+  zijing:['../src/photos/plaza.jpg','校园风光 · 紫荆坛临水侧',scenery+'1036.htm'],
   chunlin:['reference-chunlin.jpg','学生处 · 春霖园门厅',guide],
   taoran:['reference-taoran.jpeg','学生处 · 陶然轩餐厅',life],
   wetland:['../src/wetland-reference.webp','校区管委会 · 湿地植树','https://portal.smu.edu.cn/sdgwh/info/1046/10962.htm'],
@@ -212,6 +213,7 @@ const groups=[
   ['library','图书馆',[
     [29,'library','图书馆北入口','library','library','photo','从北侧看，中央大拱门与两侧楼翼相接。校方照片可对照拱门轮廓，拱高和台阶数尚未实测。'],
     [53,'library-arch','图书馆拱门近景','library','libraryEntry','photo','近看门廊、拱脚与台阶。拱券厚度、门洞进深和石材分缝按照片估算。'],
+    [76,'zijing','紫荆坛南侧台阶','zijing','zijing','inferred','从图书馆方向看两段石阶和中间平台。位置取自总平面图，踏步数量、栏杆和标高为推算。'],
     [74,'library-east','图书馆东翼','13','library','photo','立体窗框、塔顶和屋脊的比例根据正面及斜侧照片调整，背面窗列待核实。'],
     [75,'auditorium','学术厅入口','14','map','inferred','校图 14 位于图书馆一侧。游戏暂用东翼独立入口，未取得准确门位和座席图。'],
     [30,'library-aerial','图书馆内院鸟瞰','library','master','map','总图标出图书馆周边道路和主体位置。内院通道、屋面高差与中央楼体的衔接仍待核对。'],
@@ -240,7 +242,7 @@ const groups=[
   ]],
   ['gate','北门与行政楼',[
     [13,'gate','北大门正面','north','gate','photo','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参考校园视频第 218 秒。'],
-    [23,'passage','穿过主门洞','north','gate','photo','主拱后方是独立照壁，通道从两侧绕行。门洞高度和照壁距离为模型估值。'],
+    [23,'passage','穿过主门洞','north','gate','photo','进校先过珠江大道，再到照壁，两侧留通道。门洞高度和照壁距离为模型估值。'],
     [14,'screen','照壁正面','screen','screen','plate','照壁中央高、两侧低。校名石面取自工程图版，瓦顶和墙脚花带分别建模。'],
     [15,'inscription','照壁背面','inscription','wall','plate','石面纹理取自《顺德新园记》图版。原图部分字迹较模糊，照壁与校门的距离依影像估算。'],
     [16,'flag','行政楼升旗广场','flag','flag','photo','旗台位于行政楼前方中轴。游戏里的旗面随风摆动，旗台位置和杆高仍待实测。'],
@@ -265,7 +267,7 @@ const groups=[
     [49,'basketball','篮球场','basketball','map','map','按运动区的场地轮廓放置球场。球架样式、场线颜色和边界距离为游戏设计。'],
     [50,'tennis','网球场','tennis','map','map','校图用于核对运动场地的相对位置。球网高度、铺面颜色与围网细节待核。'],
     [51,'badminton','羽毛球场','badminton','map','map','地图用于核对场地所在区域，球网、立柱与划线按运动类型布置。'],
-    [52,'arena','综合馆北入口','arena','arena','photo','综合馆位于运动区北侧。可对照校方照片中的屋面和入口，跨度与门廊尺寸为估值。'],
+    [52,'arena','综合馆东侧门廊','arena','arena','inferred','综合馆位于运动区北侧。门廊暂配在总图靠东的凹口处，实际门向、跨度和开间待核。'],
     [42,'arena-inside','综合馆主球场','court','arena','inferred','参照图为综合馆外观。室内的桁架、看台、计分牌与球架位置按球场用途推测。']
   ]],
   ['chunfeng','春风园',[

@@ -3,8 +3,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {boundary,limits,footprints,lanes,water,fields,gate,gateway,screenWall,plaza,tower,culture,stadium,clinicDoor} from './layout.js'
 import {places,viewpoint,fieldView} from './places.js'
 import {guide,guideByKey} from './guide.js'
+import {buildingLabels,buildingStop,labelText,pinPosition,positionPin} from './building-labels.js'
 import {hill} from './wish-tree.js'
-import {plan,planOutline,standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery} from './official-plan.js'
+import {plan,planOutline,standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery,zijing} from './official-plan.js'
 import sourcePlan from './official-plan.webp'
 import {polygonShape} from './blocks.js'
 
@@ -104,7 +105,7 @@ export function survey(scene,canvas,state,travel,clear){
   $('planCredit').href=plan.page
   let aligning=false,showLines=true,loaded=false
   const areas={
-    gate:[2,-1,122,90,'north'],axis:[3,-151,188,295,'avenue'],classes:[0,-293,509,180,7],
+    gate:[2,-20,133,118,'north'],axis:[3,-151,188,295,'avenue'],classes:[0,-293,509,180,7],
     plaza:[1,-367,208,140,'flag'],lake:[118,-428,296,214,5],
     tower:[(tower[0]+clinicDoor[0])/2,(tower[1]+clinicDoor[1])/2,180,212,'lingyun'],
     rooms:[359,-613,194,206,10],athletics:[stadium.x-29,stadium.z+29,314,333,'track'],library:[0,-550,194,171,'library'],
@@ -129,6 +130,10 @@ export function survey(scene,canvas,state,travel,clear){
     group.add(new T.LineLoop(geo,new T.LineBasicMaterial({color:c})))
   }
   outline(layer,boundary,0xd9e9c3,2)
+  for(const flight of [zijing.lower,zijing.upper]){
+    outline(trace,flight.ring,0xffd581,39)
+    outline(trace,Array.from({length:96},(_,i)=>zijing.point(Math.sin(i*Math.PI/48)*flight.start,Math.cos(i*Math.PI/48)*flight.start)),0xffe4b2,39)
+  }
   for(const r of [gate,plaza,...standBoxes,centerLawn,axisLawn,libraryCanopy,libraryGallery])outline(trace,r,0xffd581,39)
   for(const [p,r] of [[tower,10.58],[culture,23.3]])outline(trace,Array.from({length:64},(_,i)=>[p[0]+Math.sin(i*Math.PI/32)*r,p[1]+Math.cos(i*Math.PI/32)*r]),0xffe4b2,39)
   for(const b of footprints)for(const r of [b.ring,...b.holes])outline(trace,r,0xffe4b2,39)
@@ -151,19 +156,29 @@ export function survey(scene,canvas,state,travel,clear){
   }
   const featured=new Set([1,4,5,8,9,11,13,16,17,22,24,26,30,32,35])
   const extras=[4,5].map(i=>({...places[i],short:places[i].name,anchor:[places[i].x,4,places[i].z]}))
-  const pins=[...guide,...extras].sort((a,b)=>Number(featured.has(b.number))-Number(featured.has(a.number))).map(p=>{
-    const btn=document.createElement('button');btn.className='pin3d';btn.title=p.name
-    btn.innerHTML=(p.code?`<b>${p.code}</b>`:'')+`<span>${p.short}</span>`
-    btn.dataset.key=p.key||p.name;btn.setAttribute('aria-label',`${p.code||''} ${p.name}`.trim())
-    btn.onclick=()=>travel(p.guide?p:viewpoint(p));$('pins').append(btn)
-    return {btn,p,anchor:new T.Vector3(...p.anchor)}
-  })
+  function makePin(p,building=false){
+    const btn=document.createElement('button');btn.className='pin3d';btn.hidden=true
+    if(building){
+      btn.classList.add('buildingLabel');btn.dataset.site=p.site.id;btn.title=p.title
+      btn.innerHTML=labelText(p);btn.onclick=()=>travel(buildingStop(p.site))
+    }else{
+      btn.title=p.name;btn.dataset.key=p.key||p.name
+      btn.innerHTML=(p.code?`<b>${p.code}</b>`:'')+`<span>${p.short}</span>`
+      btn.onclick=()=>travel(p.guide?p:viewpoint(p))
+    }
+    btn.setAttribute('aria-label',`${p.code||''} ${btn.title}`.trim());$('pins').append(btn)
+    return {btn,p,anchor:new T.Vector3(...p.anchor),v:new T.Vector3()}
+  }
+  const pins=[...guide,...extras].sort((a,b)=>Number(featured.has(b.number))-Number(featured.has(a.number))).map(p=>makePin(p))
+  const buildings=buildingLabels.map(p=>makePin(p,true)),allPins=[...pins,...buildings]
+  const surroundings=pins.filter(({p})=>!p.guide||p.site===null&&p.number!==17)
+  let measurePins=true
   let flat=false,labels=true,portrait=false,unit=1,dirty=true
   function resize(){
     portrait=innerWidth<innerHeight*.92
     unit=portrait?Math.max(1055/innerWidth,(flat?1410:1230)/(innerHeight-160)):Math.max(1450/innerWidth,(flat?1175:855)/innerHeight)
     camera.left=-(camera.right=innerWidth*unit/2);camera.bottom=-(camera.top=innerHeight*unit/2)
-    camera.updateProjectionMatrix();dirty=true
+    camera.updateProjectionMatrix();dirty=true;measurePins=true
   }
   function reset(vertical=false){
     flat=vertical;resize()
@@ -214,7 +229,8 @@ export function survey(scene,canvas,state,travel,clear){
     travel(key.guide?key:typeof key==='number'?viewpoint(places[key]):fieldView(key))
   }
   $('resetOrbit').onclick=()=>{if(aligning){ruler.clear();$('planFocus').value='all'}reset(flat)};$('zoomIn').onclick=()=>zoom(1.4);$('zoomOut').onclick=()=>zoom(1/1.4)
-  $('labels').onclick=()=>{labels=!labels;$('pins').hidden=!labels}
+  $('labels').setAttribute('aria-pressed','true')
+  $('labels').onclick=()=>{labels=!labels;$('pins').hidden=!labels;$('labels').setAttribute('aria-pressed',String(labels));dirty=true}
   orbit.addEventListener('change',()=>dirty=true);addEventListener('resize',()=>reset(flat))
   function update(){
     orbit.update();if(!dirty)return
@@ -222,24 +238,32 @@ export function survey(scene,canvas,state,travel,clear){
     if(aligning)ruler.project()
     const north=new T.Vector3(0,0,1).transformDirection(camera.matrixWorldInverse)
     $('north').style.transform=`rotate(${Math.atan2(north.x,north.y)}rad)`
-    const used=['identity','directory','projection','magnify','walk','planControls','north','scale'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width)
-    used.push(document.querySelector('nav').getBoundingClientRect())
-    const selected=aligning&&guideByKey.get($('planFocus').value.slice(6))
-    const priority=selected?pins.filter(pin=>pin.p===selected).concat(pins.filter(pin=>pin.p!==selected)):pins
-    for(const {btn,p,anchor} of priority){
-      const v=anchor.clone().project(camera),x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2-10
-      const compact=aligning&&p!==selected||(!featured.has(p.number)&&camera.zoom<1.8&&p.code)
-      const w=compact?25:(p.short.length*(portrait?12:14)+(p.code?46:20)),h=compact?25:26
-      const box={left:x-w/2,right:x+w/2,top:y-h,bottom:y+10}
-      btn.hidden=!!(aligning&&!p.guide||box.left<3||box.right>innerWidth-3||box.top<4||box.bottom>innerHeight-12||
-        used.some(b=>box.left<b.right+4&&box.right>b.left-4&&box.top<b.bottom+3&&box.bottom>b.top-3))
-      if(!btn.hidden){
-        btn.classList.toggle('compactPin',!!compact);btn.classList.toggle('selectedPin',p===selected)
-        btn.style.left=x+'px';btn.style.top=y+'px';used.push(box)
-      }
-    }
     const metres=[500,200,100,50,25,10,5,2,1,.5,.2,.1].find(d=>d*camera.zoom/unit<(portrait?82:140))||.1
     $('scale').textContent=`${metres} m`;$('scale').style.width=metres*camera.zoom/unit+'px'
+    if($('pins').hidden)return true
+    if(measurePins&&$('pins').clientWidth){
+      for(const {btn} of allPins){btn.classList.remove('compactPin');btn.hidden=false}
+      for(const pin of allPins){pin.w=pin.btn.offsetWidth;pin.h=pin.btn.offsetHeight}
+      measurePins=false
+    }
+    const used=['identity','directory','projection','magnify','walk','planControls','north','scale','osm'].map(id=>$(id).getBoundingClientRect()).filter(b=>b.width)
+    used.push(document.querySelector('nav').getBoundingClientRect())
+    const selected=aligning&&guideByKey.get($('planFocus').value.slice(6))
+    const detailed=!aligning&&camera.zoom>=1.65
+    for(const pin of allPins){pin.btn.hidden=true;pin.v.copy(pin.anchor).project(camera)}
+    // Panning any roof to the centre gives its label first choice of space.
+    const radius=({v})=>v.x*v.x+v.y*v.y
+    const priority=detailed?buildings.slice().sort((a,b)=>radius(a)-radius(b)).concat(surroundings):
+      selected?pins.filter(pin=>pin.p===selected).concat(pins.filter(pin=>pin.p!==selected)):pins
+    for(const {btn,p,v,w,h} of priority){
+      if(aligning&&!p.guide)continue
+      const x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
+      const compact=aligning?p!==selected:!!p.code&&!featured.has(p.number)&&!detailed
+      const position=pinPosition(x,y,compact?24:w,compact?24:h,used)
+      if(!position)continue
+      btn.classList.toggle('compactPin',compact);btn.classList.toggle('selectedPin',p===selected)
+      positionPin(btn,x,y,position);used.push(position.box)
+    }
     return true
   }
   return {camera,toggle,update,align}

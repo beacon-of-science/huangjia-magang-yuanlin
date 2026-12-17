@@ -1,8 +1,9 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {extname} from 'node:path'
 import {archive,buildingRecord} from '../src/building-references.js'
-import {footprints,tower,culture,clinicDoor,points} from '../src/layout.js'
+import {footprints,tower,towerLanding,culture,clinicDoor,points,entrance,heading,gateway,screenWall,segmentDistance,insideBlock} from '../src/layout.js'
 import {plan} from '../src/official-plan.js'
+import {buildingPalette} from '../src/building-palette.js'
 
 const refs=JSON.parse(readFileSync('test-output/field-references.json','utf8'))
 const folder='renders/references'
@@ -26,6 +27,32 @@ const rows=footprints.slice().sort((a,b)=>(a.site<0?90:a.site)-(b.site<0?90:b.si
   return `| ${s.name}${labels[b.site]||''} | ${link} | ${Math.max(...text).toFixed(1)} | ${b.levels}（${levels}） | ${source} | ${s.uncertainty} |`
 })
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]).toFixed(1)
+const shells=footprints.filter(b=>!b.link)
+const name=b=>buildingRecord(b).name+(labels[b.site]||'')
+const edges=b=>[b.ring,...b.holes].flatMap(r=>r.map((p,i)=>[p,r[(i+1)%r.length]]))
+const lines=new Map(shells.map(b=>[b,edges(b)]))
+const side=([x,z],[u,v],[p,q])=>(u-x)*(q-z)-(v-z)*(p-x)
+function gap(left,right){
+  if(insideBlock(left,...right.ring[0])||insideBlock(right,...left.ring[0]))return 0
+  let best=Infinity
+  for(const [a,b] of lines.get(left))for(const [c,d] of lines.get(right)){
+    if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0)return 0
+    best=Math.min(best,segmentDistance(...a,c,d),segmentDistance(...b,c,d),segmentDistance(...c,a,b),segmentDistance(...d,a,b))
+  }
+  return best
+}
+const bearings=Array.from({length:45},(_,id)=>{
+  const {yaw,block:b}=id===22?{yaw:heading(towerLanding,tower)}:entrance(id)
+  const angle=Math.round(yaw*1800/Math.PI+3600)%3600/10
+  const direction=['北','东北','东','东南','南','西南','西','西北'][Math.round(angle/45)%8]
+  const title=id===22?'凌云塔':id===44?'学术厅':name(b)
+  const finish={confirmed:'色系可辨','type-based':'局部或同类推定',unconfirmed:'待核'}[buildingPalette(id).confidence]
+  const source=[11,14].includes(id)?'玩家指认':id===22?'朝文化广场':id===35?'总图南阶':id===44?'东翼推定':b.estimated?'轮廓及门位估算':'门位推定'
+  const nearest=b&&shells.filter(other=>other!==b).map(other=>[name(other),gap(b,other)]).sort((a,b)=>a[1]-b[1])[0]
+  const size=!b?'塔身另建':id===44?'共用图书馆':`${b.box.w.toFixed(1)} × ${b.box.d.toFixed(1)}`
+  const spacing=!b||id===44?'不单列':`${nearest[0]} ${nearest[1].toFixed(1)}`
+  return `| ${id} | ${title} | ${direction} ${angle.toFixed(1)}° | ${source} | ${size} | ${spacing} | ${finish} |`
+})
 const summary=`# 顺德校区建筑定位与实景依据
 
 [取景对照](renders/campus.html) · [北大门](Shunde-Explorer.html#north) · [塔前广场](Shunde-Explorer.html#lingyun) · [Blender](Shunde-Campus.blend)
@@ -41,6 +68,18 @@ ${links(['plan','map','square','clinic'])}。另见 ${shot('plan-01')} 和 ${sho
 - 北大门使用地图轮廓 1580039819 的宽度、校方正面照、中拱和侧门的像素比例，以及工作区视频 BV1Sm41197KE 第 218 秒。${links(['gate','stone'])}。校名和碑文是两块不同的材质，取自校方照片中各自的石面。正面、背面方向由视频和照片推定。校门后的独立照壁距离、瓦件和柱础尺寸尚待测量。另见 ${shot('design-12')}、${shot('project-11')}。
 - 行政楼前广场结合中轴、原地图广场及${links(['flag'])}推估。楼前铺装北端与草坪边界按现场描述调整，旗台四角均处在广场内。旗杆、旗面尺寸和台阶层数是模型参数。参考 ${shot('flag-00')}。
 - 运动场依球场 1580045776 的中心和朝向，配合${links(['track'])}。栏杆依用户现场描述补入。八道跑道、栏高、杆距和八个开口是可通行的近似设计。参考 ${shot('track-00')}。
+
+## 入口方向与楼间距
+
+以下按游戏入口编号排列，与校图红色编号分开。朝向是从门内朝外看，以模型正北为 0°，向东顺时针增加。角度、小数位和楼间距均来自模型，便于复算。照片不能证实的部分仍需到现场核查。北门中心至照壁中心约 ${distance([gateway.x,gateway.z],[screenWall.x,screenWall.z])} 米，沿入校方向先过珠江大道。详见[校图记录](Guide-evidence.md)、[建筑配色](Building-colors.md)与[宿舍门位](Residence-evidence.md)。
+
+外框按东西、南北方向量取，斜楼的外框会大于楼体本身。最近间距采用 43 组楼体平面轮廓间的最短距离，计入内院边界，排除连廊、独立门楼、屋檐、台阶与道路。共墙或相交记为零。春霖园列园门方向，尺寸仍按所配楼体计算。
+
+综合馆与西侧楼在总图上沿一段折线相接。两条描边只隔约两个图像像素，表中的极小间距不能用于判定墙体间是否有通道。康复楼、医工楼的斜向墙长另见[分区记录](Faculty-evidence.md)。
+
+| 编号 | 建筑 | 朝向 | 门位依据 | 外框（米） | 最近楼体与间距（米） | 主色依据 |
+| ---: | --- | --- | --- | --- | --- | --- |
+${bearings.join('\n')}
 
 ## 逐栋清单
 

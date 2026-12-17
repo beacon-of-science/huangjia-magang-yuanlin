@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {paint} from './draw.js'
+import {buildingPalette} from './building-palette.js'
+import {patina,reflectedTrees} from './photo-surfaces.js'
 
 const brick=0xa05a49,clay=0xb95e45,deep=0x663c35,stone=0xe0dbce,ash=0xaaa9a2
 const metal=0x484448,glass=0x37515c,slate=0x303b50
@@ -9,12 +11,13 @@ function windows(rehab){
   const inset=rehab?52:24,top=rehab?75:62,bottom=rehab?378:402
   const panes=rehab?3:4,pitch=(512-2*inset)/panes
   const map=paint(512,512,c=>{
-    c.fillStyle=rehab?'#a45c4c':'#bf6850';c.fillRect(0,0,512,512)
+    c.fillStyle='#'+buildingPalette(rehab?23:40).wall.toString(16);c.fillRect(0,0,512,512)
     c.fillStyle='#e6c2a64a'
     for(let y=0;y<512;y+=12){
       c.fillRect(0,y,512,1)
       for(let x=y%24?0:20;x<512;x+=40)c.fillRect(x,y,1,12)
     }
+    patina(c,'brick',6)
     c.fillStyle=rehab?'#302528':'#674440'
     c.fillRect(inset-12,top-12,536-inset*2,bottom-top+24)
     const sky=c.createLinearGradient(0,top,0,bottom)
@@ -24,6 +27,7 @@ function windows(rehab){
     for(let i=0;i<panes;i++){
       const x=inset+pitch*i
       c.fillStyle=sky;c.fillRect(x+3,top,pitch-6,bottom-top)
+      reflectedTrees(c,x+3,top,pitch-6,bottom-top,i,.32)
       c.fillStyle='#e4f4f7a0';c.fillRect(x+3,top,3,bottom-top)
     }
     c.fillStyle=rehab?'#392f2b':'#605454';c.fillRect(inset,top+84,512-inset*2,8)
@@ -61,11 +65,19 @@ function doors(k,span,height){
 
 function rehabGallery(k,len,n,step,levels,inside,door){
   const {box}=k,pitch=len/n,h=levels*step,depth=inside?.82:1.35
+  // Solid end bays frame the darker galleries in the project plate. Their
+  // width is estimated. The ground arcade and courtyard keep their clearances.
+  const ends=inside?0:Math.min(2,Math.floor(n/4)),span=ends*pitch,open=len-2*span
   for(let i=0;i<=n;i++){
     const x=i*pitch-len/2
     if(door!==null&&Math.abs(x-door)<4.55)continue
-    const wide=i%3===0||i===n
-    box(wide?brick:deep,x,h/2,depth,wide?.53:.26,h,wide?.58:.31)
+    const wide=i%3===0||i===n,end=ends>0&&Math.min(i,n-i)<=ends
+    const high=end?step:h
+    box(wide?brick:deep,x,high/2,depth,wide?.53:.26,high,wide?.58:.31)
+    if(end){
+      const edge=i===0||i===n
+      box(brick,x,(h+step)/2,1.04,edge?1.12:.74,h-step,1.57)
+    }
     box(ash,x,.43,depth,wide?.71:.42,.86,wide?.72:.51)
     box(deep,x,h-.33,depth,wide?.97:.63,.32,.85)
     if(!inside)k.wall(x,depth,wide?.61:.36,wide?.64:.42,h)
@@ -75,29 +87,42 @@ function rehabGallery(k,len,n,step,levels,inside,door){
     box(deep,0,y-.17,depth-.15,len+.3,.36,.68)
     box(brick,0,y,depth/2,len+.32,.27,depth+.77)
     if(j===levels)break
-    box(brick,0,y+.47,depth,len,.69,.22)
-    box(0xc3b4a2,0,y+.86,depth,len+.07,.096,.33)
-    box(metal,0,y+1.07,depth,len,.066,.073)
-    for(let i=0;i<n;i++)box(metal,(i+.5)*pitch-len/2,y+.96,depth,.054,.22,.054)
+    box(brick,0,y+.47,depth,open,.69,.22)
+    box(0xc3b4a2,0,y+.86,depth,open+.07,.096,.33)
+    box(metal,0,y+1.07,depth,open,.066,.073)
+    for(let i=ends;i<n-ends;i++)box(metal,(i+.5)*pitch-len/2,y+.96,depth,.054,.22,.054)
+    if(ends)for(const s of [-1,1]){
+      const x=s*(len-span)/2
+      box(brick,x,y+.23,1,span,1.31,1.45)
+      box(stone,x,y+.94,1.12,span,.11,1.53)
+    }
   }
   box(slate,0,h+.39,depth/2,len+.58,.25,depth+1.35)
 }
 
-function engineeringBays(k,len,n,step,levels,inside,door){
+function engineeringBays(k,len,n,step,levels,inside,door,link){
   const {box}=k,pitch=len/n,h=levels*step,depth=inside?.7:1.02
   const arcade=[]
   for(let i=0;i<=n;i++){
     const x=i*pitch-len/2,major=i%2===0
     const atDoor=door!==null&&Math.abs(x-door)<5
-    box(major?deep:clay,x,(h+step)/2,.53,major?.45:.21,h-step,major?.55:.32)
+    const joint=link&&Math.abs(i-n/2)===1,centre=link&&i===n/2
+    if(joint)box(brick,x,(h+step)/2,.78,.76,h-step,1.48)
+    else if(centre)box(metal,x,(h+step)/2,.18,.16,h-step,.24)
+    else if(major&&!inside){
+      box(brick,x,(h+step)/2,.65,.62,h-step,1.12)
+      box(deep,x,(h+step)/2,1.23,.32,h-step,.12)
+    }else box(major?deep:clay,x,(h+step)/2,.53,major?.45:.21,h-step,major?.55:.32)
     if(!atDoor){
       box(stone,x,step/2,depth,major?.84:.49,step,major?.83:.55)
       box(ash,x,.32,depth,major?.97:.61,.64,major?.91:.64)
       if(!inside)k.wall(x,depth,major?.94:.57,major?.89:.6,step)
     }
     if(!inside){
-      box(slate,x,h-.97,.68,.28,1.54,1.02)
-      box(stone,x,h-.27,.96,.53,.26,1.23)
+      if(!centre){
+        box(slate,x,h-.97,.68,.28,1.54,1.02)
+        box(stone,x,h-.27,.96,.53,.26,1.23)
+      }
       if(i<n&&!atDoor&&(door===null||Math.abs(x+pitch-door)>=5)){
         const left=x+(major?.38:.22),right=x+pitch-(major?.22:.38),spring=step-.98
         const arch=new T.Shape()
@@ -108,18 +133,26 @@ function engineeringBays(k,len,n,step,levels,inside,door){
     }
   }
   if(arcade.length){
-    const arches=new T.ExtrudeGeometry(arcade,{depth:.39,bevelEnabled:false,curveSegments:8})
+    const arches=new T.ExtrudeGeometry(arcade,{depth:.39,bevelEnabled:false,curveSegments:5})
     k.mesh(arches,new T.MeshStandardMaterial({color:stone}),0,0,depth-.18).name='BME_Ground_Arcade'
   }
   box(stone,0,step-.04,depth/2,len+.24,.54,depth+1.08)
-  for(let j=2;j<levels;j++){
-    const top=j===levels-1
-    box(top?stone:clay,0,j*step,.46,len+.16,top?.39:.25,top?1.61:.72)
-    box(top?slate:deep,0,j*step-.2,.62,len+.16,.091,top?1.26:.45)
+  // Stop the A/B cornices at the two-bay link on each long elevation.
+  const width=len/2-pitch,offset=(len/2+pitch)/2
+  for(const [x,w] of link?[[-offset,width],[offset,width]]:[[0,len]]){
+    for(let j=2;j<levels;j++){
+      const top=j===levels-1
+      box(top?stone:clay,x,j*step,.46,w+.16,top?.39:.32,top?1.61:.84)
+      box(top?slate:deep,x,j*step-.2,.62,w+.16,.091,top?1.26:.61)
+    }
+    box(ash,x,h-.06,.53,w+.42,.28,1.92)
+    box(stone,x,h+.24,.6,w+.56,.36,2.19)
+    box(slate,x,h+.51,.56,w+.75,.18,2.43)
   }
-  box(ash,0,h-.06,.53,len+.42,.28,1.92)
-  box(stone,0,h+.24,.6,len+.56,.36,2.19)
-  box(slate,0,h+.51,.56,len+.75,.18,2.43)
+  if(link){
+    for(let j=2;j<=levels;j++)box(metal,0,j*step,.24,2*pitch,.36,.48)
+    box(ash,0,h+.31,.21,2*pitch,.27,.59)
+  }
 }
 
 // Face the exterior away from the shell and each court towards its own centre.
@@ -138,16 +171,25 @@ function walls(k,b,site,h,zone,rehab){
       const outward=(cz-centre.z)*Math.cos(yaw)-(cx-centre.x)*Math.sin(yaw)>0
       if(outward===inside)yaw+=Math.PI
       const dx=site.point[0]-cx,dz=site.point[1]-cz
-      const door=!inside&&Math.abs(Math.cos(yaw-site.yaw))>.99?dx*Math.cos(yaw)+dz*Math.sin(yaw):null
+      const door=!inside&&Math.cos(yaw-site.yaw)>.99&&Math.abs(dz*Math.cos(yaw)-dx*Math.sin(yaw))<.06?dx*Math.cos(yaw)+dz*Math.sin(yaw):null
       const n=Math.max(1,rehab?Math.round(len/3.8):2*Math.round(len/7.5))
+      const link=!rehab&&!inside&&b.holes.length===2&&Math.abs(Math.cos(yaw-site.yaw))<.1
       k.local(cx,cz,1,1,1,()=>{
-        const face=new T.PlaneGeometry(len,h)
-        const uv=face.getAttribute('uv')
-        for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*n,uv.getY(j)*b.levels)
+        // Fold the strip behind the jambs without shifting the window or light maps.
+        const cuts=link?[0,n/2-1.05,n/2-1,n/2+1,n/2+1.05,n]:[0,n]
+        const face=new T.PlaneGeometry(len,h,cuts.length-1)
+        const {uv,position}=face.attributes
+        for(let j=0;j<uv.count;j++){
+          const u=cuts[j%cuts.length]
+          position.setX(j,(u/n-.5)*len)
+          if(link&&Math.abs(u-n/2)<=1)position.setZ(j,-.3)
+          uv.setXY(j,u,uv.getY(j)*b.levels)
+        }
+        if(link)face.computeVertexNormals()
         k.mesh(face,mat,0,h/2,.36).name=`${zone}_${inside?'Court'+index:'Facade'}_${i}`
         k.box(ash,0,.25,.31,len,.5,.38)
         if(rehab)rehabGallery(k,len,n,step,b.levels,inside,door)
-        else engineeringBays(k,len,n,step,b.levels,inside,door)
+        else engineeringBays(k,len,n,step,b.levels,inside,door,link)
       },yaw,zone)
     })
   }

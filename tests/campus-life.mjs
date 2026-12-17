@@ -45,6 +45,10 @@ try{
     await click('#unhang');await action('挂许愿牌');assert.equal(await p.evaluate(()=>localStorage.getItem('smu:wish')),null)
     for(const [id,name] of [[40,'医工楼'],[23,'康复楼'],[7,'综合馆']]){
       await click('#directory');await click('#site'+id);await click('#front');await action('进入'+name);await click('#interact');await visit('大堂')
+      if(id===40){
+        await click('#directory');await click('#room3');await visit('南塔一楼 S1-12 学术报告厅')
+        await snap('bme-south');await click('#leave');await visit('大堂')
+      }
       if(id===7){await click('#directory');await click('#room0');await visit('主球场');await snap('arena');await click('#leave');await visit('大堂')}
       await click('#leave');await action('进入'+name)
     }

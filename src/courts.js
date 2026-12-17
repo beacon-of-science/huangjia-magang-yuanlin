@@ -175,6 +175,24 @@ export function towerCourt(k){
     wall(0,5.79*s,4.46,.25,3.21)
   }
 
+  function porchReturns(){
+    // Follow the existing first-storey column ring in architecture.tower().
+    // The pale band is visible in lingyun-075. Its side returns are inferred.
+    const radius=8.2*.83,depth=radius*Math.cos(pi/8),half=radius*Math.sin(pi/8)
+    for(let j=0;j<8;j++){
+      const a=j*pi/4,c=Math.cos(a),s=Math.sin(a),rot=[0,a,0]
+      const at=(u,y,d)=>[u*c+d*s,y,d*c-u*s]
+      const corner=[0,a+pi/8,0]
+      box(stone,...at(half,.867,depth),.43,.19,.43,corner)
+      box(maroon,...at(half,3.015,depth),.65,.16,.47,corner)
+      if(j%4===0)continue
+      box(0x672c22,...at(0,3.17,depth),2*half,.22,.37,rot)
+      box(pale,...at(0,3.317,depth),2*half+.15,.074,.51,rot)
+      box(stone,...at(0,1.126,5.83),3.04,.13,.43,rot)
+      for(const side of [-1,1])box(maroon,...at(side*1.38,2.13,5.81),.165,2.1,.32,rot)
+    }
+  }
+
   function fallenFlowers(){
     // Match the three golden trees retained by the path exclusions in landscape.gardens().
     const flower=new T.ShapeGeometry(new T.Shape(Array.from({length:10},(_,i)=>{
@@ -193,7 +211,7 @@ export function towerCourt(k){
   k.local(...culture,1,1,1,plaza,towerAzimuth,'Lingyun_Platform')
   k.local(...tower,1,1,1,fallenFlowers,0,'Lingyun_Platform')
   k.local(...tower,1,1,1,()=>{
-    apron();plinth();balustrade();porch(1);porch(-1);squarePiers()
+    apron();plinth();balustrade();porch(1);porch(-1);porchReturns();squarePiers()
   },pi+towerAzimuth,'Lingyun_Platform')
 }
 
@@ -340,12 +358,50 @@ export function trackBoundary(k){
   k.mesh(g,new T.MeshStandardMaterial({map:track,roughness:.96}),stadium.x,-.04,stadium.z,false).name='Athletics_1580045776'
 }
 
+// Only the ground-floor use is documented. Fit the inferred upper returns
+// to the registered wall edges and the window pitch of blockShell().
+function clinicReturns(k,site,h){
+  const {ring,box:centre,levels}=site.block,step=h/levels
+  ring.forEach(([x,z],i)=>{
+    const [u,v]=ring[(i+1)%ring.length],cx=(u+x)/2,cz=(v+z)/2
+    let yaw=Math.atan2(v-z,u-x)
+    if((cz-centre.z)*Math.cos(yaw)<(cx-centre.x)*Math.sin(yaw))yaw+=pi
+    const facing=Math.cos(yaw-site.yaw)
+    if(facing>.99)return
+    const len=Math.hypot(u-x,v-z),n=Math.max(1,Math.round(len/3.65)),pitch=len/n
+    const rear=facing<-.99,bays=rear?Math.max(1,n-4):(n%2||2),span=bays*pitch
+    k.local(cx,cz,1,1,1,()=>{
+      const {box}=k,depth=rear?1.06:.67
+      for(const s of [-1,1]){
+        box(maroon,s*span/2,(h+step)/2,depth/2,.43,h-step,depth+.42)
+        box(0xa44b34,s*(len/2-.22),(h+step)/2,.21,.6,h-step,.74)
+      }
+      box(pale,0,h-.11,.49,len+.36,.24,1.17)
+      for(let j=1;j<levels;j++){
+        const y=j*step
+        box(pale,0,y,depth/2,span+.56,.22,depth+.56)
+        if(rear){
+          box(0xa44b34,0,y+.36,depth,span,.52,.18)
+          box(stone,0,y+.66,depth,span,.09,.25)
+          box(sill,0,y+1.02,depth,span,.08,.095)
+          for(let t=1;t<2*bays;t++)box(sill,(t-bays)*pitch/2,y+.84,depth,.05,.34,.06)
+        }else{
+          // The central stack is framed separately from the two window runs.
+          for(const s of [-1,1])box(stone,s*(len+span)/4,y+.74,.32,(len-span)/2,.13,.77)
+          for(let t=-1;t<=1;t++)box(sill,t*span/4,y+step/2,depth,.09,step-.22,.23)
+        }
+      }
+    },yaw,'Yishui_Clinic')
+  })
+}
+
 export function clinicFront(k,site,h){
   const {point:[x,z],yaw}=site
+  clinicReturns(k,site,h)
   k.local(x,z,1,1,1,()=>{
-    const {box,wall,cyl}=k
+    const {box,wall,cyl}=k,step=h/site.block.levels,pitch=3.78,span=9*pitch
     for(let i=-4;i<=4;i++){
-      const u=i*3.78
+      const u=i*pitch
       box(0x85523b,u,1.82,.22,3.76,3.62,.35)
       const door=Math.abs(i)<2
       box(0x435f60,u,door?1.62:1.97,.447,3.57,door?3.23:2.32,.145)
@@ -353,21 +409,29 @@ export function clinicFront(k,site,h){
       box(0x91978e,u,2.62,.56,3.62,.057,.047)
       if(!door)box(stone,u,.45,.56,3.76,.89,.7)
       if(door)for(const s of [-1,1])cyl(0xd6d5ca,u+s*.13,1.27,.637,.028,.84)
-      for(let j=1;j<site.block.levels;j++){
-        const y=h*j/site.block.levels
-        box(pale,u,y,.65,3.83,.18,1.43)
-        box(0x9d4935,u,y+1.03,1.31,3.8,.083,.124)
-        for(let t=-6;t<=6;t++)box(sill,u+t*.29,y+.58,1.305,.039,.83,.052)
-        box(0xa44b34,u-1.83,y+1.85,1.22,.27,3.7,.32)
-      }
     }
+    for(let i=0;i<=9;i++){
+      const end=i===0||i===9
+      box(0xa44b34,i*pitch-span/2,(h+step)/2,end?.66:1.22,end?.42:.27,h-step,end?1.5:.32)
+    }
+    for(let j=1;j<site.block.levels;j++){
+      const y=j*step
+      box(pale,0,y,.65,span+.48,.2,1.53)
+      box(0x9d4935,0,y+1.03,1.31,span,.083,.124)
+      box(stone,0,y+.29,1.31,span,.38,.18)
+      for(let i=0;i<9;i++)for(let t=1;t<=8;t++)box(sill,(i+t/9)*pitch-span/2,y+.74,1.305,.05,.54,.061)
+    }
+    box(pale,0,h-.11,.69,span+.54,.24,1.6)
+    box(maroon,0,h-.52,1.44,5.12,1.1,.18)
     for(const s of [-1,1])for(const u of [3.71,7.5]){
       box(stone,s*u,1.93,3.59,.59,3.86,.58);wall(s*u,3.59,.59,.58,4)
       box(sill,s*u,.32,3.59,.65,.65,.67)
+      box(pale,s*u,3.65,3.59,.85,.23,.86)
     }
     box(0x6b5045,0,3.91,2.23,16.69,.32,4.82)
     box(pale,0,4.15,2.28,17.17,.24,4.97)
     box(0xecece3,0,3.64,4.72,11.37,1.04,.18)
+    for(const s of [-1,1])box(maroon,s*6.97,3.78,4.65,2.57,.48,.21)
     k.sign('顺德校区门诊部',0,3.67,4.83,8.14,.95,0,true)
     for(const s of [-1,1]){
       box(stone,s*9.57,.24,3.15,3.36,.48,1.41);wall(s*9.57,3.15,3.36,1.41,.88)

@@ -41,7 +41,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
   const {umbrella,shade}=accessories(root,hero,variant)
   let lastTime=-Infinity,lastYaw=0,turn=0,wasRowing=false
 
-  function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false){
+  function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false,stairFloor=null){
     const sin=Math.sin(phase),cos=Math.cos(phase),idle=Math.sin(t*2.7)
     const amp=smoothstep(v,0,1.45),run=smoothstep(v,3.25,6.55)
     const stride=sin*amp,swing=cos*amp,air=clamp(jump,0,1)
@@ -78,9 +78,19 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       height=hipY;z=hipZ
       body.rotation.set(-.49+.012*Math.sin(phase*2),0,0)
     }else{
-      reachZ=stride*(.321+.102*run)
+      reachZ=stride*(stairFloor?.19:.321+.102*run)
       flight=.084*run*smoothstep(Math.abs(stride),.68,1)
       height=Math.sqrt(.795**2-reachZ**2)+soleOffset-.054*run*swing*swing+flight
+      if(stairFloor){
+        const sn=Math.sin(root.rotation.y),cs=Math.cos(root.rotation.y),p=root.position
+        for(const limb of limbs){
+          const x=limb.leg.position.x,z=-limb.side*reachZ
+          const toe=stairFloor(p.x+cs*x+sn*(z-.19),p.z-sn*x+cs*(z-.19))
+          const heel=stairFloor(p.x+cs*x+sn*(z+.08),p.z-sn*x+cs*(z+.08))
+          limb.level=clamp(Math.max(toe,heel)-p.y+jump,-.16,.16)
+          height=Math.min(height,Math.sqrt(.798**2-reachZ**2)+soleOffset+limb.level)
+        }
+      }
       body.rotation.set(-.041*amp-.142*run-.11*air,-.109*stride,.027*swing)
     }
     body.position.set(0,height-.01+idle*.004,z)
@@ -113,7 +123,8 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
         }
         reach(body,limb,1.04,.264)
       }else{
-        step(angles,height-flight,stride*s,Math.max(0,swing*s),reachZ*s,run,air,s)
+        if(stairFloor)solveLeg(height-limb.level-soleOffset-.165*Math.max(0,swing*s)**2,reachZ*s,0,angles)
+        else step(angles,height-flight,stride*s,Math.max(0,swing*s),reachZ*s,run,air,s)
         if(umbrella.visible&&s>0){
           aim.copy(umbrella.position);aim.y-=.802
           orientation.setFromEuler(euler.set(0,0,Math.PI/2));reach(body,limb,1.33)

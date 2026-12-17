@@ -2,6 +2,8 @@ import * as T from 'three'
 import {paint} from './draw.js'
 import {bounds,terraces,libraryArcade} from './layout.js'
 import {libraryGallery} from './official-plan.js'
+import {buildingPalette} from './building-palette.js'
+import {brickSurface,reflectedTrees} from './photo-surfaces.js'
 
 const stone=0xddd9cd,cap=0xeee9dd,granite=0xaaa79f,red=0xa45245,shadow=0x683931
 const wood=0x572f2a,frame=0x663b32,slate=0x303a4b,pi=Math.PI
@@ -12,18 +14,7 @@ const sides=[-1,1]
 let masonry
 export function libraryMasonry(){
   if(masonry)return masonry
-  const map=paint(768,768,c=>{
-    c.fillStyle='#c18c79';c.fillRect(0,0,768,768)
-    const bond=['#a55143','#a95648','#a35347','#aa584b','#a75446','#9f4f43','#ae5849']
-    for(let j=0;j<48;j++)for(let i=0;i<=16;i++){
-      const x=i*48-(j%2)*24,y=j*16,n=i%16
-      c.fillStyle=bond[(n*103+j*37+n*j*3+n*n+3*j*j)%bond.length]
-      c.fillRect(x,y,47,15)
-      c.fillStyle='#47160738';c.fillRect(x,y,47,1.2)
-    }
-  })
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  masonry=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.016,roughness:.91,side:T.DoubleSide})
+  masonry=brickSurface(buildingPalette(1).wall)
   masonry.name='Library brick'
   return masonry
 }
@@ -40,6 +31,7 @@ function glazing(k,zone){
       light.addColorStop(.66,['#5e5a53','#474447','#4f5355'][i%3])
       light.addColorStop(1,'#2d3230')
       c.fillStyle=light;c.fillRect(i*64,0,64,256)
+      reflectedTrees(c,i*64,0,64,256,i,.32)
       c.fillStyle='#ddceb52b';c.fillRect(i*64+3,12,2,220)
       if(i%3===0){c.fillStyle='#d2c9b52b';c.fillRect(i*64+5,7,16,231)}
     }

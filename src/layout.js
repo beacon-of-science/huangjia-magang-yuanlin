@@ -1,6 +1,6 @@
 import data from './campus.json' with {type:'json'}
 import {hill,hillHeight} from './wish-tree.js'
-import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan,axisCentre,flagSquare,libraryCanopy,planRing} from './official-plan.js'
+import {calibratedBlocks,planTower,axisPaths,avenueCrossings,standBoxes,fromPlan,axisCentre,flagSquare,libraryCanopy,planRing,zijing} from './official-plan.js'
 
 export const {boundary,gate,water,parks,roads,points}=data
 export const fields=[...data.fields]
@@ -28,7 +28,8 @@ for(const [id,name,x,z,w,d,levels] of guideBlocks){
     [[a,b],[a,-b],[a-7,-b],[a-7,-b+2],[-a+7,-b+2],[-a+7,-b],[-a,-b],[-a,b],[-a+7,b],[-a+7,b-1],[a-7,b-1],[a-7,b]]
   footprints.push({id,name,levels,estimated:true,type:id==='canteen-estimate'?'university':'dormitory',ring:outline.map(([u,v])=>[x+u,z+v]),holes:[]})
 }
-export const shopDoor={x:471,z:-423.8,yaw:Math.PI,name:'如意坊 7-Eleven'}
+const shopBay=fromPlan([2946,3430])
+export const shopDoor={x:shopBay[0],z:shopBay[1]-3.75,yaw:Math.PI,name:'如意坊 7-Eleven',point:shopBay}
 export const wishPoint={x:hill.x,z:hill.z+3,yaw:0,name:'许愿树'}
 export const wetlandTrails=[
   [[111,-634],[83,-649],[67,-665],[71,-686],[85,-702],[109,-707],[122,-714]],
@@ -68,7 +69,10 @@ export const bounds=ring=>{
 export const gateway=bounds(gate),limits=bounds(boundary)
 export const tower=planTower
 export const culture=locationOf('校区文化广场')
-export const screenWall={x:1.43,z:-19.4,half:8.5,depth:1.42}
+// The entrance road crosses the axis before the inscription wall. Its exact
+// setback is inferred from the first paved island beyond Zhujiang Avenue.
+export const entryCrossing=pathTo(441600904).points.find(([x,z])=>Math.abs(x)<3&&z>-45)
+export const screenWall={x:gateway.x,z:entryCrossing[1]-17.65,half:8.5,depth:1.42}
 export const flagBase={x:axisCentre[0],z:axisCentre[1],half:4.76,depth:1.92}
 export const trackRing=fields.find(f=>f.id===1580045776).ring
 const [northEast,northWest,southWest]=trackRing
@@ -106,7 +110,7 @@ export function nearFence(x,z){
   return Math.abs(Math.hypot(u,Math.max(0,v-stadium.halfStraight))-stadium.radius)<.62
 }
 export function civicObstacle(x,z,pad=0){
-  return Math.hypot(x-hill.x,z-hill.z)<.93+pad||libraryObstacle(x,z,pad)||[screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
+  return Math.hypot(x-hill.x,z-hill.z)<.93+pad||zijingBarrier(x,z,pad)||libraryObstacle(x,z,pad)||[screenWall,flagBase].some(p=>Math.abs(p.x-x)<p.half+pad&&Math.abs(p.z-z)<p.depth+pad)||
     !!standFloor(x,z)?.blocked
 }
 export const hong=pathTo(1580045775)
@@ -147,6 +151,27 @@ export function archSoffit(t){
   const a=t*spans%1,phase=2*a-1
   return (bridgeHeight(t)-.32)*Math.sqrt(Math.max(0,1-phase**2))-.24
 }
+const nearZijing=(x,z)=>Math.abs(x-zijing.x)<31&&Math.abs(z-zijing.z)<31
+function zijingBarrier(x,z,pad){
+  if(!nearZijing(x,z))return false
+  const [u,v]=zijing.local(x,z),radius=Math.hypot(u,v)
+  for(const f of [zijing.upper,zijing.lower]){
+    const edge=Math.sqrt(f.start*f.start-f.half*f.half)
+    if(v>edge-pad&&v<f.end+pad&&Math.abs(Math.abs(u)-f.half)<pad+.21)return true
+    if((v<0||Math.abs(u)>f.half-pad)&&Math.abs(radius-f.start)<pad+.28)return true
+  }
+  return false
+}
+function zijingHeight(x,z){
+  const [u,v]=zijing.local(x,z),radius=Math.hypot(u,v)
+  for(const f of [zijing.upper,zijing.lower]){
+    if(radius<=f.start)return f.h
+    if(Math.abs(u)<=f.half&&v>=f.start-1.2&&v<f.end){
+      return f.base+Math.min(f.count,Math.ceil((f.end-v)/f.tread))*zijing.rise
+    }
+  }
+  return 0
+}
 export function ground(x,z){
   const stand=standFloor(x,z)
   if(stand)return stand.height
@@ -169,13 +194,19 @@ export function ground(x,z){
     if(depth<-.4||depth>t.length||Math.abs(dx*t.c+dz*t.s)>t.w/2)continue
     return stairHeight(t,depth)
   }
-  const radius=Math.hypot(x-altar.x,z-altar.z)
-  if(radius<18.8)return Math.min(7,Math.ceil((18.8-radius)/.41))*.15
+  if(nearZijing(x,z))return zijingHeight(x,z)
   if(nearPath(hong,x,z,.12))return bridgeHeight(onPath([x,z],...hong.points))+.12
   return bridges.some(r=>nearPath(r,x,z))?.115:0
 }
 // Mapped road surfaces continue over a few short breaks in the shoreline data.
 export const walkable=(x,z)=>contains(boundary,x,z)&&(!wet(x,z)||roads.some(b=>nearPath(b,x,z,-.22)))
+// Reject a sideways step onto a terrace wall, including while jumping. This
+// runs per movement substep, shorter than the shallowest tread in either flight.
+export function canStep(x,z,nextX,nextZ){
+  if(!walkable(nextX,nextZ))return false
+  if(!nearZijing(nextX,nextZ)&&!(Math.abs(nextX-stair.x)<24&&Math.abs(nextZ-stair.z)<27))return true
+  return !zijingBarrier(nextX,nextZ,.335)&&Math.abs(ground(nextX,nextZ)-ground(x,z))<.23
+}
 export function canRow(x,z){
   if(roads.some(b=>b!==hong&&nearPath(b,x,z,1.7)))return false
   if(nearPath(hong,x,z,1.8)){
@@ -202,9 +233,12 @@ const matches=[1234356433,22070478,1347352446,1580039809,1580039807,1347352454,
   22070477,1347205996,1347453885,1347352436,1347352437,1347352439,1347352442,
   1347352443,1347352444,1347352445,1347352451,1580039812,1580039823,1580069533,
   1580069559,1580069560,1580069561,engineeringId,...guideBlocks.map(b=>b[0])]
-const axes={[engineeringId]:engPoint([0,49]),1234356431:[-332,14],1347352448:[123,-317],
-  1347352450:[163,-312],1347352454:[144,-246],1347352446:[60,-275],1580039809:[-60,-269],1580069563:[-269,-470],
-  22070477:[-326,-353],1580069560:[579,-12],1580069561:[-297,-449]}
+const axes={[engineeringId]:engPoint([0,49]),1234356431:[-332,14],1580069563:[-269,-470],
+  22070477:[-326,-353],1580069560:[579,-12],1580069561:[-297,-449],
+  1347205996:fromPlan([3064,3445]),1234356429:fromPlan([3118,1795]),1580069559:fromPlan([2743,1939])}
+// The lab directory identifies the building ends. Classroom door positions are
+// estimates from the plaza, lanes and gallery ends rather than numbered doors.
+const wallDoors={2:[4,.51],5:[3,.5],16:[4,.5],17:[3,.31],18:[3,.32],3:[3,.5],4:[0,.5],19:[4,.5],20:[1,.5],21:[6,.5]}
 // SMU phase-one structural storeys, used per complex where individual heights are unavailable.
 const storeys={22070477:5,22070478:7,1234356433:5,1234356435:3,1347453886:8,1580069533:7,1580069563:6}
 for(const block of footprints){
@@ -239,8 +273,12 @@ export function entrance(id){
     const yaw=Math.PI+Math.atan2(b[1]-a[1],b[0]-a[0])
     return {x:x-Math.sin(yaw)*3.6,z:z+Math.cos(yaw)*3.6,yaw,block,point:[x,z],inferred:false}
   }
-  if(block.id===1580039823)return {x:box.x,z:box.top-2.81,yaw:Math.PI,block,point:[box.x,box.top],inferred:true}
-  const [x,z]=axes[block.id]||[box.x,box.bottom+1]
+  if(block.id===1580039823){
+    const [x,z]=zijing.point(0,zijing.body+2.4)
+    return {x,z,yaw:Math.PI+zijing.yaw,block,point:zijing.point(0,zijing.body),inferred:true}
+  }
+  const fixed=wallDoors[id]
+  const [x,z]=fixed?mixPoint(ring[fixed[0]],ring[(fixed[0]+1)%ring.length],fixed[1]):axes[block.id]||[box.x,box.bottom+1]
   let nearest=Infinity,edge
   ring.forEach((a,j)=>{
     const b=ring[(j+1)%ring.length],dist=segmentDistance(x,z,a,b)
@@ -248,7 +286,8 @@ export function entrance(id){
   })
   const [a,b]=edge
   const p=mixPoint(a,b,onPath([x,z],a,b)),angle=Math.atan2(b[1]-a[1],b[0]-a[0])
-  const yaw=Math.cos(angle)<0?angle+Math.PI:angle
+  const inside=contains(ring,p[0]-.13*Math.sin(angle),p[1]+.13*Math.cos(angle))
+  const yaw=inside?angle+Math.PI:angle
   const door={x:p[0]-Math.sin(yaw)*3.6,z:p[1]+Math.cos(yaw)*3.6,yaw,block,point:p}
   door.inferred=!!block.estimated||(!block.name&&!autumnWings.includes(id))||id===5
   return door
@@ -273,6 +312,21 @@ export function stairHeight(t,depth){
 // A frontal student-affairs photo resolves an 84 px opening on a 135.5 px pitch.
 // Only the ratio comes from the photograph. The scale comes from the plan.
 const canopy=bounds(libraryCanopy),stair=terraces[1],outer=(canopy.w-1.82)/2
+export function stairApproach(id){
+  if(id===35){
+    const [x,z]=zijing.point(0,zijing.lower.end+6.8)
+    return {x,z,yaw:Math.PI+zijing.yaw,pitch:-.195}
+  }
+  if(id===1){
+    const d=stair.length+6.5
+    return {x:stair.x-stair.s*d,z:stair.z+stair.c*d,yaw:stair.yaw,pitch:-.304}
+  }
+}
+export function onEntranceLanding(id,x,z){
+  if(id===35)return ground(x,z)>=zijing.upper.h-.01
+  if(id===1)return ground(x,z)>=stair.h-.01
+  return true
+}
 const pitch=outer*.6,radius=pitch*42/135.5,front=canopy.bottom-stair.z-.8
 export const libraryArcade={canopy,outer,pitch,radius,front,
   piers:[[-outer,-pitch-radius],[-pitch+radius,-radius],[radius,pitch-radius],[pitch+radius,outer]],
@@ -296,12 +350,12 @@ export const clinicApproach=[clinicDoor[0],clinicDoor[1]+6.2]
 export const towerWalk=[towerLanding,culture,[201.56,-554.8],[206.3,-574.42],clinicApproach,clinicDoor]
 // Centre lines follow the bends in each registered gallery. Ground paths run below the decks.
 export const galleryWalks=[
-  [1347352447,[[92.5,-275.3],[91,-288],[91,-296.6],[108.3,-297.6],[109.1,-319.4]]],
+  [1347352447,[[93.76,-272.4],[91,-288],[91,-296.6],[108.3,-297.6],[109.1,-319.4]]],
   [1347352449,[[137.1,-330],[143.55,-329.64],[143.65,-325.5],[152.8,-326.58]]],
-  [1347352452,[[107.5,-263.4],[115.7,-263.7]]],
+  [1347352452,[[102.15,-263.36],[115.7,-263.7]]],
   [1347352455,[[183.4,-265],[178.1,-265],[176.2,-277],[178.55,-316.5]]],
-  [1580039813,[[-90.2,-267.55],[-91.8,-271.55]]],
-  [1580039814,[[-94.25,-258.4],[-119,-258.4]]],
+  [1580039813,[[-90.12,-264.79],[-92.16,-271.42]]],
+  [1580039814,[[-95.34,-257.74],[-119,-258.4]]],
   [1580039815,[[-181,-257.3],[-185,-257.3],[-185.54,-274],[-185.98,-307.3]]]
 ].map(([id,points])=>({id,points,width:2.3,foot:true}))
 export function clearVista(x,z){
@@ -327,34 +381,42 @@ export const paths=[
   {width:2.9,points:[[521.49,-472.52],[521.4,-481.74],[514.22,-481.74],[514.08,-495.81]]},
   {width:2.9,points:[[514,-526.1],[513.85,-551.23]]},
   {width:2.9,points:[[410.58,-492.84],[410.46,-506.26],[403.32,-506.23],[403.19,-516.6]]},
-  {width:15,points:[[gateway.x,48],[gateway.x,-37]]},
+  {width:15,points:[[gateway.x,48],[gateway.x,entryCrossing[1]],[screenWall.x,screenWall.z+4]]},
   ...axisPaths,...avenueCrossings,
   {width:4.2,points:[fromPlan([4875.5,3110]),[flagBase.x,flagBase.z+4],fromPlan([5083.5,3110])]},
   {width:5,points:[[flagBase.x,flagBase.z-4],entrance(0).point]},
-  {width:9,points:[[0,-452],[terraces[1].x,-510]]},
+  {width:9,points:[zijing.point(0,zijing.lower.end),[terraces[1].x,-510]]},
   {width:4,points:[[33,-415],[62,-416],[68,-415]]},
   {width:4,points:[hong.points[1],[166,-476],[158,-484],[154,-493]]},
   {width:4,points:[[398,-328],[392,-389]]},
   {width:4,points:[[415,-328],[635,-328]]},
   {width:4,points:[[0,-343],[-70,-343]]},
   {width:4,points:[[0,-343],[67,-343]]},
-  {width:4,points:[[0,-451],[0,-464],[terraces[1].x,-507],[terraces[1].x,terraces[1].z-17.8],entrance(36).point]},
+  {width:4,points:[zijing.body+2.4,zijing.upper.start,zijing.upper.end,zijing.lower.start,zijing.lower.end,zijing.lower.end+3].map(v=>zijing.point(0,v))},
+  {width:4,points:[zijing.point(0,zijing.lower.end+3),[terraces[1].x,-507],[terraces[1].x,terraces[1].z-17.8],entrance(36).point]},
   {width:4,points:[[0,-497],[-40,-497],entrance(44).point]},
   {width:4,points:[[60,-273.7],[60,-239]]},
   {width:4,points:[[-60,-267.5],[-60,-237]]},
-  ...[2,3,5,16,20,21,33,34].map(id=>{
+  ...[2,16,33,34].map(id=>{
     const {x,point}=entrance(id)
     return {width:3.6,points:[point,[x,-238]]}
   }),
   {width:4.1,points:[[67,-311],[80,-311],[99,-311],[122.98,-311],[164,-311],[199,-311],[235,-311]]},
   {width:4.1,points:[[-70,-310],[-76,-305],[-104,-305],[-135,-305],[-173,-304],[-207,-304],[-215,-313]]},
-  ...[4,17,18,19].map(id=>{
-    const {x,point}=entrance(id)
-    return {width:3.6,points:[point,[x,x>0?-311:-305]]}
-  }),
+  {width:3.6,points:[entrance(3).point,[-105,-286.3],[-105,-238]]},
+  {width:3.6,points:[entrance(4).point,[-70,-327],[-70,-310]]},
+  {width:3.6,points:[entrance(5).point,[144.2,-311]]},
+  {width:3.6,points:[entrance(17).point,[216,-326],[216,-311],[199,-311]]},
+  {width:3.6,points:[entrance(18).point,[76,-329],[76,-311]]},
+  {width:3.6,points:[entrance(19).point,[-215,-321],[-215,-313]]},
+  {width:3.6,points:[entrance(20).point,[-244,-257],[-244,-237]]},
+  {width:3.6,points:[entrance(21).point,[-111,-258.3],[-111,-238]]},
   {width:4,points:[[399,-85],[410,-84],[410,1],[531,1]]},
   {width:4,points:[[409,-462],[409,-432]]},
-  {width:5.3,points:[[556,-431],[521.5,-431],entrance(11).point,[486,-431],[471,-431],[shopDoor.x,shopDoor.z]]},
+  {width:5.3,points:[[556,-431],[521.5,-431],entrance(11).point,[486,-431],[shopDoor.x,-431],[shopDoor.x,shopDoor.z]]},
+  {width:4.2,points:[[444,-431],entrance(24).point]},
+  {width:5.2,points:[[402,-37],entrance(7).point]},
+  {width:4,points:[[520,-99],entrance(37).point]},
   {width:6,points:[entrance(14).point,[355,-417],[355,-431]]},
   {width:3.8,points:[[116,-616],[111,-634],[hill.x,hill.z+hill.radius],[wishPoint.x,wishPoint.z]]},
   {width:3.5,points:[[111,-634],[140,-642],[157,-646],gardenCenters[38]]},
@@ -390,7 +452,7 @@ export const paths=[
   {width:4.5,points:[[412.8,-650.78],[379.8,-650.78],[379.8,-654]]},
   {width:4.5,points:[[371.8,-588],[417,-588],[417,-650],[412.8,-650.78]]},
   ...[-1,1].flatMap(s=>[
-    {width:5.6,points:[[gateway.x,1],[1.5,-7],[1.5+11.5*s,-12],[1.5+11.5*s,-26],[1,-33],[1,-37]]},
+    {width:5.6,points:[entryCrossing,[screenWall.x+11.7*s,screenWall.z+7],[screenWall.x+11.7*s,screenWall.z-8],[s>0?27.4:-24.3,screenWall.z-17]]},
     {width:5,points:[fromPlan([4978-s*104,3080]),[flagBase.x+s*7,flagBase.z+5],[flagBase.x+s*7,flagBase.z-4],[flagBase.x,flagBase.z-5.2]]},
     {width:4,points:[trackPoint(s*55,42),trackPoint(s*55,0),trackPoint(s*55,-42)]}
   ]),

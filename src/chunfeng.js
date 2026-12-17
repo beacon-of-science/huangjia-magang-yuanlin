@@ -2,40 +2,55 @@ import * as T from 'three'
 import {paint} from './draw.js'
 import {chunfengSites} from './layout.js'
 import {archive,buildingRecord} from './building-references.js'
+import {buildingPalette} from './building-palette.js'
+import {patina,reflectedTrees} from './photo-surfaces.js'
 
-const vermilion=0xa65c4e,red=0xae513a,wood=0x57362f,dark=0x352725,ochre=0xce9960
-const granite=0xb9b3a9,stone=0xe6dece,rail=0x56544a
+const {wall:vermilion,trim:stone}=buildingPalette(9)
+const red=0xa45849,wood=0x57362f,dark=0x352725,ochre=0xce9960
+const granite=0xb9b3a9,rail=0x56544a
 const lobby=4.55,storey=3.22,eaves=lobby+5*storey
 
 export function residenceKit(k,reference,roof){
   const pane=paint(512,512,c=>{
     const gradient=c.createLinearGradient(0,0,0,512)
-    gradient.addColorStop(0,'#213333');gradient.addColorStop(.54,'#527276');gradient.addColorStop(1,'#24372f')
+    gradient.addColorStop(0,'#213333');gradient.addColorStop(.4,'#628288');gradient.addColorStop(1,'#24372f')
     c.fillStyle=gradient;c.fillRect(0,0,512,512)
-    for(let u=0;u<2;u++){
-      c.fillStyle='#74837b';c.fillRect(13+u*250,10,3,483)
-      c.fillStyle='#172324';c.fillRect(243+u*250,0,13,512)
+    reflectedTrees(c,0,0,512,512,2,.28)
+    // The two sliding pairs and frosted side light stay on the original AO shell.
+    c.fillStyle='#b2c4bd55';c.fillRect(9,133,118,360)
+    for(let u=0;u<4;u++){
+      const x=128*u
+      c.fillStyle='#233332';c.fillRect(x-5,0,10,512)
+      c.fillStyle='#9ba79e';c.fillRect(x+5,9,3,484)
+      c.fillStyle='#d2e3dc55';c.fillRect(x+11,12,2,475)
     }
     c.fillStyle='#2b2f2e';c.fillRect(0,121,512,12);c.fillRect(0,493,512,19)
+    c.fillStyle='#acb7a8';c.fillRect(0,133,512,3)
     c.lineWidth=18;c.strokeStyle='#443b35';c.strokeRect(0,0,512,512)
   })
   const lit=paint(512,512,c=>{
     c.fillStyle='#000';c.fillRect(0,0,512,512)
     for(let j=0;j<5;j++)for(let i=0;i<6;i++)if((i*5+j*3)%7<3){
       c.fillStyle=(i+j)%3?'#ffdb9c':'#cde4df'
-      c.fillRect(i*512/6+3,512-(j+1)*512/5+4,78,95)
+      const y=512-(j+1)*512/5
+      for(let p=0;p<4;p++){
+        const x=(i+p/4)*512/6+1.6
+        c.fillRect(x,y+3,18,20);c.fillRect(x,y+28,18,69)
+      }
     }
   })
   pane.wrapS=pane.wrapT=lit.wrapS=lit.wrapT=T.RepeatWrapping;lit.repeat.set(1/6,1/5)
   const glass=new T.MeshStandardMaterial({map:pane,roughness:.32,metalness:.15,emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0,side:T.DoubleSide})
   glass.name='CampusWindows'
-  const masonry=new T.MeshStandardMaterial({color:0xded2be,roughness:.9,side:T.DoubleSide})
+  const masonry=new T.MeshStandardMaterial({color:vermilion,roughness:.9,side:T.DoubleSide})
   const brickMap=paint(512,1024,(c,w,h)=>{
-    c.fillStyle='#a94e40';c.fillRect(0,0,w,h)
-    for(let j=0;j<64;j++){
-      c.fillStyle='#cc8b70';c.fillRect(0,16*j,w,1.47)
-      for(let i=0;i<10;i++)c.fillRect(i*54+(j%2)*27,j*16,1.42,16)
+    c.fillStyle='#c79f8e';c.fillRect(0,0,w,h)
+    const tones=[1,.92,.98,1.06,.95].map(t=>'#'+new T.Color(vermilion).multiplyScalar(t).getHexString())
+    for(let j=0;j<48;j++)for(let i=0;i<8;i++){
+      c.fillStyle=tones[(j*17+i*7+i*j)%tones.length]
+      c.fillRect((i-(j%2)*.5)*76,j*h/48,74,h/48-1.8)
     }
+    patina(c,'brick',6)
   })
   const redBrick=new T.MeshStandardMaterial({map:brickMap,bumpMap:brickMap,bumpScale:.011,roughness:.86})
   const doorGlass=new T.MeshStandardMaterial({color:0x64888a,transparent:true,opacity:.35,metalness:.11,roughness:.18,side:T.DoubleSide,depthWrite:false})
@@ -192,16 +207,18 @@ export function residenceKit(k,reference,roof){
           }
         }
         box(0x743126,0,eaves+.2,z,span+.9,.39,len+2.41)
-        roof(0,eaves+.49,z-side*.49,span+2.54,len+2.88,2.38)
+        roof(0,eaves+.49,z-side*.49,span+2.54,len+2.88,2.38,false,true,false,true)
       }
       const midZ=-front-gap/2
       for(const s of [-1,1]){
         const u=s*(half-endWidth/2)
         box(stone,u,eaves/2,midZ,endWidth,eaves,gap+.08);wall(u,midZ,endWidth,gap,eaves)
-        roof(u,eaves+.52,midZ,endWidth+1.6,gap+.98,1.86)
+        roof(u,eaves+.52,midZ,endWidth+1.6,gap+.98,1.86,false,true)
         for(let n=0;n<5;n++)box(0xb89b7c,s*(court/2-.48),n*.096+.048,midZ,1.17-n*.18,.096,3.15)
         const len=court/2-5.42,px=s*(court/4+1.18)
-        box(granite,px,.21,midZ,len,.42,2.26);wall(px,midZ,len,2.26,.5)
+        box(granite,px,.21,midZ,len,.42,2.26)
+        // The follow camera can dip below the hedge when looking up at the balconies.
+        wall(px,midZ,len,2.26,.7+.43)
         box(0x466b3b,px,.45,midZ,len-.28,.29,1.94)
         for(let j=0;j<Math.floor(len*1.7);j++)k.blob([0x588046,0x799446,0x3f6e41][j%3],px-len/2+.45+j*.57,.7,midZ,.51,.43,.87)
       }
@@ -220,10 +237,10 @@ export function residenceKit(k,reference,roof){
             box(0xd4b99b,bx+s*bay*.5,12.45,v+face*.16,.2,16.13,.39)
             for(let floor=0;floor<5;floor++){
               const y=lobby+storey*floor,offset=v+face*1.52
-              box(0xeedec4,bx,y+.54,offset,bay-.12,.84,.16)
-              box(0xa85437,bx,y+1.02,offset,bay,.113,.21)
-              box(0x99442c,bx+s*bay*.5,y+storey/2,offset,.25,storey,.245)
-              box(0xa16449,bx,y+.22,offset+face*.094,bay-.39,.074,.037)
+              box(stone,bx,y+.54,offset,bay-.12,.84,.16)
+              box(0x854438,bx,y+1.02,offset,bay,.113,.21)
+              box(red,bx+s*bay*.5,y+storey/2,offset,.25,storey,.245)
+              box(vermilion,bx,y+.22,offset+face*.094,bay-.39,.074,.037)
               if((j+floor+site.id)%3===1){
                 box(0xd5c9b6,bx+s*.93,y+2.32,v+face*.51,.81,.55,.43)
                 for(let l=0;l<4;l++)box(rail,bx+s*.93,y+2.17+l*.096,v+face*.751,.67,.03,.035)

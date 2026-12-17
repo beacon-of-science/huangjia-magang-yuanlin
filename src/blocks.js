@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {footprints,bridges,hong,bridgeHeight,mixPoint,archSoffit,spans,chunfengSites,terraces,isTeachingLink} from './layout.js'
+import {footprints,bridges,hong,bridgeHeight,mixPoint,archSoffit,spans,chunfengSites,terraces,isTeachingLink,shopDoor} from './layout.js'
 import {teachingGallery} from './teaching-gallery.js'
 import {residenceKit} from './chunfeng.js'
 import {frontSteps,rotunda,pavilions} from './landmarks.js'
@@ -13,6 +13,11 @@ import {facultyBuilding} from './faculty.js'
 import {shopFront} from './convenience.js'
 import {lifeEntrance,residenceCourt} from './life-entrances.js'
 import {guideBuilding} from './guide-buildings.js'
+import {zijing} from './official-plan.js'
+import {buildingPalette} from './building-palette.js'
+import {wingRoofs} from './wing-roofs.js'
+import {patina,reflectedTrees,surfaceNormal} from './photo-surfaces.js'
+import {wallFrame} from './teaching-orientation.js'
 
 export function polygonShape({ring,holes=[]}){
   const ring2d=points=>points.map(([x,z])=>new T.Vector2(x,-z))
@@ -21,33 +26,66 @@ export function polygonShape({ring,holes=[]}){
   return outline
 }
 
-function facade(dorm,brick=false){
-  const map=paint(512,512,c=>{
-    c.fillStyle=dorm?'#e6cfb3':brick?'#ac5141':'#e8ddc9';c.fillRect(0,0,512,512)
-    const bond=brick?12:32
-    for(let j=0;j<512;j+=bond){
-      c.fillStyle=brick?'#e7bd9c72':'#533d351a';c.fillRect(0,j,512,1.5)
-      for(let i=(j%(bond*2)?bond*1.5:0);i<512;i+=bond*3)c.fillRect(i,j,1.5,bond)
-    }
-    c.fillStyle='#553f36';c.fillRect(59,62,394,339)
-    const sky=c.createLinearGradient(0,65,0,370)
-    sky.addColorStop(0,'#6c9baf');sky.addColorStop(.56,'#3e6470');sky.addColorStop(1,'#1f3c42')
+const bayMaps=new Map()
+function bayFinish(dorm){
+  if(bayMaps.has(dorm))return bayMaps.get(dorm)
+  const bottom=dorm?346:401
+  const roughnessMap=paint(256,256,c=>{
+    c.fillStyle='#e3e3e3';c.fillRect(0,0,256,256)
+    c.fillStyle='#525252'
     for(let i=0;i<4;i++){
-      c.fillStyle=sky;c.fillRect(68+i*96,70,89,321)
-      c.fillStyle='#e9f8ef88';c.fillRect(69+i*96,72,3,319)
+      const x=34+i*48
+      c.fillRect(x,35,44.5,45.5);c.fillRect(x,84.5,44.5,(bottom-178)/2)
     }
-    c.fillStyle='#654739';c.fillRect(58,161,394,8)
-    const shade=c.createLinearGradient(0,0,0,153)
-    shade.addColorStop(0,'#321c17b9');shade.addColorStop(1,'#321c1700');c.fillStyle=shade;c.fillRect(0,0,512,153)
-    c.fillStyle='#a44730';c.fillRect(0,0,24,512);c.fillRect(488,0,24,512)
-    c.fillStyle='#722c21';c.fillRect(0,0,512,29)
-    c.fillStyle='#b2906b';c.fillRect(50,399,414,13)
-    if(dorm){
-      c.fillStyle='#f3e4bd';c.fillRect(0,346,512,146)
-      c.fillStyle='#925039';for(let j=0;j<18;j++)c.fillRect(j*28,358,13,80)
-      c.fillRect(0,341,512,12)
+  })
+  roughnessMap.colorSpace=T.NoColorSpace;roughnessMap.name='SMU_Window_Roughness'
+  roughnessMap.wrapS=roughnessMap.wrapT=T.RepeatWrapping
+  const normalMap=surfaceNormal(512,(x,y)=>{
+    if(x>=59&&x<453&&y>=62&&y<bottom)return 0
+    const row=y*44/512,col=(x+16*(Math.floor(row)%2))%32
+    return .31*Math.min(1,col,32-col,11.6*Math.abs(row-Math.round(row)))
+  },'SMU_Bay_Bricks')
+  const maps={roughnessMap,normalMap};bayMaps.set(dorm,maps);return maps
+}
+
+function facade(dorm,wall,type='teaching'){
+  const base=new T.Color(wall),stone=type==='sport'||type==='arena',shop=type==='service'||type==='dining'
+  const shades=[.95,1,.89,1.08,.97,1.03,1.12].map(f=>'#'+base.clone().multiplyScalar(f).getHexString())
+  const frame=stone?'#444749':shop?'#48423e':dorm?'#51443b':'#58392e'
+  const map=paint(1024,512,(c,w,h)=>{
+    c.fillStyle='#cca693';c.fillRect(0,0,w,h)
+    for(let j=0;j<88;j++)for(let i=0;i<=64;i++){
+      const x=i*16-(j%2)*8,y=j*h/88
+      c.fillStyle=shades[((i%64)*13+j*31+j*j+i*j)%7];c.fillRect(x,y,15.45,h/88-.56)
     }
-  });map.wrapS=map.wrapT=T.RepeatWrapping
+    patina(c,'brick',6)
+    for(let n=0;n<8;n++){
+      c.save();c.translate(n%4*256,Math.floor(n/4)*256);c.scale(.5,.5)
+      const bottom=dorm?346:401,sky=c.createLinearGradient(0,65,0,bottom)
+      sky.addColorStop(0,stone?'#95a9b3':'#728d98');sky.addColorStop(.49,shop?'#456671':'#425864');sky.addColorStop(1,'#243837')
+      c.fillStyle=frame;c.fillRect(59,62,394,bottom-62)
+      for(let i=0;i<4;i++){
+        const x=68+i*96
+        c.fillStyle=sky;c.fillRect(x,70,89,bottom-79)
+        reflectedTrees(c,x,70,89,bottom-79,n*4+i,.44)
+        if((n*5+i)%9<2){
+          const stop=205+((n*35+i*17)%115)
+          c.fillStyle=dorm?'#c8b79777':'#c8c7ba59';c.fillRect(x,170,89,stop-170)
+          c.fillStyle='#ece2d488';c.fillRect(x,stop,89,3)
+        }
+        c.fillStyle='#d8edf060';c.fillRect(x+1,72,3,bottom-82)
+        c.fillStyle='#110f1340';c.fillRect(x+82,70,7,bottom-79)
+      }
+      c.fillStyle=frame;c.fillRect(58,161,394,8)
+      const shade=c.createLinearGradient(0,0,0,153)
+      shade.addColorStop(0,'#271c18b5');shade.addColorStop(1,'#291d1a00');c.fillStyle=shade;c.fillRect(0,0,512,153)
+      c.fillStyle='#4b302742';c.fillRect(50,bottom+7,414,14)
+      c.fillStyle=stone?'#c5c6c2':'#c2aa8e';c.fillRect(50,bottom-2,414,12)
+      c.fillStyle='#fff8e380';c.fillRect(50,bottom-2,414,3)
+      c.restore()
+    }
+  });map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.25,.5)
+  map.name='SMU_Bays_'+type
   const lights=paint(1024,1024,c=>{
     c.fillStyle='#000';c.fillRect(0,0,1024,1024)
     for(let i=0;i<8;i++)for(let j=0;j<8;j++){
@@ -61,13 +99,13 @@ function facade(dorm,brick=false){
     }
   })
   lights.wrapS=lights.wrapT=T.RepeatWrapping;lights.repeat.set(1/8,1/8)
-  const mat=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.77,emissive:0xffffff,emissiveMap:lights,emissiveIntensity:0})
-  mat.name='CampusWindows';return mat
+  const mat=new T.MeshStandardMaterial({map,...bayFinish(dorm),side:T.DoubleSide,roughness:1,emissive:0xffffff,emissiveMap:lights,emissiveIntensity:0})
+  mat.name='CampusWindows';mat.userData={surface:'masonry and glazing',type};return mat
 }
 
 function blockShell(k,b,height,material,lecture){
   const pos=[],uv=[],ix=[]
-  const base=b.link?4.1:0
+  const base=b.link?4.1:b.site===35?zijing.upper.h:0
   const library=b.id===22070478
   for(const ring of [b.ring,...b.holes])ring.forEach(([x,z],i)=>{
     const [u,v]=ring[(i+1)%ring.length],length=Math.hypot(x-u,z-v)
@@ -112,7 +150,9 @@ function blockShell(k,b,height,material,lecture){
   facadeMesh.name=`${b.name||'Building'}_${b.id}`
   const source=buildingRecord(b)
   facadeMesh.userData={...(b.estimated?{modelId:b.id}:{osmId:b.id}),levels:b.levels,source:source.refs.map(key=>archive[key][1]).join(' '),scope:source.uncertainty}
+  if(b.site>=0)facadeMesh.userData.finish=buildingPalette(b.site)
   if(lecture)facadeMesh.userData.zone=(source.kind==='lab'?'Qiushi_':'Chunhua_')+b.site
+  if(b.site===35)facadeMesh.userData.zone='Zijing_Hall'
   const shape=polygonShape(b)
   const bottom=library?6.5:b.court?height/b.levels:base
   const volume=new T.ExtrudeGeometry(shape,{depth:height+.7-bottom,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,bottom,0)
@@ -148,14 +188,13 @@ function exteriorDetails(k,b,h,kind){
   const housing=kind==='residence'||kind==='staff'
   const teaching=kind==='teaching'||kind==='lab'||kind==='faculty'
   if(!housing&&!teaching&&!['dining','service','arena','meeting','sport'].includes(kind))return
-  const clockwise=T.ShapeUtils.area(b.ring.map(p=>new T.Vector2(...p)))<0
   for(const [j,a] of b.ring.entries()){
     const end=b.ring[(j+1)%b.ring.length],dx=end[0]-a[0],dz=end[1]-a[1],len=Math.hypot(dx,dz)
-    if(len<12)continue
-    const angle=Math.atan2(dz,dx)+(clockwise?0:Math.PI),floors=b.levels,high=h/floors
+    if(len<6)continue
+    const {yaw:angle}=wallFrame(b.ring,j),floors=b.levels,high=h/floors
     k.local((a[0]+end[0])/2,(a[1]+end[1])/2,1,1,1,()=>{
       const {box}=k
-      const bays=Math.round(len/(kind==='arena'?6.2:kind==='lab'?4.08:3.65)),pitch=len/bays
+      const bays=Math.round(len/3.65),pitch=len/bays
       const deep=housing&&len>38
       for(let n=1;n<floors;n++){
         const y=n*high
@@ -172,6 +211,20 @@ function exteriorDetails(k,b,h,kind){
       }
       for(let n=0;n<bays;n++){
         const u=-len/2+(n+.5)*pitch
+        // Use the same opening edges as the bay texture, with a projecting
+        // drip sill, shadowed returns and a metal transom on all elevations.
+        const bottom=b.type==='dormitory'?346:401,span=pitch*394/512
+        const jamb=high*(bottom-62)/512,frame=housing?0x674338:0x4c4541
+        for(let floor=0;floor<floors;floor++){
+          const top=(floor+1-62/512)*high,sill=top-jamb
+          for(const s of [-1,1])box(frame,u+s*span/2,top-jamb/2,.066,.078,jamb,.16)
+          box(frame,u,top-high*103/512,.061,span,.064,.138,null,false)
+          box(stone,u,sill,.134,span+.21,.096,.34)
+          if(kind==='sport'||kind==='meeting'){
+            box(stone,u,top+.067,.26,span+.24,.122,.56)
+            box(0x626464,u,top-jamb/2,.084,.065,jamb,.19)
+          }
+        }
         if(deep){
           box(burgundy,u-pitch/2,h/2+high/2,1.45,.206,h-high,.26)
           for(let i=1;i<floors;i++)if((i+n+b.site)%4===0){
@@ -186,31 +239,34 @@ function exteriorDetails(k,b,h,kind){
           }
         }else if(!housing){
           const broad=kind==='arena'||kind==='meeting'
-          box(broad?burgundy:stone,u,(h+3.7)/2,1.06,broad?.57:.3,h-3.7,.59)
-          if(broad)box(0xe4d5ba,u,h-.7,1.24,.89,.82,.81)
+          box(broad?burgundy:stone,u-pitch/2,(h+3.7)/2,1.06,broad?.57:.3,h-3.7,.59)
+          if(broad)box(0xe4d5ba,u-pitch/2,h-.7,1.24,.89,.82,.81)
         }
       }
       box(burgundy,0,h-.34,.83,len+.46,.44,1.88)
       box(stone,0,h-.04,1.76,len+.55,.14,.173)
-    },angle)
+    },angle,`Elevation_${b.site}`)
   }
 }
 
 export function buildBlocks(k,roof,tiles,sites,chunfeng,slate,dormSigns){
-  flagCourt(k);towerCourt(k);shopFront(k)
+  flagCourt(k);towerCourt(k);shopFront(k,shopDoor)
   pavilions(k,tiles)
   residenceKit(k,chunfeng,roof)(sites)
-  const walls=[facade(false),facade(true),facade(false,true)],admin=academicGlazing(false),library=academicGlazing(true)
+  const walls=new Map(),caps=new Map(),admin=academicGlazing(false),library=academicGlazing(true)
   slate.name='SlateTile'
-  const cap=new T.MeshLambertMaterial({color:0x914b34})
   for(const b of footprints){
     if(chunfengSites.includes(b.site))continue
     if(isTeachingLink(b)){teachingGallery(k,b,polygonShape(b),sites);continue}
-    const h=b.site===0?15.6:b.site===1?16.8:b.site===36?28.7:b.id===1580039823?6.12:b.height||b.levels*(b.link?3.78:b.site===7?5.7:b.type==='dormitory'?3.32:3.72)
-    const source=buildingRecord(b),lecture=['teaching','lab'].includes(source.kind),coolRoof=lecture||b.site===7
-    const shape=blockShell(k,b,h,b.site===0?admin:b.site===1||b.site===36?library:walls[coolRoof?2:+(b.type==='dormitory')],lecture)
+    const h=b.site===0?15.6:b.site===1?16.8:b.site===36?28.7:b.site===35?zijing.upper.h+5.18:b.height||b.levels*(b.link?3.78:b.site===7?5.7:b.type==='dormitory'?3.32:3.72)
+    const source=buildingRecord(b),lecture=['teaching','lab'].includes(source.kind)
+    const palette=buildingPalette(b.link?b.id===1580039824?0:39:b.site)
+    const dorm=b.type==='dormitory',key=palette.wall+':'+dorm+':'+source.kind
+    if(!walls.has(key)&&![0,1,36].includes(b.site))walls.set(key,facade(dorm,palette.wall,source.kind))
+    if(!caps.has(palette.roofColor))caps.set(palette.roofColor,new T.MeshLambertMaterial({color:palette.roofColor}))
+    const shape=blockShell(k,b,h,b.site===0?admin:b.site===1||b.site===36?library:walls.get(key),lecture)
     if(b.id===1580039823){rotunda(k,tiles);continue}
-    const roofSlab=k.mesh(new T.ExtrudeGeometry(shape,{depth:.53,bevelEnabled:false}).rotateX(-Math.PI/2),cap,0,h,0)
+    const roofSlab=k.mesh(new T.ExtrudeGeometry(shape,{depth:.53,bevelEnabled:false}).rotateX(-Math.PI/2),caps.get(palette.roofColor),0,h,0)
     roofSlab.name=`Roof_${b.id}`
     if(lecture)roofSlab.userData.zone=(source.kind==='lab'?'Qiushi_':'Chunhua_')+b.site
     if(b.court){
@@ -227,29 +283,31 @@ export function buildBlocks(k,roof,tiles,sites,chunfeng,slate,dormSigns){
     if(source.kind==='lab'){qiushiBuilding(k,b,sites[b.site],h,roof);continue}
     if(b.site===14){
       const {x,z}=b.box
-      roof(x+30.7,h+.63,z,19.64,62.13,3.53)
-      roof(x-2,h+.69,z-5.65,51.46,34.12,4.53)
-      for(const side of [-1,1])roof(x-28.12,h+1.16,z+side*23.72,24.27,23.62,4.41)
+      k.local(x+30.7,z,1,1,1,()=>roof(0,h+.63,0,62.13,19.64,3.53,false,true),Math.PI/2,'Taoran_Roof')
+      roof(x-2,h+.69,z-5.65,51.46,34.12,4.53,false,true)
+      for(const side of [-1,1])roof(x-28.12,h+1.16,z+side*23.72,24.27,23.62,4.41,false,true)
     }
-    if(b.site===7)arenaBuilding(k,b,h,roof)
-    else hip(k,b,h+.54,tiles)
+    if(b.site===7)arenaBuilding(k,b,h,roof,sites[7])
+    else if(b.site!==14&&palette.roof!=='flat'&&!wingRoofs(k,b,h,roof,slate))hip(k,b,h+.54,palette.roof==='slate'?slate:tiles)
     if(b.site<0)continue
     if(b.site===25){clinicFront(k,sites[b.site],h);continue}
-    if(b.site!==14)exteriorDetails(k,b,h,source.kind)
+    if(![7,14].includes(b.site))exteriorDetails(k,b,h,source.kind)
     if(b.site===14){lifeEntrance(k,sites[b.site],roof);continue}
+    if(b.site===24)continue
     const {name,point:[x,z],yaw}=sites[b.site],rot=[0,-yaw,0],sn=Math.sin(yaw),cs=Math.cos(yaw)
     const front=(u,v)=>[x+u*cs-v*sn,z+u*sn+v*cs]
     for(let i=-3;i<=3;i++){
       const [a,d]=front(i*.97,.37)
       k.box(0x203937,a,1.98,d,.92,3.96,.18,rot)
-      k.box(0xe9c882,a,1.85,d+.12,.051,3.35,.09,rot)
+      const [fx,fz]=front(i*.97,.49)
+      k.box(0xe9c882,fx,1.85,fz,.051,3.35,.09,rot)
     }
     for(const s of [-1,1]){
       const [a,d]=front(s*4.15,2.5);k.cyl(0xa33e26,a,2.47,d,.32,4.94);k.wall(a,d,.61,.61,5)
     }
     const [a,d]=front(0,1.86);k.box(0x963821,a,4.83,d,10.5,.66,4.55,rot)
     const [u,v]=front(0,4.18)
-    if(!/^学生公寓 [A-Z]$/.test(name)&&![37,38,39].includes(b.site))k.sign(name,u,4.73,v,6.76,1.36,-yaw)
+    if(!/^学生公寓 [A-Z]$/.test(name)&&![37,38,39].includes(b.site))k.sign(name,u,4.83,v,6.76,1.16,-yaw)
     if(b.type==='dormitory'||b.site===24||b.site===38){
       k.box(0xf1dcc2,a,5.32,d,11.08,.28,5.14,rot)
       k.box(0x735a47,a,5.58,d,10.94,.23,5.03,rot)
@@ -263,8 +321,22 @@ export function buildBlocks(k,roof,tiles,sites,chunfeng,slate,dormSigns){
       k.box(0x704033,a,8.17,d,width,.4,6.62,rot)
       k.box(0xdbcdb6,a,8.5,d,width+.76,.28,6.96,rot)
       if(source.kind!=='dining')k.box(0x9e4830,a,8.84,d,width+1.3,.46,7.29,rot)
-    }else roof(a,5.25,d,11.46,5.3,1.28)
+    }else k.local(a,d,1,1,1,()=>roof(0,5.25,0,11.46,5.3,1.28,false,true),yaw)
   }
+}
+
+function bridgeStone(){
+  const map=paint(512,512,c=>{
+    c.fillStyle='#948c7c';c.fillRect(0,0,512,512)
+    const tones=['#cac3b6','#d3ccbf','#c1bcb2','#c9c4bb','#c4bfb2']
+    for(let j=0;j<8;j++)for(let i=0;i<=4;i++){
+      c.fillStyle=tones[(i%4*3+7*j+j*j)%tones.length]
+      c.fillRect(i*128-j%2*64+1,j*64+1,126,62)
+    }
+    patina(c,'stone',5)
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.name='Hongqiao_Ashlar'
+  return new T.MeshStandardMaterial({map,roughness:.88})
 }
 
 export function buildBridges(k){
@@ -282,8 +354,14 @@ export function buildBridges(k){
       }
       shape.closePath()
       const d=path.width-.37
-      const arch=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}).translate(0,0,-d/2).rotateY(Math.atan2(-dz,dx))
-      k.mesh(arch,new T.MeshLambertMaterial({color:0xbfb6a3}),a[0],0,a[1]).name='Hongqiao'
+      const arch=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false}).translate(0,0,-d/2)
+      const {position,normal,uv}=arch.attributes
+      for(let i=0;i<position.count;i++){
+        const face=Math.abs(normal.getZ(i))>.9
+        uv.setXY(i,position.getX(i)/3.2,(face?position.getY(i):position.getZ(i))/3.2)
+      }
+      arch.rotateY(Math.atan2(-dz,dx))
+      k.mesh(arch,bridgeStone(),a[0],0,a[1]).name='Hongqiao'
       for(const s of [-1,1]){
         const off=s*(d/2+.025)/len
         const at=t=>[a[0]+dx*t+off*dz,archSoffit(t)+.096,a[1]+dz*t-off*dx]
@@ -309,11 +387,20 @@ export function buildBridges(k){
             const p=lower((j+v/6)/parts)
             k.box(0xf0e6cd,p[0],p[1]+.36,p[2],.093,.74,.093)
           }
-          if(j<spans){
-            const t=j/spans,[px,pz]=mixPoint(a,b,t),pierHeight=bridgeHeight(t)
-            k.cyl(0xbdb5a8,px+s*offset*dz,pierHeight*.5-.18,pz-s*offset*dx,.29,Math.max(.24,pierHeight+.11))
+          if(j===parts-1){
+            k.box(0xd4c7ae,end[0],h2+.65,end[2],.24,1.35,.24)
+            k.orb(0xf6ecd3,end[0],h2+1.43,end[2],.19,.22,.19)
           }
         }
+      }
+    }
+    if(main)for(let n=1;n<spans;n++){
+      const t=n/spans,[px,pz]=mixPoint(a,b,t),top=height(t)-.12
+      for(const side of [-1,1]){
+        const off=side*(path.width/2-.17)/len,x=px+off*dz,z=pz-off*dx
+        k.cyl(0xbdb5a8,x,(top-.24)/2,z,.29,top+.24)
+        k.cyl(0xd8d1c2,x,top-.07,z,.344,.14)
+        k.cyl(0xa6a190,x,-.04,z,.38,.28)
       }
     }
   }

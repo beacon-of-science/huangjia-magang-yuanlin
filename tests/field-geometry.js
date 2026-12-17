@@ -3,7 +3,8 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {kit} from '../src/draw.js'
 import {architecture} from '../src/architecture.js'
 import {garden} from '../src/garden.js'
-import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint} from '../src/layout.js'
+import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint,shopDoor,entryCrossing,hong,spans} from '../src/layout.js'
+import {zijing} from '../src/official-plan.js'
 import {guide} from '../src/guide.js'
 import {deckHeight,galleries,labSideDoors,onDeck} from '../src/teaching-access.js'
 import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands,libraryArcade} from '../src/layout.js'
@@ -15,6 +16,23 @@ export async function check(){
   scene.updateMatrixWorld(true)
   const solid=(x,z)=>!!world.capsuleIntersect(new Capsule(new T.Vector3(x,.35,z),new T.Vector3(x,1.52,z),.335))
   const expect=(name,pos,blocked)=>{if(solid(...pos)!==blocked&&!fail.includes(name))fail.push(name)}
+  const [a,b]=hong.points,axis=new T.Vector2(b[0]-a[0],b[1]-a[1]).normalize()
+  const shafts=[],transform=new T.Matrix4()
+  for(const group of scene.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='CylinderGeometry')){
+    for(let i=0;i<group.count;i++){
+      group.getMatrixAt(i,transform)
+      if(Math.abs(new T.Vector3().setFromMatrixScale(transform).x-.29)<.001)shafts.push(new T.Vector3().setFromMatrixPosition(transform))
+    }
+  }
+  for(let i=1;i<spans;i++)for(const side of [-1,1]){
+    const [x,z]=mixPoint(a,b,i/spans),off=side*(hong.width/2-.17)
+    const hits=shafts.filter(p=>Math.hypot(p.x-x-off*axis.y,p.z-z+off*axis.x)<.01)
+    if(hits.length!==1)fail.push(`Hongqiao pier ${i}/${side}: ${hits.length}`)
+  }
+  for(const id of [6,15,24,37,38]){
+    const roofs=scene.children.filter(o=>o.material?.name==='SlateTile'&&(id===6?o.name==='Training_Tile_Skirt':o.userData.zone?.startsWith(`WingRoof_${id}_`)))
+    if(roofs.length!==(id===6?1:3))fail.push(`Missing wing roof ${id}`)
+  }
   for(const side of [-1,1]){
     for(const d of [0,20.06])expect('gate arch',[gateway.x+d*side,gateway.z],false)
     // Approach the exposed face like the movement loop. The triangle octree is one-sided.
@@ -79,7 +97,13 @@ export async function check(){
     }
     for(let v=s.aisles[0];v<s.aisles.at(-1);v+=.2)if(!clear(5.17,v)){fail.push('Rear passage '+v);break}
   }
-  for(let i=0;i<145;i++)expect('shop approach',[471,-432.3+i*.07],false)
+  for(let i=0;i<145;i++)expect('shop approach',mixPoint([shopDoor.x,-432.3],[shopDoor.x,shopDoor.z],i/144),false)
+  for(let i=0;i<360;i++)expect('gate through road',mixPoint([gateway.x,32],[screenWall.x,screenWall.z+2.1],i/359),false)
+  for(const side of [-1,1])for(let i=0;i<200;i++)expect('screen passage',[screenWall.x+11.7*side,entryCrossing[1]-i*.136],false)
+  for(const u of [-3,0,3])for(let v=35;v>12.5;v-=.1){
+    const [px,pz]=zijing.point(u,v),y=ground(px,pz)
+    if(world.capsuleIntersect(new Capsule(new T.Vector3(px,y+.346,pz),new T.Vector3(px,y+1.56,pz),.335))){fail.push('Zijing steps '+[u,v]);break}
+  }
   for(const p of guide){
     const y=ground(p.x,p.z)
     if(world.capsuleIntersect(new Capsule(new T.Vector3(p.x,y+.346,p.z),new T.Vector3(p.x,y+1.56,p.z),.335)))fail.push('Guide '+p.key+' arrival is blocked')
@@ -88,7 +112,7 @@ export async function check(){
     const {point:[x,z],yaw}=entrance(id)
     for(let d=id===11?-12:.96;d<=20;d+=.13)expect('Gate approach '+id,[x-d*Math.sin(yaw),z+d*Math.cos(yaw)],false)
   }
-  for(let i=0;i<=280;i++)expect('Chunlin to store',mixPoint(entrance(11).point,[471,-423.8],i/280),false)
+  for(let i=0;i<=280;i++)expect('Chunlin to store',mixPoint(entrance(11).point,[shopDoor.x,shopDoor.z],i/280),false)
   for(let i=0;i<=160;i++){
     const x=wishPoint.x,z=wishPoint.z+15-i*.1,y=ground(x,z)
     if(world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.35,z),new T.Vector3(x,y+1.56,z),.335))){fail.push('wish hill '+z);break}

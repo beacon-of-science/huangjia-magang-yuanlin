@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint, pick,rand } from './draw.js'
-import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista } from './layout.js'
+import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista,screenWall } from './layout.js'
 import { sites } from './places.js'
 import {polygonShape} from './blocks.js'
 import {gardens,foliage,shrub} from './landscape.js'
@@ -65,7 +65,7 @@ function groundMesh(k){
       }
     }
     if(foot){
-      for(const [x,z,w,d] of [[gateway.x,20,61,61],[1,-19,43,31],[1,-469,65,76],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
+      for(const [x,z,w,d] of [[gateway.x,20,61,61],[gateway.x,-19,43,31],[1,-469,65,76],[screenWall.x,screenWall.z,30,25],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
       for(const site of sites)planes.push(new T.PlaneGeometry(14,12).rotateX(-pi/2).rotateY(-site.yaw).translate(site.x,0,site.z))
     }
     k.mesh(tile(mergeGeometries(planes),10),foot?stone:road,0,foot?-.029:-.014,0,false).name=foot?'Footways':'Roads'
@@ -123,7 +123,7 @@ export function garden(k){
   }
   for(const s of [-1,1]){
     const x=gateway.x+28*s
-    border(x,28,15,false);border(gateway.x+17*s,-17,14,false)
+    border(x,28,15,false);border(screenWall.x+16.4*s,screenWall.z,14,false)
     tree(gateway.x+33*s,21,8,false,true);tree(gateway.x+39*s,30,10,false,true)
     tree(gateway.x+34*s,13,8,false,true);tree(gateway.x+19*s,-15,8,false,true)
     lamp(gateway.x+26*s,21,false);lamp(gateway.x+26*s,35,false)

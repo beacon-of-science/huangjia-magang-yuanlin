@@ -1,50 +1,35 @@
 import * as T from 'three'
-import {bounds,footprints} from './layout.js'
-import {labSideDoors} from './teaching-access.js'
+import {footprints,segmentDistance} from './layout.js'
+import {labAlternates} from './teaching-access.js'
+import {doorPlaque,teachingFrame,teachingRoof,wallFrame} from './teaching-orientation.js'
+import {archTrim,teachingWindow} from './teaching-gallery.js'
+import {buildingPalette} from './building-palette.js'
+import {brickSurface} from './photo-surfaces.js'
 
-const brick=0xa44a38,clay=0xb85b44,soffit=0x64372e,stone=0xe2daca,base=0xa8a69d
-const slate=0x303d51,frame=0x413b37,glass=0x344f59,rail=0x63534a
+const {wall:brick,roofColor:slate,trim:stone}=buildingPalette(3)
+const clay=0x9f4b3e,soffit=0x5d3731,base=0xb2afa7
+const frame=0x413b37,glass=0x344f59,rail=0x63534a
 const pi=Math.PI
 const joints=footprints.filter(b=>b.link).flatMap(({ring})=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]]))
 const same=([x,z],[u,v])=>Math.hypot(x-u,z-v)<.05
-const arch=new T.RingGeometry(.86,1,16,1,0,pi)
 const fan=new T.CircleGeometry(1,16,0,pi)
 const gable=new T.ExtrudeGeometry(new T.Shape([
   new T.Vector2(-1,0),new T.Vector2(1,0),new T.Vector2(0,1)
 ]),{depth:1,bevelEnabled:false})
 
-// Four lights and a transom share one thin, outward-facing insert per window.
-const grille=new T.BufferGeometry(),vertices=[],indices=[]
-for(const [x,y,w,h] of [[-.1875,.55,.014,.65],[0,.55,.022,.65],[.1875,.55,.014,.65],[0,.678,.77,.021]]){
-  const i=vertices.length/3
-  vertices.push(x-w/2,y-h/2,0,x+w/2,y-h/2,0,x+w/2,y+h/2,0,x-w/2,y+h/2,0)
-  indices.push(i,i+1,i+2,i,i+2,i+3)
-}
-grille.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-grille.setIndex(indices);grille.computeVertexNormals()
-
-function crown(k,roof,w,d,h,tower){
-  const y=h+.72
-  if(tower){
-    k.box(soffit,0,h+.47,0,w+2.43,.34,d+2.43)
-    roof(0,y,0,w+3.8,d+3.8,4.35,false,true,true)
-    for(const side of [-1,1]){
-      const z=side*(d/2+1.48)
-      k.instance(gable,stone,0,y-.05,z-(side>0?2.9:0),3.8,2.07,2.9)
-      k.box(stone,0,y-.11,z,8.27,.28,.54)
-      for(const s of [-1,1]){
-        k.box(slate,s*1.93,y+1.06,z-side*1.28,4.7,.19,3.32,[0,0,-s*.5])
-        k.beam(soffit,[0,y+1.58,z+side*.04],[s*2.49,y+.25,z+side*.04],.1,true)
-      }
+function crown(k,roof,w,d,h){
+  const y=h+.72,span=Math.min(w,d),half=w*.25,run=d*.19,rise=half*.55
+  k.box(soffit,0,h+.47,0,w+2.43,.34,d+2.43)
+  roof(0,y,0,w+3.8,d+3.8,span*.29,false,true,true)
+  for(const side of [-1,1]){
+    const z=side*(d/2+1.48)
+    k.instance(gable,stone,0,y-.05,z-(side>0?run:0),half,rise,run)
+    k.box(stone,0,y-.11,z,half*2+.56,.28,.54)
+    for(const s of [-1,1]){
+      k.box(slate,s*half/2,y+rise/2,z-side*run/2,Math.hypot(half,rise)+.39,.19,run+.42,[0,0,-s*Math.atan2(rise,half)])
+      k.beam(soffit,[0,y+rise*.76,z+side*.04],[s*half*.64,y+.25,z+side*.04],.1,true)
     }
-    return
   }
-  const rise=d*.164
-  roof(0,y,0,w+3.28,d+4.72,rise,false,true)
-  // A light centre strip leaves the slate hips and ridge ends exposed.
-  const width=w-d*.82,depth=d*.29
-  k.box(base,0,y+rise*.84,0,width,rise*.4,depth)
-  k.box(0xd0cec2,0,y+rise+.22,0,width+.28,.19,depth+.28)
 }
 
 function dormer(k,x,y,z){
@@ -54,7 +39,7 @@ function dormer(k,x,y,z){
   for(const s of [-1,1]){
     const rot=[0,0,-s*Math.atan(1.19/2.18)]
     box(slate,x+s*1.16,y+1.78,z-1.71,2.83,.2,4.12,rot)
-    box(stone,x+s*1.16,y+1.65,z+.28,2.76,.105,.19,rot)
+    box(0xf3e6bf,x+s*1.16,y+1.64,z+.37,2.8,.19,.18,rot)
   }
   box(frame,x,y+.84,z+.04,2.65,1.13,.13)
   for(let j=-2;j<=2;j++)box(glass,x+j*.51,y+.84,z+.13,.44,.99,.07)
@@ -65,18 +50,19 @@ function archedWindow(k,x,bottom,top,r,z){
   const spring=top-r,span=spring-bottom
   k.box(glass,x,bottom+span/2,z,1.75*r,span,.11)
   k.instance(fan,glass,x,spring,z+.056,.88*r,.88*r,1)
-  k.instance(arch,stone,x,spring,z+.09,r,r,1)
+  k.instance(archTrim,stone,x,spring,z-.1,r,r,.31)
   for(const s of [-1,1]){
-    k.box(stone,x+s*r*.93,bottom+span/2,z+.04,.14*r,span,.13)
+    k.box(stone,x+s*r*.94,bottom+span/2,z+.055,.12*r,span,.31)
     k.beam(frame,[x,spring,z+.1],[x+s*r*.61,spring+r*.61,z+.1],.061,true)
   }
   k.box(frame,x,spring,z+.1,1.74*r,.085,.09)
   k.box(frame,x,(bottom+top)/2,z+.1,.087,top-bottom,.08)
-  k.box(stone,x,bottom,z+.06,2*r+.26,.16,.33)
+  k.box(stone,x,bottom,z+.06,2*r+.26,.16,.52)
 }
 
-function entrance(k,x,step,main,linked=false){
-  const {box}=k,n=main?6:4,width=n*1.02,depth=main?2.75:1.32,height=step*.88
+function entrance(k,x,step,main,linked,name,space){
+  const compact=linked||!main||space<6
+  const {box}=k,n=compact?4:6,width=n*1.02,depth=compact?1.32:2.44,height=step*.81
   const face=linked?.09:.46
   box(frame,x,height/2,face,width+.18,height,.18)
   for(let i=0;i<n;i++){
@@ -85,7 +71,10 @@ function entrance(k,x,step,main,linked=false){
     box(0x527480,u,.864*height,face+.12,.94,.22*height,.08)
     box(0xc5b28c,u+(i%2?-1:1)*.38,1.16,face+.2,.043,.71,.073)
   }
-  if(linked)return
+  if(linked){
+    doorPlaque(k,name,x,height+.22,.38,true)
+    return
+  }
   for(const s of [-1,1]){
     const u=x+s*(width/2+.53)
     box(brick,u,height/2,depth-.35,.57,height,.56)
@@ -96,6 +85,7 @@ function entrance(k,x,step,main,linked=false){
   box(soffit,x,height+.11,depth/2,width+2.47,.24,depth+.59)
   box(stone,x,height+.28,depth/2,width+2.67,.13,depth+.75)
   box(slate,x,height+.39,depth/2,width+2.72,.1,depth+.8)
+  doorPlaque(k,name,x,height+.22,depth+.56,compact)
 }
 
 let directoryMap
@@ -110,29 +100,31 @@ export function prepareQiushi(image){
 
 function directory(k,x){
   if(!directoryMap)return
-  k.box(rail,x,1.66,.23,2.28,1.62,.16)
-  k.mesh(new T.PlaneGeometry(2.16,1.488),new T.MeshLambertMaterial({map:directoryMap}),x,1.66,.32,false).name='Qiushi_Directory'
+  k.box(rail,x,1.66,.56,2.28,1.62,.16)
+  k.mesh(new T.PlaneGeometry(2.16,1.488),new T.MeshLambertMaterial({map:directoryMap}),x,1.66,.66,false).name='Qiushi_Directory'
 }
 
 // Repeat the shell's UV subdivisions on each edge, including split elevations.
 function wingFace(k,len,h,levels,front,door,linked){
   const {box}=k,step=h/levels,n=Math.max(1,Math.round(len/3.65)),pitch=len/n
   const start=linked?Math.min(3,levels):0,low=start*step
-  const gallery=front&&!linked&&len>10,depth=gallery?1.66:.32
+  const gallery=front&&(linked||len>10),depth=gallery?1.66:.32
   for(let j=0;j<=n;j++){
     const x=j*pitch-len/2,atDoor=door!==null&&Math.abs(x-door)<4.45
     const foot=atDoor?step:low
-    if(foot<h)box(j%2?brick:clay,x,(h+foot)/2,depth,.38,h-foot,.46)
+    const pier=j%2===0||j===n
+    if(foot<h)box(pier?clay:brick,x,(h+foot)/2,depth,pier?.57:.38,h-foot,pier?.66:.46)
     if(!foot){
-      box(base,x,.39,depth,.56,.78,.62)
+      box(base,x,.39,depth,pier?.73:.56,.78,pier?.79:.62)
       if(gallery)k.wall(x,depth,.44,.48,h)
     }
-    box(soffit,x,h-.24,depth+.13,.69,.4,.96)
+    box(soffit,x,h-.26,depth+.09,pier?.94:.63,.38,pier?1.13:.91)
+    if(pier)box(clay,x,h-.55,depth,.73,.23,.79)
     if(j===n)continue
     const mid=x+pitch/2
-    for(let f=start;f<levels;f++){
+    for(let f=linked?start-1:start;f<levels;f++){
       if(!f&&door!==null&&Math.abs(mid-door)<3.3)continue
-      k.instance(grille,frame,mid,f*step,.048,pitch,step,1,undefined,false)
+      k.instance(teachingWindow,frame,mid,f*step,.006,pitch,step,1,undefined,false)
     }
   }
   for(let i=Math.max(1,start);i<levels;i++){
@@ -142,71 +134,105 @@ function wingFace(k,len,h,levels,front,door,linked){
       box(brick,0,y+.43,depth,len,.67,.16)
       box(stone,0,y+.79,depth,len,.105,.27)
       box(rail,0,y+1.03,depth,len,.073,.084)
-    }else box(stone,0,y+step*.21,.21,len,.118,.57)
+    }else{
+      box(stone,0,y+step*.21,.21,len,.118,.57)
+      box(soffit,0,y-.21,.21,len,.15,.49)
+    }
   }
 }
 
-function endFace(k,len,h,levels,tower,linked){
-  const {box}=k,step=h/levels,low=linked?Math.min(3,levels)*step:0
-  if(low>=h)return
-  box(brick,0,(h+low)/2,.065,len,h-low,.22)
-  for(const s of [-1,1]){
-    const x=s*(len/2-.33)
-    box(clay,x,(h+low)/2,.25,.57,h-low,.38)
-    if(!low)box(base,x,.45,.25,.76,.9,.61)
-  }
-  if(len<4)return
-  const count=len>14?3:1,pitch=len/(count+.6),r=Math.min(tower?1.65:1.48,pitch*.39,step*.43)
-  for(let i=0;i<count;i++){
-    const x=(i-(count-1)/2)*pitch
-    for(let f=levels-1;f>=0&&f*step>=low;f--){
-      const y=f*step
-      if(f===levels-1){
-        archedWindow(k,x,y+.18*step,h-.38,r,.255)
-      }else if(tower||i===1||count===1){
-        box(glass,x,y+step*.53,.24,r*1.64,step*.66,.13)
-        box(frame,x,y+step*.53,.34,.093,step*.68,.09)
-        box(frame,x,y+step*.68,.34,r*1.65,.085,.09)
-        box(stone,x,y+step*.2,.34,r*1.91,.14,.4)
-      }
+function endBase(k,len,step,floors,door,linked){
+  const n=Math.max(1,Math.round(len/3.65)),pitch=len/n
+  if(len<=2.5)return
+  for(let j=0;j<n;j++){
+    const x=(j+.5)*pitch-len/2
+    for(let f=linked?floors-1:0;f<floors;f++){
+      if(!f&&door!==null&&Math.abs(x-door)<4.4+pitch*.4)continue
+      k.instance(teachingWindow,frame,x,f*step,.006,pitch,step,1,undefined,false)
+      k.box(stone,x,(f+.204)*step,.16,.86*pitch,.12,.42)
     }
   }
-  for(const y of [step,h-step])if(y>=low)box(stone,0,y,.26,len+.17,.24,.64)
+}
+
+let endBrick
+function endFace(k,width,h,levels,tower,start){
+  const {box}=k,step=h/levels,low=start*step,span=h-low,mid=(low+h)/2
+  const r=Math.min(tower?1.65:1.48,step*.43),bay=2*r+1.48
+  // Bridge the slight offsets between the surveyed edges above the gallery roof.
+  box(brick,0,mid,-.33,width,span,.92)
+  const face=new T.PlaneGeometry(width,span),uv=face.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/4.48,uv.getY(i)*span/3.36)
+  endBrick??=brickSurface(brick)
+  k.mesh(face,endBrick,0,mid,.145,false).name='Qiushi_Brickwork'
+
+  box(clay,0,mid,.31,bay,span,.45)
+  for(const s of [-1,1]){
+    const x=s*(width/2-.39)
+    box(clay,x,mid,.24,.72,span,.59)
+    box(soffit,x,h-.36,.34,.97,.39,.96)
+    box(brick,s*(bay/2-.22),mid,.52,.5,span,.53)
+    if(!tower)archedWindow(k,s*width*.28,h-step*.82,h-.38,r,.235)
+  }
+  archedWindow(k,0,h-step*.82,h-.38,r,.62)
+  for(let f=start;f<levels-1;f++){
+    const y=f*step,pitch=2*r/.8
+    box(glass,0,y+step*.55,.56,r*1.85,step*.64,.09)
+    k.instance(teachingWindow,frame,0,y,.61,pitch,step,1,undefined,false)
+    box(stone,0,y+.205*step,.69,2*r+.36,.15,.46)
+  }
+  box(stone,0,low,.36,width+.21,.24,.92)
+  if(start<levels-1)box(stone,0,h-step,.25,width+.21,.24,.67)
+  box(stone,0,h-step,.62,bay+.32,.25,.66)
+  box(soffit,0,h-.27,.62,bay+.45,.29,1.02)
 }
 
 export function qiushiBuilding(k,b,site,h,roof){
   const {ring,levels}=b,zone='Qiushi_'+b.site,tower=site.id===34
-  const {point:[px,pz],yaw}=site,c=Math.cos(yaw),s=Math.sin(yaw)
-  const {x:u,z:v,w,d}=bounds(ring.map(([x,z])=>[x*c+z*s,z*c-x*s]))
-  const cx=u*c-v*s,cz=u*s+v*c
-  k.local(cx,cz,1,1,1,()=>crown(k,roof,w,d,h,tower),yaw,zone)
-  if(!tower)for(const angle of [yaw,yaw+pi])k.local(cx,cz,1,1,1,()=>{
+  const {cx,cz,w,d,yaw}=teachingFrame(b)
+  k.local(cx,cz,1,1,1,()=>{
+    if(tower)crown(k,roof,w,d,h)
+    else teachingRoof(k,w,d,h+.72)
+  },yaw,zone)
+  if(!tower)for(let i=0;i<4;i++)k.local(cx,cz,1,1,1,()=>{
+    if(i%2)return dormer(k,0,h+.86,w/2+1.06)
     const count=w>54?3:2
-    for(let i=0;i<count;i++)dormer(k,(i-(count-1)/2)*w*.26,h+.84,d/2+.62)
-  },angle,zone)
+    for(let j=0;j<count;j++)dormer(k,(j-(count-1)/2)*w*.26,h+.95,d/2+1.45)
+  },yaw+i*pi/2,zone)
 
-  const reverse=T.ShapeUtils.area(ring.map(p=>new T.Vector2(...p)))>0
-  ring.forEach(([x,z],i)=>{
-    const [a,bz]=ring[(i+1)%ring.length],len=Math.hypot(a-x,bz-z)
-    if(len<.5)return
-    const angle=Math.atan2(bz-z,a-x)+(reverse?pi:0),mx=(x+a)/2,mz=(z+bz)/2
-    const cos=Math.cos(angle),sin=Math.sin(angle),facing=Math.cos(angle-yaw)
-    const along=(px-mx)*cos+(pz-mz)*sin,dist=(pz-mz)*cos-(px-mx)*sin
-    const door=Math.abs(dist)<.05&&Math.abs(along)<len/2?along:null
-    const p=ring[i],q=ring[(i+1)%ring.length]
+  const alternatives=labAlternates(site.id,{block:b,point:site.point})
+  const walls=ring.map((p,i)=>{
+    const q=ring[(i+1)%ring.length]
     const linked=joints.some(([v,w])=>same(p,v)&&same(q,w)||same(p,w)&&same(q,v))
-    const sideDoor=labSideDoors.some(door=>door.site===site.id&&door.edge===i)
+    return {...wallFrame(ring,i),linked}
+  })
+  // The doorway stays on its mapped segment. The upper elevation spans the whole end.
+  const startAt=angle=>walls.some(w=>w.linked&&Math.cos(w.yaw-angle)>.9)?3:1
+  for(let i=0;i<4;i++){
+    if(!tower&&i%2===0)continue
+    const angle=yaw+i*pi/2,depth=(i%2?w:d)/2
+    k.local(cx-depth*Math.sin(angle),cz+depth*Math.cos(angle),1,1,1,()=>{
+      endFace(k,i%2?d:w,h,levels,tower,startAt(angle))
+    },angle,zone)
+  }
+  walls.forEach(({x:mx,z:mz,length:len,yaw:angle,linked},i)=>{
+    const p=ring[i],q=ring[(i+1)%ring.length]
+    if(len<.5)return
+    const cos=Math.cos(angle),sin=Math.sin(angle),facing=Math.cos(angle-yaw)
+    const main=segmentDistance(...site.point,p,q)<.05
+    const point=main?site.point:alternatives.find(door=>door.edge===i)?.point
+    const door=point?(point[0]-mx)*cos+(point[1]-mz)*sin:null
     k.local(mx,mz,1,1,1,()=>{
-      if(tower||Math.abs(facing)<.7)endFace(k,len,h,levels,tower,linked)
-      else wingFace(k,len,h,levels,facing>0,door,linked)
-      if(!linked)k.box(base,0,.23,.13,len,.46,.38)
+      if(tower||Math.abs(facing)<.7){
+        endBase(k,len,h/levels,startAt(angle),door,linked)
+      }else wingFace(k,len,h,levels,facing>0,door,linked)
+      if(!linked&&door===null)k.box(base,0,.23,.13,len,.46,.38)
       k.box(stone,0,h-.04,.52,len+.14,.23,1.28)
       k.box(soffit,0,h+.24,.67,len+.25,.36,1.62)
       k.box(stone,0,h+.48,.78,len+.28,.13,1.84)
       if(door!==null){
-        entrance(k,door,h/levels,true)
-        if(site.id===3)directory(k,door+5.58)
-      }else if(sideDoor)entrance(k,0,h/levels,false,linked)
+        entrance(k,door,h/levels,main,linked,site.name,len/2-Math.abs(door))
+        if(main&&site.id===3)directory(k,door+(door>0?-5.58:5.58))
+      }
     },angle,zone)
   })
 }

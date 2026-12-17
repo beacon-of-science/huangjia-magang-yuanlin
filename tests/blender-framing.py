@@ -10,8 +10,9 @@ targets = {
     '52': ('Arena_', 'Building_1234356429'), '57': ('Chunhua_2',), '58': ('Qiushi_3',),
     '59': ('Chunhua_Galleries',), '60': ('Qiushi_Galleries',), '67': ('Athletics_',),
     '68': ('Chunlin_',), '69': ('Taoran_',), '74': ('Library_',), '75': ('Library_',),
+    '76': ('Zijing_',),
 }
-assert len([o for o in bpy.data.objects if o.type == 'CAMERA']) == 75
+assert len([o for o in bpy.data.objects if o.type == 'CAMERA']) == 76
 assert not [i.name for i in bpy.data.images if i.source == 'FILE' and not i.packed_file]
 residences={1347205831, *range(1347352436,1347352445)}
 verified=set()
@@ -31,6 +32,15 @@ for obj in scene.objects:
     verified.add(identity)
 assert verified==residences, residences-verified
 print('Ten open residence courtyards and twenty flanking roofs verified')
+plaque=next(o for o in scene.objects if o.name.startswith('NorthGate_Calligraphy'))
+for distance in (26.1, 36, 46.8):
+    eye=Vector((1.885,-distance,1.59))
+    for u in (-.43,-.26,-.09,.09,.26,.43):
+        for v in (-.42,0,.42):
+            point=plaque.matrix_world @ Vector((u*17.82,v*2.32,0))
+            hit, _, _, _, front, _=scene.ray_cast(graph,eye,(point-eye).normalized(),distance=75)
+            assert hit and front==plaque, (distance,u,v,front)
+print('All six characters clear of the gate beams at three approach distances')
 failed = []
 for code, prefixes in targets.items():
     camera = next(o for o in scene.objects if o.type == 'CAMERA' and o.name.startswith(code+' -'))

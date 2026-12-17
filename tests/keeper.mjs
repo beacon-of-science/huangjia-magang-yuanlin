@@ -13,7 +13,8 @@ export async function check(capture){
       if(origin!=='https://keeper.test')return route.abort()
       if(pathname==='/')return route.fulfill({contentType:'text/html',body:`<style>body{margin:0}</style><script type="importmap">{"imports":{
         "three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>`})
-      if(!pathname.startsWith('/node_modules/three/')&&!['/src/draw.js','/src/static-mesh.js','/src/convenience.js'].includes(pathname))return route.abort()
+      const local=['/src/draw.js','/src/static-mesh.js','/src/convenience.js','/src/building-palette.js','/src/photo-surfaces.js']
+      if(!pathname.startsWith('/node_modules/three/')&&!local.includes(pathname))return route.abort()
       return route.fulfill({path:fileURLToPath(new URL('..'+pathname,import.meta.url)),contentType:'text/javascript'})
     })
     await page.goto('https://keeper.test/')

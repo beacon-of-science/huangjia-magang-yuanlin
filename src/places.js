@@ -1,6 +1,6 @@
 import sources from '../sources.json'
 import {teachingRooms} from './teaching-rooms.js'
-import {gateway,entrance,heading,hong,mixPoint,tower,dock,altar,towerLanding,culture,clinicDoor,trackPoint,screenWall,shopDoor,wishPoint,stands,guixin} from './layout.js'
+import {gateway,entrance,heading,hong,mixPoint,tower,dock,towerLanding,culture,clinicDoor,trackPoint,screenWall,shopDoor,wishPoint,stands,guixin,stairApproach} from './layout.js'
 export {ground,limits,dock} from './layout.js'
 
 const assets = import.meta.glob('./photos/*', { eager: true, import: 'default' })
@@ -33,8 +33,8 @@ export const sites=[
   ...['学生公寓 A','学生公寓 B','学生公寓 C','春风园中座','学生公寓 E','春风园南座','学生公寓 G'].map(name=>[name,'dorm']),
   ['春华堂塔楼','class',['共享自习室','研讨室']],['秋实堂塔楼','lab',labs],
   ['紫荆坛','rotunda',['圆厅','二楼会议室','校景展廊']],['图书馆中心楼','library',['典藏书库','环形阅览室']],
-  ['运动区东馆','gym',['主球场','社团活动室']],['泳池附楼','gym',['服务台','休息厅']],
-  ['东区教学楼','class',classroom],['医工楼','class',['阶梯教室','北塔会议厅','讨论室']],
+  ['综合馆西侧楼','gym',['主球场','社团活动室']],['泳池附楼','gym',['服务台','休息厅']],
+  ['东区教学楼','class',classroom],['医工楼','class',['阶梯教室','北塔会议厅','讨论室','南塔一楼 S1-12 学术报告厅']],
   ['第二食堂','food',['一楼餐厅','二楼餐厅']],['教职工周转房','staff',['公共休息厅','接待室']],['学生宿舍','dorm'],
   ['学术厅','hall',['学术报告厅','会前休息区']]
 ].map(([name,type,rooms],id)=>({name,type,rooms,id,...(id===22?{x:towerLanding[0],z:towerLanding[1],yaw:heading(towerLanding,tower)}:entrance(id))}))
@@ -47,10 +47,10 @@ export function teachingFloor(name){
   return m?Number(m[1]||m[2]):null
 }
 export const places = [
-  ['北大门',gateway,['gate','overview','aerial'],'北大门内有独立照壁，正面为校名，另一面为《顺德新园记》。两侧通道连接珠江大道。'],
+  ['北大门',gateway,['gate','overview','aerial'],'从北大门进校，跨过珠江大道可见独立照壁，正面为校名，另一面为《顺德新园记》。'],
   ['行政楼',sites[0],['admin'],'行政楼北侧是升旗广场，沿东西两侧的步道可以绕往图书馆。'],
-  ['紫荆坛',{x:altar.x,z:altar.z-36,yaw:Math.PI},['plaza'],'位于行政楼与图书馆之间。沿水岸望向圆形建筑，可见重檐与石阶。'],
-  ['图书馆',sites[1],['library'],'图书馆外侧的步道环绕内院与中央建筑。'],
+  ['紫荆坛',stairApproach(35),['plaza'],'位于行政楼与图书馆之间，正面石阶分两段通往圆厅。'],
+  ['图书馆',stairApproach(1),['library'],'图书馆外侧的步道环绕内院与中央建筑。'],
   ['景湖',{...dock,yaw:1.3},['lake','west','sunrise','regatta'],'沿湖可以望见虹桥与凌云塔。划船码头为游戏设施。'],
   ['虹桥',{x:mid[0],z:mid[1],yaw:heading(...hong.points)},['bridge'],'校方总平面图标为十七孔桥。从牡丹亭过桥，另一端通往凌云塔。'],
   ['凌云塔',sites[22],['tower'],'塔前是学生文化广场，穿过广场、越过珠江大道可到倚水居一楼的门诊部。'],
@@ -65,22 +65,23 @@ const views=[
   [gateway.x,46,0,-.185],[-5,-337,.186,-.197],[.2,-486,Math.PI,-.158],
   [sites[1].x,-466,0,-.202],[62,-419.4,1.13,-.047],[72,-415,1.34,-.075],
   [...culture,heading(culture,tower),-.301],[60,-239,0,-.217],
-  [-60,-237,0,-.225],[476,32,-.12,-.195],[sites[9].x,-509.5,0,-.114]
+  [-60,-237,0,-.225],[404,-37,Math.PI/2,-.195],[sites[9].x,-509.5,0,-.114]
 ]
 export function viewpoint(p){
   const [x,z,yaw,pitch]=views[p.id]
   return {x,z,yaw,pitch,landmark:p}
 }
 
-const trackEntry=trackPoint(-56,0),lookAcross=mixPoint(towerLanding,culture,.15)
+const trackEntry=trackPoint(-56,0),lookAcross=mixPoint(towerLanding,culture,.15),zijingSteps=stairApproach(35)
 const inFront=(id,d)=>[sites[id].x-d*Math.sin(sites[id].yaw),sites[id].z+d*Math.cos(sites[id].yaw)]
 const chunlinExit=[sites[11].x,sites[11].z]
 export const fieldViews={
   avenue:['南方大道',[27.4,-61],-.009,-.066,'中轴 景观绿地'],
   north:['北大门',[gateway.x,46],0,-.183,'校门 大门'],
-  screen:['照壁',[screenWall.x,-6.7],0,-.072,'牌匾 校名'],
-  inscription:['顺德新园记',[screenWall.x,-31],Math.PI,-.066,'顺德新园记 碑文'],
+  screen:['照壁',[screenWall.x,screenWall.z+12],0,-.072,'牌匾 校名 石碑'],
+  inscription:['顺德新园记',[screenWall.x,screenWall.z-12],Math.PI,-.066,'顺德新园记 碑文'],
   flag:['升旗广场',[-7.64,-340.6],.301,-.219,'国旗 行政楼前 新政楼前'],
+  zijing:['紫荆坛前阶',[zijingSteps.x,zijingSteps.z],zijingSteps.yaw,zijingSteps.pitch,'图书馆前 紫荆坛 紫金坛 石阶 楼梯'],
   library:['图书馆前廊',[sites[1].x,-492],0,-.304,'顺德馆 阅览 自习'],
   chunhua:['春华堂楼前',inFront(2,34),sites[2].yaw,-.249,'翰林路 教学楼'],
   qiushi:['秋实堂楼前',inFront(3,28),sites[3].yaw,-.293,'实验楼'],
