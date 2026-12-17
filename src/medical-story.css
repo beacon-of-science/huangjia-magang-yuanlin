@@ -1,0 +1,63 @@
+#overlay:has(#med-story){width:min(704px,94vw)}
+#modal:has(#med-story){background:#fff}
+#modal:has(#med-story) .head{margin-bottom:12px}
+#med-story{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;font-size:15px;line-height:1.75;overflow-wrap:anywhere}
+#med-story .cmd{height:auto;min-height:44px;white-space:normal;line-height:1.5}
+.ms-progress,.ms-bottom,.ms-route{display:flex;align-items:center;gap:8px}
+.ms-progress{justify-content:space-between;font-size:13px;color:#44665e;font-weight:600}
+.ms-progress span:last-child{text-align:right}
+.ms-track,.ms-choices{display:grid;gap:6px}
+.ms-track{grid-template-columns:repeat(4,1fr);margin-top:-9px}
+.ms-track i{background:#e2ece7;border-radius:2px;height:4px}
+.ms-track .ms-active{background:var(--accent)}
+.ms-say{display:flex;align-items:baseline;gap:12px}
+.ms-say b{flex:none;color:#086351;min-width:2em;text-align:center;border-bottom:3px solid #eac278;line-height:1.5}
+.ms-ticket{display:grid;grid-template-columns:auto 1fr;align-items:stretch;border:1px solid #bfd6c9;border-radius:7px;background:#f2f8f4;overflow:hidden}
+.ms-ticket strong{display:grid;align-content:center;text-align:center;padding:14px 20px;background:#11594e;color:#fff;font:700 27px/1.2 Consolas,monospace;border-right:2px dashed #accab9}
+.ms-ticket small{font:600 13px/1.7 'Microsoft YaHei',sans-serif;color:#ffdd97}
+.ms-ticket>div{align-self:center;padding:13px 17px}
+.ms-ticket b,.ms-task>b{color:#0d6554}
+.ms-ticket p{margin-top:3px}
+.ms-choices{gap:9px}
+.ms-choices:has(#ms-answer0):not(:has(#ms-answer0:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ms-choices:has(#ms-voice),.ms-choices:has(#ms-finish0){grid-template-columns:repeat(2,minmax(0,1fr))}
+#med-story .ms-choices button{background:#f3f8f6;border:1px solid #c8ddd4;color:#164b41;padding:11px 10px}
+#med-story .ms-choices button:hover{background:#e4f3eb;border-color:#37806c}
+.ms-bottom{justify-content:flex-end;flex-wrap:wrap}
+.ms-bottom:has(#ms-feedback:only-child:empty){display:none}
+#ms-feedback{margin-right:auto;flex:1 1 180px;color:#106149;font-size:14px}
+#ms-feedback:empty{display:none}
+#ms-feedback.ms-wrong{color:#97451d}
+.ms-model{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:18px}
+.ms-task{display:grid;gap:13px}
+.ms-proof{font-size:14px;color:#40645b}
+.ms-route{justify-content:space-between;gap:3px;font-size:14px;font-weight:600}
+.ms-route span{flex:1;text-align:center;line-height:2.35;border-bottom:2px solid #9cc3b5;background:#f0f6f3}
+.ms-route .ms-current{color:#884612;background:#fff6df;border-color:#da9e42}
+.ms-route svg{width:16px;color:#749489}
+.ms-heart{position:relative;aspect-ratio:340/286;margin:0 auto;width:100%;max-width:340px;background-color:#f6faf8;background-image:linear-gradient(#48725b0e 1px,transparent 1px),linear-gradient(90deg,#48725b0e 1px,transparent 1px);background-size:21px 21px;border-radius:7px;box-shadow:inset 0 0 0 1px #dce9e2}
+.ms-heart>svg{display:block;width:100%;height:100%;stroke-width:1.5}
+.ms-heart button{position:absolute;translate:-50% -50%;width:44px;height:44px;border-radius:50%;background:white;color:#184740;font:700 18px/1 Arial,sans-serif;border:2px solid #fefefe;box-shadow:0 1px 4px #381e1566,0 0 0 2px #0d473d55}
+.ms-heart button[aria-pressed=true]{background:var(--accent);color:white}
+.ms-heart button:enabled:hover,.ms-heart button:focus-visible{background:#ffdb89;color:#103c35;box-shadow:0 0 0 4px #fff9}
+@media(max-width:640px){
+  #med-story{gap:12px;font-size:14px;line-height:1.65}
+  .ms-model{grid-template-columns:100%;gap:10px}
+  .ms-task{grid-row:1;gap:7px}
+  .ms-heart{max-width:286px}
+  .ms-track{margin-top:-6px}
+  .ms-ticket strong{padding:10px;font-size:22px}
+  .ms-ticket small{font-size:12px}
+  .ms-ticket>div{padding:10px}
+  #med-story .ms-choices{grid-template-columns:1fr;gap:7px}
+  #med-story .ms-choices button{padding:8px 6px}
+  .ms-progress{font-size:12px}
+  .ms-bottom .cmd{flex:1 1 auto;padding:9px;gap:5px}
+  #ms-feedback{flex-basis:100%}
+  #ms-hint.cmd{flex:none}
+}
+@media(max-height:460px) and (min-width:560px){
+  .ms-model{grid-template-columns:minmax(230px,42%) 1fr;gap:14px}
+  .ms-task{grid-column:2;grid-row:1;gap:6px}
+  .ms-heart{max-width:245px}
+}

@@ -1,7 +1,12 @@
 import * as T from 'three'
-import {tower as towerPoint,towerAzimuth} from './layout.js'
+import {tower as towerPoint,towerAzimuth,towerBase} from './layout.js'
 import {northGate} from './north-gate.js'
 import wallReference from './screen-reference.jpg'
+import screenName from './screen-name.jpg'
+import screenSides from './screen-sides.jpg'
+import {deyueSurfaces} from './deyue.js'
+import lotusImage from './deyue-lotus.jpg'
+import slateImage from './deyue-slate.jpg'
 import { buildBlocks,buildBridges } from './blocks.js'
 import { paint } from './draw.js'
 import { sites } from './places.js'
@@ -9,6 +14,8 @@ import inscription from './gate-inscription.png'
 import entrancePhoto from './photos/chunfeng.jpg'
 import chuncaoPhoto from './photos/chuncao.jpg'
 import chunhuiPhoto from './photos/chunhui.jpg'
+import collegesPhoto from './photos/colleges.jpeg'
+import towerFront from './photos/towerFront.jpg'
 import teachingImage from './photos/teaching.jpg'
 import {prepareQiushi} from './qiushi.js'
 import {guideGardens} from './guide-gardens.js'
@@ -18,8 +25,11 @@ import {prepareSurfaces,glazedTile} from './photo-surfaces.js'
 import gateImage from './photos/gate.jpg'
 import arenaImage from './photos/arena.jpg'
 import lakeImage from './photos/lake.jpg'
+import pavingImage from './library-paving.jpg'
+import {libraryPlaza} from './library-plaza.js'
+import {perimeter} from './perimeter.js'
 
-const red=0xb33523,dark=0x682620,gold=0xe7ae58
+const red=0xb33523,dark=0x682620,gold=0xe7ae58,woodEdge=0x78402d
 const pi=Math.PI
 
 async function gatePlaque(){
@@ -46,20 +56,26 @@ async function gatePlaque(){
 }
 
 export async function architecture(k) {
+  perimeter(k)
   const {box,beam,cyl,orb,wall,mesh}=k
   const plaque=await gatePlaque()
   const archive=new Image(),chunfeng=new Image(),directory=new Image()
   archive.src=wallReference;chunfeng.src=entrancePhoto;directory.src=teachingImage
-  const dormSigns={8:new Image(),12:new Image()}
+  const dormSigns={8:new Image(),11:new Image(),12:new Image()}
+  dormSigns[11].src=collegesPhoto
   dormSigns[8].src=chuncaoPhoto;dormSigns[12].src=chunhuiPhoto
-  const samples=[gateImage,arenaImage,lakeImage].map(src=>Object.assign(new Image(),{src}))
-  await Promise.all([archive,chunfeng,directory,...Object.values(dormSigns),...samples].map(image=>image.decode()))
+  const samples=[gateImage,arenaImage,lakeImage,towerFront].map(src=>Object.assign(new Image(),{src}))
+  const [name,sides]=[screenName,screenSides].map(src=>Object.assign(new Image(),{src}))
+  const paving=Object.assign(new Image(),{src:pavingImage})
+  const textures=[archive,chunfeng,directory,name,sides,paving,...Object.values(dormSigns),...samples]
+  const [deyueMaterials]=await Promise.all([deyueSurfaces(lotusImage,slateImage),...textures.map(image=>image.decode())])
   prepareSurfaces(chunfeng,...samples)
+  libraryPlaza(k,paving)
   prepareQiushi(directory)
-  // Use the two actual stone panels, excluding the surrounding buildings and the article text.
-  const relief=(x,y,w,h)=>{
-    const map=paint(w*2,h*2,(ctx,W,H)=>{
-      ctx.filter='brightness(116%) contrast(116%)';ctx.drawImage(archive,x,y,w,h,0,0,W,H)
+  // The screen faces the gate. Its reverse comes from the inscription archive.
+  const relief=(image,x,y,w,h)=>{
+    const map=paint(w,h,(ctx,W,H)=>{
+      ctx.filter='brightness(112%) contrast(106%)';ctx.drawImage(image,x,y,w,h,0,0,W,H)
     })
     return new T.MeshStandardMaterial({map,roughness:.87,bumpMap:map,bumpScale:.018,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.12})
   }
@@ -137,10 +153,10 @@ export async function architecture(k) {
     const [x,z]=[0,0]
     const tile=glazedTile(buildingPalette(22).roofColor,true)
     const coping=new T.MeshStandardMaterial({color:buildingPalette(22).roofColor,roughness:.64})
-    const timber=new T.MeshLambertMaterial({color:buildingPalette(22).wall})
+    const timber=new T.MeshLambertMaterial({color:0x542e2b})
     const octagon=(r,y,h,mat)=>mesh(new T.CylinderGeometry(r,r,h,8,1,false,pi/8),mat,x,y+h/2,z)
     for(let i=0;i<10;i++){
-      const r=i<2?8.2-i*.82:7.05-(i-2)*.208,y=i*3.41+.565
+      const r=i===0?8.2:6.34-(i-1)*.185,y=i*3.41+.565
       octagon(.75*r,y,3.41,timber);octagon(.91*r,y,.21,coping)
       const high=i===9?3.5:1.56
       for(let j=0;j<8;j++){
@@ -148,7 +164,7 @@ export async function architecture(k) {
         const at=(theta,radius,elevation)=>[x+radius*Math.cos(theta),y+elevation,z+radius*Math.sin(theta)]
         const l=a-pi/8,u=a+pi/8
         const eave=angle=>at(angle,r*1.08,3.23),ridge=angle=>at(angle,i===9?.16:r*.56,2.96+high)
-        cyl(red,...at(l,r*.83,1.59),.146,3.18)
+        cyl(0x763b34,...at(l,r*.83,1.59),.146,3.18)
         const entrance=i===0&&(j===2||j===6)
         if(!entrance){
           box(0x322927,x+dx*r*.699,y+1.58,z+dz*r*.699,.21,1.94,r*.32,[0,-a,0])
@@ -156,11 +172,11 @@ export async function architecture(k) {
             const d=bar*r*.042
             box(0x823c2a,x+dx*r*.72-d*dz,y+1.58,z+dz*r*.72+d*dx,.075,2.04,.067,[0,-a,0])
           }
-          for(const h of [.4,1.02])beam(0x9c4730,at(l,r*.91,h),at(u,r*.91,h),.1,true)
+          for(const h of [.36,.76,1.02,2.44])beam(h>2?0x542a26:0x984f42,at(l,r*.91,h),at(u,r*.91,h),h>2?.19:.085,true)
         }
         for(let v=0;!entrance&&v<9;v++){
           const t=v/9,p=at(l,r*.91,.61),q=at(u,r*.91,.61)
-          cyl(0xd4b08a,p[0]*(1-t)+q[0]*t,p[1],p[2]*(1-t)+q[2]*t,.033,.88)
+          cyl(0x9c6151,p[0]*(1-t)+q[0]*t,p[1],p[2]*(1-t)+q[2]*t,v%3?.032:.061,.88)
         }
         const verts=[],uv=[]
         const section=(t,d)=>{
@@ -182,17 +198,26 @@ export async function architecture(k) {
         const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3));geo.computeVertexNormals()
         geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
         mesh(geo,tile,0,0,0).name=`Lingyun_Tile_${i}_${j}`;beam(0x825039,eave(l),ridge(l),.105)
-        orb(gold,...at(l,r*1.08,3.02),.105,.15,.105)
+        const tip=at(l,r*1.08+.16,3.61)
+        beam(0x39383a,eave(l),tip,.062)
+        cyl(0x41352d,...at(l,r*1.08,2.99),.016,.41)
+        orb(0xb49154,...at(l,r*1.08,2.78),.075,.099,.075)
+        if(i===9)beam(0x565044,tip,[0,40.7,0],.012)
       }
     }
-    cyl(gold,x,38,z,.13,4.8);orb(gold,x,38.31,z,.55,.62,.55);wall(x,z,11,11,37)
+    cyl(gold,x,39,z,.12,5.64)
+    for(let j=0;j<11;j++){
+      const r=.48-.028*j
+      cyl(0x62523a,0,37.07+j*.31,0,r,.19);cyl(0xb9a672,0,37.17+j*.31,0,r+.052,.055)
+    }
+    orb(gold,0,40.56,0,.21,.29,.21);wall(x,z,11,11,37)
   }
 
-  const woodEdge=0x78402d
-  northGate(k,plaque,relief(392,2229,484,123),relief(427,1503,370,93))
-  k.local(...towerPoint,1,1,1,tower,pi+towerAzimuth,'Lingyun_Tower')
-  buildBlocks(k,roof,roofMat,sites,chunfeng,slateMat,dormSigns)
-  buildBridges(k)
+  northGate(k,plaque,relief(archive,392,2229,484,123),relief(name,0,0,name.width,name.height),
+    [0,250].map(x=>relief(sides,x,0,250,228)))
+  k.local(...towerPoint,1,1,1,tower,pi+towerAzimuth,'Lingyun_Tower',towerBase.podium)
+  buildBlocks(k,roof,roofMat,sites,chunfeng,slateMat,dormSigns,samples[3])
+  buildBridges(k,deyueMaterials)
   guideGardens(k)
   wetlandPark(k);academicHallEntrance(k)
 }

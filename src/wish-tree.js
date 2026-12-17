@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint,vec } from './draw.js'
+import {PlantBatch,spray} from './foliage-trees.js'
+import {barkTexture,leafMaterial} from './foliage-textures.js'
 
 // The guide shows two wetland markers. The exact tree location is an estimate on the west bank.
 export const hill={x:112,z:-670,radius:19,height:4.6}
@@ -24,11 +26,10 @@ export function hillHeight(x,z){
   return elevation(Math.hypot(dx,dz))
 }
 
-function geometry(positions,uv,indices,colors){
+function geometry(positions,uv,indices){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  if(colors)g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setIndex(indices);g.computeVertexNormals()
   return g
 }
@@ -97,39 +98,20 @@ function grassSlope(k,random){
   }
 }
 
-// Each spray is a cutout with fine twigs and tapered leaves. All sprays share one mesh.
+// Keep the spreading outer branches open beneath the canopy for the garlands.
 function crown(k,clusters,random){
-  const map=paint(512,512,c=>{
-    for(let i=0;i<31;i++){
-      const a=i*2.4,r=185*Math.sqrt(random()),x=256+r*Math.cos(a),y=242+r*Math.sin(a)
-      c.strokeStyle='#735531';c.lineWidth=2.8;c.beginPath();c.moveTo(256,467)
-      c.quadraticCurveTo(256+(x-256)*.22,y+40,x,y);c.stroke()
-      for(let j=0;j<13;j++){
-        const angle=j*2.4+a,d=random()*48,v=154+random()*78+(240-y)*.12
-        c.save();c.translate(x+Math.cos(angle)*d,y+Math.sin(angle)*d);c.rotate(angle)
-        c.fillStyle=`rgb(${v},${v},${v*.84})`;c.beginPath();c.moveTo(-10,0)
-        c.quadraticCurveTo(2,-14,23,0);c.quadraticCurveTo(4,11,-10,0);c.fill()
-        c.fillStyle='#fcffda48';c.fillRect(-9,-.5,26,1);c.restore()
-      }
-    }
-  })
-  const p=[],uv=[],ix=[],colors=[],col=new T.Color()
+  const batch=new PlantBatch(),tones=[0x396d49,0x538441,0x719e48,0x87ae47,0xa4bf55]
   for(const [x,y,z,size] of clusters){
-    for(let i=0;i<32;i++){
-      const a=i*2.4+random(),up=2*random()-1,r=size*Math.sqrt(1-up*up)*Math.sqrt(random())
-      const cx=x+Math.cos(a)*r,cy=y+up*size*.57,cz=z+Math.sin(a)*r
-      const b=Math.PI/2-a+random()-.5,dx=Math.sin(b),dz=Math.cos(b),tilt=.18+random()*.79
-      const s=size*(.36+random()*.36),start=p.length/3
-      const color=[0x569951,0x699f44,0x82b347,0x9bc84f,0xb4cd4a][Math.floor((up+1)*1.68+random()*1.54)]
-      for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        p.push(cx+s*(u*dz+v*dx*tilt),cy+s*v*Math.sqrt(1-tilt*tilt),cz+s*(-u*dx+v*dz*tilt))
-        uv.push((u+1)/2,(v+1)/2);col.set(color).multiplyScalar(v<0?.84:1.24);colors.push(col.r,col.g,col.b)
-      }
-      ix.push(start,start+1,start+2,start,start+2,start+3)
+    const start=random()*tau
+    for(let i=0;i<24;i++){
+      const a=start+i*2.4,t=(i+random())/24,fringe=i%3===0
+      const r=size*(fringe?.97:.73)*Math.sqrt(1-(2*t-1)**2)*(.69+.31*random())
+      const tip=vec(x+Math.cos(a)*r,hill.height+y+(t-.5)*size*1.12,z+Math.sin(a)*r)
+      const w=size*((fringe?.29:.51)+random()*.27),tone=tones[Math.floor(t*4+random())]
+      spray(batch,tip,a+random()-.5,w,w*.87,.19+.61*t+random()*.14,fringe?2:0,tone,1.05,i%3===1?w*.48:0)
     }
   }
-  const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.43,alphaToCoverage:true})
-  k.mesh(geometry(p,uv,ix,colors),material,0,hill.height,0).name='WishTree_Leaves'
+  batch.draw(k,leafMaterial(),'WishTree_Leaves')
 }
 
 function tree(k,random){
@@ -138,6 +120,8 @@ function tree(k,random){
     const curve=new T.CatmullRomCurve3(points.map(v=>vec(...v))),steps=(points.length-1)*3
     const geo=new T.TubeGeometry(curve,steps,1,sides,false),center=vec(0,0,0),v=center.clone()
     const {position,normal,uv}=geo.attributes,length=curve.getLength()
+    const colors=[],tone=new T.Color(),phase=branches.length*2.4
+    const base=new T.Color(0x795641).lerp(new T.Color(0xac9271),.24+.18*Math.cos(phase))
     for(let i=0;i<=steps;i++){
       const t=i/steps,r=r0*(1-t)+r1*t
       curve.getPointAt(t,center)
@@ -146,9 +130,11 @@ function tree(k,random){
         const width=r*(1+.088*Math.sin(3*t+j*5*tau/sides)+.055*Math.cos(j*3*tau/sides))
         v.fromBufferAttribute(normal,index).multiplyScalar(width).add(center)
         position.setXYZ(index,v.x,v.y,v.z);uv.setXY(index,j/sides*Math.ceil(5*r0),t*length/2.2)
+        tone.copy(base).multiplyScalar((.64+.4*Math.min(1,Math.max(0,v.y)*.72)+.15*t)*(1+.1*Math.sin(j*tau/sides*3+phase)))
+        colors.push(tone.r,tone.g,tone.b)
       }
     }
-    branches.push(geo)
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));branches.push(geo)
   }
   limb([[0,-.26,0],[.03,.43,0],[-.11,1.42,.04],[.08,2.24,-.03],[-.25,3.56,0]],.72,.34,18)
   k.wall(0,0,1.24,1.24,3.6,hill.height)
@@ -175,16 +161,8 @@ function tree(k,random){
   }
   limb([[-.21,3.12,0],[.38,5.6,.34],[-.56,7.32,.51],[.41,9.3,-.28]],.37,.064,10)
   clusters.push([.41,9.3,-.28,2.64],[-1.33,8.63,.34,2.1])
-  const bark=paint(256,512,(c,w,h)=>{
-    c.fillStyle='#775338';c.fillRect(0,0,w,h)
-    for(let i=0;i<1100;i++){
-      const x=random()*w,y=random()*h,bend=random()*13-6
-      c.strokeStyle=['#d5b38347','#341b104f','#3529216a','#a488652e'][i%4];c.lineWidth=1+random()*5
-      c.beginPath();c.moveTo(x,y-40);c.quadraticCurveTo(x+bend,y,x,y+random()*65);c.stroke()
-    }
-  })
-  bark.wrapS=bark.wrapT=T.RepeatWrapping
-  k.mesh(mergeGeometries(branches),new T.MeshLambertMaterial({map:bark}),0,hill.height,0).name='WishTree_Boughs'
+  const bark=new T.MeshLambertMaterial({map:barkTexture(),vertexColors:true})
+  k.mesh(mergeGeometries(branches),bark,0,hill.height,0).name='WishTree_Boughs'
   crown(k,clusters,random)
   return anchors
 }

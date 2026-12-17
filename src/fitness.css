@@ -1,0 +1,93 @@
+#fitnessGame {
+  --pad: max(14px, 2.6vmin);
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  color: white;
+  touch-action: none;
+  background: linear-gradient(#082a334d, transparent 19%);
+  font-variant-numeric: tabular-nums;
+}
+#fitnessGame h2, #fitnessGame .fit-exit {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font-weight: bold;
+}
+#fitnessGame h2 {
+  left: max(var(--pad), env(safe-area-inset-left));
+  font-size: 20px;
+  text-shadow: 0 1px 5px #052428;
+}
+#fitnessGame .fit-exit, #fitnessGame .fit-panel {
+  background: #0b302ff0;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px #07171940;
+}
+#fitnessGame .fit-exit {
+  right: max(var(--pad), env(safe-area-inset-right));
+  padding: 0 15px;
+  font-size: 15px;
+}
+#fitnessGame .fit-panel {
+  position: absolute;
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin: auto;
+  width: min(406px, 92%);
+  padding: 16px 20px;
+  display: grid;
+  grid-template-rows: 24px 32px 28px 50px;
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+}
+#fitnessGame .fit-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-weight: bold;
+  font-size: 16px;
+}
+#fitnessGame .fit-stats b {text-align: left}
+#fitnessGame .fit-stats strong {text-align: right;color: #ffdb89}
+#fitnessGame .fit-meter {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #466662 35%, #39b886 35% 44%, #b3ffaf 44% 56%, #39b886 56% 65%, #466662 65%);
+}
+#fitnessGame .fit-meter i {
+  position: absolute;
+  top: -6px;
+  margin-left: -3px;
+  width: 6px;
+  height: 26px;
+  border-radius: 2px;
+  background: white;
+  box-shadow: 0 0 0 2px #082725, 0 1px 5px #082725;
+}
+#fitnessGame .fit-feedback {font-size: 15px;color: #d5f7eb}
+#fitnessGame .fit-meter[hidden] + .fit-feedback {grid-row: 2 / 4;font-weight: bold}
+#fitnessGame .fit-action {
+  height: 100%;
+  border-radius: 6px;
+  background: #ffdb89;
+  color: #122f30;
+  font-size: 18px;
+  font-weight: bold;
+}
+@media (hover: hover) {
+  #fitnessGame .fit-action:hover {background: #ffe6a8}
+  #fitnessGame .fit-exit:hover {background: #165853}
+}
+@media (max-height: 620px) {
+  #fitnessGame .fit-panel {padding: 10px 14px;grid-template-rows: 21px 26px 21px 46px}
+}
+@media (min-aspect-ratio: 4/3) and (max-height: 620px) {
+  #fitnessGame .fit-panel {left: auto;right: max(var(--pad), env(safe-area-inset-right));width: min(330px, 46%)}
+  #fitnessGame .fit-stats, #fitnessGame .fit-feedback {font-size: 14px}
+}

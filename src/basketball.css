@@ -1,0 +1,60 @@
+#basketballGame {
+  --pad:clamp(12px,3vmin,32px);
+  --top:max(var(--pad),env(safe-area-inset-top));
+  --gold:#ffda82;
+  --mint:#76f1be;
+  position:fixed;inset:0;z-index:10;touch-action:none;
+  font:600 15px/1.35 'Microsoft YaHei','PingFang SC',sans-serif;
+  font-variant-numeric:tabular-nums;color:#fffdf5;
+}
+#basketballGame :is(.ft-score,.ft-bar,.ft-exit) {
+  position:absolute;display:flex;align-items:center;
+  background:#082e2ef2;border:1px solid #ffffff54;border-radius:8px;
+  box-shadow:0 4px 18px #10252538;
+}
+#basketballGame .ft-score {
+  left:max(var(--pad),env(safe-area-inset-left));top:var(--top);
+  padding:10px 16px;gap:15px;border-left:4px solid var(--gold);
+}
+#basketballGame .ft-best {display:flex;align-items:center;gap:5px;color:var(--gold);font-size:12px;margin-top:4px}
+#basketballGame .ft-best svg {width:14px;height:14px}
+#basketballGame strong {font:700 34px/1 Arial,sans-serif;border-left:1px solid #ffffff45;padding-left:15px}
+#basketballGame .ft-shots {display:flex;gap:6px}
+#basketballGame .ft-shots i {width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#ffffff30}
+#basketballGame .ft-shots svg {width:80%;height:80%;stroke-width:3;color:#082e2e}
+#basketballGame .ft-shots .current {border:2px solid var(--gold);background:transparent}
+#basketballGame .ft-shots .hit {background:var(--mint)}
+#basketballGame .ft-shots .miss {background:#ff997e}
+#basketballGame .ft-exit {top:var(--top);right:max(var(--pad),env(safe-area-inset-right));width:44px;height:44px;border-radius:50%}
+#basketballGame .ft-bar {
+  left:50%;translate:-50%;bottom:max(var(--pad),env(safe-area-inset-bottom));
+  width:min(498px,100% - 2 * var(--pad));gap:22px;padding:12px 12px 12px 21px;
+}
+#basketballGame .ft-info {flex:1;min-width:0}
+#basketballGame .ft-info>div:first-child {display:flex;justify-content:space-between;align-items:center}
+#basketballGame .ft-info span {color:var(--gold);font:bold 17px Arial,sans-serif}
+#basketballGame .ft-track {margin:11px 0 5px;position:relative;height:12px;border-radius:3px;background:#577274}
+#basketballGame .ft-track i {
+  position:absolute;top:0;height:100%;width:16%;translate:-50%;background:var(--mint);
+  border-inline:2px solid #d7ffeb;
+}
+#basketballGame .ft-track em {
+  position:absolute;top:50%;translate:-50% -50%;width:6px;height:24px;
+  background:#fff;border-radius:3px;box-shadow:0 0 0 2px #112e2e,0 1px 5px #071c1c73;
+}
+#basketballGame .ft-action {width:124px;height:54px;gap:6px;background:var(--gold);color:#092f2d;font-size:17px;font-weight:700;border-radius:6px}
+#basketballGame .ft-action:disabled {background:#315554;color:white;cursor:default}
+@media(hover:hover){
+  #basketballGame .ft-action:hover:enabled {background:#ffe6ac}
+  #basketballGame .ft-exit:hover {background:#165552}
+}
+@media(max-width:420px),(max-height:480px){
+  #basketballGame {font-size:13px}
+  #basketballGame .ft-score {padding:7px 9px;gap:9px}
+  #basketballGame strong {font-size:26px;padding-left:9px}
+  #basketballGame .ft-shots {gap:4px}
+  #basketballGame .ft-shots i {width:14px;height:14px}
+  #basketballGame .ft-bar {gap:14px;padding:8px 8px 8px 14px}
+  #basketballGame .ft-action {width:100px;height:48px;font-size:15px}
+  #basketballGame .ft-info span {font-size:15px}
+}

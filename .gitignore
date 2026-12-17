@@ -7,11 +7,14 @@ test-output/
 *.blend
 *.blend[0-9]*
 *.glb
+!src/residence-night.glb
+素材庫/
 *.partial
 *.part
 __pycache__/
 .env*
 *.zip
+!Shunde-Campus-Life.zip
 *.bundle
 renders/*.png
 renders/references/*

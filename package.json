@@ -8,7 +8,11 @@
     "model": "node tools/model.mjs",
     "cycling:video": "node tools/cycling-video.mjs",
     "test:field": "node tests/field.mjs",
+    "test:reconstruction": "node tests/reconstruction.mjs",
     "test:plan": "node tests/plan.mjs",
+    "test:residences": "node tests/residence-survey.mjs",
+    "test:crossings": "node tests/campus-crossings.mjs",
+    "test:labels": "node tests/landmark-labels.mjs",
     "test:study": "node tests/study.mjs",
     "test:life": "node tests/campus-life.mjs",
     "test:teaching": "node tests/teaching-interior-geometry.js && node tests/teaching.mjs",
@@ -17,7 +21,7 @@
     "test:avatar": "node tests/avatar.mjs && node tests/avatar-view.mjs && node tests/keeper.mjs",
     "preview:video": "node tools/preview.mjs",
     "pretest": "node tests/geography.mjs",
-    "test": "node tests/explore.mjs"
+    "test": "node tests/court-fencing.mjs && node tests/medical-story.mjs && node tests/free-roam.mjs"
   },
   "dependencies": {
     "lucide": "1.92.0",

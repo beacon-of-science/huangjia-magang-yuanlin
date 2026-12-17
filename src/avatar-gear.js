@@ -1,10 +1,50 @@
 import * as T from 'three'
-import {joint,part} from './avatar-mesh.js'
+import {joint,part,tint} from './avatar-mesh.js'
 import {wheelRadius,crankRadius,hubHeight,pedalHalf,pedalX} from './cycling.js'
 
 const rim=0xcad7dd,tire=0x242833,frame=0xf3aa26,sides=[-1,1]
 const axle=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2)
 const steerY=.8,steerZ=-.415
+
+export function backpack({loft,strand,block,line},{bag,style,hero}){
+  const web=tint(bag,0x131f29,.48),canvas=tint(bag,0xbfd9d8,.075)
+  const tab=hero?0xf5a23d:0xd6a56d,small=!hero&&(style===1||style===4||style===5)
+  const w=small?.126:.143,bottom=small?.177:.126
+  for(const s of sides){
+    strand(bag,[[s*.112,.403,.162,.01,.02],[s*.128,.489,.08,.012,.022],
+      [s*.126,.519,.02,.012,.022],[s*.124,.515,-.04,.012,.022],
+      [s*.123,.479,-.087,.012,.022],[s*.126,.393,-.119,.011,.021],
+      [s*.143,.307,-.097,.011,.02],[s*.159,.248,-.068,.009,.018,web],
+      [s*.171,.211,-.034,.007,.014,web]],8,[1,0,0])
+    block(web,s*.147,.302,-.106,.044,.026,.01,0,[.27,-s*.39,s*.16])
+    block(canvas,s*.148,.302,-.111,.026,.006,.005,0,[.27,-s*.39,s*.16])
+    strand(web,[[s*.168,.218,-.047,.012,.007],[s*.177,.194,.035,.012,.007],
+      [s*(w-.014),bottom+.025,.165,.012,.007]],6,[1,0,0])
+  }
+  strand(web,[[-.043,.444,.157,.008],[-.037,.486,.151,.008],[-.022,.496,.151,.008],
+    [.022,.496,.151,.008],[.037,.486,.151,.008],[.043,.444,.157,.008]],6)
+  loft(bag,[[bottom,w-.029,.044,.178,0,web],[bottom+.018,w-.005,.061,.177,0,web],
+    [bottom+.055,w,.067,.177],[.337,w,.067,.175],[.403,w-.009,.058,.168],
+    [.444,w-.035,.048,.163],[.461,w-.068,.032,.157]],16,.62)
+  const top=small?.305:.288
+  loft(canvas,[[bottom+.026,w-.061,.019,.237,0,web],[bottom+.045,w-.032,.027,.236],
+    [top-.016,w-.032,.027,.235],[top,w-.048,.019,.233]],12,.54)
+  block(web,0,top-.033,.263,(w-.044)*2,.007,.004)
+  block(tab,w-.068,top-.048,.268,.011,.034,.006,0,[0,0,-.21])
+  if(hero){
+    // The small woven patch and loop read from the normal trailing camera.
+    block(tab,0,.365,.242,.047,.047,.008,0,[-.13,0,.785])
+    for(const s of sides)block(web,s*.008,.365,.247,.005,.023,.004,0,[-.13,0,0])
+    block(0xfff9e7,-.052,.204,.264,.068,.026,.004)
+    for(let i=0;i<3;i++)block([0x278b83,tab,0xcb5941][i],-.068+i*.016,.204,.267,.01,.014,.003)
+    line(0x98c6cb,[-.144,.206,.172],[-.144,.342,.172],.028,.03,10)
+    line(web,[-.144,.34,.172],[-.144,.366,.172],.024,.024,8)
+    loft(bag,[[.164,.026,.034,.17,-.137],[.196,.04,.044,.17,-.137],
+      [.262,.039,.043,.17,-.137,web]],10)
+  }else{
+    block(tab,0,.367,.242,.047,.018,.005,0,[-.14,0,0])
+  }
+}
 
 function wheel({add,line}){
   for(const [r,w,c] of [[wheelRadius-.031,.031,tire],[.293,.013,rim]]){

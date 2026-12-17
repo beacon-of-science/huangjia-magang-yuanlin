@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { rand,vec } from './draw.js'
-import {water,gateway,contains} from './layout.js'
+import {water,waterLevel,gateway,contains} from './layout.js'
 import {galleries} from './teaching-access.js'
 import {polygonShape} from './blocks.js'
 
@@ -61,21 +61,28 @@ varying vec4 mirror;
 varying vec3 vPos;
 ${noise}
 void main(){
-  vec2 uv=vPos.xz*vec2(.67,3.4)+vec2(clock*.19,-clock*.57);
-  float f=fbm(uv+noise(vPos.zx*.53+clock*.3));
+  // Advect a slow current along the bank, with smaller ripples across it.
+  float channel=smoothstep(88.,195.,abs(vPos.x));
+  float bend=smoothstep(280.,360.,vPos.x)*smoothstep(-390.,-335.,vPos.z);
+  vec2 flow=normalize(mix(vec2(.92,-.36),vec2(.32,-1.),channel));
+  flow=mix(flow,vec2(-.95,.22),bend);
+  vec2 p=vPos.xz-flow*clock*mix(.31,.64,channel);
+  vec2 uv=p*vec2(.63,2.84);
+  float stream=fbm(vec2(dot(p,flow)*.23,dot(p,vec2(-flow.y,flow.x))*1.65));
+  float f=.68*fbm(uv+noise(p.yx*.47+clock*.11))+.32*stream;
   vec2 rel=vPos.xz-hull;
   float aft=-dot(rel,bow),lateral=abs(dot(rel,vec2(-bow.y,bow.x)));
   float wake=(1.-smoothstep(0.,.22,abs(lateral-.66-max(0.,aft)*.35+.12*sin(5.*aft-clock*3.))))
       *smoothstep(-1.,1.,aft)*(1.-smoothstep(1.,6.,aft));
   f+=wake*.13;
-  float gleam=smoothstep(.685,.77,f);
-  vec3 col=mix(vec3(.074,.464,.52),vec3(.52,.84,.83),f);
+  float gleam=smoothstep(.69,.81,f);
+  vec3 col=mix(vec3(.065,.146,.126),vec3(.225,.384,.329),f);
   col=mix(col,vec3(.62,.53,.53),dusk*.7);
-  vec2 ripples=vec2(.015,.055)*(f-.5);
+  vec2 ripples=vec2(.006,.015)*(f-.5)+.006*(stream-.5)*flow;
   vec3 reflection=texture2D(tDiffuse,mirror.xy/mirror.w+ripples).rgb;
   float fresnel=pow(1.-abs(normalize(cameraPosition-vPos).y),2.);
-  col=mix(col,sqrt(max(reflection,vec3(0.))),.24+fresnel*.48);
-  col+=vec3(1.,.97,.78)*gleam*.53;
+  col=mix(col,sqrt(max(reflection,vec3(0.))),.25+fresnel*.39);
+  col+=vec3(1.,.97,.78)*gleam*.31;
   gl_FragColor=vec4(mix(col,vec3(.86,.99,1.),wake*.43)*(1.-.54*night),1.);
 }`
 
@@ -97,9 +104,9 @@ export function atmosphere(scene,small){
         }`}
   })
   lake.rotation.x=-Math.PI/2
-  lake.position.set(0,-.041,0)
-  const distantWater=new T.Mesh(lakeGeo,new T.MeshLambertMaterial({color:0x4aafba}))
-  distantWater.rotation.x=-Math.PI/2;distantWater.position.y=-.041;scene.add(distantWater)
+  lake.position.set(0,waterLevel,0)
+  const distantWater=new T.Mesh(lakeGeo,new T.MeshLambertMaterial({color:0x39786c}))
+  distantWater.rotation.x=-Math.PI/2;distantWater.position.y=waterLevel;scene.add(distantWater)
   const ambient=new T.HemisphereLight(0xfffcfa,0xc6bfc4,2.02), sun=new T.DirectionalLight(0xffedcf,2.45)
   sun.castShadow=true
   sun.shadow.mapSize.setScalar(small?1024:2048)
@@ -156,7 +163,7 @@ export function atmosphere(scene,small){
     lake.material.uniforms.clock.value=t;lake.material.uniforms.dusk.value=dusk
     lake.material.uniforms.hull.value.set(boat?p.x:-3000,p.z)
     lake.material.uniforms.bow.value.set(Math.sin(heading),-Math.cos(heading))
-    lake.visible=!aerial&&p.z< -100
+    lake.visible=!aerial
     distantWater.visible=!lake.visible
     sky.visible=!aerial
     if(wide!==aerial){

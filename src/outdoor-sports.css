@@ -1,0 +1,37 @@
+#outdoorSport {
+  --pad:max(14px,2.6vmin);
+  position:fixed;inset:0;z-index:7;color:white;touch-action:none;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(#06282d96,transparent 23%,transparent 65%,#06282d99);
+}
+#outdoorSport header,#outdoorSport .os-score {
+  margin:0 max(var(--pad),env(safe-area-inset-right)) 0 max(var(--pad),env(safe-area-inset-left));
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  text-shadow:0 1px 4px #082b30;
+}
+#outdoorSport header{margin-top:max(var(--pad),env(safe-area-inset-top))}
+#outdoorSport h2{display:flex;align-items:center;gap:8px;font-size:20px}
+#outdoorSport .os-score{margin-top:8px;font-size:16px;font-weight:bold}
+#outdoorSport .os-score b{color:#ffdf94;font-size:21px}
+#outdoorSport button {min-height:44px;padding:0 16px;border:1px solid #ffffff61;border-radius:8px;font-weight:700;box-shadow:0 3px 12px #05212140}
+#outdoorSport .os-exit{background:#0d3534eb;font-size:15px}
+#outdoorSport .os-controls {
+  position:absolute;bottom:max(var(--pad),env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  width:min(330px,90%);display:grid;justify-items:center;gap:14px;
+}
+#outdoorSport strong{font-size:20px;line-height:1.35;text-shadow:0 1px 5px #052427,0 0 10px #052427}
+#outdoorSport .os-action {height:56px;width:196px;background:#ffda83;color:#183a34;font-size:18px;border-color:#fff1b7}
+#outdoorSport .os-action:disabled{opacity:.68;cursor:default}
+#outdoorSport .os-meter {position:relative;height:14px;width:100%;border:2px solid #ffffffcc;border-radius:7px;background:#103130d9}
+#outdoorSport .os-meter i{display:block;height:100%;background:#66e0b3;border-radius:5px}
+#outdoorSport .os-beat i{position:absolute;left:30%;width:40%;border-radius:0}
+#outdoorSport .os-beat em{position:absolute;top:50%;width:6px;height:26px;translate:-50% -50%;background:#ffdb84;box-shadow:0 0 0 2px #173937;border-radius:3px}
+@media(hover:hover){
+  #outdoorSport .os-action:hover{background:#ffebbb}
+  #outdoorSport .os-exit:hover{background:#126251}
+}
+@media(max-height:510px){
+  #outdoorSport .os-controls{left:auto;right:var(--pad);translate:none;width:min(215px,40%);gap:8px}
+  #outdoorSport .os-action{height:46px;width:100%}
+  #outdoorSport strong{font-size:16px}
+}

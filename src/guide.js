@@ -1,4 +1,5 @@
 import {entrance,gateway,screenWall,flagBase,gardenCenters,ground,tower,towerLanding,culture,heading,stadium,wishPoint} from './layout.js'
+import {markedGates} from './sketch.js'
 
 // Red marker centres on the 2048 x 1533 visitor illustration. It is a perspective drawing,
 // so the playable positions are independently registered to the campus, in metres.
@@ -19,8 +20,8 @@ const guideData=[
   [17,'凌云塔',1256,598,towerLanding],[18,'文化广场',1322,624,culture,null,'学生文化广场'],
   [19,'倚云居',1411,520,10],[20,'倚水居',1468,550,25,null,'医务室 门诊部 校医院'],
   [21,'第二食堂',1504,468,41,null,'二饭 二食堂'],
-  [22,'春风园（德风书院）',1562,560,9],[23,'春草园（博雅书院）',1536,660,8],
-  [24,'春霖园（尚进书院）',1670,700,11,null,'春零园 东门'],[25,'春晖园（知行书院）',1851,712,12],
+  [22,'春风园（德风书院）',1562,560,9,null,'春风园西门'],[23,'春草园（博雅书院）',1536,660,8,null,'春草园东门'],
+  [24,'春霖园（尚进书院）',1670,700,11,null,'春零园 春霖园东门'],[25,'春晖园（知行书院）',1851,712,12,null,'春晖园东门'],
   [26,'陶然轩',1458,766,14,null,'食堂 一饭 南门'],[27,'如意坊',1597,772,24,null,'便利店 711 红阿姨'],
   [28,'篮球场、排球场',487,650,[-310,-530],'东区'],[28,'篮球场、排球场',1589,904,[451,-223],'西区'],
   [29,'网球场、羽毛球场',566,646,[-262,-532],'东区'],[29,'网球场、羽毛球场',1516,934,[452,-126],'西区'],
@@ -37,12 +38,12 @@ export const guide=guideData.map(([number,title,u,v,place,part,aliases=''])=>{
   const site=typeof place==='number'?place:null,door=site===null?null:entrance(site)
   const [x,z]=door?[door.x,door.z]:place||gardenCenters[number]
   const [ax,az]=number===17?tower:number===1?[gateway.x,gateway.z]:number===2?[screenWall.x,screenWall.z]:number===30?[stadium.x,stadium.z]:
-    number===24||number===26||number===14?door.point:door?[door.block.box.x,door.block.box.z]:[x,z]
-  const height=number===17?41:number===1?17:number===12?28:number===14?9:door?Math.min(32,door.block.levels*3.72+4):ground(x,z)+4.5
+    door?.link||number===26||number===14?door.point:door?[door.block.box.x,door.block.box.z]:[x,z]
+  const height=door?.link?5.8:number===17?46.5:number===1?17:number===12?28:number===14?9:door?Math.min(32,door.block.levels*3.72+4):ground(x,z)+4.5
   const yaw=door?.yaw??([17,18].includes(number)?heading([x,z],tower):number===30?Math.PI/2:key==='16e'?1.42:0)
   const category=categories[gardenCenters[number]&&number>7||number===16?4:[3,4,5,8,9,13,14].includes(number)?1:
     [28,29,30,32,33].includes(number)?3:number>=19?2:0]
-  return {key,code,number,title,name,short,part,aliases,category,u,v,site,x,z,yaw,pitch:key==='16w'?-.385:door?-.22:-.11,
+  return {key,code,number,title,name,short,part,aliases,category,u,v,site,x,z,yaw,via:markedGates.get(site)?.approach,pitch:key==='16w'?-.385:door?.link?-.098:door?-.22:-.11,
     anchor:[ax,height,az],field:true,guide:true,estimated:!!door?.block.estimated||!!gardenCenters[number]||[3,14,16].includes(number)||part==='东区'}
 })
 export const guideByKey=new Map(guide.map(p=>[p.key,p]))

@@ -38,6 +38,7 @@ export function buildingRecord(block){
   if(i===7)return item('综合馆','arena',['arena','built','map'],null,'总图东侧凹口与场馆前道路推定入口，屋架细节待核')
   if(i===14)return item('陶然轩','dining',['guide','built','map'],5,'据玩家反馈将大门设于南立面，门廊尺度待核')
   if(i===11)return item('春霖园','residence',['map','guide'],6,'据玩家反馈将东门设于两栋之间，楼栋配对和门楼尺度待核')
+  if(i===26)return item('春草园','residence',['guide','dorm','map'],6,'玩家指认春草园门廊南侧楼体，南座为方位称呼')
   if(i===41)return item('第二食堂','dining',['map'],null,'导览图 21，位置、尺度与层数为估算')
   if(i===42)return item('教职工周转房','staff',['map'],null,'导览图 36，位置、尺度与层数为估算')
   if(i===43)return item('学生宿舍','residence',['map'],null,'导览图 34，位置、楼栋数量、尺度与层数为估算')

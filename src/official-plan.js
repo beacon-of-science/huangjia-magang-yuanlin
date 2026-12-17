@@ -6,14 +6,18 @@ export const fromPlan=([i,j])=>[((i-u)*d-(j-v)*c)/det,((j-v)*a-(i-u)*b)/det]
 export const toPlan=([x,z])=>[a*x+c*z+u,b*x+d*z+v]
 export const planRing=([left,top,right,bottom])=>[[left,top],[right,top],[right,bottom],[left,bottom]].map(fromPlan)
 export const planOutline=planRing(plan.crop)
-export const planTower=fromPlan([4237.5,3799.5])
+// Estimate the shaft from the internal octagon. Trace the podium separately.
+export const planTower=fromPlan([4259,3776])
+export const towerApron=[[4265,3866.5],[4232,3844.5],[4217,3861.5],[4191.5,3842],
+  [4202.5,3824],[4170.5,3801],[4188,3777.5],[4200,3784.5],[4235,3736.5],
+  [4269,3731.5],[4297.5,3752],[4303.5,3786],[4270.5,3832],[4281.5,3843]].map(fromPlan)
 export const standBoxes=[[2242,2244,2312,2518],[2242,2520,2312,2876]].map(planRing)
 export const axisPaths=[4875.5,5083.5].map(x=>({width:4.3,foot:true,source:'plan',points:[1820,2671,2988,3178,3240].map(y=>fromPlan([x,y]))}))
 export const axisLawn=planRing([4885,1833,5073,2640])
-// Keep the 2019 drawing intact on the reference layer. The later ceremony photo shows a
-// continuous stone apron south of the hedge. Its reconstructed edge is an estimate.
-export const centerLawn=planRing([4885,3006,5073,3092])
-export const flagSquare=planRing([4817,3092,5164,3286])
+// On both DJI 0846 and the nadir image the flagstaff is just beyond the
+// cross street. The lawn ends on the teaching side of that street.
+export const centerLawn=planRing([4896,2695,5059,2966])
+export const flagSquare=planRing([4797,3006,5159,3293])
 export const avenueCrossings=[1806,2671,2988].map(y=>({source:'plan',width:5.6,foot:true,points:[4844,5115].map(x=>fromPlan([x,y]))}))
 
 // Main wall returns, open courts and narrower galleries traced in source pixels. The separate
@@ -50,7 +54,27 @@ const profiles={
 }
 export const libraryCanopy=planRing([4902,3843,5053,3885])
 export const libraryGallery=planRing([4960,4086,4997,4123])
-export const axisCentre=fromPlan([4978,3110])
+export const axisCentre=fromPlan([4978,3028])
+
+// Dots on the 1181 x 781 sketch mark the outside approach. The narrow links
+// on the detailed plan establish the long axis between the residential blocks.
+export const residenceLinks=[
+  [8,26,3285,3751,3315,3885,'east',8,[438.5,471.6]],
+  [9,29,3440,4123,3470,4255,'west',9,[444,540]],
+  [29,31,3253,4355,3282,4486,null],
+  [30,11,2691,3429,2709,3561,'east',11,[329.3,417]],
+  [12,28,2425,3326,2454,3458,'east',12]
+].map(([north,south,l,t,r,b,face,site,mark])=>{
+  const a=fromPlan([(l+r)/2,t]),end=fromPlan([(l+r)/2,b]),du=end[0]-a[0],dv=end[1]-a[1]
+  const point=fromPlan([(l+r)/2,(t+b)/2]),ring=planRing([l,t,r,b])
+  const length=Math.hypot(du,dv),depth=Math.hypot(ring[1][0]-ring[0][0],ring[1][1]-ring[0][1])
+  const yaw=Math.atan2(dv,du)+(face==='east'?Math.PI:0),c=Math.cos(yaw),s=Math.sin(yaw)
+  const at=(u,v)=>[point[0]+u*c-v*s,point[1]+u*s+v*c]
+  const local=(x,z)=>[(x-point[0])*c+(z-point[1])*s,(z-point[1])*c-(x-point[0])*s]
+  const halfOpening=site===11?1.53:face?1.23:2.15
+  return {north,south,face,site,mark,ring,point,length,depth,yaw,at,local,halfOpening}
+})
+export const collegeGate=id=>residenceLinks.find(link=>link.site===id)
 
 // The southeastern group is rotated on the sheet. Read its returns and courtyard
 // in a shared orthogonal frame, then transform each vertex to the metric map.
@@ -74,8 +98,21 @@ function flight(left,top,bottom,count,base){
 }
 const lower=flight(4949,3628,3647,12,0),upper=flight(4956,3597,3613,10,lower.h)
 export const zijing={x:zx,z:zz,yaw:azimuth,body:depthAt(3570),lower,upper,rise,
+  planterHalf:1.42,aisle:3.14,
   point:(u,v)=>[zx+cs*u+sn*v,zz+sn*u-cs*v],
   local:(x,z)=>[(x-zx)*cs+(z-zz)*sn,(x-zx)*sn-(z-zz)*cs]}
+
+// Scene 10 and DJI_0855 show two further approaches at right angles.
+// Share the terrace elevations, with narrower openings for the side stairs.
+export const hallAxes=[0,1,-1].map(side=>{
+  const angle=side*Math.PI/2,a=Math.cos(angle),b=Math.sin(angle)
+  const point=(u,v)=>zijing.point(a*u+b*v,a*v-b*u)
+  const flights=[lower,upper].map(f=>{
+    const half=side?(f===lower?5.45:4.5):f.half
+    return {...f,half,ring:[point(-half,f.start),point(half,f.start),point(half,f.end),point(-half,f.end)]}
+  })
+  return {angle,side,point,flights,local:(u,v)=>[a*u-b*v,b*u+a*v]}
+})
 
 // Inner returns of the amber building footprints. The dark offset shadow belongs
 // to the open yard. Several returns are partly obscured by the plan lettering.

@@ -276,6 +276,7 @@ export function interior(site,room,floor){
       for(const u of [-.74,.74])cyl(light,x+u,.94,z,.26,.055)
     }
   }else if(roomType==='fitness'){
+    guidePos[0]=-2.32
     windowPane(0,2.32,-7.83,13,2.29)
     for(let j=-2;j<=2;j++){
       const x=j*2.4
@@ -285,7 +286,30 @@ export function interior(site,room,floor){
       }
       box(teal,x,1.54,-4.82,1.42,.48,.19);box(0x92ced1,x,1.56,-4.71,.78,.27,.04)
     }
-    for(const s of [-1,1])for(let j=0;j<3;j++)box(colors[j],s*(2+j*1.78),.045,2.92,1.06,.067,2.38)
+    for(const s of [-1,1])for(let j=1;j<3;j++)box(colors[j],s*(2+j*1.78),.045,2.92,1.06,.067,2.38)
+    box(0x236860,0,.009,3.5,1.84,.018,2.14)
+    for(const s of [-1,1]){
+      box(0x98ded0,s*.84,.02,3.5,.025,.004,1.96)
+      box(0x98ded0,0,.02,3.5+s*.97,1.69,.004,.025)
+    }
+    const rackX=1.68,rackZ=2.08,axis=[0,0,Math.PI/2]
+    wall(rackX,rackZ,2,.62,1.05)
+    for(const s of [-1,1]){
+      box(steel,rackX+s*.93,.49,rackZ,.075,.98,.12)
+      box(steel,rackX+s*.93,.045,rackZ,.13,.09,.62)
+    }
+    for(let row=0;row<2;row++){
+      const z=rackZ+.12-row*.24,y=.37+row*.46,r=.112-.022*row
+      box(steel,rackX,y,z,2,.07,.33)
+      for(let i=0;i<4;i++){
+        const x=rackX+(i-1.5)*.44,h=y+.035+r
+        cyl(0xbac9ce,x,h,z,.024,.34,axis)
+        for(const s of [-1,1]){
+          cyl(0x1c3036,x+s*.13,h,z,r,.096,axis)
+          cyl(row?0xffae48:0x49b7a0,x+s*.13,h,z,r+.002,.02,axis)
+        }
+      }
+    }
   }else if(roomType==='staff'){
     windowPane(0,2.35,-7.81,11.2,2.44)
     if(room==='教工公寓标间'){
@@ -377,6 +401,22 @@ export function interior(site,room,floor){
   }
   if(!hall&&!compact&&!library&&!teaching)sign(room,0,3.92,-depth+.32,4.33,.66,0,true)
   if(teaching)sign(room,0,ceiling-.53,depth-.32,4.33,.66,Math.PI,true)
+  let card
+  if(site.id===1&&room==='自习室'){
+    card=k.mesh(new T.BoxGeometry(.23,.018,.154),new T.MeshLambertMaterial({color:0xf7b42c}),1.49,.802,4.34)
+    card.rotation.y=-.21;card.name='Lost card'
+    const stripe=new T.Mesh(new T.BoxGeometry(.205,.004,.039),new T.MeshLambertMaterial({color:0x125756}))
+    stripe.position.set(0,.01,-.04);card.add(stripe)
+  }
+  if(site.id===17&&room==='4102 教室'){
+    box(0xfff4cb,1.92,1.608,8.5,.44,.012,.31)
+    for(let j=0;j<5;j++)box(0x40545b,1.92,1.617,8.4+j*.043,j?.32:.18,.004,.01)
+  }
+  if(site.id===20&&room==='2F 局解实验室'){
+    box(0xf6e9cb,2.45,.975,3.98,.55,.075,.44);cyl(steel,2.45,1.14,3.98,.026,.26)
+    orb(0xb24947,2.45,1.37,3.98,.19,.25,.16,[0,0,.44]);orb(0x6b819b,2.35,1.45,4.04,.115,.13,.1)
+    for(const s of [-1,1])cyl(s<0?0x608499:0xb03135,2.45+s*.089,1.61,3.96,.046,.22,[0,0,-s*.28])
+  }
   const world=k.finish()
   function dispose(){
     const materials=new Set(),geometries=new Set()
@@ -387,5 +427,5 @@ export function interior(site,room,floor){
     })
     materials.forEach(m=>{m.map?.dispose();m.dispose()});geometries.forEach(g=>g.dispose());key.shadow.dispose()
   }
-  return {site,room,floor,scene,world,doors,seats,guidePos,depth,width,dispose,windows,shop,spawnZ:bath?.98:compact&&corridor?0:depth-3.85}
+  return {site,room,floor,scene,world,doors,seats,guidePos,depth,width,dispose,windows,shop,card,spawnZ:bath?.98:compact&&corridor?0:depth-3.85}
 }

@@ -1,7 +1,9 @@
 import * as T from 'three'
-import {gardenCenters,ground,paths,nearPath,apricotPark} from './layout.js'
+import {gardenCenters,ground,paths,nearPath,apricotPark,collegeGardens,lanes} from './layout.js'
 import {paint} from './draw.js'
-import {leafTexture,plantRandom} from './foliage-textures.js'
+import {leafMaterial,plantRandom} from './foliage-textures.js'
+import {PlantBatch,spray} from './foliage-trees.js'
+import {rockery} from './garden-rockery.js'
 
 const pi=Math.PI,tau=2*pi,turn=2.39996
 const ash=0x777c77,ivory=0xeee5cf,brick=0xa24935,wood=0x774732,bronze=0xbd904d
@@ -290,7 +292,7 @@ function herbBeds(k,height,tuft){
 }
 
 // Keep joints and fallen blossoms on the surface, including on both slopes.
-function surface(k,id,r,base,height,random){
+function surface(k,id,r,base,height,random,cx,cz){
   const east=id==='06',west=id==='07',slope=id==='15'||id==='31'
   const offset=id==='41'?6:0,size=east||west||slope||id==='35'?512:320
   const map=paint(size,size,(c,w,h)=>{
@@ -326,9 +328,8 @@ function surface(k,id,r,base,height,random){
       if(id==='35')apricotPaths(c)
       if(id==='37'||id==='38'){c.fillStyle='#c7b78c';c.fillRect(-r,-1.15,2*r,2.3)}
       // The approach can bend or split inside the garden. Preserve its full width.
-      const [cx,cz]=gardenCenters[Number(id)]
       for(const {points,width} of paths){
-        if(!points.some(([x,z])=>x===cx&&z===cz))continue
+        if(!nearPath({points,width},cx,cz,r))continue
         c.beginPath();c.lineJoin='round'
         for(const [x,z] of points)c.lineTo(x-cx,z-cz)
         c.strokeStyle=id==='39'?'#ad7457':'#b9aa82';c.lineWidth=width;c.stroke()
@@ -363,37 +364,27 @@ function surface(k,id,r,base,height,random){
 
 // One indexed batch per garden, using the campus leaf and flower atlas.
 function foliage(k,id,material,random){
-  const p=[],uv=[],normals=[],colors=[],indices=[],color=new T.Color()
+  const batch=new PlantBatch(),tip=new T.Vector3()
   function tuft(x,y,z,w,h,tone,tile=0){
-    const angle=random()*tau
-    for(let i=0;i<5;i++){
-      const a=angle+i*turn,c=Math.cos(a),s=Math.sin(a),tilt=i===4?.94:.18+i*.16
-      const up=Math.sqrt(1-tilt*tilt),start=p.length/3
-      color.setHex(tone).multiplyScalar(.86+random()*.2)
-      for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        const d=(i===4?0:w*.29)-v*h*tilt
-        p.push(x+c*u*w+s*d,y+v*h*up+(i===4?h*.43:0),z-s*u*w+c*d)
-        normals.push(s*up,tilt,c*up);colors.push(color.r,color.g,color.b)
-        uv.push((tile%2)*.5+.25+u*.247,(tile<2?.75:.25)+v*.247)
-      }
-      indices.push(start,start+1,start+2,start,start+2,start+3)
+    // Keep six samples per tuft so changing the leaves doesn't shift other plants.
+    const angle=random()*tau,light=.89+random()*.19,bloom=tile===3
+    const count=bloom?3:4,spread=bloom?.32+random()*.16:.33
+    for(let i=0;i<count;i++){
+      const f=random(),a=angle+i*turn+.37*f,top=i===count-1
+      const r=top?w*.09:w*spread,level=top?.42:i*.14+f*.22-.2
+      tip.set(x+Math.cos(a)*r,y+h*level,z+Math.sin(a)*r)
+      const size=w*(bloom?.56+.31*f:.85+.23*f),tilt=top?.84+f*.11:.16+i*.15+f*.21
+      const bow=!bloom&&(i===0||w>1.3&&top)?Math.min(w,h)*.45:0
+      spray(batch,tip,a,size,top?size*.87:h*(.8+f*.22),tilt,tile,tone,light*(bloom?1.15:.83+.15*i),bow)
     }
   }
-  function finish(){
-    const g=new T.BufferGeometry()
-    for(const [key,values] of Object.entries({position:p,normal:normals,uv,color:colors})){
-      g.setAttribute(key,new T.Float32BufferAttribute(values,key==='uv'?2:3))
-    }
-    g.setIndex(indices)
-    k.mesh(g,material,0,0,0).name='Guide_'+id+'_Planting'
-  }
-  return {tuft,finish}
+  return {tuft,finish:()=>batch.draw(k,material,'Guide_'+id+'_Planting')}
 }
 
 function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
   const height=(x,z)=>ground(cx+x,cz+z),random=plantRandom(cx,cz)
   const {box,wall,beam,blob}=k,{tuft,finish}=foliage(k,id,material,random)
-  surface(k,id,r,base,height,random)
+  surface(k,id,r,base,height,random,cx,cz)
 
   // Open tapered limbs share one six-sided shape, including in the baked GLB.
   const up=new T.Vector3(0,1,0),dir=new T.Vector3(),rotation=new T.Quaternion()
@@ -401,14 +392,16 @@ function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
     dir.set(u-x,b-y,v-z)
     const len=dir.length()
     rotation.setFromUnitVectors(up,dir.normalize())
-    k.instance(branchGeo,tone,(x+u)/2,(y+b)/2,(z+v)/2,width,len,width,rotation)
+    k.instance(branchGeo,tone,(x+u)/2,(y+b)/2,(z+v)/2,width,len+width*.85,width,rotation)
   }
 
   function tree(x,z,h,leaf,bloom,fruit){
     const y=height(x,z),a=random()*tau,pine=id==='15',tall=id==='39'
     const fork=[x+.18*Math.cos(a),y+h*(tall?.48:.37),z+.18*Math.sin(a)]
-    const bark=pine?0x645446:0x785a42
-    limb(bark,[x,y-.14,z],fork,h*.029)
+    const bark=new T.Color(pine?0x63564c:0x775541).lerp(new T.Color(0x9c8a73),.27+.24*Math.cos(a))
+    const bend=[x+.018*h*Math.sin(a),y+.15*h,z-.015*h*Math.cos(a)]
+    limb(bark.clone().multiplyScalar(.76),[x,y-.14,z],bend,h*.036)
+    limb(bark,bend,fork,h*.025)
     wall(x,z,h*.046,h*.046,h*.43,y)
     const tip=[x+.42,y+h*.94,z]
     if(pine)limb(bark,fork,tip,h*.018)
@@ -418,13 +411,16 @@ function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
       const u=x+c*reach,v=z+s*reach,b=y+h*(pine?.49+j*.115:j===4?.89:.61+j*.05)
       const t=(b-h*.09-fork[1])/(tip[1]-fork[1])
       const branch=pine?fork.map((value,i)=>value+t*(tip[i]-value)):fork
-      const elbow=[(branch[0]+u)*.5,pine?b-h*.07:(branch[1]+b)*.5,(branch[2]+v)*.5]
-      limb(bark,branch,elbow,h*.014);limb(bark,elbow,[u,b,v],h*.009)
-      const w=h*(pine?.27-j*.024:tall?.19:.235)
-      tuft(u,b,v,w,h*(pine?.108:tall?.24:.18),leaf,pine||tall?1:0)
+      const elbow=[(branch[0]+u)*.5-s*h*.034,pine?b-h*.07:(branch[1]+b)*.5-h*.04,(branch[2]+v)*.5+c*h*.034]
+      const twig=bark.clone().lerp(new T.Color(0xbc9473),.24+.14*s)
+      limb(bark,branch,elbow,h*.014);limb(twig,elbow,[u,b,v],h*.009)
+      const w=h*(pine?.27-j*.024:tall?.19:.235)*(1+.1*s)
+      const tone=new T.Color(leaf).multiplyScalar(.78+j*.092+.09*c)
+      tuft(u,b,v,w,h*(pine?.126:tall?.24:.18),tone,pine||tall?1:0)
       if(bloom){
-        tuft(u+c*w*.35,b+.21,v+s*w*.35,w*.9,w*.78,bloom,3)
-        tuft(u-s*w*.48,b+w*.43,v+c*w*.48,w*.69,w*.54,bloom,3)
+        const blush=new T.Color(bloom).lerp(new T.Color(0xfff2cf),.14+.1*c)
+        tuft(u+c*w*.6,b+w*.19,v+s*w*.6,w*.85,w*.68,bloom,3)
+        tuft(u-s*w*.48,b+w*.51,v+c*w*.48,w*.72,w*.54,blush,3)
       }
       if(fruit)for(let f=-1;f<=1;f++){
         const d=.54*w*f
@@ -446,6 +442,7 @@ function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
     const y=height(x,z),rot=[0,yaw,0]
     box(ash,x,y+.17,z,len,.45,.56,rot)
     box(trim,x,y+.43,z,len+.08,.12,.68,rot)
+    k.bench(x,y+.49,z,len,-yaw,true)
     wall(x,z,len,.66,.5,y,yaw)
   }
 
@@ -470,17 +467,49 @@ function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
     wall(x,z,1.64,len,.75,y)
     for(let j=0;j<len*2;j++){
       const u=x+(j%2?.29:-.29),v=z-len/2+.32+j*.48,b=y+.72+random()*.14
-      tuft(u,b,v,.83,.54,0x4d8b42);tuft(u,b+.27,v,.58,.41,tone,3)
+      tuft(u,b,v,.77,.53,[0x376947,0x578d40,0x609745][j%3]);tuft(u,b+.29,v,.56,.39,tone,3)
       if(rose)for(let i=0;i<3;i++){
-        const a=i*turn,px=u+.26*Math.cos(a),pz=v+.26*Math.sin(a)
-        blob(tone,px,b+.39,pz,.138,.12,.138,[0,a,.41],false)
-        blob(i===1?0xffb9aa:0xde385a,px,b+.464,pz,.088,.083,.089,null,false)
+        const a=(i+j)*turn,px=u+.26*Math.cos(a),pz=v+.26*Math.sin(a),py=b+.31+.08*Math.sin(a)
+        const bud=new T.Color(tone).lerp(new T.Color(0xffefd4),.22+.11*i)
+        limb(0x45723d,[u,b-.16,v],[px,py,pz],.013)
+        blob(tone,px,py,pz,.092,.078,.092,[0,a,.41],false)
+        blob(bud,px,py+.047,pz,.061,.054,.061,[.3,a,0],false)
       }
     }
   }
 
   const sides=[-1,1]
-  if(id==='06'){
+  if(id==='yiyuan'){
+    marker(-4.8,4.6,true)
+    for(const s of sides){
+      seat(s*6.5,-4.43,3.65);seat(s*19.5,4.15,4.1)
+      flowerBed(s*10.3,-5.82,5.12,s<0?0xf2b3b8:0xffde68,true)
+      for(const side of sides)for(const dx of [5.5,15.9,21.4]){
+        const x=side*dx,z=s*7.65
+        if(s===1&&side===1&&dx<16)continue
+        if(!lanes.some(p=>nearPath(p,cx+x,cz+z,1.2)))tree(x,z,5.9+random()*2.4,0x587f3b,dx===15.9?0xffccd1:0)
+      }
+      for(let i=0;i<13;i++)tuft(s*(3.1+i*.42),.41,-6.52,.78,.61,i%2?0x576e35:0x769941,2)
+    }
+    rocks(-13.45,5.9,1.88);rocks(16.7,-5.2,1.28)
+  }else if(id==='dehui'){
+    marker(-3.14,1.84);seat(-3.32,-2.18,2.4,pi/2)
+    for(const s of sides)for(const z of [-5.18,4.73])tree(s*3.7,z,6.4,0x577b3e,0xffe2b9)
+  }else if(id==='yangxin'||id==='chuncaoGarden'){
+    const west=id==='yangxin'
+    if(west)marker(-4.9,4.82,true)
+    for(let i=0;i<34;i++){
+      const a=i*turn,d=8.4+random()*6.6,x=Math.cos(a)*d,z=Math.sin(a)*d
+      if(lanes.some(p=>nearPath(p,cx+x,cz+z,1.5)))continue
+      if(i%3===0)tree(x,z,5.1+random()*3.6,west?0x537544:0x436e41,i%2?0xffeeb4:0)
+      else{
+        tuft(x,.47,z,1.72,.75,0x6a913f,1);tuft(x,.77,z,1.25,.47,west?0xffbfa9:0xf7db61,3)
+      }
+    }
+    if(west){
+      seat(5,5.4,4.2);rocks(7.2,8.8,2.23);flowerBed(8.21,-6.04,4.2,0xffab86)
+    }else{seat(-4.6,5.8,3.4);rocks(4.4,-4.5,2.06)}
+  }else if(id==='06'){
     marker(-5.3,-8.8,true)
     for(const s of sides){
       for(const z of [-8.9,8.9])tree(10*s,z,7.2,0x72a84c,0xf67b86)
@@ -506,17 +535,13 @@ function plantGarden(k,material,branchGeo,[id,name,cx,cz,r,base]){
     marker(winter?-3.45:3.45,-4.3)
     for(let i=0;i<11;i++){
       const a=(i+.5)*tau/11,dist=r*(.54+random()*.32)
-      const x=Math.sin(a)*dist,z=Math.cos(a)*dist
-      if(z>0&&Math.abs(x)<3.6)continue
+      const lateral=Math.sin(a)*dist,z=Math.cos(a)*dist
+      if(z>0&&Math.abs(lateral)<3.6)continue
+      // Keep the winding stepping stones beyond the summit clear of trunks.
+      const x=Math.abs(lateral)<2.4?(winter?2.9:-2.9):lateral
       tree(x,z,(winter?6.4:5.4)+random()*2,winter?0x34705e:[0xc54724,0xe37b2a,0x9e3a28][i%3])
     }
-    for(const [x,z,h] of [[-5.6,3.6,1.8],[5.25,-1.7,2.23],[-4.9,-8.2,1.43]]){
-      rocks(x,z,h,winter?0x889296:0xa36440)
-      for(let j=0;j<6;j++){
-        const u=x+Math.cos(j)*1.35,v=z+Math.sin(j)*1.11,y=height(u,v)
-        tuft(u,y+.23,v,.72,.42,0x78933f,1);tuft(u,y+.48,v,.43,.28,winter?0xfffdee:0xffb83f,3)
-      }
-    }
+    rockery(k,id,height,tuft)
   }else if(id==='37'){
     marker(3.35,-4.3,true)
     for(const s of sides){
@@ -650,9 +675,12 @@ function outerGarden(k,material){
 }
 
 export function guideGardens(k){
-  const material=new T.MeshLambertMaterial({map:leafTexture(),vertexColors:true,alphaTest:.38,alphaToCoverage:true,side:T.DoubleSide})
+  const material=leafMaterial()
   const branchGeo=new T.CylinderGeometry(.63,1,1,6,1,true)
   k.local(apricotPark.x,apricotPark.z,1,1,1,()=>outerGarden(k,material),0,'GuideGarden_35')
+  for(const {key,name,point:[x,z],radius} of collegeGardens){
+    k.local(x,z,1,1,1,()=>plantGarden(k,material,branchGeo,[key,name,x,z,radius,'#84a760']),0,'CollegeGarden_'+key)
+  }
   for(const [id,name,r,base] of gardens){
     const [x,z]=gardenCenters[Number(id)]
     k.local(x,z,1,1,1,()=>plantGarden(k,material,branchGeo,[id,name,x,z,r,base]),0,'GuideGarden_'+id)

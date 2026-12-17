@@ -1,0 +1,39 @@
+#overlay:has(#comic-club){width:min(736px,94vw)}
+#modal:has(#comic-club){background:#fffefa;color:#182943}
+#modal:has(#comic-club) .head{margin-bottom:14px}
+#comic-club{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-size:15px;line-height:1.65}
+#comic-club figure{margin:0;background:#fff9e8;border:2px solid #182943;display:flex;flex-direction:column;min-width:0}
+#comic-club figure svg{display:block;width:100%;height:auto;aspect-ratio:320/178;stroke-width:1}
+#comic-club figcaption{padding:6px 7px;border-top:2px solid #182943;font-weight:600;line-height:1.45;font-size:14px}
+.cc-opening,.cc-page,.cc-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cc-opening{grid-template-columns:1.19fr 1fr;gap:24px;align-items:center}
+.cc-opening b{display:inline-block;border-bottom:3px solid #ffb552;color:#116354;margin-bottom:8px}
+.cc-opening p{line-height:1.85}
+.cc-page{counter-reset:frame}
+.cc-page figure{position:relative;counter-increment:frame}
+.cc-page figure:before{content:counter(frame);position:absolute;top:0;left:0;color:white;background:#182943;width:23px;text-align:center;font:700 14px/23px monospace}
+.cc-note{border-left:3px solid #e47564;padding-left:12px}
+.cc-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#comic-club .cmd{min-height:44px;line-height:1.4;white-space:normal}
+.cc-actions:has(#cc-pick0) .cmd{flex:1 1 125px;border:1px solid #a2c8ba;color:#135246}
+.cc-index button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:2px 6px;padding:10px 13px;border:1px solid #c5d7d0;border-radius:6px;background:#f5f9f5}
+.cc-index button:hover,.cc-index button:focus-visible{background:#e1f0e9}
+.cc-index span{grid-column:1;color:#46635f;font-size:13px}
+.cc-index svg{grid-column:2;grid-row:1/3;color:var(--accent);width:18px}
+@media(max-width:600px){
+  #comic-club,.cc-opening{gap:12px;font-size:14px}
+  .cc-opening,.cc-index{grid-template-columns:1fr}
+  .cc-opening b{margin-bottom:4px}
+  .cc-opening p{line-height:1.65}
+  .cc-page{gap:6px}
+  #comic-club .cc-page figcaption{font-size:13px;padding:5px}
+  .cc-page figure:before{font-size:12px;line-height:17px;width:17px}
+  .cc-actions{gap:6px}
+  #comic-club .cmd{flex:1 1 auto;gap:5px;padding:8px}
+  #comic-club .cc-actions:has(#cc-pick0) .cmd{flex-basis:115px}
+}
+@media(max-height:540px) and (min-width:601px){
+  .cc-page{width:min(100%,490px);justify-self:center}
+  #comic-club{gap:10px}
+  #comic-club figcaption{font-size:13px;padding:4px}
+}

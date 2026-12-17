@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {vec} from './draw.js'
-import {plantRandom,barkTexture,leafTexture} from './foliage-textures.js'
+import {plantRandom,barkTexture,leafMaterial} from './foliage-textures.js'
 
 const tau=Math.PI*2,turn=2.39996
+const barkHighlight=new T.Color(0xc3ac87)
+const bedTones=[0x427544,0x69963e,0x518839,0x719e45,0x88b344]
 const banyan={reach:.31,depth:.16,rise:.71,bark:0x95836b,leaf:0,tones:[0x295d48,0x488148,0x79a640,0xa6c951]}
 const camphor={reach:.25,depth:.21,rise:.74,bark:0x896c52,leaf:0,tones:[0x326549,0x518f47,0x87b743,0xb8d459]}
 const magnolia={reach:.17,depth:.25,rise:.76,bark:0x938573,leaf:1,tones:[0x235543,0x357552,0x629b47,0x93bc58]}
@@ -19,7 +21,7 @@ function species(x,z,bloom,random){
   return sample<.29?banyan:sample<.76?camphor:magnolia
 }
 
-class Batch {
+export class PlantBatch {
   positions=[]
   normals=[]
   colors=[]
@@ -29,7 +31,7 @@ class Batch {
 
   vertex(x,y,z,nx,ny,nz,u,v,tone,light){
     this.positions.push(x,y,z);this.normals.push(nx,ny,nz);this.uv.push(u,v)
-    const c=this.color.setHex(tone).multiplyScalar(255*light)
+    const c=this.color.set(tone).multiplyScalar(255*light)
     this.colors.push(Math.min(255,Math.round(c.r)),Math.min(255,Math.round(c.g)),Math.min(255,Math.round(c.b)))
   }
 
@@ -58,69 +60,87 @@ class Batch {
 // spinning, and the last ring meets the next fork inside the parent limb.
 function limb(batch,points,radii,sides,bark,angle){
   const tangent=vec(0,0,0),u=vec(Math.cos(angle),0,Math.sin(angle)),v=vec(0,0,0),n=vec(0,0,0)
+  const tint=new T.Color(bark).lerp(barkHighlight,.08+.08*Math.sin(angle*3))
+  const phase=.5+.5*Math.sin(angle*7)
   let length=0
   for(let j=0;j<points.length;j++){
     const p=points[j],prev=points[j-1]||p,next=points[j+1]||p
     tangent.subVectors(next,prev).normalize()
     v.crossVectors(tangent,u).normalize();u.crossVectors(v,tangent)
     length+=p.distanceTo(prev)
-    const base=batch.positions.length/3
-    for(let i=0;i<=sides;i++){
-      const a=i*tau/sides,r=radii[j]*(1+.062*Math.cos(3*a+angle))
+    // Fine ends taper to one point. Keep per-face UVs at the tip for bark.
+    const base=batch.positions.length/3,tip=radii[j]===0
+    for(let i=0;i<(tip?sides:sides+1);i++){
+      const t=(i+(tip?.5:0))/sides,a=t*tau,r=radii[j]*(1+.062*Math.cos(3*a+angle))
       n.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(v,Math.sin(a))
-      const value=(p.y<.25?.65:.98)*(.92+.08*Math.sin(a*2+angle))
-      batch.vertex(p.x+n.x*r,p.y+n.y*r,p.z+n.z*r,n.x,n.y,n.z,i/sides,length*.49,bark,value)
+      const value=(p.y<.25?.56:.87+.25*j/(points.length-1))*(.96+.14*Math.sin(a*2+angle))
+      batch.vertex(p.x+n.x*r,p.y+n.y*r,p.z+n.z*r,n.x,n.y,n.z,t+phase,length*.49+phase,tint,value)
       if(j&&i<sides){
         const b=base+i,a=b-sides-1
-        batch.indices.push(a,a+1,b,b,a+1,b+1)
+        batch.indices.push(a,a+1,b)
+        if(!tip)batch.indices.push(b,a+1,b+1)
       }
     }
   }
 }
 
 const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
-function spray(batch,p,a,w,h,tilt,tile,tone,light){
+// Bow the broadest sprays around an off-centre ridge. Small shoots only need
+// a twist across the diagonal. Both use smooth, outward-facing foliage normals.
+export function spray(batch,p,a,w,h,tilt,tile,tone,light,bow=0){
   const dx=Math.cos(a),dz=Math.sin(a),up=Math.sqrt(1-tilt*tilt),base=batch.positions.length/3
-  const u0=tile%2*.5+.25,v0=tile<2?.75:.25
+  const u0=tile%2*.5+.25,v0=tile<2?.75:.25,flip=dx*dz<0?-.248:.248
+  const twist=(dx*.14+dz*.1)*Math.min(w,h),roll=.19*dz
   for(const [u,v] of corners){
-    const r=-v*h*tilt
-    const nx=dx*.53+dz*u*.39,nz=dz*.53-dx*u*.39,ny=.76+v*.27
+    const depth=u*v*twist-bow*.48,side=(u+v*roll)*w,vertical=(v-roll*u)*h
+    const r=depth*up-vertical*tilt
+    const outward=.42+.31*up-v*tilt*.38
+    const nx=dx*outward+dz*u*.64,nz=dz*outward-dx*u*.64,ny=.54+.35*tilt+v*.52
     const scale=1/Math.sqrt(nx*nx+ny*ny+nz*nz)
-    batch.vertex(p.x+u*w*dz+r*dx,p.y+v*h*up,p.z-u*w*dx+r*dz,
-      nx*scale,ny*scale,nz*scale,u0+u*.249,v0+v*.249,tone,light*(1+v*.22))
+    batch.vertex(p.x+side*dz+r*dx,p.y+vertical*up+depth*tilt,p.z-side*dx+r*dz,
+      nx*scale,ny*scale,nz*scale,u0+u*flip,v0+v*.248,tone,light*(.94+v*.19+u*roll*.5))
   }
-  batch.indices.push(base,base+1,base+2,base,base+2,base+3)
+  if(bow){
+    const r=bow*.52*up,peak=base+4
+    batch.vertex(p.x+dx*r,p.y+bow*.52*tilt,p.z+dz*r,dx*up,tilt,dz*up,u0+roll*.11,v0+.023,tone,light*1.1)
+    for(let i=0;i<4;i++)batch.indices.push(base+i,base+(i+1)%4,peak)
+  }else{
+    batch.indices.push(base,base+1,base+2,base,base+2,base+3)
+  }
 }
 
 function offset(p,a,d,y){return vec(p.x+Math.cos(a)*d,p.y+y,p.z+Math.sin(a)*d)}
 
 function crown(batch,p,a,w,h,plant,random,fine){
   const {leaf,tones,flowers}=plant
-  const light=.91+random()*.19
-  // Side sprays break the silhouette. An oblique upper layer closes the aerial view.
-  spray(batch,p,a,w,h,.23,leaf,tones[1],light)
-  spray(batch,p,a+1.53,w*.89,h,.42,leaf,tones[2],light)
-  spray(batch,offset(p,a,w*.09,h*.28),a+.7,w*.96,w*.89,.94,leaf,tones[2],light)
+  const light=.94+random()*.21,skew=Math.sin(a*3)
+  // Three overlapping lobes retain their volume after the small shoots drop out.
+  spray(batch,offset(p,a,w*.28,-h*.06),a,w*1.09,h,.29+skew*.15,leaf,tones[1],light,w*.54)
+  spray(batch,offset(p,a+2,w*.23,h*.04),a+1.97+skew*.32,w,h*1.08,.46,leaf,tones[2],light*.88,fine?w*.48:0)
+  spray(batch,offset(p,a-1.7,w*.12,h*.29),a-1.58,w*1.07,w*.94,.78+skew*.11,leaf,tones[2],light*.94,w*.53)
   if(fine)for(let i=0;i<6;i++){
-    const dir=a+i*turn,level=random()-.36
-    const tip=offset(p,dir,w*(.46+random()*.31),h*level)
+    const dir=a+i*turn,level=random()-.39
+    const tip=offset(p,dir,w*(.43+random()*.35),h*level)
     const tone=tones[level<-.18?0:level<.11?1:level<.46?2:3]
-    spray(fine,tip,dir,w*(.34+random()*.26),h*.57,.19+random()*.64,i%3?leaf:2,tone,light)
+    spray(fine,tip,dir,w*(.36+random()*.25),h*(.62-level*.1),.23+random()*.55,i%3?leaf:2,tone,light*(1-.27*level))
   }
   if(flowers)for(let i=0;i<(fine?7:2);i++){
-    const dir=a+i*turn,tip=offset(p,dir,w*.56,h*(random()*.96-.19)),size=w*(fine?.44:.68)
-    spray(i<2?batch:fine,tip,dir,size,size*.83,.14+random()*.79,3,flowers[i%3],1.18)
+    const dir=a+i*turn,level=random(),tip=offset(p,dir,w*(.86-.34*level),h*(level-.18))
+    const size=w*(i<2?.65:.29+.19*level)
+    spray(i<2?batch:fine,tip,dir,size,size*.83,.24+random()*.64,3,flowers[Math.floor(level*3)],1.19)
   }
 }
 
 function dressBed(leaves,{x,y,z,a,petals}){
-  const p=vec(x,y,z)
-  for(let j=0;j<5;j++){
-    const dir=a+j*turn,tip=offset(p,dir,.34,j%2?.14:.03)
-    spray(leaves,tip,dir,.39,.33,.43+j*.1,j%2?2:0,j%2?0x9ac74d:0x609442,1)
+  const p=vec(x,y,z),random=plantRandom(x,z)
+  // Wrap the existing hedge core at the sides as well as across the top.
+  for(let j=0;j<4;j++){
+    const dir=a+j*tau/4+(random()-.5)*.45,tip=offset(p,dir,.54+random()*.06,random()*.18-.04)
+    spray(leaves,tip,dir,.49+random()*.11,.37,.25+random()*.34,j===1?2:0,bedTones[j],1)
   }
+  spray(leaves,offset(p,a,.09,.31),a,.57,.52,.89,0,bedTones[4],1)
   for(const {dx,dz,color,height,yaw,size} of petals){
-    spray(leaves,vec(x+dx,y+height,z+dz),yaw,size,size,.61,3,color,1.12)
+    spray(leaves,vec(x+dx,y+height+.07,z+dz),yaw,size*1.12,size,.32+random()*.57,3,color,1.18)
   }
 }
 
@@ -151,7 +171,7 @@ function grow(wood,leaves,fineWood,fineLeaves,[x,z,h,bloom,detail]){
     const end=offset(fork,dir,width*(top?.32:.82+random()*.23),y-fork.y)
     const w=h*(plant===magnolia?.172:.226)*(.91+random()*.18)
     if(!detail){
-      limb(wood,[fork,end],[r*(top?.69:.54),r*.12],4,bark,dir)
+      limb(wood,[fork,end],[r*(top?.74:.6),0],4,bark,dir)
       crown(leaves,end,dir,w*1.32,height*1.2,plant,random)
       continue
     }
@@ -163,7 +183,7 @@ function grow(wood,leaves,fineWood,fineLeaves,[x,z,h,bloom,detail]){
       const heading=dir+side*(.64+random()*.66)
       const tip=offset(elbow,heading,width*(.46+random()*.47),(end.y-elbow.y)*(.42+random()*.54))
       const joint=offset(elbow.clone().lerp(tip,.56),heading+.91,r*.49,-r*.66)
-      limb(fineWood,[elbow,joint,tip],[r*.34,r*.19,r*.052],4,bark,heading)
+      limb(fineWood,[elbow,joint,tip],[r*.34,r*.2,0],4,bark,heading)
       crown(leaves,tip,heading,w*.79,height*.82,plant,random,fineLeaves)
     }
   }
@@ -172,7 +192,7 @@ function grow(wood,leaves,fineWood,fineLeaves,[x,z,h,bloom,detail]){
 // Build one tile at a time so temporary JS arrays do not span the whole campus.
 export function foliage(k,trees,beds=[]){
   const bark=new T.MeshLambertMaterial({map:barkTexture(),vertexColors:true})
-  const leaf=new T.MeshLambertMaterial({map:leafTexture(),vertexColors:true,side:T.DoubleSide,alphaTest:.38,alphaToCoverage:true})
+  const leaf=leafMaterial()
   const cells=new Map()
   function cell(x,z){
     const key=`${Math.round(x/140)}_${Math.round(z/140)}`
@@ -182,7 +202,7 @@ export function foliage(k,trees,beds=[]){
   for(const tree of trees)cell(tree[0],tree[1]).trees.push(tree)
   for(const bed of beds)cell(bed.x,bed.z).beds.push(bed)
   for(const [key,items] of cells){
-    const wood=new Batch(),leaves=new Batch(),fineWood=new Batch(),fineLeaves=new Batch()
+    const wood=new PlantBatch(),leaves=new PlantBatch(),fineWood=new PlantBatch(),fineLeaves=new PlantBatch()
     for(const tree of items.trees)grow(wood,leaves,fineWood,fineLeaves,tree)
     for(const bed of items.beds)dressBed(fineLeaves,bed)
     wood.draw(k,bark,'Canopy_Boughs_'+key)

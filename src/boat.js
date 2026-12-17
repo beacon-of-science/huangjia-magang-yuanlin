@@ -1,12 +1,7 @@
 import * as T from 'three'
-import { dock,mooring } from './layout.js'
+import {mooring,waterLevel} from './layout.js'
 
 export function rowingBoat(scene,k){
-  for(let i=0;i<21;i++)k.box(i%2?0x9c623c:0xb17544,dock.x,.13,dock.z-i*.31,3,.21,.29)
-  for(const x of [dock.x-1.38,dock.x+1.38])for(const z of [dock.z-.3,dock.z-6.1]){
-    k.cyl(0x6d4025,x,.39,z,.112,.9);k.cyl(0xf9eaca,x,.79,z,.117,.1)
-  }
-  k.sign('景湖码头',dock.x+1.38,1.13,dock.z-.3,1.81,.51)
   const root=new T.Group(),oars=[];scene.add(root)
   const cube=new T.BoxGeometry(),mats={}
   function plank(parent,color,x,y,z,w,h,d,angle=0){
@@ -35,7 +30,7 @@ export function rowingBoat(scene,k){
   plank(root,0xe2a666,0,.37,0,1.22,.13,.46)
   return function update(state,heading,t,phase){
     if(state.boat)root.position.copy(state.pos)
-    else root.position.set(mooring[0],.023,mooring[1])
+    else root.position.set(mooring[0],waterLevel+.064+.016*Math.sin(t*1.35),mooring[1])
     root.rotation.set(.018*Math.cos(t*1.9),state.boat?-heading:0,.029*Math.sin(t*1.53),'YXZ')
     for(const [arm,s] of oars){
       arm.rotation.y=s*.54*Math.sin(phase);arm.rotation.z=-s*(.32+.136*Math.cos(phase))

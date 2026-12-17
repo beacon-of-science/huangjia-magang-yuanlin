@@ -3,9 +3,12 @@ import {footprints,roads,bridges,water,gateway,entrance,canRow,mooring,walkable,
 import {accessible,routeBetween} from '../src/routes.js'
 import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
 import {polygonShape} from '../src/blocks.js'
-import {chunfengSites,contains,plaza,flagBase,stands} from '../src/layout.js'
-import {fromPlan,toPlan,plan,centerLawn,zijing} from '../src/official-plan.js'
-import {screenWall,entryCrossing,canStep,onEntranceLanding,stairApproach,shopDoor,segmentDistance} from '../src/layout.js'
+import {chunfengSites,contains,plaza,flagBase,stands,treesClear,trackLocal,stadium} from '../src/layout.js'
+import {fromPlan,toPlan,plan,centerLawn,zijing,hallAxes,residenceLinks} from '../src/official-plan.js'
+import {fromAerial,aerialControls,brickPlaza} from '../src/aerial-registration.js'
+import {towerBase,towerWalk,clinicDoor,clinicCrossing,towerWalkLength,collegeGardens} from '../src/layout.js'
+import {streetEntrances,lanes,nearPath,wet,lakeSteps,waterLevel,pavilion,guixin,yiCourt} from '../src/layout.js'
+import {screenWall,entryCrossing,canStep,onEntranceLanding,stairApproach,shopDoor,segmentDistance,ruyiPassage} from '../src/layout.js'
 import {guide} from '../src/guide.js'
 import {hill} from '../src/wish-tree.js'
 import {parks,fields,wetlandTrails,apricotPark,libraryArcade} from '../src/layout.js'
@@ -33,7 +36,7 @@ assert(residences[0].box.z>residences[1].box.z&&residences[1].box.z>residences[2
 for(const b of residences){
   assert.equal(b.levels,6)
   const ao=Buffer.from(occlusion['Chunfeng_'+b.id].occlusion,'base64')
-  assert.equal(ao.length,[54408,53544,44040][residences.indexOf(b)])
+  assert.equal(ao.length,[51288,50808,41304][residences.indexOf(b)])
   assert.equal(b.holes.length,1)
   assert(contains(b.holes[0],b.box.x,b.box.z)&&!insideBlock(b,b.box.x,b.box.z))
   for(let z=b.box.top;z<=b.box.bottom;z+=.2)assert(accessible(b.box.x,z),`Dorm passage ${b.id}`)
@@ -71,7 +74,17 @@ for(const s of [-1,1])for(const t of [-1,1]){
   assert(contains(plaza,...pos)&&!contains(centerLawn,...pos))
 }
 assert(flagBase.z-flagBase.depth>terraces[0].z+terraces[0].length)
-assert(Math.abs(terraces[0].x-flagBase.x)<.3)
+const [axisPixel]=toPlan([flagBase.x,flagBase.z])
+near(axisPixel,4978)
+assert(Math.abs(toPlan([terraces[0].x,terraces[0].z])[0]-axisPixel)<.51)
+const residuals=aerialControls.map(([u,v,x,z])=>{const [a,b]=fromAerial(u,v);return Math.hypot(a-x,b-z)})
+assert(Math.max(...residuals)<2.7)
+assert(Math.hypot(...fromAerial(803,847).map((q,i)=>q-[flagBase.x,flagBase.z][i]))<2)
+assert(brickPlaza.every(p=>!wet(...p))&&hong.points.every(p=>!wet(...p)))
+assert(contains(brickPlaza,...pavilion))
+const ruyiRoute=routeBetween(ruyiPassage.at(0,13),ruyiPassage.at(0,-28))
+assert(ruyiRoute.length>3&&ruyiRoute.every(p=>Math.abs(ruyiPassage.across(...p))<2.5))
+assert(!roads.filter(r=>r.name==='清辉路').some(r=>nearPath(r,flagBase.x,-349.8)))
 assert.equal(plan.samples.filter(s=>s.check).length,9)
 const errors=[]
 for(const s of plan.samples){
@@ -94,11 +107,17 @@ for(const s of stands){
   for(const aisle of s.aisles){
     assert(!accessible(...s.local(0,aisle+s.section/2)))
     assert(routeBetween([gateway.x,37],s.local(5.17,aisle)).length>2,'No route to the stands')
-    let level=0
-    for(let d=-.5;d<s.depth-1;d+=.07){
+    const start=s.approach(aisle),front=s.local(-s.depth/2,aisle)
+    const [u,v]=trackLocal(...start),radius=Math.hypot(u,Math.max(0,Math.abs(v)-stadium.halfStraight))
+    assert(radius>45.04&&radius<46.26,'Approach starts on lane eight')
+    assert(routeBetween(start,s.local(5.17,aisle)).length>1,'No route from track to aisle '+aisle)
+    let level=0,last=start
+    for(let d=-Math.hypot(front[0]-start[0],front[1]-start[1]);d<s.depth-1;d+=.07){
       const p=s.local(d-s.depth/2,aisle),height=ground(...p)
-      assert(accessible(...p)&&height>=level&&height-level<.27)
-      level=height
+      if(d<0)assert(!treesClear(...p))
+      assert(accessible(...p)&&height>=level&&height-level<.27,'Blocked track approach '+[aisle,d])
+      assert(canStep(...last,...p)&&canStep(...p,...last))
+      level=height;last=p
     }
     near(level,4.62)
   }
@@ -139,14 +158,34 @@ for(let i=0;i<45;i++){
   const {x,z}=i===22?{x:tower[0],z:tower[1]+10}:entrance(i)
   const overhead=footprints.filter(b=>insideBlock(b,x,z))
   assert(walkable(x,z)&&overhead.every(b=>i===21&&b.id===1580039814&&b.link),`Entrance ${i} blocked`)
-  if(i!==11&&i!==22){
-    const {block,point:[a,b],yaw}=entrance(i),sn=Math.sin(yaw),cs=Math.cos(yaw)
-    assert(!contains(block.ring,a-.2*sn,b+.2*cs)&&contains(block.ring,a+.2*sn,b-.2*cs),`Door ${i} faces into the wall`)
+  if(i!==22){
+    const {block,link,point:[a,b],yaw}=entrance(i),sn=Math.sin(yaw),cs=Math.cos(yaw),ring=link?.ring||block.ring
+    assert(!contains(ring,a-.2*sn,b+.2*cs)&&contains(ring,a+.2*sn,b-.2*cs),`Door ${i} faces into the wall`)
   }
   const route=routeBetween([gateway.x,37],[x,z])
   assert(route.length>1,`No route to ${i}`)
   for(let j=1;j<route.length;j++)for(let t=0;t<1;t+=.05)assert(accessible(...mixPoint(route[j-1],route[j],t)),`Route ${i} crosses a wall or lake`)
 }
+for(const link of residenceLinks){
+  const {north,south,site,point:[x,z],at}=link
+  assert(z<entrance(north).block.box.top&&z>entrance(south).block.box.bottom)
+  for(let v=-8;v<=8;v+=.1)assert(accessible(...at(0,v)),'No passage at link '+north)
+  for(const side of [-1,1])assert(!accessible(...at(side*5,0)))
+  if(site){
+    const door=entrance(site),sign=site===9?1:-1
+    assert((door.x-x)*sign>5&&Math.abs(door.z-z)<.1&&Math.sin(door.yaw)*sign<-.999)
+    assert(routeBetween([gateway.x,37],[door.x,door.z]).length>1)
+  }
+}
+assert.deepEqual(residenceLinks.filter(l=>l.mark).map(l=>l.site),[8,9,11])
+for(const g of collegeGardens)assert(accessible(...g.point)&&routeBetween([gateway.x,37],g.point).length>1,g.name)
+const yi=collegeGardens.find(g=>g.key==='yiyuan').point
+assert(yi[1]>entrance(8).block.box.bottom&&yi[1]<entrance(24).block.box.top)
+assert.deepEqual(toPlan(tower).map(Math.round),[4259,3776])
+assert.equal(Math.hypot(tower[0]-clinicDoor[0],tower[1]-clinicDoor[1]).toFixed(1),'122.2')
+assert.equal(towerWalkLength.toFixed(1),'115.1')
+assert(towerWalk.includes(clinicCrossing)&&towerWalk.at(-1)===clinicDoor)
+for(let i=0;i<10;i++)near(ground(...towerBase.at(0,19.4-i*.4)),.135*(i+1))
 for(const p of terraces)for(let j=1;j<=p.steps;j++){
   const d=p.length-p.tread*(j-.5)-(j>p.steps/2?p.rest||0:0)
   assert(Math.abs(ground(p.x-d*p.s,p.z+d*p.c)-j*p.rise)<.001)
@@ -156,11 +195,11 @@ assert(ground(stairApproach(35).x,stairApproach(35).z)===0)
 assert(!onEntranceLanding(35,...zijing.point(0,22)))
 assert(onEntranceLanding(35,...zijing.point(0,14)))
 assert(!onEntranceLanding(1,terraces[1].x,terraces[1].z+20))
-for(const f of [zijing.upper,zijing.lower]){
-  for(let j=0;j<f.count;j++)near(ground(...zijing.point(0,f.end-(j+.5)*f.tread)),f.base+(j+1)*zijing.rise)
-  assert(!canStep(...zijing.point(f.start+.08,0),...zijing.point(f.start-.08,0)))
-  for(const u of [-3.5,0,3.5])for(let v=f.end+1;v>f.start-1;v-=.1){
-    const a=zijing.point(u,v),b=zijing.point(u,v-.1)
+for(const {point,flights} of hallAxes)for(const f of flights){
+  for(let j=0;j<f.count;j++)near(ground(...point(zijing.aisle,f.end-(j+.5)*f.tread)),f.base+(j+1)*zijing.rise)
+  assert(!canStep(...point(0,f.end+.41),...point(0,f.end+.24)))
+  for(const u of [-3.5,-zijing.aisle,zijing.aisle,3.5])for(let v=f.end+1;v>f.start-1;v-=.1){
+    const a=point(u,v),b=point(u,v-.1)
     assert(canStep(...a,...b)&&canStep(...b,...a))
   }
 }
@@ -169,7 +208,7 @@ const edgeDistance=(ring,p)=>Math.min(...ring.map((a,i)=>segmentDistance(...p,a,
 assert(edgeDistance(entrance(24).block.ring,shopDoor.point)<.02)
 for(const [id,side] of [[3,1],[4,-1],[19,1],[20,1],[21,-1],[7,1],[17,-1],[18,1]])assert(Math.sin(entrance(id).yaw)*side>.98)
 for(const id of [5,14,24,35,37])assert(Math.cos(entrance(id).yaw)<-.98)
-console.log('Verified door normals, tower footprints, gate-road-screen order and 22 Zijing risers')
+console.log('Verified door normals, tower footprints, gate-road-screen order and three pairs of Zijing stairs')
 for(const b of bridges)for(let j=1;j<b.points.length;j++)for(let t=0;t<=1;t+=.01){
   assert(walkable(...mixPoint(b.points[j-1],b.points[j],t)),`Bridge ${b.id} blocked`)
 }
@@ -178,9 +217,43 @@ const center=mixPoint(...hong.points,.5)
 const [a,b]=hong.points,theta=Math.atan2(b[1]-a[1],b[0]-a[0])
 for(let d=-8;d<=8;d+=.2)assert(canRow(center[0]-Math.sin(theta)*d,center[1]+Math.cos(theta)*d),'Central arch obstructed')
 for(let j=1;j<spans;j++)assert(!canRow(...mixPoint(a,b,j/spans)),`Boat crosses pier ${j}`)
-assert.equal(footprints.length,52);assert.equal(footprints.filter(b=>!b.estimated).length,48);assert.equal(roads.length,75);assert.equal(bridges.length,16)
+assert.equal(footprints.length,52);assert.equal(footprints.filter(b=>!b.estimated).length,48)
+assert.equal(original.roads.length,75);assert.equal(original.roads.filter(l=>l.bridge).length,16)
+assert.equal(roads.length,81);assert.equal(bridges.length,18)
+for(const b of bridges){
+  const heights=b.points.slice(1).flatMap((q,i)=>Array.from({length:31},(_,j)=>ground(...mixPoint(b.points[i],q,j/30))))
+  assert(Math.max(...heights)>Math.max(heights[0],heights.at(-1))+.17,'Flat bridge '+b.id)
+}
+for(const r of lanes.filter(r=>!r.bridge&&!r.steps))for(let i=1;i<r.points.length;i++){
+  const a=r.points[i-1],b=r.points[i],steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*3)
+  for(let j=0;j<steps;j++)assert(!wet(...mixPoint(a,b,j/steps)),`Water under flat road ${r.id} ${i}`)
+}
+assert(Math.abs(guixin[0]-yiCourt.x)+4.4<yiCourt.halfX&&Math.abs(guixin[1]-yiCourt.z)+4.4<yiCourt.halfZ)
+assert(!nearPath(hong,...pavilion,5)&&!nearPath(roads.find(r=>r.id===1580045773),...pavilion,5))
+const [,turn,landing]=roads.find(r=>r.id===1580045773).points
+const mudanOffset=(pavilion[0]-turn[0])*(turn[1]-landing[1])+(pavilion[1]-turn[1])*(landing[0]-turn[0])
+assert(mudanOffset/Math.hypot(landing[0]-turn[0],landing[1]-turn[1])>10&&!wet(...pavilion),'Mudan must be on the right lawn approaching Hongqiao')
+for(const s of lakeSteps){
+  let last=s.at(-.05)
+  for(let i=0;i<s.steps;i++){
+    const p=s.at(s.tread*(i+.5))
+    near(ground(...p),-(i+1)*s.rise);assert(canStep(...last,...p)&&canStep(...p,...last));last=p
+  }
+  assert(ground(...last)<waterLevel&&!walkable(...s.at(s.length+.7)))
+}
+for(const lane of streetEntrances){
+  const id=Number(lane.id.split('-').at(-1)),door=entrance(id)
+  assert(Math.sin(door.yaw)<-.94&&Math.cos(door.yaw)>.25)
+  assert(nearPath(roads.find(r=>r.id===441600904),...lane.points.at(-1)))
+  for(let t=.15;t<=1;t+=.01)assert(accessible(...mixPoint(...lane.points,t)),`East entrance: ${id}`)
+}
+const dormRoad=roads.find(r=>r.id===441600942)
+for(let z=-493;z>=-590.4;z-=.25)for(const x of [369.3,370.3,371.3])assert(nearPath(dormRoad,x,z)&&accessible(x,z))
+const straight=routeBetween([370.3,-493],[370.3,-590.4])
+assert(straight.length>12&&straight.every(([x,z],i)=>Math.abs(x-370.3)<1&&(!i||z<=straight[i-1][1]+.001)))
+console.log('Four street entrances, two stair flights, 18 arched decks, 0 road crossings over open water and the direct dorm lane verified')
 for(const [id,metres] of [[1234356433,396.63],[22070478,560.28]]){
   const {box}=footprints.find(b=>b.id===id)
   assert(Math.abs(Math.hypot(gateway.x-box.x,gateway.z-box.z)-metres)<.01)
 }
-console.log('Geometry verified: 52 outlines, 3 water rings, 16 bridges, 45 routes, 44 steps and mapped axis distances')
+console.log('Geometry verified: 52 outlines, 3 water rings, 18 bridges, 45 routes, 44 front steps and mapped axis distances')

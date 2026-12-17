@@ -394,15 +394,18 @@ def build():
     sectors={key:collection(scene,title) for key,title in [('Chunlin','33 Chunlin east gate and residences'),
         ('Taoran','34 Taoran restaurant'),('GuideGarden','35 Guide gardens and squares'),
         ('Wetland','36 Wetland park'),('Guide','37 Visitor-map buildings - estimated'),
-        ('Residence','38 Student residence courtyards'),('Zijing','39 Zijing hall and two stair flights')]}
+        ('Residence','38 Student residence courtyards'),('Zijing','39 Zijing hall and three stairways'),
+        ('CollegeGate','40 Residence gates'),('CollegeGarden','41 Residence gardens'),('Zhujiang','42 Clinic crossing')]}
     zones={key:collection(scene,name) for key,name in [
         ('NorthGate_1580039819','14 North gate'),('Zhaobi','15 Inscription screen'),
         ('Administration_Flag','16 Flag court'),('Athletics_Fence','17 Athletics'),
-        ('Lingyun_Platform','18 Tower terrace and square'),('Lingyun_Tower','19 Lingyun tower'),
+        ('Lingyun_Platform','18 Tower terrace and square'),('Lingyun_Tower','19 Lingyun tower'),('Lingyun_Upper','19A Tower upper terrace'),
         ('Yishui_Clinic','20 Yishui clinic'),('Library_Center','23 Library central hall'),
         ('Library_Wings','24 Library wings and canopy'),('Administration_Hall','25 Administration hall'),
         ('Rehab_Hall','26 Rehabilitation'),('BME_Hall','27 Biomedical engineering - estimated position'),
-        ('WishTree','28 Wishing hill'),('Ruyi_Store','29 Ruyi convenience shop'),('Arena_1234356429','30 Arena')]}
+        ('WishTree','28 Wishing hill'),('Ruyi_Store','29 Ruyi convenience shop'),('Arena_1234356429','30 Arena'),
+        ('Ruyi_SouthGate','43 Ruyi arcade'),('Mudan_Pavilion','44 Mudan pavilion'),('DragonBoat','45 Dragon boat'),
+        ('West_LakeSteps','46 Jinghu west steps'),('East_LakeSteps','47 Jinghu east steps'),('Nanfang_Avenue_Parterre','48 Avenue planting')]}
     for obj in list(bpy.data.objects):
         tag = obj.get('zone','').split('_')[-1]
         dest = groups.get(tag,vegetation if obj.name.startswith('Canopy_') else campus)
@@ -482,7 +485,7 @@ def build():
     water.node_tree.nodes.get('Principled BSDF').inputs['Roughness'].default_value=.19
     relief(water,1.6,.14,.4)
     daylight(scene,cameras)
-    camera(cameras,'01 - Entrance',(331.27,535,1.74),(331.07,550.36,1.74),33)
+    camera(cameras,'01 - Entrance',(368.3,590.40,2.04),(355.35,590.323,2.61),33)
     camera(cameras,'02 - Front elevation',(331.2,503,6.15),(331.35,553.7,10.72),23)
     camera(cameras,'03 - Campus aerial',(270,450,120),(355,606,4),32)
     camera(cameras,'04 - North east corner',(283,514,8.8),(321,555,10.5),24)
@@ -494,9 +497,9 @@ def build():
     camera(cameras,'15 - Shunde Xinyuan Ji',(1.885,69.5,1.59),(1.885,54.67,2.86),25)
     camera(cameras,'16 - Flag court',(-16.4,312.7,2.15),(3.43,372,10.57),23)
     camera(cameras,'17 - Running track',(506.25,227,1.83),(549,182.5,3.24),27)
-    camera(cameras,'18 - Tower from culture square',(199.6,548.3,1.7),(173.2,499.44,17.9),24)
-    camera(cameras,'19 - Tower facing clinic',(180.8,512.4,1.75),(212.22,608,5.88),41)
-    camera(cameras,'20 - Clinic facing square',(212.22,599,2.01),(173.2,499.44,16.9),39)
+    camera(cameras,'18 - Tower from culture square',(199.6,548.3,1.7),(168.28,493.98,17.9),24)
+    camera(cameras,'19 - Tower facing clinic',(176.45,507.55,2.97),(212.22,608,5.88),32)
+    camera(cameras,'20 - Clinic facing square',(212.22,599,2.01),(168.28,493.98,16.9),39)
     camera(cameras,'21 - Lake plaza and clinic',(297,507,107),(193,552,4),29)
     camera(cameras,'22 - Yishui clinic',(208,579,1.72),(212.22,608,7.62),24)
     camera(cameras,'23 - Gate passage',(1.88,-26.1,1.59),(1.88,-3.75,9.25),19)
@@ -506,22 +509,22 @@ def build():
     camera(cameras,'26 - Seventeen arches',(80,468,6.5),(162,429,4.8),34)
     camera(cameras,'27 - Avenue and lecture wings',(6,38,98),(3,282,4),29)
     camera(cameras,'28 - Grandstand',(550,170,5.2),(627,202,4),28)
-    camera(cameras,'29 - Library north entrance',(2.34,460.1,2.62),(2.34,521,12.9),19)
+    camera(cameras,'29 - Library north entrance',(2.34,469.6,2.62),(2.34,521,12.9),19)
     camera(cameras,'30 - Library courtyard',(77.9,461,95),(2.3,550,8),29)
     camera(cameras,'31 - Administration and flag plaza',(67,294,51),(2.87,373.6,5.5),27)
     camera(cameras,'34 - Chunfeng open court',(331.34,563.39,1.68),(350.64,563.39,8.45),17)
     camera(cameras,'35 - Chunfeng dormitory courts',(456,509,123),(363,617,6),32)
     camera(cameras,'45 - Wishing hill',(112,650,2.13),(112,670,7.82),20)
     camera(cameras,'46 - Ruyi shop',(473.92,432.65,1.64),(471.1,415.23,2.58),25)
-    camera(cameras,'47 - Rehabilitation',(-338.1,315.52,2.1),(-324.9,356.45,11.85),19)
-    camera(cameras,'48 - Engineering',(-381.72,166.18,2.42),(-369.49,204.76,11.67),21)
+    camera(cameras,'47 - Rehabilitation',(-251.05,372.75,2.1),(-275.84,380.49,9.2),18)
+    camera(cameras,'48 - Engineering',(-309.76,235.51,2.42),(-333.57,243.14,9.65),18)
     camera(cameras,'56 - Engineering and rehabilitation',(-232,170,141),(-338,310,7.25),28)
     camera(cameras,'49 - Basketball',(450.6,251.9,3.71),(444.7,234,2.21),25)
     camera(cameras,'50 - Tennis',(456.65,195.54,2.17),(462.67,178.65,.95),25)
     camera(cameras,'51 - Badminton',(457.55,123.32,2.44),(453.9,115.4,1.21),21)
     camera(cameras,'52 - Arena east entrance',(395.6,36.54,2.12),(436.03,36.85,10.29),19)
     camera(cameras,'53 - Library arch detail',(-5.64,487.62,2.03),(2.35,510,10.13),19)
-    camera(cameras,'54 - Lingyun stone base',(181.05,513.58,1.85),(173.2,499.44,2.14),21)
+    camera(cameras,'54 - Lingyun stone base',(184.62,521.11,1.76),(174.98,505.12,3.65),21)
     camera(cameras,'55 - Administration north',(3.42,350.6,2.1),(3.4,381.8,10.8),19)
     camera(cameras,'57 - Chunhua north',(52.5,235.5,3.12),(61.3,281.1,12.4),25)
     camera(cameras,'58 - Qiushi north',(-53.8,222.5,3.51),(-61.5,275.3,13.7),23)
@@ -529,7 +532,7 @@ def build():
     camera(cameras,'60 - Qiushi gallery',(-163.6,291.1,2.04),(-185.6,292.43,4.28),20)
     camera(cameras,'66 - Teaching district',(12,31,210),(0,291,5),22)
     camera(cameras,'67 - Top of the west stand',(631.36,260.30,6.36),(553.36,208.95,1.92),19)
-    camera(cameras,'68 - Chunlin east gate',(478.52,430.1,1.74),(496.6,430.1,3.28),22)
+    camera(cameras,'68 - Chunlin east gate',(508.56,430.4,1.74),(527.66,430.51,3.28),22)
     camera(cameras,'69 - Taoran south gate',(354.7,431.4,2.16),(354.64,404.79,7.46),19)
     camera(cameras,'70 - Wetland shore',(113,690,6.83),(137,712,1.34),21)
     camera(cameras,'71 - Apricot garden',(526,767.4,9.73),(525,790,1.5),22)
@@ -540,7 +543,7 @@ def build():
     camera(cameras,'76 - Zijing south steps',(3.05,486,3.26),(3.06,435,12.6),26)
     register_drawing(scene)
     # A studio base under the site keeps the surveyed boundary legible from orbit.
-    bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-.65))
+    bpy.ops.mesh.primitive_plane_add(size=7000,location=(155,424,-4.26))
     base=bpy.context.object
     base.name='Survey backdrop'
     move_to(base,campus)

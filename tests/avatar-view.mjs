@@ -27,18 +27,28 @@ export async function check(capture){
       const hero=student(scene,0xfffbef,0x22475b,true)
       const npcs=[0xfad073,0x73b7cc,0xe58b71,0x97c1b1,0xfba5a4,0x89a6dc].map((c,i)=>student(scene,c,0x283449,false,i+1))
       window.renderAvatar=(mode,phase)=>{
-        const bike=mode==='ride',crowd=mode==='crowd',close=mode==='portrait',row=mode==='row'
+        const lineup=mode==='lineup',bike=mode==='ride',crowd=mode==='crowd'||lineup,close=mode==='portrait',row=mode==='row'
+        const detail=['face','profile','blink','turn'].includes(mode),follow=mode==='follow'
         renderer.setSize(innerWidth,innerHeight)
-        const h=close?.88:Math.max(mode==='rain'?2.64:2.19,(crowd?5.44:bike?2.15:1.24)*innerHeight/innerWidth)
-        const w=h*innerWidth/innerHeight,camera=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,50)
-        const cy=close?1.54:row||mode==='desk'?.8:mode==='rain'?1.18:.961
-        camera.position.set(bike||row||mode==='run'||mode==='desk'?4:1,cy+.62,mode==='back'?5:bike||row||mode==='run'?-.65:-5)
-        camera.lookAt(0,cy,0)
+        const span=crowd?5.44:bike?2.15:1.24,aspect=innerWidth/innerHeight
+        const h=lineup?.57:detail?.355:close?.88:Math.max(mode==='rain'?2.64:2.19,span/aspect)
+        const w=h*aspect,camera=follow?new T.PerspectiveCamera(aspect<.83?68:54,aspect,.02,50):
+          new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.01,50)
+        const cy=lineup?1.53:detail?1.587:close?1.54:row||mode==='desk'?.8:mode==='rain'?1.18:.961
+        if(follow)camera.position.set(.5,2.48,5.4)
+        else if(lineup)camera.position.set(0,cy+.15,-5)
+        else if(detail)camera.position.set(mode==='profile'?5:mode==='turn'?-3.8:0,cy+.08,mode==='profile'?-.38:-5)
+        else camera.position.set(bike||row||mode==='run'||mode==='desk'?4:1,cy+.62,mode==='back'?5:bike||row||mode==='run'?-.65:-5)
+        camera.lookAt(0,cy,detail?-.025:0)
         hero.root.visible=!crowd
-        hero.animate(.3,phase,bike?8:mode==='run'?6.55:mode==='walk'?3.25:0,bike,0,row,mode==='rain',mode==='desk')
+        hero.animate(detail?2.61:.3,phase,bike?8:mode==='run'?6.55:mode==='walk'||follow?3.25:0,bike,0,row,mode==='rain',mode==='desk')
+        if(detail&&mode!=='blink')hero.root.getObjectByName('Portrait').morphTargetInfluences[0]=0
         npcs.forEach((npc,i)=>{
           npc.root.visible=crowd
-          if(crowd){npc.root.position.x=(i-2.5)*.88;npc.animate(.3,phase+i,1.45,false,0)}
+          if(crowd){
+            npc.root.position.x=(i-2.5)*(lineup?.58:.88)
+            npc.animate(lineup?0:.3,phase+i,lineup?0:1.45,false,0)
+          }
         })
         renderer.render(scene,camera)
         const ctx=document.createElement('canvas').getContext('2d')
@@ -66,6 +76,8 @@ export async function check(capture){
         const data=await new GLTFExporter().parseAsync(model,{binary:true,animations:[clip]})
         const glb=await new GLTFLoader().parseAsync(data,'')
         if(glb.animations[0].tracks.length!==tracks.length)throw Error('Missing joint tracks')
+        const face=glb.scene.getObjectByName('Portrait')
+        if(!face?.geometry.attributes.color||face.morphTargetInfluences?.length!==1)throw Error('Lost portrait data')
         const mixer=new T.AnimationMixer(glb.scene)
         mixer.clipAction(glb.animations[0]).play()
         let gap=0
@@ -83,19 +95,24 @@ export async function check(capture){
         return {gap,tracks:tracks.length,base64:url.split(',')[1]}
       }
     })
-    for(const [width,height,modes] of [[1280,600,['crowd','ride','run','row']],[390,844,['walk','ride','back','rain','desk']],[480,480,['portrait']]]){
+    const views=[[1280,600,['crowd','ride','run','row','follow']],[390,844,['walk','ride','back','rain','desk','follow']],
+      [480,480,['portrait']],[640,640,['face','turn','profile','blink']],[1800,300,['lineup']]]
+    let openEyes
+    for(const [width,height,modes] of views){
       await page.setViewportSize({width,height})
       for(const mode of modes){
         const start=await page.evaluate(m=>window.renderAvatar(m,1.08),mode)
         const image=await page.screenshot()
         if(capture)await capture(image,mode,width)
-        if(['ride','run','walk','row','crowd'].includes(mode))assert.notEqual(await page.evaluate(m=>window.renderAvatar(m,3.74),mode),start,mode)
+        if(mode==='face')openEyes=start
+        if(mode==='blink')assert.notEqual(start,openEyes,'Eyelid morph is not visible')
+        if(['ride','run','walk','row','crowd','follow'].includes(mode))assert.notEqual(await page.evaluate(m=>window.renderAvatar(m,3.74),mode),start,mode)
       }
     }
     const {gap,tracks,base64}=await page.evaluate(()=>window.exportAvatar())
     const glb=Buffer.from(base64,'base64')
     assert.deepEqual(errors,[])
-    console.log('Avatar WebGL: 10 views, GLB bytes',glb.length,'tracks',tracks,'max contact gap',gap)
+    console.log('Avatar WebGL:',views.flatMap(v=>v[2]).length,'views, GLB bytes',glb.length,'tracks',tracks,'max contact gap',gap)
     return glb
   }finally{await browser.close()}
 }

@@ -4,6 +4,28 @@ import {paint} from './draw.js'
 const grain={},clamp=T.MathUtils.clamp
 let shoreline
 
+// Each quadrilateral is a separate, solid part of an elevation. Share one image
+// per entrance and keep the opening, open doors and the view through it in 3D.
+const elevations=new WeakMap()
+export function photoFace(k,photo,name,[x,y,z,w,h],[l,t,r,b,dr=0,dl=0,slant=0]){
+  if(!elevations.has(photo)){
+    const map=new T.Texture(photo)
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.needsUpdate=true
+    map.name='SMU_'+name
+    elevations.set(photo,new T.MeshStandardMaterial({name:'Photographic masonry',map,roughness:.84,
+      emissiveMap:map,emissive:0xffffff,emissiveIntensity:.34}))
+  }
+  const geo=new T.PlaneGeometry(w,h,6,6),uv=geo.attributes.uv
+  for(let i=0;i<uv.count;i++){
+    const u=uv.getX(i),v=1-uv.getY(i)
+    const col=l+(r-l)*u+v*(dl+(dr-dl)*u),row=t+v*(b-t)+slant*u
+    uv.setXY(i,col/photo.naturalWidth,1-row/photo.naturalHeight)
+  }
+  const part=k.mesh(geo,elevations.get(photo),x,y,z,false)
+  part.name='Photo_'+name
+  return part
+}
+
 // Extract fine relief only. Remove the cast shadows and uneven lighting in a
 // small photographic patch, then mirror at the boundary to make it periodic.
 function sample(photo,x,y,w,h){

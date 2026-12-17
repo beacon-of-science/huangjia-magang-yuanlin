@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint} from './draw.js'
 import {bounds,fields,stands} from './layout.js'
+import {apronMargins,courtFencing,courtOffset} from './court-fencing.js'
 
 const pi=Math.PI,white=0xf8f6e9,steel=0x475d62,green=0x1a675b,orange=0xda6029
 // Nominal coordinates are for line drawings only. Outdoor extents come from the map.
@@ -142,8 +143,8 @@ function equipment(k){
 // The red run-offs link whole rows in the aerial footage (01:46-01:50).
 // Keep the separate estimated east courts out of these west-side envelopes.
 function courtAprons(k){
-  for(const [kind,padX,padZ,color] of [['basketball',1.75,1.55,courtRed],['volleyball',2.8,1.65,courtRed],
-    ['tennis',3.3,5.1,courtGreen],['badminton',2.1,1.75,courtGreen]]){
+  for(const [kind,padX,padZ,color] of [['basketball',...apronMargins.basketball,courtRed],['volleyball',2.8,1.65,courtRed],
+    ['tennis',...apronMargins.tennis,courtGreen],['badminton',...apronMargins.badminton,courtGreen]]){
     const points=fields.filter(f=>f.kind===kind&&!f.estimated).flatMap(f=>f.ring)
     const area=bounds(points),w=area.w+padX*2,d=area.d+padZ*2
     k.local(area.x,area.z,1,1,1,()=>{
@@ -195,14 +196,16 @@ function standTrim(k,{x,z,yaw,depth,length,section,blocks,step},index){
 
 export function sportsFields(k){
   courtAprons(k)
+  courtFencing(k)
   stands.forEach((stand,i)=>standTrim(k,stand,i))
   const mats=new Map(),gear=equipment(k)
-  for(const {id,ring:[a,b,c],kind} of fields){
+  for(const court of fields){
+    const {id,ring:[a,b,c],kind}=court
     const length=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
     const ab=length(a,b),bc=length(b,c),w=Math.min(ab,bc),d=Math.max(ab,bc),edge=ab<bc?a:c
     const yaw=Math.atan2(edge[1]-b[1],edge[0]-b[0])
     if(!mats.has(kind))mats.set(kind,surface(kind))
-    k.local((a[0]+c[0])/2,(a[1]+c[1])/2,1,1,1,()=>{
+    k.local((a[0]+c[0])/2+courtOffset(court),(a[1]+c[1])/2,1,1,1,()=>{
       const field=k.mesh(new T.PlaneGeometry(w,d).rotateX(-pi/2),mats.get(kind),0,-.008,0,false)
       field.name=`Athletics_${kind}_${id}`;field.userData.fieldId=id
       if(kind==='pool'){

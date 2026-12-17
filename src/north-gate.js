@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {gateway,screenWall} from './layout.js'
+import {gateway,screenWall,screenBeds,gatePosts} from './layout.js'
 import {patina} from './photo-surfaces.js'
 
 const pi=Math.PI
@@ -22,7 +22,7 @@ function finish(hex,scale,roughness){
   return new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.004,roughness})
 }
 
-export function northGate(k,plaque,inscription,schoolName){
+export function northGate(k,plaque,inscription,schoolName,inkPanels){
   const {box,mesh,wall,cyl,beam,orb}=k
   const stucco=finish(brick,.29,.87),granite=finish(stone,.39,.8)
   const front=(mat,x,y,z,w,h,name)=>{
@@ -194,23 +194,25 @@ export function northGate(k,plaque,inscription,schoolName){
 
   // The screen is distinct from the arch. The campus project photo shows a taller central panel.
   k.local(screenWall.x,screenWall.z,1,1,1,()=>{
-    const charcoal=[0x514e49,0x68645d,0x474642,0x686662,0x565450]
+    const charcoal=[0x293342,0x343c51,0x202836,0x3e4962,0x293043]
     wall(0,0,17,2.84,5.4)
-    for(let j=0;j<4;j++)box(j%2?stone:base,0,.107+j*.22,0,17.13-j*.24,.221,2.9-j*.19)
+    for(let j=0;j<4;j++)box(j===0?0x733428:0x913a2c,0,.107+j*.22,0,17.13-j*.24,.221,2.9-j*.19)
     for(const s of [-1,1]){
       box(0x736e65,s*6.33,2.53,0,3.26,3.48,1.02)
       box(base,s*6.33,4.26,0,3.75,.19,1.47)
       box(stone,s*7.94,2.61,0,.44,3.73,1.2)
+      front(inkPanels[s<0?0:1],s*6.34,2.59,.551,2.54,2.37,s<0?'Zhaobi_Bamboo':'Zhaobi_Plum')
+      for(const y of [1.32,3.86])box(white,s*6.34,y,.56,2.84,.16,.14)
+      for(const dx of [-1.35,1.35])box(stone,s*6.34+dx,2.59,.56,.16,2.48,.14)
       roof(s*6.42,4.38,4.13,1.89,.48,charcoal,.164)
     }
     box(cap,0,2.84,0,9.53,4.11,1.36)
     for(const s of [-1,1]){
       box(stone,s*4.74,2.86,0,.46,4.16,1.63)
       box(base,s*4.74,1.14,0,.64,.62,1.78)
-      for(let j=-18;j<=18;j++){
-        box(0x90382b,j*.42,.78,s*1.22,.41,.57,.36)
-        for(let n=0;n<4;n++)k.blob([0xc33b2e,0xe3573b,0x983223,0xb02d25][(n+j+20)%4],j*.42+.083*n-.125,1.09+.06*Math.cos(j+n),s*1.26,.14,.14,.21,[n,j,0])
-      }
+      cyl(0x474a3b,s*7.81,.32,1.25,.36,.6);cyl(0x363f38,s*7.81,.59,1.25,.42,.097)
+      cyl(0x674736,s*7.81,.84,1.25,.089,.79)
+      for(let i=0;i<21;i++)k.blob(i%3?0x487128:0x72983c,s*7.81+.4*Math.sin(i*2.4),1.28+i*.027,1.25+.37*Math.cos(i*2.4),.44,.48,.45,[.1,i,.23])
     }
     box(stone,0,4.99,0,10.47,.255,1.93);box(wood,0,5.22,0,10.68,.22,2.11)
     roof(0,5.44,11.19,2.63,.73,charcoal,.163)
@@ -220,5 +222,26 @@ export function northGate(k,plaque,inscription,schoolName){
     }
     front(schoolName,0,2.9,.749,8.96,2.38,'Zhaobi_Calligraphy')
     front(inscription,0,2.9,-.749,8.96,2.38,'Zhaobi_Shunde_Xinyuan_Ji')
+    // Three stepped flower racks and the low granite bollards in scene 02.
+    wall(0,screenBeds.z-screenWall.z,2*screenBeds.half,2*screenBeds.depth,.81)
+    for(let r=0;r<3;r++){
+      const z=3.11-r*.62,y=.19+r*.303,n=46-4*r
+      box(0x683528,0,y,z,n*.264,.08,.55)
+      for(let j=-3;j<=3;j++)box(wood,j*1.52,y*.5,z,.06,y,.48)
+      for(let i=0;i<n;i++){
+        const x=(i-(n-1)/2)*.264
+        cyl(0x9a5036,x,y+.135,z,.109,.207);cyl(0xab5c3c,x,y+.215,z,.123,.055)
+        k.blob(0x526a2f,x,y+.296,z,.198,.148,.251,[.03,i,.14])
+        for(let j=0;j<4;j++){
+          const c=[[0xffecc2,0xf5c2aa],[0xc83527,0xe34327],[0xffb91a,0xffe556]][r][(i+j)%2]
+          k.blob(c,x+.097*Math.sin(j*2.3+i),y+.42+.036*Math.cos(i+j),z+.151*Math.cos(i+2*j),.083,.068,.084,[.31,i,.12])
+        }
+      }
+    }
+    for(const [px,pz] of gatePosts){
+      const x=px-screenWall.x,z=pz-screenWall.z
+      for(const [y,r,h,c] of [[.188,.152,.42,0x97958b],[.408,.142,.042,0x66675f],[.449,.153,.04,0xb6b3ab],[.49,.141,.041,0x76756b],[.571,.155,.124,0xb9b7b0]])cyl(c,x,y,z,r,h)
+      wall(x,z,.307,.307,.634)
+    }
   },0,'Zhaobi')
 }

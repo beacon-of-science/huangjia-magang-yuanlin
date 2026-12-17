@@ -1,6 +1,8 @@
 import createGraph from 'ngraph.graph'
 import {aStar} from 'ngraph.path'
-import {lanes,walkable,insideBlock,footprints,tower,mixPoint,nearPath,gateway,wet,inPassage,inResidencePassage,civicObstacle,nearFence} from './layout.js'
+import {railObstacle} from './lake-railings.js'
+import {courtBarrier} from './court-fencing.js'
+import {lanes,walkable,insideBlock,footprints,tower,mixPoint,nearPath,gateway,wet,inPassage,inResidencePassage,inRuyiPassage,civicObstacle,nearFence} from './layout.js'
 
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const length=(a,b)=>distance(a.data,b.data)
@@ -9,8 +11,9 @@ const graph=createGraph()
 const search=aStar(graph,{distance:length,heuristic:length})
 
 export function accessible(x,z){
-  if(!walkable(x,z)||Math.hypot(x-tower[0],z-tower[1])<8.3||civicObstacle(x,z,.59)||nearFence(x,z))return false
-  if(inPassage(x,z)||inResidencePassage(x,z))return true
+  if(courtBarrier(x,z,.48))return false
+  if(!walkable(x,z)||Math.hypot(x-tower[0],z-tower[1])<8.3||civicObstacle(x,z,.59)||nearFence(x,z)||railObstacle(x,z,.59))return false
+  if(inPassage(x,z)||inResidencePassage(x,z)||inRuyiPassage(x,z))return true
   if(Math.abs(z-gateway.z)<5.5){
     const dx=Math.abs(x-gateway.x)
     if(dx>6.85&&dx<18.62||dx>21.5&&dx<72.6)return false
@@ -83,7 +86,16 @@ export function navigator(){
     if(!target){goal=null;return null}
     const p=[pos.x,pos.z]
     if(goal!==target||distance(origin,p)>4.5){
-      origin=p;goal=target;route=routeBetween(p,[goal.x,goal.z])
+      origin=p;goal=target
+      const end=[goal.x,goal.z],via=goal.via
+      const approach=via&&distance(via,end)>1&&distance(p,via)>4&&distance(p,end)>distance(via,end)+3
+      route=routeBetween(p,approach?via:end)
+      if(approach){
+        // An approach from the inner courtyard can already cross the gate.
+        const backtrack=route.some(q=>distance(q,end)<3)
+        if(!route.length||backtrack||!clearSegment(via,end))route=routeBetween(p,end)
+        else route.push(end)
+      }
     }
     if(!route.length)return null
     let i=1

@@ -138,6 +138,9 @@ function endWall(k,width,z,h,step,tower,linked){
 
 function entrance(k,site,step,zone,scale){
   k.local(...site.point,scale,1,1,()=>{
+    if(site.id!==33)directory(k,site)
+    // The main portico supplies its own doorway, lintel, plaque and roof.
+    if(site.id===2)return
     const {box}=k,span=6.2,lintel=step*.82
     // Keep the recess against the shell, leaving the approach clear up to the threshold.
     box(0x201f21,0,lintel/2,.055,span,lintel,.11)
@@ -154,7 +157,6 @@ function entrance(k,site,step,zone,scale){
     }
     box(wood,0,lintel*.79,.21,span,.11,.24)
     for(let i=-2;i<=2;i++)box(glass,i*1.19,lintel*.894,.16,1.12,lintel*.16,.11)
-    if(site.id!==33)directory(k,site)
     box(wood,0,lintel+.24,.72,8.44,.54,1.54)
     box(stone,0,step+.03,.79,8.53,.2,1.74)
     box(slate,0,step+.18,.85,8.7,.12,1.9)

@@ -10,12 +10,12 @@
 <body>
   <main id="game">
     <canvas id="scene" aria-label="顺德校区 3D 漫游"></canvas>
+    <output id="place" class="spoken" aria-live="polite"></output>
     <div class="veil"></div>
     <div id="identity">
-      <h1>皇家马岗园林<span>漫<br>游</span></h1>
-      <div class="loc"><i data-i="MapPin"></i>顺德校区<span></span><b id="place">北大门</b></div>
+      <h1>皇家马岗园林<span>南<br>医</span></h1>
+      <button id="college" class="glass"><i data-i="GraduationCap"></i><span>选择性别与学院</span></button>
     </div>
-    <div id="bearing"><canvas width="620" height="106"></canvas></div>
     <nav>
       <button id="time" class="glass" title="切换时段"><i data-i="Sun"></i><b>10:30</b></button>
       <button id="weather" class="glass" title="天气"><i data-i="CloudSun"></i></button>
@@ -23,48 +23,20 @@
       <button id="snap" class="glass" title="拍照"><i data-i="Camera"></i></button>
       <button id="pause" class="glass" title="暂停"><i data-i="Pause"></i></button>
     </nav>
-    <button id="map" title="校园地图"><canvas width="480" height="480"></canvas><span><i data-i="Map"></i></span></button>
+    <button id="map" class="glass" title="校园地图"><i data-i="Map"></i></button>
     <div id="actions">
-      <button id="journal" class="glass" title="探索手册"><i data-i="BookOpen"></i><span>探索足迹</span><b id="count">0 / 11</b></button>
+      <button id="journal" class="glass" title="校园日记"><i data-i="BookOpen"></i><span>校园日记</span></button>
       <button id="bike" class="glass" title="骑单车"><i data-i="Bike"></i></button>
+      <button id="transport" class="glass" title="出行方式"><i data-i="Route"></i></button>
       <button id="run" class="glass" title="切换奔跑"><i data-i="Footprints"></i></button>
       <button id="jump" class="glass" title="跳跃"><i data-i="ArrowUpFromLine"></i></button>
     </div>
     <div id="stick"><span></span></div>
     <button id="directory" class="glass" title="建筑与房间"><i data-i="Building2"></i></button>
-    <button id="aerial" class="glass" title="校园鸟瞰"><i data-i="MapPinned"></i></button>
-    <section id="survey" hidden>
-      <div id="pins"></div>
-      <div id="rulerTrace" aria-hidden="true" hidden><span id="rulerStart"></span><span id="rulerEnd"></span></div>
-      <div id="projection" class="glass">
-        <button id="oblique" title="斜角鸟瞰">3D</button>
-        <button id="vertical" title="正上方俯视">俯视</button>
-        <button id="alignment" title="校方总平面图叠加" aria-pressed="false"><i data-i="Layers"></i></button>
-        <button id="labels" title="地标名称"><i data-i="Tags"></i></button>
-        <button id="measure" title="两点测距" aria-pressed="false" hidden><i data-i="Ruler"></i></button>
-        <button id="reference" title="校方平面图"><i data-i="Map"></i></button>
-        <button id="resetOrbit" title="回到全景"><i data-i="LocateFixed"></i></button>
-      </div>
-      <div id="planControls" hidden>
-        <div class="plan-bar"><a id="planCredit" target="_blank" rel="noopener">校方总图 · 2019</a><input type="range" id="opacity" aria-label="校图透明度" min="0" max="100" value="64"><output for="opacity" id="amount">64%</output></div>
-        <div class="plan-bar"><select id="planFocus" aria-label="校图区域"><option value="all">全校</option><option value="gate">北门与照壁</option><option value="axis">南方大道</option><option value="classes">教学区</option><option value="plaza">行政楼与旗台</option><option value="lake">景湖与十七孔桥</option><option value="tower">凌云塔与医务室</option><option value="rooms">春风园</option><option value="athletics">运动场</option><option value="library">图书馆</option></select><button id="linework" aria-pressed="true" title="显示模型轮廓"><i data-i="ScanEye"></i>轮廓</button><button id="arrive" title="前往所选区域"><i data-i="Navigation"></i>前往</button></div>
-        <div class="plan-bar" id="rulerBar" hidden>
-          <select id="rulerPair" aria-label="模型直线距离" title="模型直线距离"><option value="">自由测距</option></select>
-          <output id="distance" for="rulerPair" aria-label="模型直线距离" aria-live="polite"></output>
-          <button id="undoPoint" title="撤销上一点"><i data-i="Undo2"></i></button>
-          <button id="clearPoints" title="清除测量"><i data-i="Trash2"></i></button>
-        </div>
-      </div>
-      <div id="magnify"><button id="zoomIn" class="glass" title="放大"><i data-i="Plus"></i></button><button id="zoomOut" class="glass" title="缩小"><i data-i="Minus"></i></button></div>
-      <button id="walk" class="glass"><i data-i="Footprints"></i>进入漫游</button>
-      <span id="scale"></span>
-      <div id="north" aria-label="北方"><b>N</b><span></span></div>
-    </section>
     <a id="osm" href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>
     <button id="view" class="glass" title="第一人称"><i data-i="ScanEye"></i></button>
     <button id="interact" class="glass" hidden></button>
     <button id="leave" class="glass" title="返回" hidden><i data-i="LogOut"></i></button>
-    <button id="marker" hidden></button>
     <aside id="study" aria-label="自习座位" hidden>
       <div class="desk-tools">
         <b id="seatNumber"></b><time id="focusTime">00:00</time>
@@ -85,12 +57,6 @@
         <div class="desk-row" id="bookNav"><button id="previousPage" title="上一页"><i data-i="ChevronLeft"></i></button><output id="pageCounter"></output><button id="nextPage" title="下一页"><i data-i="ChevronRight"></i></button></div>
       </div>
     </aside>
-    <aside id="referencePhoto" hidden>
-      <button id="photoToggle" title="实景参照"><i data-i="Images"></i><span></span></button>
-      <button id="photoLarge" title="查看原图"><img alt=""></button>
-      <button id="photoClose" title="关闭实景参照"><i data-i="X"></i></button>
-    </aside>
-    <button id="toast" class="glass" hidden></button>
     <div id="load">漫游南医</div>
   </main>
   <dialog id="overlay"><div id="modal"></div></dialog>

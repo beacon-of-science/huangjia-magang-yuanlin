@@ -25,7 +25,7 @@ try{
     const map=document.createElement('script');map.type='importmap';map.textContent=JSON.stringify({imports});document.head.append(map)
     const [T,{kit},{entrance,contains,mixPoint,segmentDistance,springWings,autumnWings},
       {teachingFrame,wallFrame},{galleries,labSideDoors,labAlternates,onDeck},{chunhuaBuilding},
-      {prepareQiushi,qiushiBuilding},{teachingGallery},{Capsule},{blockShell,facade,polygonShape},{buildingPalette}]=await Promise.all([
+      {prepareQiushi,qiushiBuilding},{teachingGallery,chunhuaPortico},{Capsule},{blockShell,facade,polygonShape},{buildingPalette}]=await Promise.all([
       import('three'),import('/src/draw.js'),import('/src/layout.js'),import('/src/teaching-orientation.js'),
       import('/src/teaching-access.js'),import('/src/chunhua.js'),import('/src/qiushi.js'),
       import('/src/teaching-gallery.js'),import('three/addons/math/Capsule.js'),import('/src/blocks.js'),import('/src/building-palette.js')])
@@ -88,6 +88,16 @@ try{
         }
         const build=spring?chunhuaBuilding:qiushiBuilding
         build(k,b,site,h,roof)
+        if(id===2){
+          check(!plaques.some(m=>m.userData.text===name),'duplicate wing sign behind Chunhua portico')
+          chunhuaPortico(k,b,site,h,(x,y,z,w,d,rise,detail,slate)=>{
+            check(slate&&x===0&&y>h/b.levels&&w>8.4&&d>4&&z>=d/2&&rise>0,'Chunhua porch roof')
+            roofs.push(id)
+          })
+          const faces=scene.children.filter(m=>m.name==='Portico_春华堂')
+          check(faces.length===1,'single Chunhua plaque')
+          plaques.push(faces[0])
+        }
         if(!tower){
           const roof=scene.children.findLast(m=>m.name==='Teaching_SlateHips'&&m.userData.zone.endsWith('_'+id))
           const box=new T.Box3().setFromObject(roof),size=box.getSize(new T.Vector3())
@@ -95,7 +105,7 @@ try{
           check(roof.geometry.attributes.normal.array.every((v,i)=>i%3!==1||v>.55),`slopes ${id}`)
         }
       }
-      check(plaques.length===doors.length&&roofs.length===2,`door/roof count ${variant}`)
+      check(plaques.length===doors.length&&roofs.length===3&&roofs.includes(2),`door/roof count ${variant}`)
       check(scene.children.filter(m=>m.name==='Qiushi_Directory').length===1,'missing directory')
       check(galleries.length===7&&galleries.flatMap(g=>g.exits).length===17,'gallery count')
       k.sign=sign
@@ -122,13 +132,27 @@ try{
           check(fromAbove(s*(w/2-1),d*.26).object===m&&fromAbove(u,s*(d/2-1)).object===m,`tile skirt ${m.userData.zone} ${s}`)
         }
       }
+      const guides=scene.children.filter(m=>m.name==='Chunhua_Plan_2')
+      check(guides.length===1&&guides[0].position.distanceTo(front(sites[2],.962,1.61,3.6))<.01,'Chunhua directory position')
+      const eye=front(sites[2],7.6)
+      for(const u of [-.5,.5])for(const v of [-.31,.31]){
+        const target=guides[0].localToWorld(new T.Vector3(u,v,0))
+        const hit=new T.Raycaster(eye,target.sub(eye).normalize(),0,9).intersectObjects(scene.children,false)[0]
+        check(hit?.object===guides[0],'Chunhua directory obstructed')
+      }
+      // The old flat canopy and its sign used to fill the gap behind the front beam.
+      const gap=new T.Raycaster(front(sites[2],1.24,4.1),new T.Vector3(0,-1,0),0,1.35)
+      check(!gap.intersectObjects(scene.children,false).length,'old Chunhua canopy')
       for(const door of doors){
         const normal=front(door,1).sub(front(door,0))
-        const matches=plaques.filter(m=>m.userData.text===door.name&&m.getWorldDirection(new T.Vector3()).dot(normal)>.999&&m.position.distanceTo(front(door,0))<4)
+        const main=door.id===2
+        const matches=plaques.filter(m=>(main?m.name==='Portico_春华堂':m.userData.text===door.name)&&m.getWorldDirection(new T.Vector3()).dot(normal)>.999&&m.position.distanceTo(front(door,0))<4)
         check(matches.length===1,`plaque ${variant} ${door.id}`)
         const plaque=matches[0],{width,height}=plaque.geometry.parameters
-        check(width>=3.5&&height>=.7,`small sign ${door.id}`)
-        for(const eye of [front(door,5),front(door,8)])for(const u of [-.43,0,.43])for(const v of [-.37,.37]){
+        check(width>=(main?2.2:3.5)&&height>=.7,`small sign ${door.id}`)
+        const eyes=[front(door,5),front(door,8)]
+        if(main)eyes.push(front(door,9,1.62,-4.6),front(door,9,1.62,4.6))
+        for(const eye of eyes)for(const u of [-.43,0,.43])for(const v of [-.37,.37]){
           const target=plaque.localToWorld(new T.Vector3(u*width,v*height,0))
           const ray=new T.Raycaster(eye,target.sub(eye).normalize(),0,12)
           const hit=ray.intersectObjects(scene.children,false)[0]
@@ -145,8 +169,9 @@ try{
         const sun=new T.DirectionalLight(0xffefd9,1.8);sun.position.set(-50,80,40)
         scene.add(sun,new T.HemisphereLight(0xffffff,0xd8bfaa,2))
         window.drawTeaching=(id,shift)=>{
-          const s=id<0?labSideDoors.find(door=>door.site===-id):sites[id],height=id===2?47:1.7,d=id===2?52:innerWidth<500?14:10
-          camera.position.copy(front(s,d,height,shift));camera.lookAt(front(s,id===2?-10:.5,id===2?18:3))
+          const porch=id==='portico',s=porch?sites[2]:id<0?labSideDoors.find(door=>door.site===-id):sites[id]
+          const height=id===2?47:1.7,d=id===2?52:innerWidth<500?14:10
+          camera.position.copy(front(s,d,height,porch?shift*6:shift));camera.lookAt(front(s,id===2?-10:porch?2:.5,id===2?18:3))
           camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
           renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera)
           const gl=renderer.getContext(),pixels=new Uint8Array(64*64*4)
@@ -160,7 +185,7 @@ try{
   console.log('variant, doors, plaques, gallery exits',summary)
   for(const [width,height] of [[1280,720],[390,844]]){
     await page.setViewportSize({width,height})
-    for(const id of [2,3,21,17,-3,-4,-19,-20,-21]){
+    for(const id of [2,'portico',3,21,17,-3,-4,-19,-20,-21]){
       let previous
       for(const shift of [0,1]){
         const [error,colors]=await page.evaluate(([id,shift])=>window.drawTeaching(id,shift),[id,shift])

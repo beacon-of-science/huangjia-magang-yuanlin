@@ -2,24 +2,28 @@ import * as T from 'three'
 import {paint} from './draw.js'
 import {archive} from './building-references.js'
 import {buildingPalette} from './building-palette.js'
-import {brickSurface,reflectedTrees} from './photo-surfaces.js'
+import {brickSurface,reflectedTrees,photoFace} from './photo-surfaces.js'
+import {residenceLinks} from './official-plan.js'
+import {chunlinPorch,ruyiPorch} from './residence-portals.js'
 
 const brick=buildingPalette(14).wall,red=0x933c2c,wood=0x61382d,bronze=0xb78a53
 const {wall:clay,trim:stone}=buildingPalette(8)
 const granite=0xaba69d,metal=0x394747,light=0xffe5b3
 
 function plaque(k,text,x,y,z,w,h,face=1){
-  const vertical=h>w
+  const vertical=h>w,ruyi=text==='如意坊'
   const map=paint(vertical?192:1024,vertical?896:208,(c,W,H)=>{
-    c.fillStyle=vertical?'#36251f':'#302220';c.fillRect(0,0,W,H)
-    c.strokeStyle='#c69c60';c.lineWidth=3;c.strokeRect(7,7,W-14,H-14)
-    c.lineWidth=1;c.strokeRect(13,13,W-26,H-26)
+    c.fillStyle=ruyi?'#52282c':vertical?'#36251f':'#302220';c.fillRect(0,0,W,H)
+    if(!ruyi){
+      c.strokeStyle='#c69c60';c.lineWidth=3;c.strokeRect(7,7,W-14,H-14)
+      c.lineWidth=1;c.strokeRect(13,13,W-26,H-26)
+    }
     c.font=`bold ${Math.floor(Math.min(W,H)*.73)}px STKaiti,KaiTi,DFKai-SB,serif`
     c.textAlign='center';c.textBaseline='middle'
     Array.from(text).forEach((char,i)=>{
       const t=(i+.5)/text.length,u=vertical?W/2:W*(.16+.68*t),v=vertical?H*(.06+.88*t):H*.54
       c.fillStyle='#160e0c';c.fillText(char,u+2,v+4)
-      c.fillStyle=vertical?'#89cfb5':'#f5d28c';c.fillText(char,u,v)
+      c.fillStyle=ruyi?'#e0d6ad':vertical?'#89cfb5':'#f5d28c';c.fillText(char,u,v)
     })
   })
   k.box(wood,x,y,z,w+.09,h+.09,.14)
@@ -27,7 +31,7 @@ function plaque(k,text,x,y,z,w,h,face=1){
   const panel=k.mesh(new T.PlaneGeometry(w,h),mat,x,y,z+face*.076,false)
   if(face<0)panel.rotateY(Math.PI)
   panel.name='Inscription_'+text
-  panel.userData.source=archive.dorm[1]+' '+archive.guide[1]
+  panel.userData.source=ruyi?'720yun 08-饭堂-8719289.jpg':archive.dorm[1]+' '+archive.guide[1]
 }
 
 function paving({box},width,back,front){
@@ -56,12 +60,14 @@ function dutyRoom(k,pane){
   box(clay,x,.46,0,w,.92,3.12)
   box(granite,x,.14,0,w,.28,3.26)
   box(stone,x,.94,0,w,.12,3.48)
-  box(wood,x,3.41,0,w,1.02,3.14)
+  box(clay,x,3.41,0,w,1.02,3.14)
   for(const s of [-1,1]){
     const z=s*1.52
     pane(x,1.95,z,w,1.9)
-    for(const dx of [-1.43,-.49,.49,1.43])box(metal,x+dx,1.95,z,.08,1.94,.1)
-    for(const y of [1.04,2.51,2.87])box(metal,x,y,z,w,.08,.11)
+    for(const dx of [-1.43,-.49,.49,1.43])box(0x843a34,x+dx,1.95,z,.08,1.94,.1)
+    for(const y of [1.04,1.57,2.04,2.51,2.87])box(0x843a34,x,y,z,w,.064,.11)
+    for(const dx of [-1.41,1.41])box(stone,x+dx,1.95,z+s*.11,.13,2.09,.24)
+    box(stone,x,2.974,z+s*.11,w,.147,.24)
     box(bronze,x-.49,1.59,z+s*.07,.034,.38,.04)
     box(0xe6d7ba,x+s*1.43,1.95,0,.1,1.9,2.96)
   }
@@ -75,32 +81,34 @@ function dutyRoom(k,pane){
 // Guide-evidence.md, 2023 entrance and 2024 lower-right photo. Keep both leaves open.
 function chunlinDoors(k,pane){
   const {box,cyl,wall}=k,frame=0x8e3228
-  pane(0,3.41,1.28,8.08,.84)
-  for(const y of [3,3.81])box(frame,0,y,1.28,8.2,.127,.15)
-  for(let i=-4;i<=4;i++)box(frame,i*1.01,3.4,1.28,.073,.79,.115)
+  pane(0,3.41,1.28,3.34,.84)
+  for(const y of [3,3.81])box(frame,0,y,1.28,3.41,.127,.15)
+  for(const x of [-1.67,0,1.67])box(frame,x,3.4,1.28,.103,.79,.115)
+  box(stone,0,3.869,1.68,3.61,.156,.85)
   const opal=new T.MeshStandardMaterial({color:0xfffdf5,emissive:0xffe8ba,emissiveIntensity:.59,roughness:.32})
   for(const s of [-1,1]){
-    const angle=s*1.36,rot=[0,angle,0],x=s*3.94
-    box(frame,s*4.037,1.51,1.28,.121,3.02,.17)
+    const angle=s*1.49,rot=[0,angle,0],x=s*1.62
+    box(clay,s*2.886,1.94,0,2.37,3.88,3.715);wall(s*2.893,0,2.38,3.71,3.88)
+    k.mesh(brickPanel(2.39,3.87),portalBrick(),s*2.895,1.938,1.861,false)
+    box(stone,s*1.751,1.94,1.66,.17,3.88,.75)
+    box(frame,s*1.67,1.51,1.28,.121,3.02,.17)
+    box(0x505e5b,s*3.041,2.119,1.89,1.163,1.926,.08)
+    for(const dx of [-.62,.62])box(stone,s*3.041+dx,2.119,1.93,.121,2.13,.18)
+    for(const dy of [-1,1])box(stone,s*3.041,2.119+dy,1.93,1.36,.139,.18)
+    for(const dy of [-.27,.21,.64])box(frame,s*3.041,2.119+dy,1.955,1.14,.055,.065)
+    box(frame,s*3.041,2.119,1.95,.07,1.91,.065)
     pane(x,1.52,2,1.38,2.83,angle)
     wall(x,2,1.45,.088,2.99,0,angle)
     for(const y of [.101,1.04,2.935])box(frame,x,y,2,1.45,.087,.088,rot)
     for(const u of [-.69,.69])box(frame,x+u*Math.cos(angle),1.52,2-u*Math.sin(angle),.075,2.89,.088,rot)
-    cyl(bronze,s*3.728,1.31,2.507,.023,.66)
-    for(const y of [1.03,1.59])box(bronze,s*3.783,y,2.507,.121,.033,.033)
-    const lamp=s*5.39
+    cyl(bronze,s*1.466,1.31,2.507,.023,.66)
+    for(const y of [1.03,1.59])box(bronze,s*1.515,y,2.507,.121,.033,.033)
+    const lamp=s*4.52
     box(wood,lamp,2.82,2.03,.196,.354,.104)
     box(bronze,lamp,2.72,2.181,.092,.09,.35)
     cyl(wood,lamp,2.798,2.316,.139,.099)
     k.mesh(new T.SphereGeometry(.185,16,12),opal,lamp,2.989,2.316,false).name='Chunlin_WallLamp'
-    const planter=s*9.47
-    box(granite,planter,.233,2.36,2.14,.47,.77);wall(planter,2.36,2.19,.85,1.36)
-    for(let i=-4;i<=4;i++){
-      const u=planter+i*.22,h=.89+.64*Math.cos(i*.39)
-      k.blob([0x416d42,0x6a914e,0x487941][(i+4)%3],u,.43+h/2,2.36,.315,h/2,.327,[0,i,i*.066])
-      box(0xf6f1e4,u,.41,2.79,.133,.68,.047)
-    }
-    for(const y of [.21,.581])box(stone,planter,y,2.746,2.15,.067,.074)
+    wall(s*9.47,2.36,2.19,.85,1.36)
   }
   const x=-4.997
   for(const s of [-1,1]){
@@ -114,9 +122,61 @@ function chunlinDoors(k,pane){
   for(let j=-1;j<=1;j++)for(let i=0;i<6;i++)box(0x8b8880,x+j*.413,1.71-i*.101,2.581,.317,.024,.019)
 }
 
-// SMU 2024, photos/colleges.jpeg: pale plaque surround, broad red piers and a side tablet.
-// The free span, duty bay and open side passage are fitted to the gap between the dorms.
-function chunlin(k){
+// 09 front and side faces: a dense stand of bamboo on the left and a
+// lower, open-branched tree on the right. Keep the existing planter bounds.
+function chunlinPlanting({box,beam,blob,instance}){
+  const leaf=new T.OctahedronGeometry(1),greens=[0x345a33,0x588038,0x729742,0x91ad49]
+  function crown(x,y,z,w,h,d,phase){
+    blob(0x355e36,x,y,z,w,h,d,[0,phase,0],false)
+    for(let i=0;i<32;i++){
+      const a=phase+i*2.4,v=(i+.5)/16-1,r=Math.sqrt(1-v*v)
+      const u=x+w*r*Math.sin(a)*.84,t=z+d*r*Math.cos(a)*.84
+      blob(greens[(i%2)+(v>0?1:0)],u,y+v*h*.83,t,w*.38,h*.42,d*.39,[0,a,v*.51],false)
+      for(let j=0;j<3;j++){
+        const b=a+j*2.09
+        instance(leaf,greens[(i+j)%3+(v>0?1:0)],u+w*.27*Math.sin(b),y+h*(v+.18),t+d*.27*Math.cos(b),
+          .045,.023,.16,[.26*Math.sin(b),b,.32],false)
+      }
+    }
+  }
+  for(const s of [-1,1]){
+    const x=s*9.47
+    box(0xd1cfc0,x,.319,2.36,2.14,.638,.77)
+    box(0xe5e1d2,x,.648,2.36,2.2,.075,.83)
+    box(0x463e30,x,.687,2.36,2.01,.018,.64)
+    for(let i=0;i<6;i++){
+      const y=(i+.5)*.106
+      box(granite,x,y+.052,2.36,2.15,.009,.78,null,false)
+      for(let j=-3;j<3;j++)box(granite,x+(j+.25+.5*(i%2))*.34,y,2.747,.009,.102,.009,null,false)
+    }
+    for(let j=-1;j<=1;j++)crown(x+j*.64,1.07+.06*Math.sin(j+s),2.68,.61,.49,.49,j+s)
+  }
+  for(let i=0;i<9;i++){
+    const x=-10.22+.11*Math.sin(i*4),z=2.21+i*.059,h=5.32+1.58*Math.sin(i*2.4)
+    // Taller canes arc out in front of the tiled edge.
+    const reach=h>4.8?(h-.64)*.59:.58,lean=.32*(i-4)+Math.max(0,h-5.2)*.95
+    beam(0x738044,[x,.64,z],[x+lean,h,z+reach],.038)
+    for(let j=0;j<8;j++){
+      const f=.19+.115*j,u=x+lean*f,y=.64+(h-.64)*f,a=i*3.71+j*2.4
+      const tip=u+.78*Math.cos(a),v=z+reach*f,dz=.62*Math.sin(a)
+      beam(0x63733b,[u,y,v],[tip,y+.47,v+dz],.016)
+      for(let n=0;n<15;n++){
+        const b=a+n*2.4,t=.42+.58*n/14
+        instance(leaf,greens[(n+i)%4],u+(tip-u)*t+.23*Math.sin(b),y+.46*t,v+dz*t+.23*Math.cos(b),
+          .062,.026,.36,[.4+.59*Math.sin(b*3),b,0,'YXZ'],false)
+      }
+    }
+  }
+  beam(0x64523e,[10.32,.62,2.12],[10.67,3.82,2.28],.115)
+  for(const [x,y,z] of [[9.98,2.09,2.87],[11.39,2.65,2.6],[10.18,3.32,2.53],[10.74,4.16,2.28]]){
+    beam(0x695940,[10.32+.1*(y-1.4),y-.85,2.2],[x,y,z],.052)
+    crown(x,y,z,.84,.57,.72,y)
+  }
+}
+
+// 720yun 09 gives the canopy and reveals. Keep the SMU 2024 plaque crop,
+// open leaves, duty bay and side passage on the original link axes.
+function chunlin(k,photo){
   const {box,wall}=k
   paving(k,19.6,-3.55,3.85)
   const masonry=portalBrick(),pierFace=brickPanel(1.4,3.34)
@@ -128,8 +188,8 @@ function chunlin(k){
     box(stone,s*5.62,2.2,0,.22,3.4,4.06)
     for(const face of [-1,1]){
       k.mesh(pierFace,masonry,s*4.81,2.18,face*1.989,false).rotateY(face<0?Math.PI:0)
-      box(stone,s*4.105,1.96,face*2.008,.124,2.97,.106)
-      for(let j=0;j<3;j++)box(wood,s*(4.12+j*.16),3.38+j*.19,face*1.9,.46+j*.46,.2,.64+j*.21)
+      box(stone,s*4.105,1.96,face*1.688,.124,3.85,.794)
+      if(face<0)for(let j=0;j<3;j++)box(wood,s*(4.12+j*.16),3.38+j*.19,face*1.9,.46+j*.46,.2,.64+j*.21)
     }
     // Readers stay against the jambs, clear of the central through route.
     box(metal,s*3.88,.56,.55,.32,1.12,1.24);wall(s*3.88,.55,.34,1.28,1.18)
@@ -159,17 +219,13 @@ function chunlin(k){
   const pane=glazing(k)
   dutyRoom(k,pane)
   chunlinDoors(k,pane)
-  plaque(k,'尚进书院',4.8,1.98,2.05,.54,2.46)
-  for(const [color,y,w,h,d] of [[red,4.16,19.1,.58,4.04],[wood,4.53,19.9,.18,4.95],
-    [clay,4.85,20.4,.46,5.32],[stone,5.14,20.83,.14,5.6],[granite,5.28,21.04,.15,5.81],
-    [red,5.51,18.92,.33,4.13],[stone,5.71,19.16,.1,4.34]])box(color,0,y,0,w,h,d)
-  for(let i=-27;i<=27;i++)box(wood,i*.352,4.38,0,.106,.14,5.15)
+  chunlinPorch(k)
+  chunlinPlanting(k)
+  plaque(k,'尚进书院',4.71,1.81,2.067,.52,2.11)
   for(const s of [-1,1]){
-    box(stone,0,4.44,s*2.45,6.16,1.27,.89)
-    box(granite,0,4.44,s*2.913,5.88,1.1,.076)
-    for(const end of [-1,1])box(stone,end*3.01,4.44,s*2.945,.17,1.25,.2)
-    box(stone,0,5.055,s*2.94,6.44,.13,.4)
-    plaque(k,'春霖园',0,4.44,s*3.015,5.57,.921,s)
+    box(stone,0,4.51,s*2.037,3.67,.912,.164)
+    if(s===1&&photo)photoFace(k,photo,'Chunlin_Plaque',[0,4.51,2.127,3.5,.783],[412,280,516,306,2,-1,-1])
+    else plaque(k,'春霖园',0,4.51,s*2.178,3.5,.783,s)
     box(light,s*2.48,3.858,0,.25,.055,1.55)
   }
 }
@@ -620,7 +676,8 @@ function collegePortal(k,site,photo,z){
   const plaqueY=grass?4.17:4.05,front=z+depth,jamb=grass?1.81:1.95
   const masonry=portalBrick(),pierFace=brickPanel(2.12,2.74),frame=grass?0x755046:0x873f35
   const head=grass?2.28:2.39,glassZ=front-.32
-  glazing(k)(0,(head+3.04)/2,glassZ,jamb*2,3.04-head)
+  const pane=glazing(k)
+  pane(0,(head+3.04)/2,glassZ,jamb*2,3.04-head)
   for(const y of [head,3.04])box(frame,0,y,glassZ,2*jamb,.086,.155)
   for(let i=-1;i<=1;i++)box(frame,i*jamb/2,(head+3.04)/2,glassZ,.068,3.04-head,.1)
   for(const s of [-1,1]){
@@ -640,12 +697,28 @@ function collegePortal(k,site,photo,z){
     box(0x5f7776,s*(1.34+leaf/2),head/2,glassZ-.03,leaf-.06,head-.13,.04)
     box(bronze,s*1.46,1.31,glassZ+.078,.038,.49,.053)
     for(let i=0;i<3;i++)box(wood,s*(1.99+.22*i),2.99+.19*i,z+depth,.42+.32*i,.16,.45)
-    const px=s*(grass?4.78:5.15)
-    box(0xbeb5ac,px,.27,z+1.91,1.75,.56,1.35);wall(px,z+1.91,1.75,1.35,1.25)
-    for(let i=-3;i<=3;i++){
-      const v=grass?.46:.28
-      k.blob(i%2?0x3e6938:0x62864b,px+.222*i,.63+v*.44,z+1.89,.39,v+.15,.53,[0,i,.2])
+    const pier=grass?[173,181,252,319,-7,-6,-3]:[182,95,262,227,-3,-5,-2]
+    if(s<0)photoFace(k,photo,`Pier_${site.id}`,[s*(jamb+.735),2.89,front+.031,1.46,1.53],pier)
+    const swing=s*1.14,offset=s*1.61
+    pane(offset,head/2,front+.263,1.25,head-.13,swing)
+    for(const y of [.1,1,head-.055])box(frame,offset,y,front+.263,1.3,.066,.076,[0,swing,0])
+    box(frame,s*1.884,head/2,front+.844,.065,head,.089)
+    box(bronze,s*1.845,1.23,front+.836,.034,.47,.045)
+    const px=s*(grass?4.22:4.7),v=front+.63
+    box(grass?0x332e2d:stone,px,.243,v,.82,.49,.82);wall(px,v,.84,.84,1.46)
+    for(let i=0;i<15;i++){
+      const a=i*2.4,h=.77+i*.069,r=.37*Math.sin(Math.PI*i/17)
+      k.beam(0x584833,[px,.43,v],[px+r*Math.cos(a),h,v+r*Math.sin(a)],.035)
+      k.blob([0x3e6938,0x61814b,0x2f5038][i%3],px+r*Math.cos(a),h,v+r*Math.sin(a),.35,.32,.38,[0,a,.2])
     }
+  }
+  const board=grass?[550,234,582,395,14,12,-2]:[574,182,611,346,7,4,-2]
+  const label=grass?'博雅书院':'知行书院'
+  box(wood,2.48,2.014,front+.104,.543,2.31,.115)
+  photoFace(k,photo,label,[2.48,2.014,front+.167,.532,2.28],board)
+  if(grass){
+    box(wood,-2.57,.993,front+.287,.79,1.986,.28)
+    photoFace(k,photo,'Chuncao_Terminal',[-2.57,.993,front+.434,.786,1.977],[180,326,228,468,-11,-10,-3])
   }
   box(clay,0,3.99,z+depth/2,8.21,1.78,depth+.1)
   k.mesh(brickPanel(8.21,1.78),masonry,0,3.99,front+.06,false)
@@ -723,14 +796,78 @@ export function residenceCourt(k,site,roof,height,photo){
       box(0x647b44,px,.43,inner.z,bed-.19,.19,1.56)
       for(let i=0;i<Math.floor(bed/.74);i++)k.blob(i%3?0x527742:0x779447,px-bed/2+.5+i*.74,.63,inner.z,.59,.42,.67,[.24,i,.16])
     }
-    if(photo)collegePortal(k,site,photo,outer.bottom)
   },yaw,courtZone(block))
+  if(photo&&site.id!==11)k.local(...site.link.point,1,1,1,()=>{
+    collegePortal(k,site,photo,site.link.depth/2-(site.id===8?2.87:2.48))
+  },site.link.yaw,site.id===8?'CollegeGate_Chuncao':'CollegeGate_Chunhui')
 }
 
-export function lifeEntrance(k,site,roof){
-  if(site.id===14)facades(k,site.block,site.point,roof)
-  k.local(...site.point,1,1,1,()=>{
-    if(site.id===11)chunlin(k)
-    else taoran(k,roof)
-  },site.yaw,site.id===11?'Chunlin_EastGate':'Taoran_SouthGate')
+// The short return between blocks is a through gate. Only its footprint is
+// measured on the plan. Keep the sightline open beneath the covered link.
+export function residencePorticoes(k,roof){
+  const {box,wall,mesh}=k
+  for(const link of residenceLinks){
+    if(link.site===11)continue
+    const {north,length,depth,point,yaw}=link,grass=north===8,plain=!link.face
+    const mat=portalBrick(),end=length/2,half=depth/2,opening=plain?2.15:grass?1.81:north===12?1.95:2.04
+    k.local(...point,1,1,1,()=>{
+      paving(k,plain?5.1:8.6,-half-1,half+1.7)
+      const top=plain?4.1:north===9?5.33:5.19
+      box(wood,0,top-.38,0,length,.39,depth+.29)
+      box(stone,0,top-.09,0,length,.19,depth+.53)
+      for(const sign of [-1,1]){
+        const halfWidth=(end-opening)/2,u=sign*(opening+halfWidth)
+        wall(u,0,halfWidth*2,depth,top)
+        const inset=north===9?1.18:0
+        box(clay,u,1.88,-inset/2,halfWidth*2,3.76,depth-.58-inset)
+        box(granite,u,.25,-inset/2,halfWidth*2,.5,depth-.16-inset)
+        box(wood,u,3.88,-inset/2,halfWidth*2,.3,depth-.34-inset)
+        box(stone,sign*(opening+.07),1.84,-inset/2,.14,3.68,depth-.12-inset)
+        if(inset)box(clay,sign*(end+9.82)/2,1.88,half-inset*.5-.35,end-9.82,3.76,inset)
+        for(const face of [-1,1]){
+          const edge=face*(half-.28),start=face===1&&!plain?(north===9?10:4.18):opening
+          const width=end-start,bays=Math.max(1,Math.round(width/3.4)),bay=width/bays
+          mesh(brickPanel(width,3.19),mat,sign*(start+width*.5),2.03,edge).rotateY(face>0?0:Math.PI)
+          for(let i=0;i<bays;i++){
+            const x=sign*(start+(i+.5)*bay)
+            box(wood,x,2.12,edge+face*.068,bay-.65,2.03,.103)
+            box(0x496466,x,2.12,edge+face*.13,bay-.82,1.88,.04)
+            for(let j=-1;j<=1;j++)box(metal,x+j*(bay-.74)/4,2.1,edge+face*.17,.043,1.92,.09)
+            box(metal,x,2.62,edge+face*.18,bay-.71,.06,.11)
+            box(stone,x,1.05,edge+face*.18,bay-.45,.115,.47)
+            box(stone,x+sign*(bay-.28)/2,2.05,edge+face*.16,.24,3.72,.42)
+          }
+          if(!plain){
+            box(clay,u,4.37,face*(half-.1),halfWidth*2,.96,.53)
+            box(stone,u,4.02,face*half,halfWidth*2,.15,.64)
+          }
+        }
+      }
+      const level=plain?3.69:north===9?3.72:3.03
+      box(wood,0,level+.065,0,opening*2,.13,depth)
+      wall(0,0,opening*2,depth,top-level,level)
+      for(const d of [-2.3,-.7,.9])box(light,0,level-.04,d,1.02,.08,.19)
+      if(!plain){
+        box(clay,0,(top+level)/2,-half+.24,opening*2,top-level,.48)
+        for(const s of [-1,1])for(let i=0;i<3;i++){
+          const x=s*(opening-.12-i*.13)
+          box(wood,x,level-.55+i*.21,-half-.08,.36+i*.24,.21,.43)
+        }
+      }else roof(0,top,0,length+.4,depth+.83,1.04,false,true)
+    },yaw,`CollegeGate_Link_${north}`)
+  }
+}
+
+export function lifeEntrance(k,site,roof,photo){
+  if(site.id===11){
+    k.local(...(site.link?.point||site.point),1,1,1,()=>chunlin(k,photo),site.yaw,'Chunlin_EastGate')
+  }else if(site.id===24){
+    k.local(...site.point,1,1,1,()=>{
+      ruyiPorch(k)
+      plaque(k,'如意坊',0,4.982,3.617,3.22,.611)
+    },site.yaw,'Ruyi_SouthGate')
+  }else if(site.id===14){
+    facades(k,site.block,site.point,roof)
+    k.local(...site.point,1,1,1,()=>taoran(k,roof),site.yaw,'Taoran_SouthGate')
+  }
 }

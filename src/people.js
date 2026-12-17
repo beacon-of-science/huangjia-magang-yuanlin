@@ -8,6 +8,7 @@ const {clamp,smoothstep}=T.MathUtils
 const aim=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3(),pole=new T.Vector3()
 const basis=new T.Matrix4(),inverse=new T.Quaternion(),orientation=new T.Quaternion(),euler=new T.Euler()
 const acos=v=>Math.acos(clamp(v,-1,1))
+export const fallDuration=2.12
 
 // Resolve both the grip and its axis in the torso's frame. The outward pole
 // keeps the elbows behind the wrists without forcing both arms into one plane.
@@ -36,7 +37,8 @@ function step(angles,height,stride,swing,forward,run,jump,side){
 
 export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,rider=false){
   const root=joint(scene,''),frame=joint(root,'RiderFrame')
-  const {body,head,limbs}=makeStudent(frame,shirt,bag,hero,variant)
+  const {body,head,limbs,face}=makeStudent(frame,shirt,bag,hero,variant)
+  const blinkPeriod=3.65+(variant%5)*.36
   const cycle=hero||rider?bicycle(frame):null
   const {umbrella,shade}=accessories(root,hero,variant)
   let lastTime=-Infinity,lastYaw=0,turn=0,wasRowing=false
@@ -52,8 +54,10 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       turn+=(clamp(rate*.46,-1,1)-turn)*(1-Math.exp(-dt*10))
     }
     lastTime=riding?t:-Infinity;lastYaw=root.rotation.y
+    frame.position.set(0,0,0)
     frame.rotation.set(0,0,turn*.164)
     if(cycle){
+      cycle.bike.position.set(0,0,0);cycle.bike.rotation.set(0,0,0)
       cycle.bike.visible=!!riding
       cycle.steer.rotation.y=.29*turn
       cycle.front.rotation.x=cycle.rear.rotation.x=-phase*gearRatio
@@ -62,7 +66,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     }
     // Preserve explicit shadow hiding by the GLB exporter.
     if(wasRowing!==rowing){shade.visible=!rowing;wasRowing=rowing}
-    shade.position.y=.032-jump;shade.scale.setScalar(1+jump*.27)
+    shade.position.set(0,.032-jump,0);shade.scale.setScalar(1+jump*.27)
     umbrella.visible=raining&&!riding&&!rowing&&!seated
 
     let height,z=0,reachZ=0,flight=0
@@ -94,6 +98,8 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       body.rotation.set(-.041*amp-.142*run-.11*air,-.109*stride,.027*swing)
     }
     body.position.set(0,height-.01+idle*.004,z)
+    const blink=(t+variant*1.71)%blinkPeriod
+    face.morphTargetInfluences[0]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
     head.rotation.set(seated?-.145+.028*Math.sin(t*1.7):-body.rotation.x*.83,
       -.72*body.rotation.y+.062*Math.sin(t*.94)+turn*.15,-.66*body.rotation.z-turn*.081)
     umbrella.position.set(.29,2.08+height-.902,-.286)
@@ -134,9 +140,39 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
           hand.rotation.set(.064,-s*1.22,0)
         }
       }
-      leg.rotation.x=angles.hip;knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
+      leg.rotation.set(angles.hip,0,0);knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
+    }
+  }
+  function fall(t,elapsed,side,riding){
+    animate(t,0,0,false,0)
+    const bend=smoothstep(elapsed,0,.22),drop=smoothstep(elapsed,.065,.54)
+    const brace=smoothstep(elapsed,.88,1.49),rise=smoothstep(elapsed,1.4,fallDuration)
+    const low=drop*(1-rise),reach=bend*(1-rise)
+    const bump=.075*Math.sin((elapsed-.54)*19)*Math.exp(-Math.max(0,elapsed-.54)*6)*(elapsed>.54?1:0)
+    const pitch=low*(1.47-.87*brace)-bump
+    const hip=.906-.15*reach-.483*low+.13*brace*(1-rise)
+    frame.rotation.set(pitch,0,side*(.12*reach+.045*low),'YXZ')
+    // Rotate about the pelvis. The shadow stays on the ground throughout.
+    frame.position.set(side*.17*low,hip-.906*Math.cos(pitch)+bump,.28*low-.906*Math.sin(pitch))
+    body.rotation.set(-.26*reach+.197*low-.32*brace*(1-rise),side*.16*low,0)
+    head.rotation.set(-.11*reach,side*.17*low,side*.095*low)
+    shade.position.z=.277*low;shade.scale.set(1+.18*low,1,1+1.37*low)
+    face.morphTargetInfluences[0]=smoothstep(elapsed,.29,.47)*(1-smoothstep(elapsed,.84,1.14))
+    for(const limb of limbs){
+      const {arm,elbow,leg,knee,foot,side:s}=limb
+      const fold=(s===side?.55:.29)*low+brace*(1-rise)*.69
+      leg.rotation.set(.63*reach-.47*low+fold,0,s*.137*low)
+      knee.rotation.x=-1.08*reach+.89*low-fold*1.44
+      foot.rotation.x=.37*reach-.23*low
+      arm.rotation.set(-.28*reach+.23*low-.28*brace*low,0,s*(.13+1.37*reach-.42*low-.62*brace*low))
+      elbow.rotation.x=.18+.43*reach-.31*low
+    }
+    if(cycle&&riding){
+      cycle.bike.visible=true
+      cycle.bike.quaternion.copy(frame.quaternion).invert().multiply(orientation.setFromEuler(euler.set(0,0,side*1.42*reach)))
+      cycle.bike.position.set(-side*.59*reach,.226*reach,-.47*reach).sub(frame.position).applyQuaternion(inverse.copy(frame.quaternion).invert())
     }
   }
   animate(0,0,0,false,0)
-  return {root,animate}
+  return {root,animate,fall}
 }

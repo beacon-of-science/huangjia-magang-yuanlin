@@ -2,6 +2,7 @@ import * as T from 'three'
 import {paint} from './draw.js'
 
 const tau=Math.PI*2
+let barkMap,leafMap
 
 export function plantRandom(x,z){
   let state=Math.imul(Math.round(x*100),73856093)^Math.imul(Math.round(z*100),19349663)
@@ -12,10 +13,16 @@ export function plantRandom(x,z){
 }
 
 export function barkTexture(){
+  if(barkMap)return barkMap
   const random=plantRandom(41,7)
   const map=paint(256,512,(c,w,h)=>{
-    c.fillStyle='#d8d6cd';c.fillRect(0,0,w,h)
+    c.fillStyle='#dedbd4';c.fillRect(0,0,w,h)
     c.lineCap='round'
+    for(let i=0;i<160;i++){
+      const x=random()*w,y=random()*h,len=13+random()*82
+      c.fillStyle=['#8d805c44','#64564937','#fff8de66','#858d6261'][i%4]
+      c.beginPath();c.ellipse(x,y,2+random()*10,len*.5,(random()-.5)*.32,0,tau);c.fill()
+    }
     for(let i=0;i<1650;i++){
       const x=random()*w,y=random()*(h+116)-116,len=5+random()**3*111
       c.strokeStyle=i%3?'#61534845':'#ffffee91';c.lineWidth=.5+random()**3*4.5
@@ -28,11 +35,13 @@ export function barkTexture(){
     }
   })
   map.name='Garden bark';map.wrapS=map.wrapT=T.RepeatWrapping
-  return map
+  barkMap=map
+  return barkMap
 }
 
 // Four greyscale cutouts share one material. Leave gutters for the lower mip levels.
 export function leafTexture(){
+  if(leafMap)return leafMap
   const random=plantRandom(73,58)
   const map=paint(1024,1024,c=>{
     function leaf(x,y,a,len,width,light){
@@ -40,38 +49,46 @@ export function leafTexture(){
       c.fillStyle=`rgb(${light},${light},${light*.96})`
       c.beginPath();c.moveTo(0,0)
       c.quadraticCurveTo(len*.48,-width,len,0);c.quadraticCurveTo(len*.45,width,0,0);c.fill()
-      if(len>24){
-        c.strokeStyle='#fffedd70';c.lineWidth=1
-        c.beginPath();c.moveTo(0,0);c.lineTo(len*.84,0);c.stroke()
+      if(len>14){
+        c.fillStyle='#686f6240'
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.45,width,len,0);c.fill()
+        c.strokeStyle='#fffedd88';c.lineWidth=.85
+        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(len*.39,-width*.09,len*.87,0);c.stroke()
       }
       c.restore()
     }
     for(let tile=0;tile<4;tile++){
       c.save();c.translate(tile%2*512,Math.floor(tile/2)*512)
-      c.beginPath();c.rect(7,7,498,498);c.clip()
-      const twig=tile===2,bloom=tile===3,count=twig?12:bloom?17:83
+      const twig=tile===2,bloom=tile===3,count=twig?10:bloom?14:52
       const shoots=[]
       for(let i=0;i<count;i++){
-        const a=i*2.39996,d=Math.sqrt((i+.5)/count)*(155+random()*29)
-        const x=256+Math.cos(a)*d,y=243+Math.sin(a)*d*.93
-        shoots.push({x,y,a:Math.atan2(y-413,x-256)})
+        // Unequal fans leave skylights between shoots, even after mip filtering.
+        const a=i*2.39996+tile,d=Math.sqrt((i+.5)/count)*(182+21*Math.sin(5*a+tile)+16*Math.cos(3*a))
+        const x=256+Math.cos(a)*d*.94,y=248+Math.sin(a)*d*.91
+        shoots.push({x,y,a:Math.atan2(y-382,x-256),reach:Math.min(61,240-Math.max(Math.abs(x-256),Math.abs(y-256)))})
         if(bloom)continue
-        c.strokeStyle=twig?'#776646':'#656452';c.lineWidth=twig?4:1.7
-        c.beginPath();c.moveTo(256,twig?477:398)
-        c.quadraticCurveTo(253+(x-256)*.28,y+48,x,y);c.stroke()
+        c.strokeStyle=twig?'#978261':'#797564';c.lineWidth=twig?4:1.9
+        c.beginPath();c.moveTo(256,twig?465:387)
+        c.quadraticCurveTo(253+(x-256)*.42,y+51,x,y);c.stroke()
       }
-      for(const {x,y,a} of shoots.sort((l,r)=>r.y-l.y)){
-        const light=176+(415-y)*.11+random()*25
-        for(let j=0;j<(twig?8:bloom?7:37);j++){
-          const phi=j*2.39996+a,d=random()**.65*(twig?29:43)
+      for(const {x,y,a,reach} of shoots.sort((l,r)=>r.y-l.y)){
+        const light=(bloom?191:157)+(410-y)*.098+random()*41
+        for(let j=0;j<(twig?9:bloom?6:28);j++){
+          const phi=j*2.39996+a,d=random()**.58*reach*(twig?.31:.7)
           const px=x+Math.cos(phi)*d,py=y+Math.sin(phi)*d
           if(bloom){
-            const size=8+random()*10
-            for(let s=0;s<5;s++)leaf(px,py,phi+s*tau/5,size,size*1.54,light+random()*42)
-            c.fillStyle='#ffeb94';c.beginPath();c.arc(px,py,size*.26,0,tau);c.fill()
+            const size=7+random()*12
+            c.save();c.translate(px,py);c.rotate(phi);c.scale(1,.6+random()*.4)
+            for(let s=0;s<5;s++){
+              c.rotate(tau/5)
+              const v=light+random()*42
+              c.fillStyle=`rgb(${v},${v*.98},${v*.94})`
+              c.beginPath();c.ellipse(size*.59,0,size*.57,size*.44,0,0,tau);c.fill()
+            }
+            c.fillStyle='#ffcc58';c.beginPath();c.arc(0,0,size*.27,0,tau);c.fill();c.restore()
           }else{
-            const len=(twig?43:tile?21:15)*(.7+random()*.8)
-            leaf(px,py,a+(random()-.5)*3.8,len,len*(tile===1?.34:.63),light+random()*42)
+            const len=Math.min(reach-d,(twig?39:tile?26:20)*(.65+random()*.8))
+            leaf(px,py,a+(random()-.5)*4.8,len,len*(tile===1?.43:.72),light+random()*49)
           }
         }
       }
@@ -79,5 +96,10 @@ export function leafTexture(){
     }
   })
   map.name='Garden broadleaf, lanceolate, shoots and flowers'
-  return map
+  leafMap=map
+  return leafMap
+}
+
+export function leafMaterial(){
+  return new T.MeshLambertMaterial({map:leafTexture(),vertexColors:true,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true})
 }

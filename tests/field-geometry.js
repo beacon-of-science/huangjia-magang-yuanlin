@@ -4,18 +4,60 @@ import {kit} from '../src/draw.js'
 import {architecture} from '../src/architecture.js'
 import {garden} from '../src/garden.js'
 import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint,shopDoor,entryCrossing,hong,spans} from '../src/layout.js'
-import {zijing} from '../src/official-plan.js'
+import {zijing,hallAxes,residenceLinks} from '../src/official-plan.js'
+import {roads,bridges,streetEntrances,lakeSteps,scenicPoints,yiCourt,waterLevel,screenBeds,gatePosts,deyue,ruyiPassage} from '../src/layout.js'
 import {guide} from '../src/guide.js'
 import {deckHeight,galleries,labSideDoors,onDeck} from '../src/teaching-access.js'
-import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands,libraryArcade} from '../src/layout.js'
+import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,trackEdge,standApron,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands,libraryArcade} from '../src/layout.js'
 
 export async function check(){
   const scene=new T.Scene(),k=kit(scene),fail=[]
-  await architecture(k);garden(k)
+  await architecture(k)
+  const trees=garden(k)
   const world=k.finish()
   scene.updateMatrixWorld(true)
   const solid=(x,z)=>!!world.capsuleIntersect(new Capsule(new T.Vector3(x,.35,z),new T.Vector3(x,1.52,z),.335))
   const expect=(name,pos,blocked)=>{if(solid(...pos)!==blocked&&!fail.includes(name))fail.push(name)}
+  function walkLine(name,points,offsets=[0]){
+    for(let j=1;j<points.length;j++){
+      const [x,z]=points[j-1],[a,b]=points[j],d=Math.hypot(a-x,b-z)
+      for(const off of offsets)for(let n=0;n<=Math.ceil(d*5);n++){
+        const t=n/Math.ceil(d*5),u=x+(a-x)*t+(b-z)*off/d,v=z+(b-z)*t-(a-x)*off/d,y=ground(u,v)
+        if(world.capsuleIntersect(new Capsule(new T.Vector3(u,y+.346,v),new T.Vector3(u,y+1.55,v),.335))){
+          fail.push(`${name} blocked at ${u.toFixed(1)}, ${v.toFixed(1)}`);break
+        }
+      }
+    }
+  }
+  walkLine('Chuncao to Chunfeng',[[370.3,-460],[370.3,-590.41]],[-1,0,1])
+  const across=mixPoint(towerWalk[0],towerWalk[1],.15)
+  walkLine('Direct ride to clinic',[across,mixPoint(across,clinicDoor,.974)],[-.18,0,.18])
+  walkLine('Ruyi through arcade',[ruyiPassage.at(0,12),ruyiPassage.at(0,-29)],[-1.75,0,1.75])
+  walkLine('Administration shores',roads.find(r=>r.id===1580039826).points.slice(3,20),[-1,0,1])
+  const admin=terraces[0]
+  for(const s of [-1,1]){
+    const at=u=>[admin.x+u*s*admin.c-4.29*admin.s,admin.z+u*s*admin.s+4.29*admin.c]
+    walkLine('Admin side stairs '+s,[at(28),at(14.8)])
+    for(let j=0;j<admin.steps;j++)if(Math.abs(ground(...at(19.63+(j+.5)*.386))-(admin.steps-j)*admin.rise)>.001)fail.push('Admin side step '+j)
+  }
+  walkLine('Mudan to Hongqiao',roads.find(r=>r.id===1580045773).points,[-.75,0,.75])
+  for(const l of streetEntrances)walkLine(l.id,[mixPoint(...l.points,.16),l.points[1]],[-.58,0,.58])
+  for(const b of bridges)walkLine('Bridge '+b.id,b.points)
+  walkLine('Deyue deck',deyue.points,[-1.8,1.8])
+  const relief=scene.getObjectByName('Deyue_CarvedLotus')
+  if(relief?.geometry.attributes.position.count!==48*4||!relief?.material.map?.image.width)fail.push('Deyue reliefs')
+  if(!scene.getObjectByName('Deyue_BlueStone')?.material.map?.image.width)fail.push('Deyue paving')
+  for(const name of ['Deyue_WillowsAndHedges','Deyue_BankWalk','Portico_春华堂','Library stair granite','Mudan_BrickWalk','Zijing_QuarterGarden','Photo_Lingyun_Relief','Inscription_如意坊']){
+    if(!scene.getObjectByName(name))fail.push('Missing '+name)
+  }
+  for(const name of ['Zhaobi_Bamboo','Zhaobi_Plum','Zhaobi_Calligraphy'])if(!scene.getObjectByName(name)?.material.map?.image.width)fail.push(name)
+  for(const s of lakeSteps)walkLine('Water stairs',[s.at(-5),s.at(s.length-.1)],[-6,0,6])
+  for(const {point:[x,z],key} of scenicPoints)walkLine(key,[[x,z],[x+.01,z]])
+  const {x:yx,z:yz}=yiCourt
+  walkLine('Yiyuan east-west',[[yx-27,yz],[yx+27,yz]],[-.62,.62])
+  walkLine('Yiyuan north-south',[[yx,yz-14],[yx,yz+14]],[-.62,.62])
+  const dragon=scene.getObjectByName('DragonBoat_Hull')
+  if(!dragon||Math.abs(dragon.position.y-waterLevel)>.01)fail.push('Dragon boat vertical alignment')
   const [a,b]=hong.points,axis=new T.Vector2(b[0]-a[0],b[1]-a[1]).normalize()
   const shafts=[],transform=new T.Matrix4()
   for(const group of scene.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='CylinderGeometry')){
@@ -46,10 +88,13 @@ export async function check(){
     if(Math.abs(stop-(7.39-.335))>.03)fail.push('gate pier '+stop)
     expect('screen bypass',[screenWall.x+side*11.5,screenWall.z],false)
     for(const gap of trackGaps)expect('track gap',trackPoint(stadium.radius*side,gap),false)
-    for(const v of [-40,-17,17,40])expect('rail',trackPoint(stadium.radius*side,v),true)
+    for(const v of [-40,-17,17,40])expect('track side '+side,trackPoint(stadium.radius*side,v),side<0)
+    expect('stand end rail',trackPoint(46,side*standApron.end),true)
+    expect('stand end path',trackPoint(54,side*standApron.end),false)
     expect('track end',trackPoint(0,side*(stadium.halfStraight+stadium.radius)),false)
   }
-  for(const p of [screenWall,flagBase])for(const s of [-1,1]){
+  for(const p of [screenWall,screenBeds,flagBase])for(const s of [-1,1]){
+    if(p===screenWall&&s===1||p===screenBeds&&s===-1)continue
     // Cover the exterior face rather than putting the centre exactly on a one-sided triangle.
     expect('plinth contact',[p.x,p.z+s*(p.depth+.15)],true)
     expect('plinth clearance',[p.x,p.z+s*(p.depth+.49)],false)
@@ -87,22 +132,45 @@ export async function check(){
       if(!up||Math.abs(up.distance-2.18)>.03)fail.push('Gallery overhead '+gallery.id)
     }
   }
+  const apron=scene.getObjectByName('Athletics_StandApron')
+  const down=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  function paved([x,z]){
+    down.ray.origin.set(x,1,z)
+    return apron&&down.intersectObject(apron).length>0
+  }
+  if(!apron?.material.map)fail.push('Missing stand paving')
+  for(const tree of trees)if(paved(tree))fail.push('Tree on stand paving '+tree)
+  for(let v=-standApron.end+.1;v<standApron.end;v+=.25){
+    if(!paved(trackPoint(trackEdge(v),v))){fail.push('Unpaved track edge '+v);break}
+  }
+  const end=standApron.end-1
+  walkLine('Stand frontage',[trackPoint(52.85,-end),trackPoint(52.85,end)],[-3,0,2])
   for(const s of stands){
     const clear=(u,v)=>{
       const [x,z]=s.local(u,v),y=ground(x,z)
       return !world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.35,z),new T.Vector3(x,y+1.56,z),.335))
     }
-    for(const aisle of s.aisles)for(let u=-s.depth/2-1.5;u<5.8;u+=.1){
-      if(!clear(u,aisle)){fail.push('Stair obstruction '+[u,aisle]);break}
+    for(const aisle of s.aisles){
+      walkLine('Track to stand '+aisle,[s.approach(aisle),s.local(5.8,aisle)],[-.38,0,.38])
+      const front=s.local(-s.depth/2,aisle),start=s.approach(aisle)
+      const run=Math.hypot(front[0]-start[0],front[1]-start[1])
+      for(let d=.01;d<run-2;d+=.15){
+        const point=s.local(-s.depth/2-d,aisle)
+        if(!paved(point)){fail.push('Gap in stand paving '+point);break}
+      }
     }
     for(let v=s.aisles[0];v<s.aisles.at(-1);v+=.2)if(!clear(5.17,v)){fail.push('Rear passage '+v);break}
   }
   for(let i=0;i<145;i++)expect('shop approach',mixPoint([shopDoor.x,-432.3],[shopDoor.x,shopDoor.z],i/144),false)
-  for(let i=0;i<360;i++)expect('gate through road',mixPoint([gateway.x,32],[screenWall.x,screenWall.z+2.1],i/359),false)
+  walkLine('gate through bollards',[[gateway.x,32],[screenWall.x,screenBeds.z+screenBeds.depth+.51]])
+  for(const [x,z] of gatePosts)expect('gate bollard',[x,z+.21],true)
+  for(let j=1;j<gatePosts.length;j++)expect('gate opening',mixPoint(gatePosts[j-1],gatePosts[j],.5),false)
   for(const side of [-1,1])for(let i=0;i<200;i++)expect('screen passage',[screenWall.x+11.7*side,entryCrossing[1]-i*.136],false)
-  for(const u of [-3,0,3])for(let v=35;v>12.5;v-=.1){
-    const [px,pz]=zijing.point(u,v),y=ground(px,pz)
-    if(world.capsuleIntersect(new Capsule(new T.Vector3(px,y+.346,pz),new T.Vector3(px,y+1.56,pz),.335))){fail.push('Zijing steps '+[u,v]);break}
+  for(const axis of hallAxes){
+    for(const u of [-3.6,-zijing.aisle,-2.4,2.4,zijing.aisle,3.6]){
+      walkLine('Zijing '+axis.side+' aisle '+u,[axis.point(u,31.5),axis.point(u,13.2)])
+    }
+    expect('Zijing planter '+axis.side,axis.point(0,zijing.lower.end+.13),true)
   }
   for(const p of guide){
     const y=ground(p.x,p.z)
@@ -116,6 +184,14 @@ export async function check(){
   for(let i=0;i<=160;i++){
     const x=wishPoint.x,z=wishPoint.z+15-i*.1,y=ground(x,z)
     if(world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.35,z),new T.Vector3(x,y+1.56,z),.335))){fail.push('wish hill '+z);break}
+  }
+  for(const link of residenceLinks){
+    for(const offset of [-.65,0,.65])for(let v=-8;v<=8;v+=.1){
+      const [x,z]=link.at(offset,v),y=ground(x,z)
+      if(world.capsuleIntersect(new Capsule(new T.Vector3(x,y+.346,z),new T.Vector3(x,y+1.55,z),.335))){
+        fail.push(`Gate ${link.north} blocked at ${offset}, ${v}`);break
+      }
+    }
   }
   for(const id of chunfengSites){
     const {block:{box}}=entrance(id)

@@ -30,8 +30,7 @@ try{
       assert(colors.size>175,`Blank ${name}`)
     }
     await p.goto(pathToFileURL('Shunde-Explorer.html').href+'#chunlin');await visit('春霖园门前');await snap('chunlin')
-    await click('#directory');await click('#site11');await click('#routeShop');await p.waitForSelector('#marker')
-    assert.match(await p.innerText('#marker'),/7-Eleven/)
+    assert.equal(await p.locator('#marker,#referencePhoto,#toast').count(),0)
     await p.keyboard.down('Shift');await walkTo('进入 7-Eleven');await p.keyboard.up('Shift')
     await snap('store');await click('#interact');await visit('一楼 7-Eleven');await snap('inside')
     await walkTo('和红阿姨聊聊');await click('#interact');await p.waitForSelector('#reply')

@@ -3,7 +3,7 @@ import {paint} from './draw.js'
 import {bounds,terraces,libraryArcade} from './layout.js'
 import {libraryGallery} from './official-plan.js'
 import {buildingPalette} from './building-palette.js'
-import {brickSurface,reflectedTrees} from './photo-surfaces.js'
+import {brickSurface,patina,reflectedTrees} from './photo-surfaces.js'
 
 const stone=0xddd9cd,cap=0xeee9dd,granite=0xaaa79f,red=0xa45245,shadow=0x683931
 const wood=0x572f2a,frame=0x663b32,slate=0x303a4b,pi=Math.PI
@@ -283,38 +283,55 @@ function brickwork(k,geo,x,y,z){
 
 function nameBoard(k,z){
   const map=paint(768,184,(c,w,h)=>{
-    c.fillStyle='#713d30';c.fillRect(0,0,w,h)
-    c.strokeStyle='#b4855a';c.lineWidth=5;c.strokeRect(10,10,w-20,h-20)
-    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fae5b4'
+    c.fillStyle='#392833';c.fillRect(0,0,w,h)
+    c.strokeStyle='#644338';c.lineWidth=6;c.strokeRect(6,6,w-12,h-12)
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3cc76'
     c.font='bold 133px STKaiti,KaiTi,DFKai-SB,serif'
     Array.from('图书馆').forEach((ch,i)=>c.fillText(ch,w*(.22+.28*i),h*.535))
   })
-  k.box(wood,0,13.77,z,4.36,1.11,.23)
-  k.mesh(new T.PlaneGeometry(4.21,1.01),new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x555555}),0,13.77,z+.12,false).name='Library inscription'
+  k.box(0x2d2229,0,13.54,z,4.36,1.17,.23)
+  k.mesh(new T.PlaneGeometry(4.21,1.09),new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x555555}),0,13.54,z+.12,false).name='Library inscription'
 }
 
-function fanlight(k,x,spring,z,r){
+function fanlight(k,x,base,spring,z,r,glass){
   // Only the transom is glazed here. The two doors are against the back wall
   // and the passage between them must remain open below the transom.
-  const base=7.22,metal=0x463635
+  const metal=0x733c3b
   const fan=new T.Shape()
   fan.moveTo(-r,base);fan.lineTo(-r,spring);fan.absarc(0,spring,r,pi,0,true)
   fan.lineTo(r,base);fan.closePath()
-  k.mesh(new T.ShapeGeometry(fan,28),new T.MeshStandardMaterial({color:0x605d58,roughness:.27,side:T.DoubleSide}),x,0,z,false)
+  const g=new T.ShapeGeometry(fan,28),{position,uv}=g.attributes
+  for(let i=0;i<uv.count;i++)uv.setXY(i,.5+position.getX(i)/(2*r),(position.getY(i)-base)/(spring+r-base))
+  k.mesh(g,glass,x,0,z,false).name='Library fanlight'
   for(let i=-2;i<=2;i++){
     const u=i*r/2.5,top=spring+Math.sqrt(r*r-u*u)
     k.box(metal,x+u,(top+base)/2,z+.065,.077,top-base,.13)
   }
-  for(const y of [base,base+.92,spring+.84,spring+2.13]){
+  for(const y of [base,base+1.12,spring-.32,spring+.79,spring+2.01]){
     const u=Math.sqrt(r*r-Math.max(0,y-spring)**2)
     k.box(metal,x,y,z+.067,2*u,y===base?.18:.072,.15)
   }
-  k.mesh(new T.TorusGeometry(1.12,.055,6,44),new T.MeshLambertMaterial({color:metal}),x,spring+.14,z+.18)
+  for(const s of sides){
+    k.box(metal,x+s*(r-.075),(spring+base)/2,z+.061,.11,spring-base,.16)
+    k.box(metal,x+s*r*.4,base+.56,z+.139,.105,1.12,.092)
+  }
+  k.box(0x522d2a,x,base-.09,z+.04,r*2,.08,.25)
+  const centre=x-Math.sign(x)*r*.38
+  k.mesh(new T.TorusGeometry(1.12,.055,6,44),new T.MeshLambertMaterial({color:metal}),centre,spring+.14,z+.18)
+  for(const s of sides)k.box(metal,centre+s*.44,spring-.6,z+.17,.052,.56,.08)
 }
 
 function arcade(k,t,pane){
   const {box,wall}=k,{canopy,front,outer,pitch,radius:r,piers}=libraryArcade
   const spring=8.94,face=front+.92,top=14.34
+  // 720yun 05 b looks at the three arches. The round hall is on the opposite face.
+  const reflection=paint(384,384,(c,w,h)=>{
+    const glass=c.createLinearGradient(0,0,0,h)
+    for(const [p,col] of [[0,'#302b29'],[.37,'#514944'],[.69,'#7c8b8c'],[1,'#57686b']])glass.addColorStop(p,col)
+    c.fillStyle=glass;c.fillRect(0,0,w,h)
+    reflectedTrees(c,0,h*.52,w,h*.48,1,.4)
+  })
+  const glass=new T.MeshStandardMaterial({map:reflection,roughness:.24,side:T.DoubleSide})
   const profile=new T.Shape()
   profile.moveTo(-outer,top);profile.lineTo(-outer,t.h)
   for(const x of [-pitch,0,pitch]){
@@ -332,7 +349,7 @@ function arcade(k,t,pane){
     box(cap,x,top-.46,front-8.29,2.22,.67,2.21)
   }
   for(const x of [-pitch,0,pitch]){
-    fanlight(k,x,spring,front-.74,r+.025)
+    fanlight(k,x,t.h+2.36,spring,front-.74,r+.025,glass)
     halfRing(k,x,spring,front-.89,r-.025,.115,2.02,granite)
     halfRing(k,x,spring,face+.013,r+.08,.6,.235,stone)
     halfRing(k,x,spring,face+.02,r+.68,.128,.312,cap)
@@ -354,8 +371,14 @@ function arcade(k,t,pane){
     box(stone,u,(spring+t.h)/2,face+.05,pitch-2*r-1.47,spring-t.h,.15)
     box(cap,u,spring-.19,front,3.88,.66,2.54)
     box(granite,u,spring-.59,front,3.63,.14,2.38)
-    box(red,u,t.h+1.73,face+.139,.86,3.46,.06)
-    k.mesh(new T.CircleGeometry(.43,20,0,pi),new T.MeshLambertMaterial({color:red}),u,t.h+3.46,face+.169)
+    const inset=new T.Shape().moveTo(-.43,0).lineTo(.43,0).lineTo(.43,3.46)
+    inset.absarc(0,3.46,.43,0,pi,false)
+    brickwork(k,new T.ShapeGeometry(inset),u,t.h,face+.14)
+    halfRing(k,u,t.h+3.46,face+.145,.43,.085,.088,cap)
+    for(const side of sides){
+      box(cap,u+side*.475,t.h+1.73,face+.19,.09,3.46,.09)
+      box(granite,u+side*.76,t.h+2.19,face+.15,.074,4.38,.075)
+    }
     // The two pale spandrel outlines sit on brick, with a short flat base.
     const band=new T.Shape()
     band.moveTo(-1.9,12.62);band.quadraticCurveTo(0,13.05,1.9,12.62)
@@ -371,12 +394,29 @@ function arcade(k,t,pane){
     for(const edge of [-3.18,3.18]){
       box(stone,mid+edge,7.26,front+.57,.68,14.52,.92)
       box(cap,mid+edge,13.81,front+.66,1.08,.38,1.05)
+      for(const side of sides)box(cap,mid+edge+side*.316,8.94,front+1.064,.092,9.01,.102)
+      for(const [y,w] of [[13.46,.86],[14.04,.93],[14.33,.62]])box(cap,mid+edge,y,front+.93,w,.13,.74)
     }
     for(const y of [3.92,8.97])box(stone,mid,y,front+.62,6.51,.64,.55)
     for(const [y,h,n] of [[2.03,2.7,3],[6.45,3.05,5],[11.26,2.15,2]]){
-      windowGroup(k,pane,mid,y,front+.531,4.49,h,n,true)
-      if(n===2)box(stone,mid,y,front+.81,.29,h,.34)
+      if(n!==2)windowGroup(k,pane,mid,y,front+.531,4.49,h,n,true)
+      else{
+        for(const side of sides){
+          windowGroup(k,pane,mid+side*1.23,y,front+.531,1.71,1.44,2)
+          box(stone,mid+side*2.58,y,front+.81,.19,2.66,.34)
+          box(cap,mid,y+side*1.25,front+.81,5.31,.19,.36)
+        }
+        box(stone,mid,y,front+.81,.29,2.44,.34)
+      }
     }
+  }
+  // 05 shows a narrow vertical tablet beside the centre opening. The lettering
+  // is unresolved in the crop, so only the frame and recessed face are modelled.
+  const tablet=r+.37
+  box(cap,tablet,t.h+2.04,face+.235,.52,2.86,.06)
+  for(const s of sides){
+    box(granite,tablet+s*.28,t.h+2.04,face+.25,.05,2.96,.095)
+    box(granite,tablet,t.h+2.04+s*1.455,face+.25,.51,.05,.095)
   }
   const centre=canopy.z-t.z
   box(stone,0,14.12,centre,46.93,.39,canopy.d+.84)
@@ -385,6 +425,79 @@ function arcade(k,t,pane){
   nameBoard(k,face+.52)
   for(let i=-46;i<=46;i++)box(shadow,i*.51,15.21,face+.46,.17,.22,1.93)
   hipRoof(k,0,15.47,centre,50.52,canopy.d+4.28,2.61,37.5,.22)
+}
+
+// frontSteps supplies the walkable profile and solid planting strips. One mesh
+// dresses the existing treads and risers without changing their collision height.
+function librarySteps(k,t){
+  const {steps,tread,rise,landing,length,w,h}=t
+  const map=paint(1024,512,(c,W,H)=>{
+    c.fillStyle='#777975';c.fillRect(0,0,W,H)
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+      const x=i*128,y=j*64,v=169+Math.round(8*Math.sin(j*7.3+i*3))
+      c.fillStyle=`rgb(${v+6},${v+5},${v-2})`;c.fillRect(x+1,y,126,64)
+      c.fillStyle='#4e494239';c.fillRect(x+1,y+46,126,18)
+      c.fillStyle='#f7f4e4';c.fillRect(x+1,y+42,126,3)
+      for(let n=0;n<9;n++){
+        c.fillStyle='#41382622';c.fillRect(x+63+62*Math.sin(i*17+j*6+n*23),y+46,n%3+1,8+9*Math.cos(i+j+n))
+      }
+    }
+    patina(c,'stone',11)
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  const pos=[],uv=[],indices=[]
+  for(let j=0;j<steps;j++){
+    const y=h-j*rise,z=landing+(j+1)*tread,v=(j%8)/8
+    const strip=(y0,z0,y1,z1,a,b)=>{
+      const start=pos.length/3
+      for(const [dy,dz,q] of [[y0,z0,a],[y1,z1,b]])for(const s of sides){
+        pos.push(s*w/2,dy,dz);uv.push(s*w/17.6,1-v-q/8)
+      }
+      indices.push(start,start+2,start+1,start+1,start+2,start+3)
+    }
+    strip(y+.003,z-tread,y+.003,z+.018,0,.69)
+    strip(y-.036,z+.007,y-rise+.004,z+.007,.72,1)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals()
+  k.mesh(g,new T.MeshStandardMaterial({map,roughness:.84}),0,0,0,false).name='Library stair granite'
+
+  const [inner,outer]=libraryArcade.beds
+  const slope=Math.atan2(rise,tread),run=Math.hypot(length-landing,h),mid=(length+landing)/2
+  for(const sign of sides){
+    for(const [edge,half] of libraryArcade.beds){
+      const x=sign*edge
+      // The sides follow the rake continuously between the posts in frontSteps.
+      for(const s of sides){
+        const u=x+s*half
+        k.box(0xbdbdb6,u,h/2+.47,mid,.268,1.05*Math.cos(slope),run,[slope,0,0])
+        k.box(stone,u,h/2+1,mid,.285,.065,run,[slope,0,0])
+      }
+      for(let j=0;j<steps;j++){
+        const z=landing+(j+.5)*tread,y=h-(j+.5)*rise
+        for(const s of sides){
+          const phase=j*2.43+s+sign*.4
+          k.blob([0x829c29,0x9aaf33,0x769425,0xa7b838][(j+s+1)%4],x+s*half*.42,y+1.013+.047*Math.sin(phase),z,half*.59,.296,.456,[.08,.14*Math.cos(phase),.08])
+        }
+      }
+      k.box(stone,x,.51,length+.03,half*2+.23,1.02,.21)
+      k.box(granite,x,.32,length+.139,half*2+.23,.019,.011)
+    }
+    // Only the two outside cheeks carry a continuous silver handrail.
+    const rail=sign*(outer[0]-outer[1]-.31)
+    k.beam(0xe1e4e2,[rail,h+.86,landing],[rail,.86,length],.041)
+    for(const [z,y] of [[landing,h+.86],[length,.86]])k.beam(0xe1e4e2,[rail,y,z],[rail+sign*.16,y,z],.041)
+    for(let j=1;j<steps;j+=4){
+      const z=landing+j*tread,y=h-j*rise+.86
+      k.beam(0xa9b1b2,[rail,y,z],[rail+sign*.18,y-.11,z],.023)
+      k.cyl(0x858c8d,rail+sign*.17,y-.11,z,.067,.03,[0,0,pi/2])
+    }
+  }
+  // The plaque on the right divider is legible as a shape only.
+  k.box(0x947454,inner[0],.726,length+.148,1.07,.71,.04)
+  k.box(0x69392d,inner[0],.726,length+.175,1.01,.65,.023)
+  for(const s of sides)for(const t of sides)k.cyl(0xcaaa75,inner[0]+s*.453,.726+t*.271,length+.19,.019,.014,[pi/2,0,0])
 }
 
 function doors(k,pane,x,y,z,span){
@@ -467,6 +580,7 @@ export function libraryBuilding(k,b,h){
       hipRoof(k,0,h+.63,-8.44,43.56,19.47,3.12,26.88)
       passage(k,t,pane)
       arcade(k,t,pane)
+      librarySteps(k,t)
     },t.yaw,zone)
     gallery(k,t,glass,zone)
   }

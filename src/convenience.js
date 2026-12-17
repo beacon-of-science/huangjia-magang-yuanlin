@@ -97,15 +97,19 @@ export function shopFront(k,shopDoor){
       reflectedTrees(c,0,0,w,h,3,.55)
     })
     const glow=new T.MeshStandardMaterial({color:cream,emissive:0xfff3d2,emissiveIntensity:.78})
-    box(stone,26.9,4.63,1.31,75.94,.28,2.62)
-    box(brick,26.9,4.82,2.52,75.94,.22,.32)
-    box(metal,26.9,4.506,2.628,75.94,.076,.102)
-    box(stone,26.9,4.978,2.54,75.94,.109,.43)
+    // Leave the tall central porch open between the two shop awnings.
+    for(const [left,right] of [[-11.07,13.48],[40.95,64.87]]){
+      const x=(left+right)/2,w=right-left
+      box(stone,x,4.63,1.31,w,.28,2.62)
+      box(brick,x,4.82,2.52,w,.22,.32)
+      box(metal,x,4.506,2.628,w,.076,.102)
+      box(stone,x,4.978,2.54,w,.109,.43)
+    }
     box(0x69615b,26.9,.025,1.42,75.94,.05,2.82,null,false)
     const strip=new T.BoxGeometry(2.23,.06,.169)
     for(const x of [-5.29,0,5.29])mesh(strip,glow,x,4.46,2.17,false)
     // The western end is a single narrow bay. The longer arcade runs east to x=406.
-    const bays=[[-9.5,3],...Array.from({length:8},(_,i)=>[11.55+i*7.1,7.1])]
+    const bays=[[-9.5,3],[10.74,5.48],[44.94,7.98],[52.92,7.98],[60.9,7.98]]
     for(const [x,w] of bays){
       const count=w>3?4:2
       box(0x253735,x,2.24,.64,w,4.44,.38)
@@ -132,14 +136,7 @@ export function shopFront(k,shopDoor){
       wall(x,.89,w,.25,4.46)
     }
     bakeryWindow(k,...bays[1])
-    sign('饼屋',11.55,3.92,1.05,2.45,.72,0,true)
-    box(brick,27,5.54,.66,8.9,1.65,1.37)
-    box(stone,27,6.395,.77,9.27,.145,1.67)
-    for(const s of [-1,1]){
-      box(stone,27+s*4.22,5.54,1.385,.22,1.58,.17)
-      for(let i=0;i<3;i++)box(metal,27+s*(3.51+i*.19),5.54,1.39,.092,1.36,.16)
-    }
-    sign('如意坊',27,5.54,1.38,6.6,1.44)
+    sign('饼屋',bays[1][0],3.92,1.05,2.45,.72,0,true)
     sign('如意坊',-9.5,3.94,1.04,2.28,.63)
 
     box(0x314844,0,2.2,.33,15.98,4.4,.13)

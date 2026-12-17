@@ -5,7 +5,7 @@ import { kit } from '../src/draw.js'
 import { architecture } from '../src/architecture.js'
 import { garden } from '../src/garden.js'
 import { polygonShape } from '../src/blocks.js'
-import { water, footprints } from '../src/layout.js'
+import { water, waterLevel, footprints } from '../src/layout.js'
 import { rowingBoat } from '../src/boat.js'
 import { student } from '../src/people.js'
 import { crankAngle,gearRatio,wheelRadius,pedalHalf,soleOffset } from '../src/cycling.js'
@@ -98,6 +98,7 @@ export async function rider(){
 export async function save(){
   const scene=new T.Scene();scene.name='SMU Shunde'
   scene.userData={credit:'© OpenStreetMap contributors, https://www.openstreetmap.org/copyright (ODbL)',
+    references:'SMU Shunde master plan, local DJI aerial images and 720yun Welcome Season, 邑视界 / 区靖蔚. Estimated photo-based reconstruction.',
     originWGS84:[113.2237155,22.793],axes:'X west, Y up, Z north, metres',geometry:'Footprints from open map data. Heights and facades approximate.'}
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
   for(const [name,create] of [['Architecture and bridges',architecture],['Campus grounds',garden]]){
@@ -110,8 +111,8 @@ export async function save(){
       if(m.isInstancedMesh){group.add(bake(m,mat));group.remove(m)}
     }
   }
-  const lake=new T.Mesh(new T.ShapeGeometry(water.map(polygonShape)).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x3c9fae,roughness:.35}))
-  lake.position.y=-.041;lake.name='Water_22069852_1580069573';scene.add(lake)
+  const lake=new T.Mesh(new T.ShapeGeometry(water.map(polygonShape)).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x31695e,roughness:.35}))
+  lake.position.y=waterLevel;lake.name='Water_22069852_1580069573';scene.add(lake)
   const cache=new Map()
   scene.traverse(m=>{
     if(!m.material?.isMeshLambertMaterial)return

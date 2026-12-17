@@ -1,0 +1,105 @@
+#petSession {
+  --pad: clamp(14px, 3.2vmin, 32px);
+  --sun: var(--gold, #ffdb89);
+  --deep: #103b38;
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  touch-action: none;
+  color: white;
+  background: linear-gradient(#091e304d, transparent 22%, transparent 74%, #0c222d4a);
+}
+#petSession .pet-name, #petSession .pet-exit {
+  position: absolute;
+  top: max(var(--pad), env(safe-area-inset-top));
+}
+#petSession .pet-name {
+  left: max(var(--pad), env(safe-area-inset-left));
+  text-shadow: 0 1px 4px #06272e, 0 1px 12px #06272ecc;
+  pointer-events: none;
+}
+#petSession h2, #petSession .pet-name span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+#petSession h2 {font-size: 24px;line-height: 1.2}
+#petSession h2 svg {fill: var(--sun);stroke: var(--sun);filter: drop-shadow(0 1px 3px #17382a75)}
+#petSession .pet-name span {font-size: 14px;font-weight: 600;margin-top: 6px}
+#petSession .pet-name span svg {width: 16px;height: 16px}
+#petSession button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: white;
+  border: 1px solid #ffffff59;
+  border-radius: 8px;
+  background: #0b3335eb;
+  box-shadow: 0 3px 12px #11283438;
+  touch-action: manipulation;
+}
+#petSession .pet-exit {
+  right: max(var(--pad), env(safe-area-inset-right));
+  height: 44px;
+  padding: 0 15px;
+  font-size: 15px;
+}
+#petSession .pet-exit svg {width: 18px;height: 18px}
+#petSession .pet-dock {
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  max-width: 410px;
+  margin: auto;
+  text-align: center;
+}
+#petSession [role=status] {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 6px 15px;
+  background: #fff9e9;
+  color: var(--deep);
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 21px;
+  box-shadow: 0 2px 8px #08262f33;
+  pointer-events: none;
+}
+#petSession [role=status]:empty {display: none}
+#petSession .pet-actions {display: grid;grid-template-columns: repeat(3,minmax(0,1fr));gap: 10px}
+#petSession .pet-actions button {height: 56px;overflow: hidden}
+#petSession .pet-actions svg {color: var(--sun)}
+@media (hover:hover) {
+  #petSession button:hover {background: #17635a}
+}
+#petSession .pet-actions .responding {color: var(--deep);background: var(--sun);border-color: #ffeebd}
+#petSession .responding svg {color: inherit}
+#petSession .responding::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #147569;
+  transform: scaleX(var(--remaining));
+  transform-origin: left;
+}
+@media (max-width: 380px), (max-height: 520px) {
+  #petSession {--pad: 10px}
+  #petSession h2 {font-size: 20px}
+  #petSession .pet-actions {gap: 7px}
+  #petSession .pet-actions button {height: 48px;gap: 5px;font-size: 15px}
+  #petSession .pet-actions svg {width: 19px;height: 19px}
+  #petSession [role=status] {font-size: 14px;margin-bottom: 7px;padding: 4px 12px}
+}
+@media (min-aspect-ratio: 3/2) and (max-height: 520px) {
+  #petSession .pet-dock {margin-right: 0;max-width: 106px}
+  #petSession .pet-actions {grid-template-columns: 1fr}
+  #petSession [role=status] {padding-inline: 9px}
+}

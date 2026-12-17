@@ -4,14 +4,16 @@ import {chromium} from 'playwright'
 import {build} from 'vite'
 import {PNG} from 'pngjs'
 import {mkdirSync,existsSync,readdirSync} from 'node:fs'
-import {trackPoint,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
+import {stadium,trackPoint,standApron,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
 import {accessible,routeBetween} from '../src/routes.js'
 
 mkdirSync('test-output',{recursive:true})
 for(const p of [flagBase,screenWall])assert(!accessible(p.x,p.z))
 for(const s of [-1,1]){
-  assert(accessible(...trackPoint(50.6*s,0)))
-  assert(!accessible(...trackPoint(50.6*s,16)))
+  assert(accessible(...trackPoint(stadium.radius*s,0)))
+  assert.equal(accessible(...trackPoint(stadium.radius*s,16)),s>0)
+  assert(!accessible(...trackPoint(46,s*standApron.end)))
+  assert(accessible(...trackPoint(54,s*standApron.end)))
 }
 const clinic=entrance(25)
 const path=routeBetween(towerLanding,[clinic.x,clinic.z])
@@ -43,7 +45,7 @@ try{
   await p.locator('#load').waitFor({state:'hidden'})
   for(const [width,height] of [[1440,900],[390,844]]){
     await p.setViewportSize({width,height})
-    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','zijing','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery','chunlinGate','taoran','wetland','wetlandEast','guixin']){
+    for(const key of ['north','screen','inscription','flag','track','lingyun','across','clinic','avenue','library','zijing','courtyard','rehab','bme','seven','chunlin','wish','basketball','tennis','badminton','arena','stands','stairs','chunhua','qiushi','gallery','eastGallery','chunlinGate','taoran','wetland','wetlandEast','guixin','yiyuanWall','dormLane','parking','mudan','hongqiao','deyue','deyueLake','ruyi','adminEast','adminWest','westSteps','eastSteps','dragon','daokang','eastClass']){
       await p.click('#directory');await p.click('#field-'+key);await p.waitForTimeout(210)
       const count=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,120,70)
@@ -106,5 +108,5 @@ try{
     await p.screenshot({path:`test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
-  console.log('32 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
+  console.log('47 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')
 }finally{await browser.close()}

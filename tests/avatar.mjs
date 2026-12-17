@@ -22,6 +22,20 @@ const standing=new T.Box3()
 hero.root.traverseVisible(m=>{if(m.isMesh)standing.expandByObject(m,true)})
 near(standing.max.y-standing.min.y,1.75,.012)
 
+const face=at('Portrait'),headSize=new T.Box3().setFromObject(face,true).getSize(new T.Vector3())
+assert.ok(headSize.y>.25&&headSize.y<.29&&headSize.x/headSize.y<.86,'Head proportions')
+const torso=at('Torso').children.find(child=>child.isMesh)
+torso.geometry.computeBoundingBox()
+assert.ok(torso.geometry.boundingBox.max.z<.29,'Pack projects too far behind the torso')
+assert.equal(new Set(people.slice(0,6).map(p=>get(p,'Portrait').geometry)).size,6)
+
+// Variants 1 and 13 share a portrait but must be able to blink independently.
+const [first,other]=[people[0],people[12]],a=get(first,'Portrait'),b=get(other,'Portrait')
+assert.equal(a.geometry,b.geometry)
+first.animate(.9,0,0,false,0);other.animate(.9,0,0,false,0)
+near(a.morphTargetInfluences[0],1);near(b.morphTargetInfluences[0],0)
+first.animate(1.2,0,0,false,0);near(a.morphTargetInfluences[0],0)
+
 for(const rider of [hero,npc]){
   const node=name=>get(rider,name)
   for(let i=0;i<=720;i++){
@@ -116,8 +130,10 @@ for(const person of crowd){
 }
 let bytes=0
 for(const g of unique){
-  for(const a of [g.index,...Object.values(g.attributes)])bytes+=a.array.byteLength
-  assert.ok(g.attributes.position.array.every(Number.isFinite))
+  for(const attribute of [g.index,...Object.values(g.attributes),...Object.values(g.morphAttributes).flat()]){
+    bytes+=attribute.array.byteLength
+    assert.ok(attribute.array.every(Number.isFinite))
+  }
 }
 assert.ok(bytes<12*1024**2&&meshes<=15*crowd.length&&triangles<11000*crowd.length)
 console.log('Max contact gaps (m)',gaps,'peak sole heights (m)',lifts)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint, pick,rand } from './draw.js'
-import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista,screenWall } from './layout.js'
+import { boundary,footprints,fields,wet,contains,treesClear,lanes,parks,gateway,tower,clearVista,screenWall,culture,clinicDoor,segmentDistance,nearPath,towerBase } from './layout.js'
 import { sites } from './places.js'
 import {polygonShape} from './blocks.js'
 import {gardens,foliage,shrub} from './landscape.js'
@@ -9,6 +9,13 @@ import {trackBoundary} from './courts.js'
 import {sportsFields} from './sports.js'
 import {axisLawn,centerLawn} from './official-plan.js'
 import {wishTree} from './wish-tree.js'
+import {water,waterLevel,yiCourt,lakeSteps,dragonMooring} from './layout.js'
+import {buildParking,gateParking} from './north-parking.js'
+import {buildYiyuanWall} from './yiyuan-wall.js'
+import {dragonBoat} from './dragon-boat.js'
+import {buildBanks} from './waterfront.js'
+import {axisGardens} from './axis-gardens.js'
+import {deyueBanks} from './deyue-banks.js'
 
 const pi=Math.PI
 function surface(kind) {
@@ -44,43 +51,55 @@ function groundMesh(k){
     return geo
   }
   const grass=surface('grass');grass.color.set(0xc0ddc1)
-  k.mesh(tile(floor,43),grass,152,-.084,-433,false).name='Surroundings'
+  k.mesh(tile(floor,43),grass,152,waterLevel-2.5,-433,false).name='Surroundings'
   const stone=surface('stone'),road=surface('road')
   const lawn=new T.MeshLambertMaterial({color:0x7da75d})
   const turf=surface('grass');turf.color.set(0xb9d4cd)
-  k.mesh(tile(new T.ShapeGeometry(polygonShape({ring:boundary})).rotateX(-pi/2),25),turf,0,-.075,0,false).name='Campus_202121397'
-  for(const area of parks)k.mesh(new T.ShapeGeometry(polygonShape(area)).rotateX(-pi/2),lawn,0,-.068,0,false)
+  // The first channel runs out to the exact northern edge of the campus.
+  const holes=water.map(w=>w.ring.map(([x,z])=>[x,z>49?z-.05:z]))
+  k.mesh(tile(new T.ShapeGeometry(polygonShape({ring:boundary,holes})).rotateX(-pi/2),25),turf,0,-.075,0,false).name='Campus_202121397'
+  for(const area of parks){
+    if(area===parks[0])continue
+    k.mesh(new T.ShapeGeometry(polygonShape(area)).rotateX(-pi/2),lawn,0,-.068,0,false)
+  }
   for(const [i,ring] of [axisLawn,centerLawn].entries()){
     const g=new T.ShapeGeometry(polygonShape({ring})).rotateX(-pi/2)
     k.mesh(tile(g,13),grass,0,-.033,0,false).name=i?'CentralGreen':'SouthAvenueGreen'
   }
   for(const foot of [false,true]){
     const planes=[]
-    for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge&&!r.wetland)){
+    for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge&&!r.wetland&&!r.steps)){
       for(let i=1;i<lane.points.length;i++){
         const [x,z]=lane.points[i-1],[u,v]=lane.points[i],len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x)
         planes.push(new T.PlaneGeometry(len+.24,lane.width).rotateX(-pi/2).rotateY(a).translate((x+u)/2,0,(z+v)/2))
         if(i>1)planes.push(new T.CircleGeometry(lane.width/2,12).rotateX(-pi/2).translate(x,0,z))
-        if(!foot&&lane.name)for(let n=3;n<len-2;n+=7)k.box(0xf5d897,x+(u-x)*n/len,.001,z+(v-z)*n/len,2.9,.012,.14,[0,a,0],false)
+        if(!foot&&lane.name&&lane.width>6)for(let n=3;n<len-2;n+=7)k.box(0xf5d897,x+(u-x)*n/len,.001,z+(v-z)*n/len,2.9,.012,.14,[0,a,0],false)
       }
     }
     if(foot){
       for(const [x,z,w,d] of [[gateway.x,20,61,61],[gateway.x,-19,43,31],[1,-469,65,76],[screenWall.x,screenWall.z,30,25],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
-      for(const site of sites)planes.push(new T.PlaneGeometry(14,12).rotateX(-pi/2).rotateY(-site.yaw).translate(site.x,0,site.z))
+      for(const site of sites)if(site.id!==22)planes.push(new T.PlaneGeometry(14,12).rotateX(-pi/2).rotateY(-site.yaw).translate(site.x,0,site.z))
+      for(const [id,w,depth] of [[7,39,32],[11,24,17],[24,31,14],[2,11,11]]){
+        const {point:[x,z],yaw}=sites[id],d=depth/2
+        planes.push(new T.PlaneGeometry(w,depth).rotateX(-pi/2).rotateY(-yaw).translate(x-d*Math.sin(yaw),0,z+d*Math.cos(yaw)))
+      }
+      for(const s of lakeSteps)planes.push(new T.PlaneGeometry(11,s.width).rotateX(-pi/2).translate(s.x-s.sign*5.5,0,s.z))
     }
     k.mesh(tile(mergeGeometries(planes),10),foot?stone:road,0,foot?-.029:-.014,0,false).name=foot?'Footways':'Roads'
   }
-  for(let j=1;j<5;j++){
-    const ring=new T.RingGeometry(j*5-.48,j*5,96).rotateX(-pi/2)
-    k.mesh(ring,new T.MeshLambertMaterial({color:0xaa6951}),1,-.006,-467,false)
-  }
-  trackBoundary(k)
+  trackBoundary(k,stone)
   sportsFields(k)
 }
 
 export function garden(k){
   const {box,orb,cyl,wall,blob}=k
   groundMesh(k)
+  buildParking(k);gateParking(k)
+  buildYiyuanWall(k,yiCourt)
+  buildBanks(k)
+  axisGardens(k)
+  deyueBanks(k)
+  dragonBoat(k,...dragonMooring,0,waterLevel)
   wishTree(k)
   const treePositions=[],beds=[]
   // The original crowns consumed the same stream as the subsequent planting sites.
@@ -133,13 +152,59 @@ export function garden(k){
     }
   }
   gardens(k,tree,beds)
+  // Framing trees and cut hedges on the plaza corners, planted outside the
+  // walking aisles. The reference facades remain visible between the crowns.
+  for(const [id,offset,distance,h] of [[7,21.6,13.1,6.9],[7,22.2,23.3,7.1],[11,12.7,6.1,7.4],
+    [24,15.8,8.3,8.6],[2,9.9,6.8,5.8],[2,15.8,7.1,6.2],[1,22.4,23.3,8.4],[1,26.6,19.1,9.3],
+    [0,40.4,15.6,9.1],[0,42.8,22.6,8.2],[0,44.1,38.8,9.9],[0,43.7,53,8.4]]){
+    const {point:[a,b],yaw}=sites[id]
+    for(const side of [-1,1]){
+      const x=a+side*offset*Math.cos(yaw)-distance*Math.sin(yaw),z=b+side*offset*Math.sin(yaw)+distance*Math.cos(yaw)
+      if(wet(x,z)||lanes.some(r=>nearPath(r,x,z,.75)))continue
+      treePositions.push([x,z,h,false,true]);wall(x,z,.34,.34,h*.48)
+      for(let j=0;j<13;j++){
+        const u=x+1.71*Math.sin(j*.4833),v=z+1.71*Math.cos(j*.4833)
+        if(!wet(u,v)&&treesClear(u,v))shrub(k,beds,u,.38,v,false)
+      }
+    }
+  }
+  // The deciduous canopy sits behind the pavilion and frames the brick walk.
+  for(const [x,z,h] of [[116,-359,10],[120,-368,11],[127,-380,9],[125,-388,10],
+    [149,-359,10],[158,-361,11],[167,-366,11],[167,-375,10],[155,-384,7.8],[162,-381,7]]){
+    if(wet(x,z)||!treesClear(x,z))continue
+    treePositions.push([x,z,h,false,true]);wall(x,z,.35,.35,h*.56)
+    for(let i=0;i<11;i++){
+      const u=x+2.1*Math.cos(i*2.4),v=z+2.1*Math.sin(i*2.4)
+      if(!wet(u,v)&&treesClear(u,v))shrub(k,beds,u,.59,v,false,true)
+    }
+  }
+  // The two mature crowns flank the lower gallery, behind the carved piers.
+  for(const s of [-1,1])for(const [a,b,h] of [[7.98,16.92,11.42],[10.18,16.44,10.38],[13.6,10.5,9.9]]){
+    const [x,z]=towerBase.at(a*s,b)
+    if(wet(x,z)||lanes.some(l=>nearPath(l,x,z,.8)))continue
+    treePositions.push([x,z,h,false,true]);wall(x,z,.42,.42,h*.57)
+  }
+  // Retain the planted wedge between the event space, lakeside and the bend
+  // in Zhujiang Avenue. Keep trunks and underplanting away from the crossing.
+  for(const [x,z,h] of [[166,-542,8],[171,-551,10],[177,-557,9],[184,-561,7],[162,-565,8],
+    [168,-571,7],[178,-574,10],[185,-576,8],[157,-556,8],[159,-581,9],[170,-585,8],
+    [219,-552,7],[226,-544,8],[225,-559,9],[227,-579,7],[232,-586,8],[192,-594,7]]){
+    if(wet(x,z)||!treesClear(x,z)||segmentDistance(x,z,tower,clinicDoor)<5||Math.hypot(x-culture[0],z-culture[1])<24.8)continue
+    treePositions.push([x,z,h,h===7?'gold':false,true]);wall(x,z,.31,.31,h*.54)
+    for(let i=0;i<9;i++){
+      const u=x+Math.sin(i*2.4)*2.5,v=z+Math.cos(i*2.4)*2.5
+      if(!lanes.some(l=>nearPath(l,u,v,.65)))shrub(k,beds,u,.38,v,i%4===0,false)
+    }
+  }
   for(const [x,z] of [[314,-535],[341,-535],[302,-539],[353,-539],[309,-520],[346,-520],[338,-593],[399,-596],[363,-644],[403,-644]])tree(x,z,7.8+rand()*2.7,false)
   for(const x of [316.5,345.8]){
     border(x,-538,8.5,false);lamp(x,-531,false)
   }
   const reserved=[...sites,{x:tower[0],z:tower[1]}]
   function allowed(x,z){
+    if(x> -209&&x< -195&&z> -656&&z< -642)return false
     if(clearVista(x,z)||x>288&&x<367&&z> -550&&z< -502)return false
+    if(x>402&&x<436&&Math.abs(z+36.86)<20.5)return false
     if(!contains(boundary,x,z)||Math.abs(x)<42&&z>-243||Math.abs(x)<42&&z<-307&&z>-598)return false
     if(x>389&&x<643&&z>-326&&z<-98)return false
     if(reserved.some(p=>Math.hypot(p.x-x,p.z-z)<8))return false
@@ -170,6 +235,23 @@ export function garden(k){
   for(let i=0;i<300;i++){
     const x=gateway.x+(i%2?1:-1)*(4.5+rand()*9)
     blob(pick([0xe8818a,0xffb6bf,0xf8c269]),x,.013,rand()*39,.046,.012,.083,[0,rand()*pi,0],false)
+  }
+  // Scene 05: the library forecourt is framed by two large stands of trees,
+  // with a clear cross-axis from the central arcade to the round hall.
+  for(const s of lakeSteps){
+    const side=s.sign
+    for(const [x,z,h] of [[s.x-side*1.82,s.z+s.width/2+3.1,6.47],[s.x-side*1.82,s.z+s.width/2+10.2,7.32],
+      [s.x-side*1.95,-482.6,7.2],[s.x-side*1.8,-490.1,7.7],
+      [2.9+side*20.5,-503.2,10.9],[2.9+side*24.7,-500.6,10.38],[2.9+side*29.6,-502.9,10.29],
+      [2.9+side*32.4,-499.6,9.87],[2.9+side*23.5,-511.5,10.43],[2.9+side*31.7,-511.9,11.92],
+      [2.9+side*25.6,-458.7,6.79],[2.9+side*17.6,-457.7,7.23],[2.9+side*24.8,-449.6,6.38]]){
+      if(wet(x,z)||lanes.some(l=>nearPath(l,x,z,.59)))continue
+      treePositions.push([x,z,h,false,true]);wall(x,z,.36,.36,h*.49)
+      for(let i=0;i<13;i++){
+        const u=x+1.68*Math.sin(i*2.4),v=z+1.67*Math.cos(i*2.4)
+        if(!wet(u,v)&&treesClear(u,v)&&Math.abs(v-s.z)>s.width/2+.8)shrub(k,beds,u,.363,v,false)
+      }
+    }
   }
   foliage(k,treePositions,beds)
   return treePositions

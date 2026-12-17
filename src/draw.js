@@ -20,9 +20,10 @@ export function kit(scene) {
   const ball=new T.IcosahedronGeometry(1,0), oval=new T.SphereGeometry(1,12,8)
   const bulk=new Map(), dummy=new T.Object3D(), tmp=new T.Color()
   const matte=new T.MeshLambertMaterial(), solid=new T.Group()
+  const benches=[]
   let frame=null,zone=''
-  function local(x,z,w,h,d,create,yaw=0,label=''){
-    frame=new T.Matrix4().makeRotationY(-yaw).scale(vec(w,h,d)).setPosition(x,0,z)
+  function local(x,z,w,h,d,create,yaw=0,label='',base=0){
+    frame=new T.Matrix4().makeRotationY(-yaw).scale(vec(w,h,d)).setPosition(x,base,z)
     zone=label
     try{create()}finally{frame=null;zone=''}
   }
@@ -50,6 +51,16 @@ export function kit(scene) {
     const m=new T.Mesh(cube,matte)
     m.scale.set(w,h,d);m.rotation.y=yaw; m.position.set(x,y+h/2,z); solid.add(m)
     if(frame)m.applyMatrix4(frame)
+  }
+  // Seat top and tangent follow the same local frame as the rendered slats.
+  // yaw is a walking heading: forward = (sin(yaw), -cos(yaw)).
+  function bench(x,y,z,length,yaw,both=false){
+    const center=vec(x,y,z),edge=vec(Math.cos(yaw),0,Math.sin(yaw)).multiplyScalar(length)
+    if(frame){
+      center.applyMatrix4(frame)
+      edge.applyMatrix3(new T.Matrix3().setFromMatrix4(frame))
+    }
+    benches.push({x:center.x,y:center.y,z:center.z,length:edge.length(),yaw:Math.atan2(edge.z,edge.x),both})
   }
   function obstacle(geo){solid.add(new T.Mesh(geo,matte))}
   function mesh(geo,material,x,y,z,shadow=true){
@@ -85,5 +96,5 @@ export function kit(scene) {
     tree.trianglesPerLeaf=22
     return tree.fromGraphNode(solid)
   }
-  return {box,cyl,orb,blob,beam,wall,mesh,sign,instance,finish,local,obstacle}
+  return {box,cyl,orb,blob,beam,wall,mesh,sign,instance,finish,local,obstacle,bench,benches}
 }

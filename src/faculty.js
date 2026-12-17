@@ -173,7 +173,7 @@ function walls(k,b,site,h,zone,rehab){
       const dx=site.point[0]-cx,dz=site.point[1]-cz
       const door=!inside&&Math.cos(yaw-site.yaw)>.99&&Math.abs(dz*Math.cos(yaw)-dx*Math.sin(yaw))<.06?dx*Math.cos(yaw)+dz*Math.sin(yaw):null
       const n=Math.max(1,rehab?Math.round(len/3.8):2*Math.round(len/7.5))
-      const link=!rehab&&!inside&&b.holes.length===2&&Math.abs(Math.cos(yaw-site.yaw))<.1
+      const link=!rehab&&!inside&&b.holes.length===2&&len>70&&door===null
       k.local(cx,cz,1,1,1,()=>{
         // Fold the strip behind the jambs without shifting the window or light maps.
         const cuts=link?[0,n/2-1.05,n/2-1,n/2+1,n/2+1.05,n]:[0,n]
@@ -315,7 +315,8 @@ export function facultyBuilding(k,b,site,roof){
   const rehab=b.site===23,zone=rehab?'Rehab_Hall':'BME_Hall'
   const h=b.height||b.levels*3.72,step=h/b.levels
   walls(k,b,site,h,zone,rehab)
-  roofWings(k,b,site.yaw,h,zone,roof,rehab)
+  // The long-side entrance faces the road. The roof still follows the court.
+  roofWings(k,b,Math.atan2(b.ring[0][1]-b.ring[1][1],b.ring[0][0]-b.ring[1][0]),h,zone,roof,rehab)
   k.local(...site.point,1,1,1,()=>{
     if(rehab)rehabTower(k,h,step,roof)
     else engineeringPortal(k,step,roof)

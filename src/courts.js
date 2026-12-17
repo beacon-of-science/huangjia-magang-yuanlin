@@ -1,17 +1,21 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {tower,towerAzimuth,culture,flagBase,stadium,trackGaps,stands} from './layout.js'
-import {flagSquare} from './official-plan.js'
+import {tower,towerAzimuth,towerBase,culture,flagBase,stadium,trackRails,trackEdge,standApron,stands,clinicCrossing,crossingYaw,clinicDoor} from './layout.js'
+import {flagSquare,towerApron} from './official-plan.js'
+import {brickSurface,patina,photoFace} from './photo-surfaces.js'
+import {courtLantern,courtOrnaments} from './court-ornaments.js'
 
 const pi=Math.PI,stone=0xc7bfb1,pale=0xe3dacb,maroon=0x844131,sill=0x716e66
 
 function paving(stonework){
   const tile=paint(1024,1024,(c,w,h)=>{
-    c.fillStyle='#817e78';c.fillRect(0,0,w,h)
-    for(let j=0;j<16;j++)for(let i=0;i<8;i++){
-      const v=(stonework?169:189)+Math.round(6*Math.sin(i*83+j*133)+4*Math.cos(i*j*92))
-      c.fillStyle=`rgb(${v+7},${v+3},${v-5})`;c.fillRect(i*128,j*64,126.7,62.7)
-      c.fillStyle='#fff3';c.fillRect(i*128,j*64,126,1)
+    const width=stonework?128:64
+    c.fillStyle=stonework?'#817e78':'#676b6c';c.fillRect(0,0,w,h)
+    for(let j=0;j<16;j++)for(let i=0;i<w/width;i++){
+      const v=(stonework?169:186)+Math.round(6*Math.sin(i*83+j*133)+4*Math.cos(i*j*92))
+      c.fillStyle=stonework?`rgb(${v+7},${v+3},${v-5})`:`rgb(${v-3},${v},${v+1})`
+      c.fillRect(i*width,j*64,width-1.3,62.7)
+      c.fillStyle='#fff3';c.fillRect(i*width,j*64,width-2,1)
     }
     const pixels=c.getImageData(0,0,w,h)
     for(let i=0;i<pixels.data.length;i+=4){
@@ -19,77 +23,123 @@ function paving(stonework){
       for(let j=0;j<3;j++)pixels.data[i+j]+=delta
     }
     c.putImageData(pixels,0,0)
+    if(!stonework)patina(c,'stone',10)
   })
   tile.wrapS=tile.wrapT=T.RepeatWrapping
   return new T.MeshStandardMaterial({map:tile,roughness:.8})
 }
 
-export function towerCourt(k){
+export function towerCourt(k,roof,photo){
   const {box,cyl,orb,wall,instance}=k
+  const centre=towerBase.local(...culture)[1]
   const square=paving(false),surround=square.clone()
   surround.color.set(0xe6e6e6)
   const oct=new T.CylinderGeometry(1,1,1,8,1,false,pi/8)
   function pave(g,mat,h,name){
     const {position:p,uv}=g.attributes
-    for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/8,p.getZ(i)/8)
+    for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/8.96,(p.getZ(i)-(mat===square?0:centre))/8.96)
     k.mesh(g,mat,0,h,0,false).name=name
   }
 
   function plaza(){
-    // The POI fixes the centre. The rim and the paving pattern are estimates.
-    pave(new T.CircleGeometry(23.3,112).rotateX(-pi/2),square,.003,'CultureSquare_11456207124')
-    for(const [r,w,color] of [[23.29,.55,sill],[22.65,.11,maroon]]){
-      const g=new T.RingGeometry(r-w,r,112).rotateX(-pi/2)
-      k.mesh(g,new T.MeshStandardMaterial({color,roughness:.76}),0,.011,0,false).name='Culture paving band'
+    // 07 d shows square joints. In the 980 px f face the bands cross the
+    // centreline at y ~567, 586 and 646. Scale the apothems from their depths.
+    pave(new T.PlaneGeometry(38.8,38.8).rotateX(-pi/2),square,.003,'CultureSquare_11456207124')
+    const polished=new T.MeshStandardMaterial({color:0x3e494d,roughness:.31,polygonOffset:true,polygonOffsetFactor:-1})
+    for(const [radius,w,n] of [[11.2,.38,8],[8.96,.39,8],[5.6,.36,128]]){
+      const scale=n===8?1/Math.cos(pi/8):1
+      const g=new T.RingGeometry((radius-w/2)*scale,(radius+w/2)*scale,n,1,pi/8).rotateX(-pi/2)
+      k.mesh(g,polished,0,.009,0,false).name='Culture paving band'
     }
-    // Leave both the bridge path (1580045774) and the western spur unobstructed.
-    for(const j of [2,5,7,10,14,15,16,20,21,22]){
-      const a=j*pi/12,at=(r,h)=>[Math.sin(a)*r,h,-Math.cos(a)*r]
-      const [bx,,bz]=at(23.9,0)
-      box(stone,bx,.22,bz,3.15,.44,.57,[0,-a,0]);box(pale,bx,.465,bz,3.22,.073,.62,[0,-a,0])
-      wall(bx,bz,3.15,.57,.57,0,-a)
-      if([2,10,15,21].includes(j)){
-        const [lx,,lz]=at(25.2,0)
-        cyl(0x3e4642,lx,2.05,lz,.071,4.1);cyl(sill,lx,.32,lz,.17,.67)
-        cyl(0x3e4642,lx,4.36,lz,.36,.07);orb(0xf6e0b1,lx,4.15,lz,.244,.185,.244)
-        wall(lx,lz,.32,.32,4.1)
-      }
+    // The striped thresholds occur at the three exits opposite and beside the hall.
+    for(const s of [-1,1])for(const u of [2.24,3.36]){
+      box(0x414e4e,s*u,.006,18.12,.4,.007,2.56,null,false)
+      for(const side of [-1,1])box(0x414e4e,side*18.12,.006,s*u,2.56,.007,.4,null,false)
     }
   }
 
-  function squarePiers(){
-    // Flat-topped pair in the SMU exercise photo and BV1Sm41197KE at 01:14.5.
-    // Preserve the observed height/spacing ratio while keeping the central axis clear.
-    for(const x of [-12.4,12.4]){
-      const z=20.6
-      const course=(base,top,r,color)=>instance(oct,color,x,(base+top)/2,z,r,top-base,r)
-      course(.003,.19,1.02,0xa39286)
-      course(.19,.31,.915,0xd1bcac)
-      course(.31,7.98,.753,0x937f76)
-      for(let i=0;i<6;i++)course(.31+i*1.27,1.56+i*1.27,.775,i%2?0xc6ab9c:0xc2a696)
-      course(7.98,8.05,.792,0xd5bbaa)
-      wall(x,z,1.46,1.46,8.05)
-      wall(x,z,1.86,1.86,.31)
+  function lowerHall(){
+    const {front,end,rise,steps,podium}=towerBase,landing=steps*rise,tread=(end-front)/steps
+    const brick=brickSurface(0x575456)
+    instance(oct,0x998f82,0,podium/2,-.68,10.61,podium,10.61)
+    wall(0,0,15.34,15.34,podium)
+    // 07 shows two opposing slopes. The outer cheek sits in front of the
+    // taller return, with a separate coping along each exposed silhouette.
+    function cheek(side,profile,back,face){
+      const outline=[[profile.at(-1)[0],0],[profile[0][0],0],...profile]
+      const shape=new T.Shape(outline.map(([u,y])=>new T.Vector2(side*u,y)))
+      const g=new T.ExtrudeGeometry(shape,{depth:face-back,bevelEnabled:false})
+      const {position:p,normal:n,uv}=g.attributes
+      for(let i=0;i<p.count;i++){
+        const u=Math.abs(n.getZ(i))>.7?p.getX(i):p.getZ(i)
+        uv.setXY(i,u/4.12,(Math.abs(n.getY(i))>.7?p.getX(i):p.getY(i))/4.12)
+      }
+      k.mesh(g,brick,0,0,back).name='Lingyun brick return'
+      for(let i=1;i<profile.length;i++){
+        const [a,h]=profile[i-1],[b,y]=profile[i]
+        k.beam(0x777471,[side*a,h,face],[side*b,y,face],.105,true)
+      }
     }
+    for(const s of [-1,1]){
+      cheek(s,[[11.64,2.85],[8.65,2.85],[4.03,podium],[3.13,podium]],3,front-.72)
+      cheek(s,[[11.64,3.36],[9.08,3.36],[3.97,1.98]],front-.72,front)
+      wall(s*7.385,(front+3)/2,8.51,front-3,podium)
+      box(0xc4c2b9,s*3.55,podium/2,front-.39,.84,podium,.83)
+      box(0x743226,2.84*s,landing+1.38,12.92,.53,2.76,.55);wall(2.84*s,12.92,.53,.55,4.2)
+      for(let j=0;j<steps;j++){
+        const h=rise*(j+1),z=end-(j+.5)*tread
+        box(0x626b6d,s*3.98,h/2+.13,z,.47,h+.26,tread)
+      }
+      const slope=Math.atan2(landing,end-front),run=Math.hypot(landing,end-front)
+      box(0x697375,s*3.98,landing/2+.29,(end+front)/2,.48,.32,run,[slope,0,0])
+      box(0xaab1af,s*3.98,landing/2+.47,(end+front)/2,.53,.075,run,[slope,0,0])
+      wall(s*3.99,(end+front)/2,.62,end-front,landing+.61)
+      for(const j of [0,steps-1]){
+        const y=rise*(j+1)+.61,z=j===0?end-.305:front+.305,u=s*3.98
+        box(0x626b6d,u,y/2,z,.57,y,.59)
+        courtLantern(k,u,y+.06,z)
+      }
+    }
+    for(let j=0;j<steps;j++){
+      const h=rise*(j+1),z=end-(j+.5)*tread
+      box(0x646a6c,0,(h-.03)/2,z,7.5,h-.03,tread)
+      box(0xb3b6b4,0,h-.015,z+.008,7.5,.03,tread+.016)
+      box(0x42484a,0,h-.047,z+tread/2,7.5,.018,.013)
+      for(let i=-6;i<=6;i++){
+        box(0x474c4e,.55*i,h-rise/2,z+tread/2,.013,rise-.004,.008,null,false)
+        box(0x737a7a,.55*i,h,z,.012,.002,tread-.012,null,false)
+      }
+    }
+    box(stone,0,landing/2,(front+9)/2,6.26,landing,front-9)
+    box(0x492e29,0,2.31,9.04,6.27,4.62,.45);wall(0,9.04,6.27,.45,4.62)
+    photoFace(k,photo,'Lingyun_Glass',[0,landing+1.17,9.28,4.76,2.34],[872,744,1043,829])
+    for(let i=-2;i<=2;i++)box(0x544a42,i*1.19,landing+1.17,9.32,.064,2.34,.095)
+    box(0x959791,0,landing+1.04,9.36,4.76,.047,.052)
+    for(const u of [-1.19,0,1.19])for(const s of [-1,1])cyl(0xb4b3a6,u+s*.086,landing+1.01,9.42,.019,.64)
+    box(0x472821,0,4.15,11.14,6.44,.72,4.4)
+    roof(0,4.64,13.21,8.58,5.64,.93,true,true,false,true)
+    photoFace(k,photo,'Lingyun_Plaque',[0,4.18,13.355,2.84,.651],[905,701,1013,727])
   }
 
   // The orange outline includes the two returns and the projecting approach. Keep
   // it flush where the path from Hongqiao crosses the west return. See Tower-evidence.md.
   function apron(){
-    const outline=[[13.11,10.429],[3.987,9.697],[2.896,14.812],[-4.437,13.742],
-      [-4.263,8.875],[-13.299,7.828],[-12.44,1.121],[-9.236,1.186],[-7.632,-12.43],
-      [-1.363,-17.258],[6.686,-16.323],[11.74,-10.137],[10.312,2.85],[13.768,3.834]]
+    const outline=towerApron.map(([x,z])=>towerBase.local(x,z))
     const g=new T.ShapeGeometry(new T.Shape(outline.map(([u,v])=>new T.Vector2(u,-v)))).rotateX(-pi/2)
     pave(g,surround,.009,'Lingyun terrace - SMU 2019')
     outline.forEach(([u,v],i)=>{
       const [a,b]=outline[(i+1)%outline.length],len=Math.hypot(a-u,b-v),yaw=Math.atan2(v-b,a-u)
+      // The plan traces a projection under the entry. The visible stone joint
+      // runs parallel to the bottom tread in 07, not around that projection.
+      if(Math.max(v,b)>towerBase.end)return
       for(const [inset,w,c] of [[.126,.25,0xd4d0c5],[.298,.068,0x78766d]]){
         box(c,(u+a)/2+Math.sin(yaw)*inset,.012,(v+b)/2+Math.cos(yaw)*inset,len+.04,.01,w,[0,yaw,0],false)
       }
     })
-    // Join the irregular front edge to the existing square without raising the walking surface.
-    box(0xbab4a8,0,-.036,15.35,5.76,.075,3.48,null,false)
-    for(const side of [-1,1])box(sill,side*2.72,.006,15.35,.105,.01,3.48,null,false)
+    const start=towerBase.end,end=centre-19.4
+    box(0x414e4e,0,.012,start+.25,8.56,.01,.16,null,false)
+    const join=new T.PlaneGeometry(26.4,end-start).rotateX(-pi/2).translate(0,0,(start+end)/2)
+    pave(join,surround,.002,'Lingyun stair apron')
   }
 
   function plinth(){
@@ -170,8 +220,10 @@ export function towerCourt(k){
     }
     box(timber,0,3.205,7.54*s,6.12,.255,.41)
     box(0xd4c8ae,0,3.344,7.56*s,6.21,.052,.45)
-    box(0x482e27,0,3.027,7.77*s,2.39,.643,.151)
-    k.sign('凌云塔',0,3.025,7.855*s,2.27,.536,s<0?pi:0)
+    if(s<0){
+      box(0x482e27,0,3.027,7.77*s,2.39,.643,.151)
+      k.sign('凌云塔',0,3.025,7.855*s,2.27,.536,pi)
+    }
     wall(0,5.79*s,4.46,.25,3.21)
   }
 
@@ -208,11 +260,27 @@ export function towerCourt(k){
     }
   }
 
-  k.local(...culture,1,1,1,plaza,towerAzimuth,'Lingyun_Platform')
+  k.local(...clinicCrossing,1,1,1,()=>{
+    for(let i=-5;i<=5;i++)box(0xeee9d8,0,.007,i*.78,4.82,.016,.39,null,false)
+    for(const side of [-1,1]){
+      box(pale,side*3.46,.009,0,.31,.02,4.28,null,false)
+      for(let j=-2;j<=2;j++)box(0xd7ac56,j*.92,.015,side*5.08,.88,.029,.52,null,false)
+    }
+  },crossingYaw,'Zhujiang_ClinicCrossing')
+  k.local(...clinicDoor,1,1,1,()=>{
+    for(const side of [-1,1])for(const d of [9,14,19]){
+      const x=side*8.2
+      cyl(0x797975,x,.33,d,.14,.66);cyl(0xe6e0d6,x,.55,d,.147,.085);wall(x,d,.3,.3,.69)
+    }
+  },0,'Yishui_Clinic')
+  k.local(...culture,1,1,1,plaza,pi+towerAzimuth,'Lingyun_Platform')
   k.local(...tower,1,1,1,fallenFlowers,0,'Lingyun_Platform')
   k.local(...tower,1,1,1,()=>{
-    apron();plinth();balustrade();porch(1);porch(-1);porchReturns();squarePiers()
+    apron();lowerHall();courtOrnaments(k,photo,centre)
   },pi+towerAzimuth,'Lingyun_Platform')
+  k.local(...tower,1,1,1,()=>{
+    plinth();balustrade();porch(1);porch(-1);porchReturns()
+  },pi+towerAzimuth,'Lingyun_Upper',towerBase.podium)
 }
 
 function grandstand(k,stand,number){
@@ -227,7 +295,7 @@ function grandstand(k,stand,number){
       beam(0x718481,[front+.25,1.23,s*(half-.09)],[back-4.46,5.6,s*(half-.09)],.071)
     }
     for(const h of [4.86,5.54])box(0x657573,back-.46,h,0,.085,.083,length)
-    box(0xa09c90,0,.11,0,depth,.22,length)
+    box(0xa09c90,0,.09,0,depth,.26,length)
     const rearWidth=depth-stand.rearStart
     box(0xb35239,back-rearWidth/2,2.28,0,rearWidth,4.56,length)
     box(stone,back-rearWidth/2,4.59,0,rearWidth,.06,length)
@@ -277,8 +345,24 @@ function grandstand(k,stand,number){
   },yaw,'Stand_'+number)
 }
 
-export function trackBoundary(k){
+function paveStands(k,stonework){
+  const {edge,end}=standApron,L=stadium.halfStraight
+  // Follow the red run-off around both bends without painting over lane 8.
+  const outline=new T.Shape()
+  outline.moveTo(edge,end);outline.lineTo(edge,-end)
+  for(const side of [1,-1])for(let i=0;i<=32;i++){
+    const v=side*(L+(end-L)*(side>0?1-i/32:i/32))
+    outline.lineTo(trackEdge(v)-.035,-v)
+  }
+  const g=new T.ShapeGeometry(outline).rotateX(-pi/2),{uv,position:p}=g.attributes
+  for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/10,-p.getZ(i)/10)
+  g.rotateY(-stadium.yaw)
+  k.mesh(g,stonework,stadium.x,-.019,stadium.z,false).name='Athletics_StandApron'
+}
+
+export function trackBoundary(k,stonework=paving(true)){
   stands.forEach((stand,i)=>grandstand(k,stand,i+1))
+  paveStands(k,stonework)
   const {halfStraight:L,radius:R}=stadium
   const green=0x246257,pipe=0xc2cccb
   k.local(stadium.x,stadium.z,1,1,1,()=>{
@@ -300,22 +384,10 @@ export function trackBoundary(k){
         cyl(0x465451,pt[0],.14,pt[1],.097,.27)
       }
     }
-    function strip(point,length){
-      const n=Math.ceil(length/2.65)
-      for(let j=0;j<n;j++)section(point(j/n),point((j+1)/n),j===0)
-    }
+    for(const rail of trackRails)for(let i=1;i<rail.length;i++)section(rail[i-1],rail[i],i===1)
     for(const s of [-1,1]){
-      let start=-L
-      for(const end of [...trackGaps.map(d=>d-1.95),L]){
-        strip(t=>[s*R,start+t*(end-start)],end-start)
-        start=end+3.9
-      }
       for(const sign of [-1,1]){
-        const span=pi/2-Math.asin(2.09/R)
-        strip(t=>[R*Math.cos(t*span)*sign,s*(L+R*Math.sin(t*span))],span*R)
-      }
-      for(const v of [-L+6.7,L-6.7]){
-        const u=s*(R+2.25)
+        const u=s<0?-R-2.25:R-1.8,v=sign*(s<0?L-6.7:standApron.end+1.5)
         cyl(pipe,u,8.32,v,.15,16.64);wall(u,v,.44,.44,16.9)
         for(const y of [16.1,16.91])for(let i=-2;i<=2;i++){
           box(0x3e4744,u,y,v+i*.7,.21,.72,.65,[0,0,-s*.34])
@@ -331,7 +403,7 @@ export function trackBoundary(k){
     const lap=r=>{
       c.beginPath();c.arc(0,-L,r,pi,2*pi);c.arc(0,L,r,0,pi);c.closePath()
     }
-    lap(47.14);c.fillStyle='#ad4b3a';c.fill()
+    lap(stadium.runoff);c.fillStyle='#ad4b3a';c.fill()
     for(let i=0;i<8;i+=2){lap(36.5+(i+.5)*1.22);c.strokeStyle='#ba5946';c.lineWidth=1.22;c.stroke()}
     lap(36.5);c.fillStyle='#588865';c.fill()
     c.strokeStyle='#f7e7d5';c.lineWidth=.084
@@ -449,7 +521,7 @@ export function flagCourt(k){
   const apron=k.mesh(g,paving(true),0,.014,0,false);apron.name='Administration_Forecourt';apron.userData.zone='Administration_Flag'
   k.local(x,z,1,1,1,()=>{
     for(const s of [-1,1]){
-      for(const d of [2.16,10.4,21.58,34.7])k.box(sill,s*d,.023,-17.5,.108,.014,38.42,null,false)
+      for(const d of [2.16,10.4,21.58,34.7])k.box(sill,s*d,.023,-22.5,.074,.014,48.42,null,false)
       for(let n=0;n<6;n++){
         const u=2.92+n*.33,top=(6-n)*.135
         k.box(stone,s*u,top/2,0,.34,top,3.72)
