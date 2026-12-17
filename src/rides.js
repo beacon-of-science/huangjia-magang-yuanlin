@@ -1,0 +1,223 @@
+// Main integration (all headings in radians, forward = sin(yaw), -cos(yaw)):
+// 1. Import prepareFleet from here. Call prepareFleet(k) immediately after kit(scene),
+//    before architecture/garden. Then use parking(scene,hero.root,world) after k.finish().
+//    This excludes static lot cars/walls. garage installs dynamic capsule contacts on
+//    world.capsuleIntersect; keep existing walk/bumper checks. No extra wall pass.
+// 2. On foot, const v=garage.nearest(pos) returns null or {id,mode,label,x,z,yaw,...}.
+//    Offer v.label with E/mobile. Call changeMode(v.mode,v.id). Do not pre-move pos.
+//    garage.parked remains the personal vehicles map; garage.fleet holds all parked IDs.
+// 3. changeMode(mode,id): keep state guards. Skip fitsCar for an explicit id.
+//    if(!garage.change(state.mode,mode,pos,heading,t,id))return false
+//    Remove old disperse and dismount-offset loops. change moves pos to vehicle or safe exit.
+//    For explicit id set state.yaw=heading=garage.active.yaw AFTER change, including bikes.
+//    Mode-only calls keep the existing personal vehicle shortcuts. Keep garage.animate(t)
+//    after pose updates, pass heading as optional second arg. garage.cancel() on travel.
+// 4. car.update / ride.update accept optional final {signedSpeed,lights,door,roughness}.
+//    signedSpeed in m/s (negative reverse), lights optional boolean (default automatic),
+//    door is a boolean driver-door request at rest, roughness 0..1. car.setDoor(bool),
+//    car.setLights(bool|null), ride.setLights(bool|null) also supported.
+// 5. In src/residence-portals.js guard all three parkedBike(k,...) calls with
+//    if(!k.dynamicFleet). These exact Ruyi and Chunlin locations belong to the fleet.
+//    If the props are needed for offline export, keep their original non-game path.
+// 6. In fitsCar when garage.active?.mode==='car', call garage.fits(x,z,yaw) for
+//    the individual wheelbase, body width and swept bumper. Keep the existing
+//    personal-car probe when summoning. garage.drop(pos,yaw) always detaches and
+//    parks the active ID, moves pos to a safe ground point and returns true. Main
+//    owns state.mode, hide(), velocity and animation. change(...,'walk') uses it too.
+// 7. Import {streets} from './streets.js' and call streets(k) after garden(k),
+//    before k.finish(). Returns world-aligned {kind,x,z,w,d} footprints. Solid
+//    types are parcel, pickup, bin and hydrant. Road and bay paint is passable.
+import * as T from 'three'
+import {lanes,segmentDistance,gateway,ground,screenWall,onLakeSteps,entrance,walkable} from './layout.js'
+import {lotCars,setParkingContacts} from './north-parking.js'
+import {fleetContacts} from './fleet-contacts.js'
+import {fleetVisuals} from './fleet-models.js'
+
+const cells=new Map(),cell=(x,z)=>x*10000+z
+for(const lane of lanes)for(let i=1;i<lane.points.length;i++){
+  const a=lane.points[i-1],b=lane.points[i],r=lane.width/2
+  const part={a,b,r,kind:lane.wetland?'wood':lane.foot||lane.steps?'stone':'asphalt'}
+  for(let x=Math.floor((Math.min(a[0],b[0])-r)/20);x<=Math.floor((Math.max(a[0],b[0])+r)/20);x++){
+    for(let z=Math.floor((Math.min(a[1],b[1])-r)/20);z<=Math.floor((Math.max(a[1],b[1])+r)/20);z++){
+      const id=cell(x,z)
+      if(!cells.has(id))cells.set(id,[])
+      cells.get(id).push(part)
+    }
+  }
+}
+const paving=[[gateway.x,20,61,61],[gateway.x,-19,43,31],[1,-469,65,76],[screenWall.x,screenWall.z,30,25],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]]
+export function surfaceAt({inside,boat,deck,pos:{x,z}},sites){
+  if(boat)return 'water'
+  if(inside)return inside.surface==='wood'?'wood':'stone'
+  if(deck?.roof)return 'wood'
+  if(deck||onLakeSteps(x,z))return 'stone'
+  for(const {a,b,r,kind} of cells.get(cell(Math.floor(x/20),Math.floor(z/20)))||[]){
+    if(segmentDistance(x,z,a,b)<=r)return kind
+  }
+  if(paving.some(([a,b,w,d])=>Math.abs(x-a)<w/2&&Math.abs(z-b)<d/2)||sites.some(s=>Math.hypot(x-s.x,z-s.z)<7))return 'stone'
+  return 'grass'
+}
+
+export function prepareFleet(k){k.dynamicFleet=true;return k}
+
+const labels={bike:'骑自行车',car:'进入汽车',board:'使用滑板',scooter:'驾驶小电驴'}
+const sizes={bike:[1.8,.57,1.15],car:[3.36,1.66,1.63],board:[.97,.26,.15],scooter:[1.49,.62,1.35]}
+const colors={bike:0xf3aa26,car:0x25b8a0,board:0x13998a,scooter:0x13998a}
+function vehicle(mode,id,extra={}){
+  const [length,width,height]=sizes[mode]
+  return {mode,id,length,width,height,label:labels[mode],color:colors[mode],...extra}
+}
+
+// Use the same porch frame as lifeEntrance. Other roadside clusters are game
+// placements along the mapped roads, not surveyed stands or measured occupancy.
+function porch(id,key,u,d,color,style){
+  const site=entrance(id),[x,z]=site.link?.point??site.point,c=Math.cos(site.yaw),s=Math.sin(site.yaw)
+  return vehicle('bike',key,{x:x+c*u-s*d,z:z+s*u+c*d,yaw:site.yaw+(style==='compact'?-1:1)*Math.PI/2,
+    color,style,width:.48,length:style==='compact'?1.56:1.8,base:id===11?.079:0})
+}
+export function roadsideFleet(){
+  const list=[...lotCars.map(c=>vehicle('car',c.id,c)),
+    porch(24,'ruyi-compact',8.12,7.59,0x295388,'compact'),porch(24,'ruyi-basket',7.29,8.62,0xecead9,'basket'),
+    porch(11,'chunlin-sport',6.95,2.5,0xc23940,'sport')]
+  const groups=[['gate',-11,22,0],['west',184,-54.99,0],['shop',462,-426.5,0],['taoran',361,-424,0],
+    ['chunfeng',365,-578,Math.PI/2],['chuncao',376,-517,-Math.PI/2],['arena',427,-28,Math.PI/2],
+    ['library',19,-483,Math.PI],['spring',210,-314,Math.PI/2],['autumn',-242,-267,-Math.PI/2]]
+  for(const [group,x,z,yaw] of groups){
+    const row=[['bike','basket',0xebb52a],['scooter','city',0x25837f],['bike','sport',0xd34932],['scooter','touring',0x344766]]
+    for(const [i,[mode,style,color]] of row.entries()){
+      const dx=(i-1.5)*1.38
+      list.push(vehicle(mode,`${group}-${style}`,{x:x+Math.cos(yaw)*dx,z:z+Math.sin(yaw)*dx,yaw:yaw+.13,style,color,
+        label:style==='touring'?'驾驶电动摩托车':style==='basket'?'骑共享单车':labels[mode]}))
+    }
+  }
+  return list
+}
+
+const storage='smu:parking:2',legacy='smu:parking:1'
+function readPositions(known){
+  const positions=new Map()
+  try{
+    const rows=JSON.parse(localStorage.getItem(storage)??localStorage.getItem(legacy)??'[]')
+    if(Array.isArray(rows))for(const row of rows){
+      if(!Array.isArray(row))continue
+      const [id,x,z,yaw]=row
+      if(known.has(id)&&[x,z,yaw].every(Number.isFinite)&&Math.abs(x)<1000&&Math.abs(z)<1500&&walkable(x,z))positions.set(id,{x,z,yaw})
+    }
+  }catch{} // storage can be disabled for local files
+  return positions
+}
+
+export function parking(scene,root,world){
+  const parked=new Map(),fleet=new Map(),contacts=fleetContacts(world),visuals=fleetVisuals(scene,root)
+  const inventory=new Map(Object.keys(labels).map(mode=>[mode,vehicle(mode,mode,{personal:true})]))
+  if(world)for(const v of roadsideFleet())inventory.set(v.id,v)
+  const saved=readPositions(inventory)
+  let active=null,transition=null,heading=0,previousSave=0
+  function save(){
+    if(active)saved.set(active.id,{x:root.position.x,z:root.position.z,yaw:heading})
+    try{localStorage.setItem(storage,JSON.stringify([...saved].map(([id,p])=>[id,p.x,p.z,p.yaw])))}catch{}
+  }
+  function park(v,x,z,yaw,moved=false){
+    if(moved){saved.set(v.id,{x,z,yaw});v.base=0}
+    Object.assign(v,{x,z,yaw,y:ground(x,z)+(v.base??0)})
+    if(v.personal)parked.set(v.id,v)
+    fleet.set(v.id,v);contacts.place(v);visuals.park(v)
+  }
+  function take(v){
+    if(fleet.delete(v.id)){
+      parked.delete(v.id);contacts.remove(v);visuals.remove(v)
+    }
+    visuals.mount(v)
+  }
+  for(const v of inventory.values()){
+    const p=saved.get(v.id)
+    if(p){v.base=0;park(v,p.x,p.z,p.yaw)}
+    else if(!v.personal)park(v,v.x,v.z,v.yaw)
+  }
+  if(world)setParkingContacts(contacts.blocked)
+  visuals.update(root.position)
+  globalThis.addEventListener?.('pagehide',save)
+  const bicycle=root.getObjectByName('Bicycle'),counter=new T.Vector3(),inverse=new T.Quaternion()
+  const bones=['RiderFrame','Torso','Head',...['Left','Right'].flatMap(s=>['Shoulder','Elbow','Hip','Knee','Foot'].map(n=>s+n))].map(n=>root.getObjectByName(n)).filter(Boolean)
+  function drop(pos,yaw=heading){
+    transition=null
+    if(!active)return true
+    const v=active
+    // After an impact the centre may already be inside a wall. Start at the
+    // contact point, then try concentric rings and finally the last mount.
+    function candidate(x,z,a){
+      if(!walkable(x,z)||!contacts.freeAt(x,z,a,v))return false
+      const landing=contacts.exit(v,{x,z},a)
+      if(!landing)return false
+      park(v,x,z,a,true);pos.copy(landing)
+      return true
+    }
+    let found=candidate(pos.x,pos.z,yaw)
+    for(let r=.6;r<=10&&!found;r+=.6)for(let i=0;i<16&&!found;i++){
+      const a=yaw+i*Math.PI/8
+      found=candidate(pos.x+Math.cos(a)*r,pos.z+Math.sin(a)*r,yaw)
+    }
+    if(!found&&Number.isFinite(v.x))found=candidate(v.x,v.z,v.yaw)
+    if(!found)for(const x of [200,218,236,254]){
+      if(candidate(x,-54,0)||candidate(x,-84.8,0)){found=true;break}
+    }
+    // The slot and approach were clear at pickup, even if all new probes fail.
+    if(!found){park(v,v.mount.x,v.mount.z,v.mount.yaw,true);pos.copy(v.approach)}
+    active=null;visuals.update(pos);save();return true
+  }
+  function change(from,to,pos,yaw,t,id){
+    if(from===to)return !id||active?.id===id
+    if((active?.mode??'walk')!==from)return false
+    const next=to==='walk'?null:id?fleet.get(id):inventory.get(to)
+    if(to!=='walk'&&next?.mode!==to)return false
+    if(id&&(!next||from!=='walk'||Math.hypot(pos.x-next.x,pos.z-next.z)>next.length/2+1.85||Math.abs(pos.y-next.y)>1.4))return false
+    if(!id&&next&&!active&&!contacts.freeAt(pos.x,pos.z,yaw,next,next))return false
+    const step=active&&contacts.exit(active,pos,yaw,next)
+    if(active&&(!step||!contacts.freeAt(pos.x,pos.z,yaw,active)))return to==='walk'&&drop(pos,yaw)
+    const before=pos.clone()
+    if(active)park(active,pos.x,pos.z,yaw,true)
+    if(step)pos.copy(step)
+    if(next){
+      if(id){pos.set(next.x,ground(next.x,next.z),next.z);yaw=next.yaw}
+      next.mount={x:pos.x,z:pos.z,yaw};next.approach=before.clone()
+      take(next);next.yaw=yaw
+      if(next.mode==='car'){
+        const car=root.getObjectByName('PlayerCar')
+        if(car)car.userData.enterUntil=id?t+.38:0
+      }
+    }
+    active=next;heading=yaw
+    const offset=before.sub(pos).applyAxisAngle(new T.Vector3(0,1,0),yaw)
+    transition={start:t,offset,bones:bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}))}
+    visuals.update(pos);save();return true
+  }
+  function animate(t,yaw){
+    heading=yaw??-root.rotation.y
+    if(active&&t-previousSave>2){previousSave=t;save()}
+    visuals.update(root.position)
+    if(!transition)return
+    const mix=1-T.MathUtils.smoothstep(t-transition.start,0,.48)
+    for(const {b,p,q} of transition.bones){
+      b.position.lerp(p,mix);b.quaternion.slerp(q,mix)
+      if(b.name==='RiderFrame'){
+        b.position.addScaledVector(transition.offset,mix)
+        // The bicycle lives under the rider's frame. Keep the wheels at the
+        // rack while the rider shifts sideways into the saddle.
+        if(active?.mode==='bike'&&bicycle){
+          counter.copy(transition.offset).applyQuaternion(inverse.copy(b.quaternion).invert())
+          bicycle.position.copy(counter).multiplyScalar(-mix)
+        }
+      }
+    }
+    if(!mix)transition=null
+  }
+  function dispose(){
+    globalThis.removeEventListener?.('pagehide',save)
+    contacts.dispose();visuals.dispose()
+    if(world)setParkingContacts(null)
+  }
+  return {parked,fleet,get active(){return active},change,animate,nearest:contacts.nearest,save,dispose,drop,
+    fits:(x,z,yaw)=>contacts.freeAt(x,z,yaw,active??inventory.get('car')),
+    // Older callers disperse after change. Atomic swaps already picked a clear spot.
+    disperse:()=>!!active,cancel(){transition=null}}
+}

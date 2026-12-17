@@ -15,7 +15,7 @@ const books=[
   ]}
 ]
 
-export function studyDesk(onLeave){
+export function studyDesk(onLeave,pageSound){
   const title=$('bookTitle'),note=$('studyNote'),pause=$('focusPause'),panel=$('study')
   const local=new Map()
   const load=key=>{try{return local.get(key)??localStorage.getItem(key)??''}catch{return local.get(key)??''}}
@@ -49,7 +49,7 @@ export function studyDesk(onLeave){
   books.forEach(b=>title.add(new Option(b.name,b.id)))
   title.value=book.id
   title.onchange=()=>{choose(title.selectedIndex);title.blur();writing(false)}
-  $('previousPage').onclick=()=>render(page-1);$('nextPage').onclick=()=>render(page+1)
+  $('previousPage').onclick=()=>{pageSound();render(page-1)};$('nextPage').onclick=()=>{pageSound();render(page+1)}
   $('noteToggle').onclick=()=>writing(note.hidden)
   note.oninput=()=>save(noteKey(),note.value)
   $('openText').onclick=()=>$('textFile').click()
@@ -80,11 +80,26 @@ export function studyDesk(onLeave){
       choose(index);writing(false)
     }catch{message('无法读取这份讲义。')}
   }
-  function tick(){
-    const seconds=Math.floor((elapsed+(since===null?0:performance.now()-since))/1000)
-    const text=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const totalKey='smu:study:ms',pomodoro=$('pomodoro')
+  let total=Number(load(totalKey))||0,posted=0,deadline=0,saved=total
+  const clock=seconds=>[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+  const duration=()=>elapsed+(since===null?0:performance.now()-since)
+  function tick(force=false){
+    const now=duration(),text=clock(Math.floor(now/1000))
+    total+=Math.max(0,now-posted);posted=now
+    if(force||total-saved>=10000){save(totalKey,String(Math.floor(total)));saved=total}
     if($('focusTime').textContent!==text)$('focusTime').textContent=text
+    const label=`累计 ${Math.floor(total/60000)} 分钟`
+    if($('studyTotal').value!==label)$('studyTotal').value=label
+    const time=new Date().toTimeString().slice(0,5)
+    if($('wallTime').textContent!==time)$('wallTime').textContent=time
+    if(deadline&&now>=deadline){deadline=0;message('专注 25 分钟，休息一下吧。');pageSound();running(false)}
+    const left=deadline?clock(Math.ceil((deadline-now)/1000)):'25 分钟'
+    if(pomodoro.lastElementChild.textContent!==left)pomodoro.lastElementChild.textContent=left
+    pomodoro.setAttribute('aria-pressed',String(!!deadline))
   }
+  pomodoro.onclick=()=>{deadline=deadline?0:duration()+1500000;message('');running(true)}
+  addEventListener('pagehide',()=>{if(!panel.hidden)tick(true)})
   function running(on){
     if(since!==null)elapsed+=performance.now()-since
     since=on?performance.now():null
@@ -94,11 +109,11 @@ export function studyDesk(onLeave){
   pause.onclick=()=>running(since===null)
   $('standUp').onclick=onLeave
   function open(seat){
-    panel.hidden=false;document.body.classList.add('studying');$('seatNumber').textContent=seat.id+' 座'
-    writing(false);message('');render(page);elapsed=0;since=null;running(true)
+    panel.hidden=false;document.body.classList.add('studying');$('seatNumber').textContent=seat.kind==='desk'?seat.label:seat.id+' 座'
+    writing(false);message('');render(page);elapsed=posted=deadline=0;since=null;running(true)
   }
   function close(){
-    generation++;running(false);document.activeElement?.blur();panel.hidden=true;document.body.classList.remove('studying')
+    generation++;running(false);tick(true);document.activeElement?.blur();panel.hidden=true;document.body.classList.remove('studying')
   }
   return {open,close,tick}
 }

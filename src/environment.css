@@ -1,0 +1,43 @@
+#overlay:has(#environment){width:min(614px,94vw)}
+#environment{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+#environment h3{margin:16px 0 9px;border-top:1px solid #d6e4dd;padding-top:14px;font-size:15px;color:#305c54}
+#environment .envChoices{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px;margin-bottom:10px}
+#environment .cmd{min-height:39px;font-size:14px;padding:7px 3px;gap:5px;line-height:1.4}
+#environment .envChoices .cmd{transition:transform .16s}
+#environment .envChoices .cmd.primary{background:var(--accent);color:white}
+#environment .foot .cmd{padding:8px 22px}
+#environment #envTabChoices{background:#e4eeeb;padding:4px;border-radius:7px;margin-bottom:14px;gap:2px}
+#environment #envTabChoices .cmd:not(.primary){background:transparent;color:#35574f}
+#environment #envTabChoices .cmd:not(.primary):hover{background:#d3e4dc}
+#environment .envRange{display:grid;align-items:center;grid-template-columns:6em minmax(0,1fr) 3.5em;gap:10px;min-height:42px}
+#environment input{margin:0;cursor:pointer;accent-color:var(--accent)}
+#environment input:focus-visible{outline:3px solid #ffca66;outline-offset:2px}
+#environment input[type=range]{width:100%;min-width:0;height:34px;touch-action:pan-y}
+#environment output{text-align:right;color:#14624e;font-weight:600}
+#environment .envRange:has(:disabled){opacity:.55}
+#environment #skyChoices{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+#environment .envCalendar{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;border-bottom:1px solid #d6e4dd;padding-bottom:5px}
+#environment .envCalendar label{display:flex;align-items:center;font-weight:600;gap:9px}
+#environment .envCalendar .envSwitch{border:0;padding:0;margin:0}
+#environment .envCalendar select{font:inherit;color:#15584a;background:#e4eeeb;border:0;border-radius:6px;min-height:36px;padding:0 7px;cursor:pointer}
+#environment .envCalendar select:focus-visible{outline:3px solid #ffca66;outline-offset:2px}
+#environment :disabled{cursor:default}
+#environment .envSwitch{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font-weight:600;padding-bottom:6px;border-bottom:1px solid #d6e4dd;margin-bottom:6px}
+#environment [role=switch]{appearance:none;width:42px;height:24px;background:#6c837e;border-radius:14px;padding:3px}
+#environment [role=switch]:checked{background:var(--accent)}
+#environment [role=switch]:before{content:'';display:block;width:18px;height:18px;border-radius:50%;background:white}
+#environment [role=switch]:checked:before{transform:translateX(18px)}
+@media(max-width:550px){
+  #environment .envCalendar{font-size:13px;column-gap:5px}
+  #environment .envCalendar label{gap:5px}
+  #environment .cmd{font-size:13px;min-height:42px;padding:6px 1px}
+  #environment #envTabChoices svg{display:none}
+  #environment .envChoices{gap:4px}
+  #environment #envMomentChoices{grid-template-columns:1fr 1fr 1fr 1.55fr 1fr}
+  #environment .envRange{grid-template-columns:5.4em minmax(0,1fr) 3.4em;gap:6px}
+}
+@media(max-height:540px){
+  #modal:has(#environment) .head{margin-bottom:8px}
+  #environment .envRange{min-height:36px}
+  #environment h3{margin-top:9px;padding-top:9px}
+}

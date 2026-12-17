@@ -1,0 +1,90 @@
+body.photographing #game>:not(#scene){display:none!important}
+#photography{
+  --ph-gap:clamp(10px,2.5vmin,26px);--ph-hit:44px;
+  --ph-top:max(var(--ph-gap),env(safe-area-inset-top));--ph-bottom:max(var(--ph-gap),env(safe-area-inset-bottom));
+  --ph-left:max(var(--ph-gap),env(safe-area-inset-left));--ph-right:max(var(--ph-gap),env(safe-area-inset-right));
+  position:fixed;inset:0;z-index:12;pointer-events:none;font-size:14px;color:#fff;
+}
+#photography :is(button,a,input,select),#ph-panel,#ph-stick,#ph-review{pointer-events:auto}
+#photography :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--ph-hit);min-width:var(--ph-hit);border-radius:50%}
+#photography :is(.ph-top>button,.ph-modes,.ph-frames,.ph-altitude>button),#ph-panel,#ph-stick{
+  background:#102f35d9;border:1px solid #ffffff66;box-shadow:0 3px 12px #021e2f33;backdrop-filter:blur(10px)
+}
+#photography :is(button:hover,button:focus-visible):enabled{background-color:#32665d}
+#photography button:disabled{opacity:.45;cursor:default}
+#photography :is(.ph-modes,.ph-top,.ph-altitude) button:is([aria-pressed=true],[aria-expanded=true],.ph-held){background:var(--gold);color:var(--ink)}
+#photography :is(.ph-top,.ph-bottom){position:absolute;left:var(--ph-left);right:var(--ph-right);display:flex;gap:8px;align-items:center}
+#photography .ph-top{top:var(--ph-top)}
+#photography :is(.ph-modes,.ph-frames){display:flex;border-radius:40px;padding:2px}
+#photography .ph-modes{margin-right:auto}
+#photography .ph-modes button{border-radius:40px;padding:0 14px;height:calc(var(--ph-hit) - 4px);font-weight:600}
+#photography #save{position:absolute;top:calc(var(--ph-top) + var(--ph-hit) + 12px);left:var(--ph-left);width:72px;height:48px;border-radius:6px;border:1px solid #fff9;box-shadow:0 2px 8px #091e2744;overflow:hidden;background:#153637}
+#photography #save img{width:100%;height:100%;object-fit:cover}
+#photography #save svg{position:absolute;bottom:0;right:0;background:#102f35db;padding:4px;width:24px;height:24px;border-top-left-radius:6px}
+#photography.ph-edit #save,#photography[data-mode=flight] #save{display:none}
+#photography .ph-bottom{bottom:var(--ph-bottom);justify-content:space-between;align-items:end}
+#photography .ph-actions{position:absolute;bottom:0;left:50%;translate:-50%;display:grid;justify-items:center;gap:12px}
+#photography .ph-altitude{display:grid;gap:6px;margin-left:auto}
+#photography .ph-altitude button{touch-action:none;user-select:none}
+#photography #ph-shutter{
+  height:66px;width:66px;border:3px solid white;box-shadow:inset 0 0 0 4px #123234cc,0 2px 10px #06222480;
+  background:#fff;color:#b72c22;transition:transform .12s
+}
+#photography #ph-shutter:active{transform:scale(.89)}
+#ph-shutter svg{fill:currentColor}
+#ph-stick{width:116px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;touch-action:none;opacity:.83}
+#ph-stick span{width:38%;aspect-ratio:1;border-radius:50%;background:#f6f9f4;box-shadow:0 2px 8px #0b252954}
+#ph-grid{position:absolute;inset:33.333%;pointer-events:none}
+#ph-grid:before,#ph-grid:after{content:'';position:absolute;border:0 solid #ffffff8c}
+#ph-grid:before{inset:-100% -1px;border-width:0 1px}
+#ph-grid:after{inset:-1px -100%;border-width:1px 0}
+#ph-status:not(:empty){position:absolute;left:50%;top:40%;translate:-50% -50%;font-weight:600;font-size:18px;text-align:center;text-shadow:0 1px 6px #092936;background:#102f35cb;padding:10px 16px;border-radius:6px}
+#ph-panel{
+  position:absolute;right:var(--ph-right);top:calc(var(--ph-top) + var(--ph-hit) + 12px);width:min(326px,100% - var(--ph-left) - var(--ph-right));
+  max-height:calc(100dvh - var(--ph-top) - var(--ph-bottom) - var(--ph-hit) - 12px);overflow:auto;overscroll-behavior:contain;
+  touch-action:pan-y;border-radius:8px;padding:10px 15px;scrollbar-width:thin;font-variant-numeric:tabular-nums
+}
+#photography.ph-edit .ph-altitude{visibility:hidden}
+#ph-panel :is(.ph-presets,.ph-toggles,label){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:39px}
+#photography .ph-presets button{height:36px;flex:1;border-radius:6px;background:#ffffff1c}
+#ph-panel .ph-presets{border-bottom:1px solid #fff3;padding-bottom:10px;margin-bottom:4px}
+#ph-panel .ph-toggles{border-top:1px solid #fff3;padding-top:4px;margin-top:6px}
+#ph-panel input{margin:0;accent-color:var(--gold);cursor:pointer}
+#ph-panel input[type=checkbox]{width:17px;height:17px}
+#ph-panel input[type=range]{flex:1;min-width:0;max-width:calc(100% - 142px);height:28px;touch-action:pan-y}
+#ph-panel output{text-align:right;width:65px;color:var(--gold);font-size:13px}
+#ph-panel select{width:64%;font:inherit;color:white;background:#143d3f;border:1px solid #ffffff59;border-radius:5px;padding:5px;min-height:32px}
+#ph-review{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0a191ded;gap:16px;padding:var(--ph-top) var(--ph-right) var(--ph-bottom) var(--ph-left)}
+#ph-review img{max-width:100%;min-height:0;object-fit:contain}
+#ph-review>div{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#ph-albumStatus:empty{display:none}
+#ph-albumStatus{text-align:center}
+#photography #ph-review :is(button,a){border-radius:6px;padding:0 18px;text-decoration:none;background:#ffffff24;font-weight:600}
+#photography #ph-review a{color:var(--ink);background:var(--gold)}
+@media(max-width:440px){
+  #photography #ph-review :is(button,a){font-size:13px;padding:0 7px;gap:4px}
+  #ph-review>div{gap:5px}
+}
+#photoAlbum p:not(:empty){padding:12px 0;text-align:center;color:#496662}
+#photoAlbum .album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,45%),1fr));gap:12px}
+#photoAlbum .album-grid button{display:flex;flex-direction:column;align-items:start;gap:5px;font-size:12px;color:#395954}
+#photoAlbum .album-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+#photoAlbum .album-detail img{display:block;margin:auto;max-width:100%;max-height:60dvh;object-fit:contain}
+#photoAlbum time{display:block;text-align:center;font-size:13px;margin-top:10px}
+#photoAlbum a{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+#albumDelete,#albumConfirm{color:#913329;background:#f9e6de}
+#photography.ph-reviewing>:not(#ph-review){display:none}
+@media(max-width:850px){#photography.ph-edit .ph-bottom{display:none}}
+@media(max-width:520px),(max-height:490px){
+  #photography{--ph-hit:40px}
+  #photography .ph-top{gap:5px}
+  #photography .ph-modes button{padding:0 9px;gap:4px}
+  #photography svg{width:19px;height:19px}
+  #ph-stick{width:94px}
+  #photography .ph-actions{gap:8px}
+  #photography #ph-shutter{width:57px;height:57px}
+}
+@media(max-width:365px){
+  #ph-stick{width:72px}
+  #photography .ph-modes button{padding:0 6px}
+}

@@ -14,29 +14,62 @@
     <div class="veil"></div>
     <div id="identity">
       <h1>皇家马岗园林<span>南<br>医</span></h1>
-      <button id="college" class="glass"><i data-i="GraduationCap"></i><span>选择性别与学院</span></button>
     </div>
-    <nav>
-      <button id="time" class="glass" title="切换时段"><i data-i="Sun"></i><b>10:30</b></button>
-      <button id="weather" class="glass" title="天气"><i data-i="CloudSun"></i></button>
-      <button id="sound" class="glass" title="打开音效"><i data-i="VolumeX"></i></button>
-      <button id="snap" class="glass" title="拍照"><i data-i="Camera"></i></button>
-      <button id="pause" class="glass" title="暂停"><i data-i="Pause"></i></button>
+    <nav id="hudBar" aria-label="漫游工具">
+      <div id="hudSky">
+        <button id="time" title="切换时段"><i data-i="Sun"></i><b>10:30</b></button>
+        <button id="weather" title="时间、天气、画质与声音"><i data-i="CloudSun"></i></button>
+      </div>
+      <div id="hudTools">
+        <button id="sound" title="打开音效"><i data-i="VolumeX"></i></button>
+        <button id="snap" title="摄影与飞行"><i data-i="Camera"></i></button>
+        <button id="pause" title="暂停"><i data-i="Pause"></i></button>
+        <button id="hudMenu" aria-expanded="false" aria-controls="hudPopup" title="快捷菜单"></button>
+      </div>
     </nav>
-    <button id="map" class="glass" title="校园地图"><i data-i="Map"></i></button>
+    <aside id="hudPopup" aria-label="快捷菜单" hidden>
+      <div id="hudShortcuts">
+        <button id="map" title="校园地图"><i data-i="Map"></i>校园地图</button>
+        <button id="overview" title="上帝视角">上帝视角</button>
+        <button id="directory" title="建筑与房间"><i data-i="Building2"></i>建筑目录</button>
+        <button id="journal" title="校园日记"><i data-i="BookOpen"></i><span>校园日记</span></button>
+        <button id="bag" title="随身背包">随身背包</button>
+        <button id="college" title="个人设置"><i data-i="GraduationCap"></i>个人设置<span hidden>选择性别与学院</span></button>
+        <button id="view" title="第一人称"><i data-i="ScanEye"></i>切换视角</button>
+        <button id="pose" title="快捷动作"><i data-i="PersonStanding"></i>快捷动作</button>
+        <button id="bike" title="骑单车"><i data-i="Bike"></i></button>
+      </div>
+      <div id="hudPreferences" hidden>
+        <button id="hudBack">显示与镜头</button>
+        <label>界面大小<input id="hudScale" type="range" min="85" max="120" step="5"><output for="hudScale"></output></label>
+        <label>不透明度<input id="hudOpacity" type="range" min="40" max="100" step="5"><output for="hudOpacity"></output></label>
+        <label>显示时间<input id="showClock" type="checkbox" role="switch"></label>
+        <label>显示车速<input id="showSpeed" type="checkbox" role="switch"></label>
+        <label>肩后视角<input id="shoulder" type="checkbox" role="switch"></label>
+        <label>镜头晃动与动态视野<input id="cameraMotion" type="checkbox" role="switch"></label>
+        <label>自动调节画质<input id="autoQuality" type="checkbox" role="switch"></label>
+      </div>
+      <div id="hudFooter">
+        <button id="hudSettings">显示设置</button>
+        <button id="hudHide" title="隐藏界面 (F2)">隐藏界面</button>
+      </div>
+    </aside>
+    <div id="hudContext">
+      <button id="roomTools" class="glass" hidden title="室内互动"><i data-i="SlidersHorizontal"></i></button>
+      <button id="leave" class="glass" title="返回" hidden><i data-i="LogOut"></i></button>
+    </div>
+    <output id="speed" hidden><b>0.0</b> km/h</output>
     <div id="actions">
-      <button id="journal" class="glass" title="校园日记"><i data-i="BookOpen"></i><span>校园日记</span></button>
-      <button id="bike" class="glass" title="骑单车"><i data-i="Bike"></i></button>
-      <button id="transport" class="glass" title="出行方式"><i data-i="Route"></i></button>
       <button id="run" class="glass" title="切换奔跑"><i data-i="Footprints"></i></button>
       <button id="jump" class="glass" title="跳跃"><i data-i="ArrowUpFromLine"></i></button>
+      <button id="brake" class="glass" hidden title="刹车"><i data-i="CircleStop"></i></button>
+      <button id="transport" class="glass" title="出行方式" aria-expanded="false" aria-controls="rideWheel"><i data-i="Route"></i></button>
     </div>
+    <div id="rideWheel" role="group" aria-label="出行方式" hidden></div>
+    <output id="hudNotice" hidden></output>
     <div id="stick"><span></span></div>
-    <button id="directory" class="glass" title="建筑与房间"><i data-i="Building2"></i></button>
     <a id="osm" href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">© OpenStreetMap contributors</a>
-    <button id="view" class="glass" title="第一人称"><i data-i="ScanEye"></i></button>
     <button id="interact" class="glass" hidden></button>
-    <button id="leave" class="glass" title="返回" hidden><i data-i="LogOut"></i></button>
     <aside id="study" aria-label="自习座位" hidden>
       <div class="desk-tools">
         <b id="seatNumber"></b><time id="focusTime">00:00</time>
@@ -55,6 +88,7 @@
         <article id="readingPage" tabindex="0"><h2 id="chapterTitle"></h2><p id="passage"></p></article>
         <textarea id="studyNote" placeholder="本页笔记" aria-label="本页笔记" maxlength="12000" hidden></textarea>
         <div class="desk-row" id="bookNav"><button id="previousPage" title="上一页"><i data-i="ChevronLeft"></i></button><output id="pageCounter"></output><button id="nextPage" title="下一页"><i data-i="ChevronRight"></i></button></div>
+        <div id="studyStats"><button id="pomodoro" aria-pressed="false" title="番茄钟"><i data-i="Timer"></i><span>25 分钟</span></button><output id="studyTotal"></output><time id="wallTime"></time></div>
       </div>
     </aside>
     <div id="load">漫游南医</div>

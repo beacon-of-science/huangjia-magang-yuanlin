@@ -1,0 +1,24 @@
+#exerciseGame {
+  --pad:max(14px,2.6vmin);
+  position:fixed;inset:0;z-index:7;color:white;touch-action:none;
+}
+#exerciseGame :is(.ex-count,button){
+  position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:#0b302ff0;border:1px solid #ffffff4d;border-radius:8px;
+  box-shadow:0 3px 15px #07171938;font-size:15px;font-weight:600;
+}
+#exerciseGame :is(.ex-count,.ex-exit){top:max(var(--pad),env(safe-area-inset-top));height:46px;padding:0 15px}
+#exerciseGame .ex-count{left:max(var(--pad),env(safe-area-inset-left));gap:14px}
+#exerciseGame h2{font-size:17px;margin:0}
+#exerciseGame .ex-count span{color:var(--gold,#ffdb89);font-variant-numeric:tabular-nums}
+#exerciseGame b{font-size:20px}
+#exerciseGame .ex-exit{right:max(var(--pad),env(safe-area-inset-right))}
+#exerciseGame .ex-pull{
+  bottom:max(var(--pad),env(safe-area-inset-bottom));inset-inline:0;margin:auto;
+  height:54px;width:168px;color:#113734;background:var(--gold,#ffdb89);font-size:18px;font-weight:700;
+}
+#exerciseGame .ex-pull:disabled{background:#d4eee2;cursor:default}
+@media (hover:hover){#exerciseGame button:enabled:hover{filter:brightness(1.12)}}
+@media (max-height:520px) and (min-aspect-ratio:4/3){
+  #exerciseGame .ex-pull{left:auto;right:max(var(--pad),env(safe-area-inset-right));width:112px}
+}

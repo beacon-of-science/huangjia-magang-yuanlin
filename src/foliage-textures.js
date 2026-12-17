@@ -100,6 +100,29 @@ export function leafTexture(){
   return leafMap
 }
 
-export function leafMaterial(){
-  return new T.MeshLambertMaterial({map:leafTexture(),vertexColors:true,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true})
+export function leafMaterial(seasonal=false){
+  const mat=new T.MeshLambertMaterial({map:leafTexture(),vertexColors:true,side:T.DoubleSide,alphaTest:.35,alphaToCoverage:true})
+  if(!seasonal)return mat
+  const season=mat.userData.leafSeason={value:0}
+  // sky.js wraps this hook to animate the same vertex stream. Off-season flower
+  // cards use the twig quadrant of the atlas so the canopy retains its volume.
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.leafSeason=season
+    shader.vertexShader='uniform float leafSeason;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+      bool flower=uv.x>.5 && uv.y<.5;
+      bool summerFlower=color.r>.55 && color.g<.065 && color.b<.035;
+      if(flower && leafSeason!=(summerFlower?1.:0.)){
+        vMapUv.x-=.5;
+        vColor.rgb=vec3(.16,.36,.074);
+        flower=false;
+      }
+      if(!flower){
+        float leafVariation=.5+.5*sin(position.x*.31+sin(position.z*.23)*3.+position.y*.48);
+        if(leafSeason==0.) vColor.rgb*=vec3(1.12,1.1,.95);
+        if(leafSeason==1.) vColor.rgb*=vec3(.69,.86,1.09);
+        if(leafSeason==2.) vColor.rgb=mix(vColor.rgb,vec3(1.4,.71,.18)*vColor.g,smoothstep(.47,.95,leafVariation));
+        if(leafSeason==3.) vColor.rgb=mix(vColor.rgb*vec3(.92,.8,1.),vec3(.21,.26,.11),.24*leafVariation);
+      }`)
+  }
+  return mat
 }

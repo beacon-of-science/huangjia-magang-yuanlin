@@ -46,7 +46,7 @@ function bodywork(m){
       },false,s<0)
     }
     const span=axle-lip
-    panel(1,u=>[lerp(-span,span,u),.204])
+    if(s>0)panel(1,u=>[lerp(-span,span,u),.204])
     for(const a of sides){
       panel(1,u=>[a*(edge+axle+lip)/2+(u-.5)*(edge-axle-lip),.204])
       const arc=u=>[a*axle-lip*cos(PI*u),radius+lip*sin(PI*u)]
@@ -61,6 +61,7 @@ function bodywork(m){
     }
     block(ink,s*.757,.218,0,.079,.097,1.412,.034)
     block(alloy,s*.795,.229,0,.015,.021,1.327,.008)
+    if(s<0)continue
     for(const z of [-.675,.63]){
       strand(deep,Array.from({length:10},(_,i)=>{
         const y=.284+.051*i
@@ -78,9 +79,16 @@ function bodywork(m){
     }
     for(const h of [.04,.118])block(cream,s*.828,.556,-.256,.005,h,.158-h)
   }
-  surround(m,jade,[[belt,width(belt),-edge,edge,.235-.39*(belt-.505)**2],
+  const shoulder=[[belt,width(belt),-edge,edge,.235-.39*(belt-.505)**2],
     [.79,.789,-1.354,1.399,.23],[.829,.779,-1.248,1.384,.226],
-    [.881,.765,-.994,1.33,.22],sill])
+    [.881,.765,-.994,1.33,.22],sill]
+  for(const s of sides){
+    surface(jade,32,4,(u,v,i,j)=>end(shoulder[j],s,u),false,s>0)
+    for(const interval of s>0?[[0,1]]:[[0,.5],[.5,1]])surface(jade,1,4,(u,v,i,j)=>{
+      const [y,w,f,b]=shoulder[j]
+      return [s*w,y,s>0?lerp(f,b,u):interval[0]===0?lerp(f,-.696,u):lerp(.696,b,u)]
+    },false,s<0)
+  }
   surround(m,ink,[sill,[.921,.748,-.772,1.268,.215]])
   block(ink,0,.204,0,1.452,.099,1.416,.045)
   block(ink,0,.211,0,1.005,.131,3.045,.052)
@@ -96,9 +104,10 @@ function bodywork(m){
   block(ink,0,1.491,1.304,.634,.036,.048,.014)
 }
 
-function windows({surface},panes){
+function windows({surface},panes,door=false){
   const section=v=>sill.map((x,i)=>lerp(x,top[i],v)+[0,.012,-.032,.024,0][i]*sin(PI*v))
   for(const s of sides){
+    if(door&&s>0)continue
     function panel(face,a,b,low,high){
       surface(panes?0x70c2d9:ink,face?28:8,8,(u,v)=>{
         const row=section(lerp(low,high,v)),[y,w,f,r]=row,k=lerp(a,b,u)
@@ -106,8 +115,8 @@ function windows({surface},panes){
       },false,face?s>0:s<0)
     }
     const pad=s<0?.07:.118
-    if(!panes){
-      surface(trim,1,8,(u,v)=>[s*lerp(.661,.751+.013*sin(PI*v),u),.906,lerp(-.782,1.275,v)])
+    if(!panes&&!door){
+      surface(trim,1,8,(u,v)=>[s*lerp(.661,.751+.013*sin(PI*v),u),.906,lerp(s<0?.696:-.782,1.275,v)])
       surface(ink,28,1,(u,v)=>{
         const [x,y,z]=end(sill,s,u)
         return [x*(1-.085*v),y,z-s*.19*v]
@@ -118,14 +127,33 @@ function windows({surface},panes){
       })
     }
     for(const face of [true,false]){
-      const l=face?pad:.011,r=face?1-pad:.951
+      if(door&&face)continue
+      const l=face?pad:s<0&&!door?.721:.011,r=face?1-pad:door?.716:.951
       if(panes)panel(face,l,r,.026,.958)
       else{
-        panel(face,0,l,0,1);panel(face,r,1,0,1)
+        if(s>0||face||door)panel(face,0,l,0,1)
+        panel(face,r,door?.721:1,0,1)
         panel(face,l,r,0,.026);panel(face,l,r,.958,1)
       }
     }
   }
+}
+
+function doorPanel({surface,line,block}){
+  const sections=[[.217,.782],[.36,.808],[.535,.819],[.746,.8025],[.79,.789],[.829,.779],[.881,.765],sill]
+  surface(jade,1,sections.length-1,(u,v,i,j)=>[-sections[j][1],sections[j][0],lerp(-.696,.696,u)],false,true)
+  block(trim,-.697,.593,.021,.112,.609,1.368,.052)
+  block(deep,-.664,.757,.054,.081,.139,1.228,.034)
+  block(cream,-.619,.769,-.243,.022,.032,.19,.01)
+  for(const s of sides){
+    block(ink,-.75,.56,.681*s,.111,.667,.031,.012)
+    line(ink,[-.764,.903,s<0?-.766:.69],[-.651,1.495,s<0?-.343:.654],.021)
+  }
+  for(const [y,h,c] of [[.35,.042,cream],[.393,.014,gold]])block(c,-.815,y,0,.012,h,1.358)
+  block(deep,-.817,.708,.459,.024,.054,.203,.022)
+  block(cream,-.833,.713,.459,.028,.031,.164,.014)
+  for(const [r,c,x] of [[.105,deep,.822],[.098,cream,.825],[.084,jade,.827]])line(c,[-.814,.556,-.256],[-x,.556,-.256],r,r,32)
+  for(const h of [.04,.118])block(cream,-.828,.556,-.256,.005,h,.158-h)
 }
 
 function fittings(m){
@@ -231,9 +259,11 @@ function cabin({block,line,add}){
   block(rubber,0,.698,-.254,.074,.052,.056,.024)
   for(const s of sides){
     const x=-s*driver
-    block(trim,s*.697,.593,.18,.112,.609,1.581,.052)
-    block(deep,s*.664,.757,.204,.081,.139,1.392,.034)
-    block(cream,s*.619,.769,-.243,.022,.032,.19,.01)
+    if(s>0){
+      block(trim,s*.697,.593,.18,.112,.609,1.581,.052)
+      block(deep,s*.664,.757,.204,.081,.139,1.392,.034)
+      block(cream,s*.619,.769,-.243,.022,.032,.19,.01)
+    }
     block(ink,x,.381,.112,.556,.217,.552,.056)
     block(trim,x,.427,.096,.545,.152,.554,.067)
     block(0xe6bb85,x,.465,.064,.431,.099,.448,.046)
@@ -320,7 +350,12 @@ export function playerCar(hero){
     .map(node=>({node,position:new T.Vector3(),quaternion:new T.Quaternion()}))
   const applied=new T.Quaternion(),effects=joint(root,'CarRoadEffects'),pool=roadLights(effects)
   car.visible=effects.visible=false
-  part(car,'mini:body',bodywork,paint)
+  part(car,'mini:body',bodywork,paint).name='Coachwork'
+  const hinge=joint(car,'DriverDoor',-.773,0,-.698)
+  const panel=joint(hinge,'DoorPanel',.773,0,.698)
+  part(panel,'mini:driver',doorPanel,paint).name='DoorFinish'
+  part(panel,'mini:doorFrame',m=>windows(m,false,true),pillars)
+  part(panel,'mini:doorGlass',m=>windows(m,true,true),glass).castShadow=false
   part(car,'mini:fittings',fittings,paint)
   part(car,'mini:interior',cabin)
   part(car,'mini:pillars',m=>windows(m,false),pillars)
@@ -328,6 +363,21 @@ export function playerCar(hero){
   panes.castShadow=panes.receiveShadow=false
   const lamps=new T.MeshBasicMaterial({vertexColors:true})
   part(car,'mini:lighting',lighting,lamps).castShadow=false
+  const stops=new T.MeshBasicMaterial({color:0xff3927})
+  const brake=part(car,'mini:brakes',({block})=>{
+    for(const s of sides)block(0xffffff,s*.565,.619,1.68,.158,.128,.01)
+    block(0xffffff,0,1.489,1.339,.596,.025,.009)
+  },stops)
+  brake.visible=false
+  brake.name='BrakeLamps'
+  const reverse=part(car,'mini:reverse',({block})=>{
+    for(const s of sides)block(cream,s*.564,.417,1.65,.146,.046,.013,.006)
+  },new T.MeshBasicMaterial({color:0xf4f9ff}))
+  reverse.name='ReverseLamps';reverse.visible=false
+  const signal=part(car,'mini:signals',({block})=>{
+    for(const z of [-1.648,1.65])block(gold,0,.413,z,.116,.048,.018,.008)
+  },new T.MeshBasicMaterial({color:0xff9c1b}))
+  signal.name='TurnSignal';signal.visible=false
   const steer=joint(car,'SteeringWheel',driver,.964,-.321)
   part(steer,'mini:steering',steering)
   const needle=joint(car,'Speedometer',driver,.96,-.534)
@@ -340,7 +390,23 @@ export function playerCar(hero){
     wheels.push({s,front,pivot,rim})
   }
 
-  function update(t,speed,distance,turn=0,night=0){
+  let door=false,override=null,previous=-1,pitch=0,roll=0
+  function update(t,speed,distance,turn=0,night=0,braking=false,options={}){
+    const dt=previous<0?1/60:clamp(t-previous,0,.12),signed=options.signedSpeed??speed
+    previous=t
+    if(options.door!=null)door=options.door
+    if(Math.abs(signed)>.15)door=false
+    const opening=door||car.userData.enterUntil>t&&Math.abs(signed)<.15
+    hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,opening?-1.11:0,9,dt)
+    reverse.visible=signed<-.06
+    const moving=clamp(Math.abs(speed)/4,0,1)
+    pitch=T.MathUtils.damp(pitch,braking?-.049*moving*Math.sign(signed):0,8,dt)
+    roll=T.MathUtils.damp(roll,-.032*turn*moving,6,dt)
+    car.rotation.set(pitch,0,roll)
+    car.position.y=Math.sin(distance*4.3)*.012*moving*clamp(options.roughness??.13,0,1)
+    signal.visible=Math.abs(turn)>.38&&t% .75<.39
+    signal.position.x=turn>0?-.57:.57
+    brake.visible=braking
     car.visible=effects.visible=true
     for(const {node,position,quaternion} of joints){
       position.copy(node.position);quaternion.copy(node.quaternion)
@@ -349,12 +415,17 @@ export function playerCar(hero){
     const input=clamp(turn,-1,1),curve=Math.tan(.46*input)/(2*axle)
     for(const {s,front,pivot,rim} of wheels){
       if(front)pivot.rotation.y=Math.atan(2*axle*curve/(1+s*track*curve))
-      rim.rotation.x=-distance/radius
+      const r=car.userData.radius??radius
+      pivot.position.y=(r-car.position.y+pitch*pivot.position.z*car.scale.z-roll*pivot.position.x*car.scale.x)/car.scale.y
+      pivot.scale.set(1,r/radius/car.scale.y,r/radius/car.scale.z)
+      rim.rotation.x=-distance/r
     }
     steer.rotation.set(-.36,0,input*.68)
     needle.rotation.z=2.23-4.46*clamp(Math.abs(speed)*3.6/80,0,1)
-    lamps.color.setScalar(.69+.61*clamp(night,0,1))
-    pool.material.opacity=.32*clamp(night,0,1);pool.visible=night>.01
+    const light=Number(options.lights??override??clamp(night,0,1))
+    lamps.color.setScalar(.22+1.1*light)
+    pool.material.opacity=.39*light;pool.visible=light>.01
+    pool.rotation.y=.085*input
     frame.position.set(driver,0,.112)
     body.position.set(0,.574,0)
     body.rotation.set(.04+.005*sin(2*t),.034*input,0)
@@ -370,11 +441,13 @@ export function playerCar(hero){
   function hide(){
     if(!car.visible)return
     car.visible=effects.visible=false
+    hinge.rotation.y=0;door=false;previous=-1;pitch=roll=0
+    car.rotation.set(0,0,0);car.position.y=0
     // A newer walk, bicycle or seated animation already owns the skeleton.
     if(!body.quaternion.equals(applied))return
     for(const {node,position,quaternion} of joints){
       node.position.copy(position);node.quaternion.copy(quaternion)
     }
   }
-  return {update,hide}
+  return {update,hide,setDoor(value){door=!!value},setLights(value){override=value}}
 }

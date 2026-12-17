@@ -71,7 +71,7 @@ function outfit(m,look){
     block(ivory,-.07,.39,-.137,.007,.024,.003,0,[0,.21,0])
     block(amber,-.07,.37,-.137,.026,.004,.003,0,[0,.21,0])
   }
-  backpack(m,look)
+  if(!look.noPack)backpack(m,look)
 }
 
 function arms({arm,elbow,hand,side:s},{shirt,skin,hero,trim,style}){
@@ -126,9 +126,19 @@ function arms({arm,elbow,hand,side:s},{shirt,skin,hero,trim,style}){
     strand(skin,[[-s*.029,.037,-.008,.016],[-s*.04,.028,.014,.015],
       [-s*.036,.011,.031,.013],[-s*.021,-.006,.031,.009],[-s*.018,-.01,.029,.002]],7,[1,0,0])
   })
+  const closed=palm.geometry
   return gripping=>{
     sleeve.geometry=gripping?bare:relaxed
-    palm.visible=gripping
+    palm.visible=!!gripping
+    if(hero)palm.geometry=gripping==='peace'?geometry(`peace:${skin}`,({egg,line})=>{
+      egg(skin,0,.025,0,.043,.047,.023)
+      for(const side of sides){
+        line(skin,[side*.011,.05,0],[side*.035,.123,0],.009,.012)
+        egg(skin,side*.035,.123,0,.009,.01,.009)
+        egg(skin,side*.02,.043,-.02,.014,.024,.012)
+      }
+      egg(skin,-.011,.027,-.029,.032,.012,.011,[0,0,.31])
+    }):closed
   }
 }
 
@@ -169,18 +179,27 @@ export function makeStudent(frame,shirt,bag,hero,variant){
   const trim=hero?teal:tint(shirt,ink,style===2||style===5?.77:.46)
   const look={shirt,bag,hero,style,skin,hair,pants,trim}
   const body=joint(frame,'Torso',0,.9),head=joint(body,'Head',0,.657,-.019)
-  part(body,`torso:${shirt}:${bag}:${skin}:${pants}:${hero}:${style}`,m=>outfit(m,look))
+  const torsoKey=`torso:${shirt}:${bag}:${skin}:${pants}:${hero}:${style}`
+  const torso=part(body,torsoKey,m=>outfit(m,look))
   const face=part(head,`face:${style}:${skin}:${hair}:${style===2?bag:0}:${hero}`,m=>portrait(m,look))
   face.name='Portrait';face.scale.setScalar(.001);face.position.set(0,.045,-.01)
+  let appearance,female=false
   if(hero){
-    const original=face.geometry
-    let tied
-    face.userData.setGender=female=>{
-      if(female&&!tied){
-        const alternate=part(head,'hero:ponytail',m=>portrait(m,{...look,hero:false,style:1,hair:0x42292b}))
-        tied=alternate.geometry;alternate.removeFromParent()
+    const original=face.geometry,packed=torso.geometry
+    const tied={...look,hero:false,style:1,hair:0x42292b}
+    let smile=false,noPack=false
+    function refresh(){
+      face.geometry=!female&&!smile?original:geometry(`hero:${skin}:${female}:${smile}`,
+        m=>portrait(m,{...(female?tied:look),smile}))
+      face.updateMorphTargets()
+    }
+    face.userData.setGender=value=>{female=value;refresh()}
+    appearance=(happy,lying)=>{
+      if(smile!==happy){smile=happy;refresh()}
+      if(noPack!==lying){
+        noPack=lying
+        torso.geometry=lying?geometry(torsoKey+':rest',m=>outfit(m,{...look,noPack})):packed
       }
-      face.geometry=female?tied:original;face.updateMorphTargets()
     }
   }
   const limbs=sides.map(side=>{
@@ -193,5 +212,5 @@ export function makeStudent(frame,shirt,bag,hero,variant){
     limb.grip=arms(limb,look);legs(limb,look)
     return limb
   })
-  return {body,head,limbs,face}
+  return {body,head,limbs,face,appearance,get female(){return female}}
 }

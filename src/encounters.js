@@ -18,12 +18,12 @@ export function memories(){
 // Eligibility is evaluated at the encounter, including after changing the time or weather.
 export function available(id,{hour,weather,mode},m){
   switch(id){
-    case 'dragon':return hour>=7&&hour<19&&weather<2&&mode==='walk'
+    case 'dragon':return hour>=7&&hour<19&&[0,1,6,8].includes(weather)&&mode==='walk'
     case 'dance':return hour>=17&&hour<23
     case 'comic':return hour>=16&&hour<23
     case 'exam':return hour>=8&&hour<17&&(m.get('study')||m.get('model'))
     case 'service':return hour>=8&&hour<19&&(m.get('model')||m.get('study')||m.get('returned'))
-    case 'race':return hour>=7&&hour<19&&weather!==2&&mode==='walk'&&m.get('ran')
+    case 'race':return hour>=7&&hour<19&&![2,4,5,7].includes(weather)&&mode==='walk'&&m.get('ran')
     case 'cup':return hour>=16&&hour<22&&(m.has('basket')||m.get('trained'))
     case 'patrol':return m.get('incident')
     case 'student':return hour>=16&&hour<20&&!m.get('incident')

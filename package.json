@@ -24,6 +24,7 @@
     "test": "node tests/court-fencing.mjs && node tests/medical-story.mjs && node tests/free-roam.mjs"
   },
   "dependencies": {
+    "cannon-es": "0.20.0",
     "lucide": "1.92.0",
     "ngraph.graph": "20.1.2",
     "ngraph.path": "1.6.1",

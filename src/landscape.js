@@ -20,6 +20,7 @@ function bench(k,x,z,yaw){
 }
 
 function fingerpost(k,x,z,names,yaw=0){
+  k.register?.('sign',x,z,.29,.29)
   k.cyl(0x30423e,x,1.88,z,.079,3.76);k.cyl(0x9b8a69,x,.33,z,.162,.66)
   k.orb(0xc49b57,x,3.85,z,.144,.17,.144);k.wall(x,z,.28,.28,3.85)
   for(let i=0;i<names.length;i++){

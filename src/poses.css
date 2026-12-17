@@ -1,0 +1,22 @@
+dialog.poseWheel{
+  width:min(460px,96vw,96dvh);height:auto;aspect-ratio:1;max-width:none;max-height:none;
+  padding:0;border:1px solid #ffffff66;border-radius:50%;color:white;background:#102e31e8;
+  box-shadow:0 10px 36px #07161655;overflow:visible;container-type:inline-size;
+}
+.poseWheel::backdrop{background:#071d2338;backdrop-filter:blur(2px)}
+.poseWheel button{display:flex;align-items:center;justify-content:center;border-radius:50%;gap:3px;
+  font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;touch-action:manipulation}
+.poseWheel button:is(:hover,:focus-visible){background:#34665e}
+.poseWheel .poseChoice{position:absolute;translate:-50% -50%;width:22%;aspect-ratio:1;flex-direction:column}
+.poseChoice svg{width:25px;height:25px}
+.poseWheel .poseChoice[aria-pressed=true]{background:var(--gold,#ffdb89);color:#112d2e}
+.poseHub{position:absolute;inset:29% 27%;display:grid;place-items:center;grid-template-columns:1fr 1.2fr 1fr;
+  align-content:center;gap:4px 0;text-align:center}
+.poseHub strong{grid-column:1/-1;color:var(--gold,#ffdb89);font-size:16px}
+.poseHub button{width:100%;min-height:44px;aspect-ratio:1;flex-direction:column}
+.poseHub button:nth-child(3){background:#ffffff16}
+@container (max-width:360px){
+  .poseWheel button{font-size:12px}
+  .poseHub strong{font-size:14px}
+  .poseChoice svg{width:21px;height:21px}
+}

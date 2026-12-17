@@ -120,7 +120,7 @@ export function chunlinPorch(k){
   const {box}=k
   apron(k,16.6,1.26,2.94,4)
   clothesBin(k)
-  parkedBike(k,6.95,.079,2.5,0xc23940,'sport')
+  if(!k.dynamicFleet)parkedBike(k,6.95,.079,2.5,0xc23940,'sport')
   masonry(k,11,brick=>{
     brick(0,4.91,0,19.1,2.08,3.97)
     brick(0,6.32,3.84,21.58,.72,.46)
@@ -361,8 +361,10 @@ export function ruyiPorch(k){
   arcade(k)
   ruyiBridge(k,screen)
   ruyiShops(k)
-  parkedBike(k,8.12,0,7.59,0x295388,'compact')
-  parkedBike(k,7.29,0,8.11,0xecead9,'basket')
+  if(!k.dynamicFleet){
+    parkedBike(k,8.12,0,7.59,0x295388,'compact')
+    parkedBike(k,7.29,0,8.11,0xecead9,'basket')
+  }
   masonry(k,24,brick=>{
     for(const s of [-1,1]){
       const pier=s*6.34,wing=s*9.94

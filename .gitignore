@@ -8,6 +8,9 @@ test-output/
 *.blend[0-9]*
 *.glb
 !src/residence-night.glb
+!src/avatar-campus.glb
+!renders/deep/avatar.blend
+!renders/deep/avatar-*.mp4
 素材庫/
 *.partial
 *.part

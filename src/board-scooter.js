@@ -238,6 +238,12 @@ export function boardScooter(hero){
   const tail=new T.MeshLambertMaterial({vertexColors:true,emissive:0xff2011})
   const {board,deck,trucks,wheels}=skateboard(root,lamps)
   const {scooter,front,rear,grips,steer,pool}=electricScooter(root,lamps,tail)
+  const reverse=part(scooter,'moped:reverse',({block})=>block(cream,0,.551,.736,.134,.024,.022,.005),new T.MeshBasicMaterial({color:0xf1f6fa}))
+  reverse.visible=false;reverse.name='ScooterReverse'
+  const dial=joint(steer,'ScooterGauge',0,1.167,.148)
+  part(dial,'moped:gauge',({block})=>block(cream,0,0,0,.095,.007,.012),lamps)
+  const signal=part(steer,'moped:signal',({egg})=>egg(gold,0,1.089,.019,.033,.023,.024),new T.MeshBasicMaterial({color:0xffae1c}))
+  signal.name='ScooterIndicator';signal.visible=false
   const gear=joint(root,'RidingKit')
   const cap=part(gear,'ride:helmet',helmet)
   cap.name='RidingHelmet'
@@ -249,7 +255,7 @@ export function boardScooter(hero){
   const joints=[frame,body,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.leg,l.knee,l.foot])]
   const saved=joints.map(node=>({node,p:new T.Vector3(),q:new T.Quaternion()}))
   const applied=new T.Quaternion()
-  let active=false
+  let active=false,override=null,previous=-1,dive=0
 
   function restore(){
     if(!active)return
@@ -269,6 +275,7 @@ export function boardScooter(hero){
 
   function hide(){
     restore()
+    previous=-1;dive=0;scooter.rotation.x=0
     board.visible=scooter.visible=pool.visible=gear.visible=false
   }
   hide()
@@ -323,19 +330,34 @@ export function boardScooter(hero){
     }
   }
 
-  function update(mode,t,speed,distance,turn=0,night=0){
+  function update(mode,t,speed,distance,turn=0,night=0,braking=false,options={}){
     if(mode!=='board'&&mode!=='scooter')return hide()
     restore()
     for(const {node,p,q} of saved){p.copy(node.position);q.copy(node.quaternion)}
     for(const l of limbs){l.open=l.sleeve.geometry;l.wasClosed=l.palm.visible}
     board.visible=mode==='board';scooter.visible=!board.visible
-    const light=clamp(Number(night),0,1)
+    const light=clamp(Number(options.lights??override??night),0,1)
+    const dt=previous<0?1/60:clamp(t-previous,0,.12)
+    previous=t
+    reverse.visible=(options.signedSpeed??speed)<-.06
+    signal.visible=Math.abs(turn)>.36&&t%.75<.39
+    signal.position.x=turn>0?-.135:.135
+    dial.scale.x=.06+.94*clamp(speed/11.3,0,1)
+    dial.position.x=(dial.scale.x-1)*.047
     pool.visible=scooter.visible&&light>.01
     pool.material.opacity=.68*light
-    lamps.emissiveIntensity=tail.emissiveIntensity=light
+    lamps.emissiveIntensity=light;tail.emissiveIntensity=braking?2.4:light*.54
     turn=clamp(turn,-1,1)
     if(board.visible)skate(t,speed,distance,turn)
-    else ride(t,speed,distance,turn)
+    else{
+      ride(t,speed,distance,turn)
+      const moving=clamp(speed/3,0,1)
+      dive=T.MathUtils.damp(dive,braking?-.054*moving:0,8,dt)
+      const bump=.014*clamp(options.roughness??.14,0,1)*moving*Math.sin(5.6*distance)
+      frame.rotation.x=scooter.rotation.x=dive+bump
+      front.position.y=tire+steer.position.z*(dive+bump)
+      rear.position.y=tire+rear.position.z*(dive+bump)
+    }
     gear.visible=true
     gear.position.copy(body.position).applyQuaternion(frame.quaternion)
     gear.quaternion.copy(frame.quaternion).multiply(body.quaternion)
@@ -350,5 +372,5 @@ export function boardScooter(hero){
     }
     applied.copy(body.quaternion);active=true
   }
-  return {update,hide}
+  return {update,hide,setLights(value){override=value}}
 }

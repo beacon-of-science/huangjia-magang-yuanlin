@@ -96,5 +96,7 @@ export function kit(scene) {
     tree.trianglesPerLeaf=22
     return tree.fromGraphNode(solid)
   }
-  return {box,cyl,orb,blob,beam,wall,mesh,sign,instance,finish,local,obstacle,bench,benches}
+  const placements=[]
+  function register(kind,x,z,w,d,yaw=0){placements.push({kind,x,z,w,d,yaw})}
+  return {box,cyl,orb,blob,beam,wall,mesh,sign,instance,finish,local,obstacle,bench,benches,register,placements}
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {pressHud} from './hud-helper.mjs'
 import {build} from 'vite'
 import {chromium} from 'playwright'
 import {viteSingleFile} from 'vite-plugin-singlefile'
@@ -22,7 +23,7 @@ try{
     await p.goto('http://roam.test/')
     await p.waitForSelector('#load[hidden]',{state:'attached'})
     const tick=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const click=selector=>mobile?p.tap(selector):p.click(selector)
+    const click=pressHud(p,mobile)
     async function shot(name){
       const snap=PNG.sync.read(await p.screenshot({path:`test-output/play-${width}-${name}.png`}))
       const colors=new Set()
@@ -62,6 +63,8 @@ try{
       assert(!await p.evaluate(()=>gameTest.state.activity))
     }
     await go('guard');await click('#interact');await p.waitForSelector('#ask');await click('#close')
+    await go('study',22);assert.equal(await p.evaluate(()=>gameTest.state.inside.room),'自习室')
+    await go('guard');await click('#weather');await click('#envTab1');await click('#curfew');await click('#envDone');await tick()
     await go('study',22);await p.waitForSelector('#ok');await click('#ok')
     await go('room303',0);await click('#vault');await p.waitForSelector('#vault:enabled');await shot('window');await click('#vault')
     await p.waitForFunction(()=>gameTest.state.inside?.room==='303 宿舍')

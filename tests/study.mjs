@@ -1,4 +1,5 @@
 import {chromium} from 'playwright'
+import {pressHud} from './hud-helper.mjs'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
@@ -10,6 +11,11 @@ const errors=[]
 async function shot(p,name){
   const png=PNG.sync.read(await p.screenshot({path:`test-output/study-${name}.png`}))
   const colors=new Set(),values=[]
+  // Portrait study panels occupy the bottom half. Include shelves and lighting
+  // above the book, while keeping the motion comparison away from the HUD.
+  if(png.width<500)for(let y=0;y<png.height*.48;y+=2)for(let x=0;x<png.width;x+=2){
+    colors.add(png.data.readUInt32BE(4*(y*png.width+x)))
+  }
   for(let y=100;y<Math.min(png.height*.48,420);y+=4)for(let x=35;x<png.width*.64;x+=4){
     const offset=4*(y*png.width+x)
     colors.add(png.data.readUInt32BE(offset));values.push(png.data[offset])
@@ -24,7 +30,7 @@ async function test(width,height){
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))errors.push(e.text())})
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
-  const press=selector=>mobile?p.tap(selector):p.click(selector)
+  const press=pressHud(p,mobile)
   const action=label=>p.waitForFunction(s=>document.querySelector('#interact:not([hidden])')?.innerText.includes(s),label)
   const location=label=>p.waitForFunction(s=>document.querySelector('#place').innerText.includes(s),label)
   const enter=async()=>{if(mobile)await press('#interact');else await p.keyboard.press('e')}

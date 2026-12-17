@@ -1,0 +1,85 @@
+body.ov-active #game>:not(#scene){display:none!important}
+#ov-stage{
+  --space:clamp(12px,2.6vmin,28px);--hit:43px;--line:#ffffff38;--deep:#102d30ed;
+  --left:max(var(--space),env(safe-area-inset-left));--right:max(var(--space),env(safe-area-inset-right));
+  --bottom:max(var(--space),env(safe-area-inset-bottom));--top:max(var(--space),env(safe-area-inset-top));
+  position:fixed;inset:0;z-index:15;color:#fff;font-size:14px;pointer-events:none;overflow:hidden
+}
+#ov-stage :is(button,input,select,summary,.ov-bar),#ov-panel{pointer-events:auto}
+#ov-stage :is(.ov-bar,#ov-close,#ov-panel){background:var(--deep);border:1px solid var(--line);box-shadow:0 3px 16px #09262633;backdrop-filter:blur(9px);border-radius:8px}
+#ov-stage :is(.ov-top,.ov-bar,.ov-line,.ov-bottom){display:flex;align-items:center;gap:8px}
+#ov-stage .ov-top{position:absolute;inset:var(--top) var(--right) auto var(--left);z-index:2}
+#ov-stage .ov-bar{padding:4px;gap:2px}
+#ov-stage button{height:var(--hit);min-width:var(--hit);border-radius:5px;gap:7px;white-space:nowrap;font-weight:600}
+#ov-stage button:is([aria-expanded=true],[aria-pressed=true]){background:#366864;color:#fff4c4}
+#ov-stage svg{width:20px;height:20px}
+#ov-stage .ov-brand{margin-right:auto}
+#ov-stage .ov-brand>div{padding:0 10px 0 3px;display:grid;gap:1px;white-space:nowrap}
+#ov-meters{color:#b9e6d9;font:12px/1.2 Consolas,monospace}
+#ov-home,#ov-north{color:var(--gold)}
+#ov-north svg{fill:currentColor;stroke-width:1;width:23px;height:23px}
+#ov-stage #ov-routes,#ov-stage #ov-land,#ov-stage #ov-arrive{padding:0 14px;background:var(--gold);color:var(--ink);font-weight:600}
+#ov-stage #ov-close{width:calc(var(--hit) + 8px);height:calc(var(--hit) + 8px)}
+#ov-stage .ov-zoom{position:absolute;right:var(--right);bottom:var(--bottom);flex-direction:column}
+#ov-stage #ov-angle{flex-direction:column;font-size:12px;gap:0;border-top:1px solid var(--line);height:48px}
+#ov-tilt{writing-mode:vertical-lr;direction:rtl;height:90px;width:26px;accent-color:var(--gold);margin:4px 0 9px}
+#ov-stage .ov-bottom{position:absolute;left:var(--left);bottom:var(--bottom);gap:16px}
+#ov-scale{font:600 12px/2 Consolas,monospace;text-shadow:0 1px 4px #051f26;white-space:nowrap;text-align:center;border-bottom:2px solid;position:relative}
+#ov-scale:before,#ov-scale:after{content:'';position:absolute;border-left:2px solid;height:5px;bottom:0;left:0}
+#ov-scale:after{right:0;left:auto}
+#ov-panel{position:absolute;right:var(--right);top:calc(var(--top) + var(--hit) + 22px);width:min(305px,100% - var(--left) - var(--right));padding:8px 14px 14px;max-height:calc(100dvh - var(--top) - var(--bottom) - var(--hit) - 24px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;z-index:3}
+#ov-stage[data-panel=directory] #ov-panel{left:var(--left);right:auto}
+#ov-stage:not([data-panel='']) .ov-zoom{visibility:hidden}
+#ov-stage .ov-line{justify-content:space-between}
+#ov-panel strong{font-size:17px}
+#ov-stage #ov-dismiss{margin-right:-9px}
+#ov-routeList,#ov-results{display:grid}
+#ov-stage :is(#ov-routeList,#ov-results) button{justify-content:start;width:100%;min-height:44px;border-top:1px solid #ffffff1c;border-radius:0;padding:0 4px}
+#ov-stage :is(#ov-routeList,#ov-results) button svg:first-child{color:var(--gold);margin-right:4px}
+#ov-stage :is(#ov-routeList,#ov-results) button svg:last-child{width:15px;margin-left:6px}
+#ov-stage #ov-results button svg:last-child,#ov-routeList small{margin-left:auto;color:#b4d5cb}
+#ov-query,#ov-stage select{color:white;background:#234849;border:1px solid #ffffff57;border-radius:5px;padding:6px;font:inherit;min-height:36px}
+#ov-query{display:block;width:100%;font-size:16px;margin:6px 0 12px}
+#ov-query::placeholder{color:#c8dcdb}
+#ov-stage p{margin:4px 0 14px;line-height:1.55;color:#d2ece7}
+#ov-rooms{border-top:1px solid var(--line);padding:12px 0 0;margin:0 0 15px}
+#ov-rooms summary{cursor:pointer}
+#ov-rooms ul{padding:0 0 0 18px;margin:10px 0;line-height:1.85;max-height:23dvh;overflow:auto}
+#ov-stage #ov-info button{background:#ffffff1a;flex:1;padding:0 8px}
+#ov-stage #ov-info #ov-arrive{background:var(--gold)}
+#ov-atmosphere label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#ov-clock{margin-left:auto;color:var(--gold);font-variant-numeric:tabular-nums}
+#ov-atmosphere select{flex:1}
+#ov-hour,#ov-seek{width:100%;margin:0;accent-color:var(--gold)}
+#ov-marker{position:absolute;left:0;top:0;color:var(--gold);filter:drop-shadow(0 1px 3px #001917)}
+#ov-marker svg{width:38px;height:38px;fill:var(--ink)}
+#ov-player{position:absolute;bottom:var(--bottom);left:50%;translate:-50%;max-width:calc(100% - 2 * var(--space) - 112px)}
+#ov-player>div{display:grid;gap:3px;width:190px;min-width:72px;padding:0 8px}
+#ov-player strong{font-size:13px}
+#ov-stage.ov-playing .ov-bottom{display:none}
+#ov-stage #ov-labels .ov-pin{
+  position:absolute;top:0;left:0;height:27px;border-radius:5px;padding:0 9px;border:1px solid #ffffff93;
+  background:#132f34ea;color:white;box-shadow:0 2px 6px #041e2640;font-size:13px;font-weight:600
+}
+#ov-stage #ov-labels .ov-pin:not([data-site]){background:#f8fcf4f5;color:#144a42;border-color:#fff}
+#ov-stage #ov-labels .ov-pin:is(:hover,:focus-visible,.ov-selected){color:#112d2e;background:var(--gold);z-index:1}
+#ov-labels .ov-pin:before,#ov-labels .ov-pin:after{content:'';position:absolute;left:var(--tip-x);top:var(--tip-y);background:white;box-shadow:0 1px 2px #00262e73;pointer-events:none}
+#ov-labels .ov-pin:before{width:var(--length);height:1px;transform-origin:left center;transform:rotate(var(--angle))}
+#ov-labels .ov-pin:after{width:6px;height:6px;border-radius:50%;translate:-50% -50%;border:1px solid #1c645d}
+@media(hover:hover){#ov-stage button:hover{background-color:#ffffff20}#ov-stage button:hover svg{scale:1.09}}
+@media(max-width:680px),(max-height:510px){
+  #ov-stage{--space:10px;--hit:38px}
+  #ov-stage .ov-top{gap:6px}
+  #ov-stage .ov-brand>div{font-size:13px;padding:0 4px 0 0}
+  #ov-stage #ov-routes{padding:0}
+  #ov-routes span{display:none}
+  #ov-stage #ov-labels .ov-pin{height:28px;font-size:12px;padding:0 6px}
+  #ov-tilt{height:72px}
+  #ov-stage:not([data-panel='']) .ov-bottom{display:none}
+  #ov-player{left:var(--left);translate:0;max-width:calc(100% - var(--left) - var(--right) - 55px)}
+  #ov-player>div{min-width:50px}
+  #ov-player strong{font-size:12px}
+  #ov-stage.ov-playing #ov-panel{max-height:calc(100dvh - var(--bottom) - var(--top) - 125px)}
+}
+@media(max-width:365px){#ov-stage .ov-brand strong{display:none}#ov-stage .ov-brand>div{padding:0}}
+@media(max-height:360px){#ov-tilt{height:52px}}

@@ -1,4 +1,5 @@
 import {chromium} from 'playwright'
+import {pressHud} from './hud-helper.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -19,7 +20,7 @@ try{
     p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
     p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))errors.push(e.text())})
     p.setDefaultTimeout(30000)
-    const click=s=>touch?p.tap(s):p.click(s)
+    const click=pressHud(p,touch)
     const visit=s=>p.waitForFunction(v=>document.querySelector('#place').textContent.includes(v),s)
     const action=s=>p.waitForFunction(v=>document.querySelector('#interact:not([hidden])')?.innerText.includes(v),s)
     async function walkTo(s){await p.keyboard.down('w');try{await action(s)}finally{await p.keyboard.up('w')}}
@@ -53,8 +54,7 @@ try{
     }
     for(const id of [9,11]){
       await click('#directory');await click('#site'+id);await click('#floor3');await click('#room2');await visit('303 宿舍')
-      await snap('dorm-'+id);await p.keyboard.down('w');await p.waitForTimeout(2500);await p.keyboard.up('w')
-      await p.keyboard.down('a');await action('进入卫浴');await p.keyboard.up('a');await snap('balcony-'+id)
+      await snap('dorm-'+id);await walkTo('进入卫浴');await snap('balcony-'+id)
       await click('#interact');await visit('卫浴');await click('#leave');await visit('303 宿舍');await click('#leave');await visit('大堂');await click('#leave');await p.waitForSelector('#leave',{state:'hidden'})
     }
     console.log('Chunlin, convenience store, auntie, wish persistence, faculties, arena and two dorms verified',width)

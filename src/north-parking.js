@@ -50,8 +50,8 @@ const models=[
 const palette=[0xf3f1e8,0xc6cdd0,0x223347,0xf5f7f6,0x495359,0xb7c9ce,0x942e35,
   0xe2e1dc,0x295c78,0x263638,0x608780,0xedeae1,0x9dabb6,0xd58b44,0x6883a0]
 const bays=[],cars=[],beds=[],solids=[]
-function solid(x,z,w,d,h,yaw=0){
-  solids.push({x,z,w,d,h,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})
+function solid(x,z,w,d,h,yaw=0,vehicle=false){
+  solids.push({x,z,w,d,h,yaw,c:Math.cos(yaw),s:Math.sin(yaw),vehicle})
 }
 function bed(x,z,w,d,flowers=false){
   beds.push({x,z,w,d,flowers})
@@ -64,8 +64,8 @@ function bay(x,z,yaw,occupied){
   const [w,d,h]=models[model],color=palette[(Math.floor(rand()*palette.length)+7*bays.length)%palette.length]
   const a=yaw+(rand()<.33?pi:0)+(rand()-.5)*.054
   x+=(rand()-.5)*.16;z+=(rand()-.5)*.16
-  cars.push({x,z,yaw:a,model,color,glass:rand()<.41,green:rand()<.28})
-  solid(x,z,w+.12,d+.12,h,a)
+  cars.push({id:`west-${bays.length}`,x,z,yaw:a,model,color,glass:rand()<.41,green:rand()<.28})
+  solid(x,z,w+.12,d+.12,h,a,true)
 }
 
 // Leave real gaps between clusters. The two outer banks also frame the drives.
@@ -91,12 +91,21 @@ for(const x of [210,227,244])bed(x,-87.93,12.6,.52)
 // The gate forecourt is separate from the lot at the north end of West Square.
 // DJI_0844 and DJI_0849 show two rows of short-stay spaces facing the central drive.
 const forecourtCars=[[-1,1,0],[-1,7,2],[1,4,1],[1,10,3]].map(([side,index,model])=>({
-  x:1.885+side*23.1,z:14.4+index*2.76,yaw:side<0?0:pi,model,color:palette[model],glass:true,green:false
+  id:`gate-${side<0?'e':'w'}-${index}`,x:1.885+side*23.1,z:14.4+index*2.76,yaw:side<0?0:pi,model,color:palette[model],glass:true,green:false
 }))
+// Preserve the bay number, even if occupancy elsewhere in the lot changes.
+export const lotCars=[...cars,...forecourtCars].map(c=>{
+  const [length,width,height,wheelbase,radius]=models[c.model]
+  return {...c,mode:'car',yaw:c.yaw+pi/2,length,width,height,wheelbase,radius}
+})
+let liveParking=null
+export function setParkingContacts(query){liveParking=query}
 export function parkingBlocked(x,z,pad=0){
-  if(z>9&&z<49)return forecourtCars.some(c=>Math.abs(x-c.x)<models[c.model][0]/2+pad&&Math.abs(z-c.z)<models[c.model][1]/2+pad)
+  if(liveParking?.(x,z,pad))return true
+  if(z>9&&z<49)return !liveParking&&forecourtCars.some(c=>Math.abs(x-c.x)<models[c.model][0]/2+pad&&Math.abs(z-c.z)<models[c.model][1]/2+pad)
   if(x<190-pad||x>264+pad||z< -91-pad||z> -42+pad)return false
   for(const b of solids){
+    if(liveParking&&b.vehicle)continue
     const dx=x-b.x,dz=z-b.z
     if(Math.abs(dx*b.c+dz*b.s)<=b.w/2+pad&&Math.abs(dz*b.c-dx*b.s)<=b.d/2+pad)return true
   }
@@ -105,7 +114,7 @@ export function parkingBlocked(x,z,pad=0){
 
 // One continuous surface, including the walk. UVs and drawing coordinates are
 // in campus metres so the bays, tyre shadows and actual vehicles stay aligned.
-function paving(c,w,h){
+function paving(c,w,h,dynamic=false){
   const rand=plantRandom(227,-66)
   c.scale(w/86,h/51);c.translate(-178,91)
   c.fillStyle='#747979';c.fillRect(178,-91,86,51)
@@ -145,7 +154,7 @@ function paving(c,w,h){
   for(const b of beds){
     c.fillStyle='#2b322e55';c.fillRect(b.x-b.w/2-.18,b.z-b.d/2-.18,b.w+.36,b.d+.36)
   }
-  for(const car of cars){
+  if(!dynamic)for(const car of cars){
     const [l,d]=models[car.model]
     c.save();c.translate(car.x,car.z);c.rotate(car.yaw);c.scale(l,d)
     const shadow=c.createRadialGradient(0,0,.23,0,0,.73)
@@ -164,7 +173,7 @@ function lotSurface(k){
   const outline=new T.Shape(parkingOutline.map(([x,z])=>new T.Vector2(x,-z)))
   const g=new T.ShapeGeometry(outline).rotateX(-pi/2),{position:p,uv}=g.attributes
   for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)-178)/86,(-p.getZ(i)-40)/51)
-  const finish=typeof document==='undefined'?{color:0x797f80}:{map:paint(2048,1280,paving)}
+  const finish=typeof document==='undefined'?{color:0x797f80}:{map:paint(2048,1280,(c,w,h)=>paving(c,w,h,k.dynamicFleet))}
   k.mesh(g,new T.MeshLambertMaterial(finish),0,-.006,0,false).name='WestSquare_Parking'
   for(const {x,z,yaw} of bays){
     const a=x-1.92*Math.cos(yaw),b=z-1.92*Math.sin(yaw)
@@ -416,9 +425,11 @@ function equipment(k){
 
 export function buildParking(k){
   k.local(0,0,1,1,1,()=>{
-    lotSurface(k);planting(k);equipment(k);coachwork(k)
-    for(const {x,z,w,d,h,yaw} of solids)k.wall(x,z,w,d,h,0,-yaw)
+    lotSurface(k);planting(k);equipment(k)
+    if(!k.dynamicFleet)coachwork(k)
+    for(const {x,z,w,d,h,yaw,vehicle} of solids)if(!vehicle||!k.dynamicFleet)k.wall(x,z,w,d,h,0,-yaw)
   },0,'WestSquare_Parking')
+  if(k.dynamicFleet)return
   for(const car of cars)k.local(car.x,car.z,1,1,1,()=>fittings(k,car),car.yaw,'WestSquare_Cars')
 }
 
@@ -430,8 +441,10 @@ export function gateParking(k){
       for(let j=0;j<=12;j++)k.box(0xf4f1e2,x,-.009,13.02+j*2.76,5.26,.012,.095,null,false)
       for(let j=0;j<12;j++)k.box(0x676968,x+s*1.83,.065,14.4+j*2.76,.19,.13,1.52,null,false)
     }
+    if(k.dynamicFleet)return
     coachwork(k,forecourtCars)
     for(const {x,z,model} of forecourtCars){const [w,d,h]=models[model];k.wall(x,z,w,d,h)}
   },0,'NorthGate_Parking')
+  if(k.dynamicFleet)return
   for(const c of forecourtCars)k.local(c.x,c.z,1,1,1,()=>fittings(k,c),c.yaw,'NorthGate_Cars')
 }

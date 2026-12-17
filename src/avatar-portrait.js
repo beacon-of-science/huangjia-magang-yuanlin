@@ -106,12 +106,12 @@ function eyes(m,look,depth){
   }
 }
 
-function smile(m,{skin,style,hero},depth){
-  const width=hero?25:21+style%4,lip=tint(skin,0xb04341,.49),shade=0x813b34
+function smile(m,{skin,style,hero,smile},depth){
+  const width=smile?32:hero?25:21+style%4,lip=tint(skin,0xb04341,.49),shade=0x813b34
   const levels=[[-6.5,tint(skin,0xd86055,.25)],[-3.4,lip],[-1.5,shade],[.9,shade],[2.8,lip]]
   m.surface(lip,16,levels.length-1,(u,v,i,j)=>{
     const t=2*u-1,x=t*width,[off,c]=levels[j],full=1-t*t
-    const y=-61+(hero?6.4:5+style%3)*t*t+off*full+.8*t+1.3*bell((abs(x)-6)/4)*v
+    const y=-61+(smile?13:hero?6.4:5+style%3)*t*t+off*full+.8*t+1.3*bell((abs(x)-6)/4)*v
     return [x,y,depth(x,y)-.9-1.6*full*sin(v*Math.PI),c]
   })
 }

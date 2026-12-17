@@ -1,0 +1,125 @@
+#game {
+  --hud-scale:1;--hud-opacity:1;--hud-alpha:var(--hud-opacity);
+  --hud-bg:rgba(12,32,37,.71);--hud-panel:rgba(13,35,39,.94);--hud-line:#ffffff52;
+  --hud-shadow:0 3px 14px #102d3830,inset 0 1px #ffffff12;
+  --hud-side:max(var(--edge),env(safe-area-inset-right));--hud-top:max(var(--edge),env(safe-area-inset-top));
+  --hud-bottom:calc(26px + env(safe-area-inset-bottom));--hud-size:42px;
+}
+.hud-night #game {--hud-bg:rgba(10,23,29,.58);--hud-line:#fff6dd66;--hud-panel:rgba(16,30,37,.94)}
+#game>.veil {background:linear-gradient(#06192e24,transparent 16%,transparent 83%,#071b241f)}
+#game #identity {left:max(var(--edge),env(safe-area-inset-left));top:var(--hud-top);transform:scale(var(--hud-scale));transform-origin:left top}
+#identity h1 {font-size:24px;gap:7px;line-height:1.28}
+#identity h1 span {font-size:9px}
+.hud-ready #identity {animation:hud-title 1s 4s forwards}
+@keyframes hud-title {to{opacity:0;visibility:hidden}}
+#game :is(#hudSky,#hudTools,#hudPopup,#hudNotice,#interact,#speed),#game :is(#actions,#hudContext) .glass {
+  border:1px solid var(--hud-line);box-shadow:var(--hud-shadow);background:var(--hud-bg);
+  backdrop-filter:blur(14px) saturate(125%);-webkit-backdrop-filter:blur(14px) saturate(125%);
+}
+#game :is(#hudBar,#actions,#stick,#hudContext,#speed,#interact) {opacity:var(--hud-alpha);transition:opacity .42s}
+.hud-idle #game:not(:has(#hudPopup:not([hidden]),:focus-visible)) {--hud-alpha:calc(var(--hud-opacity)*.46)}
+.hud-idle #game #interact {opacity:var(--hud-opacity)}
+#game #hudBar {top:var(--hud-top);right:var(--hud-side);gap:8px;transform:scale(var(--hud-scale));transform-origin:right top;z-index:4}
+#hudSky,#hudTools {display:flex;align-items:center;border-radius:40px;padding:1px}
+#hudBar button {display:flex;width:var(--hud-size);height:var(--hud-size);border-radius:50%;gap:6px}
+#hudBar #time {width:auto;min-width:84px;font-size:14px;padding:0 9px 0 12px;border-radius:40px}
+#hudBar #time svg {display:block;width:18px;height:18px;color:var(--gold)}
+#hudBar #time b {font-weight:600}
+#hudBar #time:not([hidden])+#weather:before,#hudMenu:before {content:'';width:1px;height:16px;position:absolute;margin-left:calc(-1 * var(--hud-size));background:#ffffff40}
+#hudBar button svg,#hudPopup svg,#game #actions button svg,#hudContext svg {width:20px;height:20px;stroke-width:1.75}
+#hudBar #pause svg {width:17px;height:17px}
+#hudBar #hudMenu[aria-expanded=true],#hudPopup .active {color:var(--gold);background:#ffffff1f}
+#game #hudPopup {position:absolute;right:var(--hud-side);top:calc(var(--hud-top) + (var(--hud-size) + 4px)*var(--hud-scale) + 10px);
+  width:min(306px,calc((100vw - var(--hud-side) - var(--edge))/var(--hud-scale)));
+  max-height:calc((100dvh - var(--hud-top) - var(--hud-bottom) - 16px)/var(--hud-scale) - var(--hud-size));
+  transform:scale(var(--hud-scale));transform-origin:top right;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  background:var(--hud-panel);z-index:5;padding:9px;border-radius:8px;animation:hud-pop .16s ease-out;
+}
+@keyframes hud-pop {from{opacity:0;translate:0 -6px}}
+#hudShortcuts,#hudFooter {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+#game #hudShortcuts #run {backdrop-filter:none}
+#game:has(#hudPopup:not([hidden])) #identity {visibility:hidden}
+#hudFooter {border-top:1px solid #fff3;margin-top:8px;padding-top:8px}
+#game #hudPopup button {display:flex;position:static;align-items:center;justify-content:flex-start;min-height:43px;width:100%;height:auto;gap:9px;
+  margin:0;max-width:none;padding:8px 10px;border:0;border-radius:5px;box-shadow:none;background:transparent;color:#fff;font-weight:500;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+#game #hudPopup button svg {color:#d6e9e6;width:18px;height:18px}
+#game #hudPopup :is(#hudFooter,#hudPreferences) button svg {color:var(--gold)}
+#game #hudPopup button.active {background:#ffe0a521;color:var(--gold)}
+#hudShortcuts :is(#view,#bike,#run):after {content:attr(title)}
+#game #hudPopup #view {font-size:0;gap:0}
+#game #hudPopup #view:after {font-size:14px;margin-left:9px}
+#hudPreferences {padding:0 6px 6px}
+#game #hudPopup #hudBack {padding-left:0;font-size:16px;font-weight:bold}
+#hudPreferences label {display:flex;align-items:center;min-height:44px;gap:8px;font-size:14px;border-top:1px solid #ffffff1c;cursor:pointer}
+#hudPreferences input {margin:0 0 0 auto;cursor:pointer;accent-color:var(--gold)}
+#hudPreferences [type=range] {flex:1;min-width:0;max-width:125px;touch-action:pan-y}
+#hudPreferences output {font:13px monospace;width:4ch;text-align:right;color:var(--gold)}
+#hudPreferences [role=switch] {appearance:none;border-radius:20px;padding:3px;width:39px;height:24px;background:#fff4}
+#hudPreferences [role=switch]:before {display:block;content:'';width:18px;height:18px;background:white;border-radius:50%;transition:translate .14s}
+#hudPreferences [role=switch]:checked {background:var(--gold)}
+#hudPreferences [role=switch]:checked:before {translate:15px;background:#183638}
+#hudContext {position:absolute;top:calc(var(--hud-top) + (var(--hud-size) + 4px)*var(--hud-scale) + 10px);right:var(--hud-side);display:flex;gap:8px;transform:scale(var(--hud-scale));transform-origin:right top}
+#game #hudContext .glass {position:static;width:var(--hud-size);height:var(--hud-size)}
+#game #actions {display:flex;right:var(--hud-side);bottom:var(--hud-bottom);gap:9px;transform:scale(var(--hud-scale));transform-origin:right bottom}
+#game #actions button {width:48px;height:48px}
+#game #actions button.active {color:#163c36;background:var(--gold)}
+#game #actions #brake:active {background:#aa402f}
+#game #actions #transport {touch-action:none;-webkit-touch-callout:none}
+#game #actions #transport svg {width:23px;height:23px}
+body:not(.hud-touch) #game :is(#stick,#brake,#jump) {display:none}
+.hud-touch #game #stick {display:grid;position:absolute;place-items:center;width:108px;height:108px;left:max(19px,env(safe-area-inset-left));bottom:var(--hud-bottom);
+  border-radius:50%;background:#102e3d47;box-shadow:inset 0 0 16px #08212645;border:1px solid #ffffff78;touch-action:none;transform:scale(var(--hud-scale));transform-origin:left bottom}
+.hud-touch #stick span {width:44px;height:44px;background:#fffd;border-radius:50%;box-shadow:0 2px 7px #09213544}
+.hud-touch #game #jump {display:flex}
+#game #speed {bottom:calc(var(--hud-bottom) + var(--hud-scale)*60px);right:var(--hud-side);transform:scale(var(--hud-scale));transform-origin:right bottom}
+#game #interact,#game #hudNotice {position:absolute;bottom:calc(var(--hud-bottom) + var(--hud-scale)*66px);right:var(--hud-side);left:auto;translate:none;max-width:min(82%,430px);width:max-content;
+  height:auto;min-height:42px;padding:9px 15px;text-align:left;font-weight:600;font-size:14px;line-height:1.4;border-radius:26px;border-color:#ffdb8999;transform:scale(var(--hud-scale));transform-origin:right bottom}
+#game #speed:not([hidden])~#interact {bottom:calc(var(--hud-bottom) + var(--hud-scale)*107px)}
+#game #hudNotice {left:50%;right:auto;translate:-50%;transform-origin:center bottom;bottom:31%;z-index:6;pointer-events:none}
+#game #osm {bottom:max(4px,env(safe-area-inset-bottom));right:var(--hud-side);font-size:10px}
+.hud-hidden #game>:not(#scene,#load,#study),.studying #game :is(#hudBar,#hudPopup,#hudContext,#actions,#stick,#speed,#interact),
+.lookout #game #actions,.lookout #game #stick {display:none!important}
+@media(hover:hover){
+  #game #hudBar button:hover,#game #hudPopup button:hover {background:#ffffff20;color:var(--gold)}
+  #game :is(#hudContext,#actions) .glass:hover,#game #interact:hover {background:#163837de;border-color:#fff9}
+}
+@media(max-width:540px),(max-height:520px){
+  #game {--hud-size:37px;--edge:12px}
+  #game #identity {top:calc(var(--hud-top) + var(--hud-scale)*48px)}
+  #identity h1 {font-size:19px}
+  #hudBar #time {min-width:70px;padding:0 5px 0 8px;font-size:13px}
+  #game #actions button {width:45px;height:45px}
+  #game #interact {bottom:calc(var(--hud-bottom) + var(--hud-scale)*113px);font-size:13px}
+  .hud-touch #game #stick {width:92px;height:92px;left:max(12px,env(safe-area-inset-left))}
+}
+@media(max-width:380px){
+  #game {--hud-size:35px}
+  #game #hudBar,#game #actions,.hud-touch #game #stick {transform:scale(min(1,var(--hud-scale)))}
+  #game #hudPopup button {padding:7px 5px;gap:5px;font-size:13px}
+  #game #hudPopup #view:after {font-size:13px;margin-left:5px}
+}
+
+/* The fan and the full wheel share the same hit angles and SVG segments. */
+#rideWheel {position:fixed;inset:0;z-index:7;background:#06191e52;touch-action:none;cursor:default;animation:ride-in .16s ease-out}
+.ride-dial {position:absolute;left:var(--cx);top:var(--cy);width:0;height:0;animation:ride-grow .17s ease-out}
+.ride-dial>svg {position:absolute;inset:0;width:1px;height:1px;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 8px #041d2252)}
+.ride-dial>svg>path {fill:#0b232ce3;stroke:#ffffff57;stroke-width:1.1;transition:fill .09s}
+.ride-dial>svg>path.chosen {fill:#f6cf7c;stroke:#fff7dc}
+.ride-dial button,.ride-preview {position:absolute;translate:-50% -50%;flex-direction:column;justify-content:center;align-items:center;display:flex;gap:6px;white-space:nowrap;font-weight:600;font-size:15px}
+.ride-dial button {width:calc(var(--radius)*.44);height:calc(var(--radius)*.36);transition:scale .1s,color .1s}
+.ride-dial :is(button,.ride-preview) svg {width:calc(var(--radius)*.154);height:calc(var(--radius)*.154);stroke-width:1.6;pointer-events:none}
+.ride-dial button[aria-current] {color:var(--gold)}
+.ride-dial button[aria-pressed=true] {color:#112f33;scale:1.11}
+.ride-preview {pointer-events:none;width:calc(var(--radius)*.72);height:calc(var(--radius)*.72);border-radius:50%;background:#0a2129e8;color:var(--gold);border:1px solid #ffe8b664}
+.ride-fan .ride-preview {left:calc(var(--radius)*-.2);top:calc(var(--radius)*-.2);width:calc(var(--radius)*.37);height:calc(var(--radius)*.37);font-size:13px;gap:3px}
+.ride-fan .ride-dial button {width:calc(var(--radius)*.19);height:calc(var(--radius)*.19)}
+.ride-fan :is(button,.ride-preview) svg {width:calc(var(--radius)*.114);height:calc(var(--radius)*.114)}
+#rideWheel.ride-closing {animation:ride-in .13s reverse both;pointer-events:none}
+.ride-closing .ride-dial {animation:ride-grow .13s reverse both}
+.choosing-ride #game :is(#hudBar,#stick,#speed,#interact,#actions button:not(#transport)) {opacity:0;pointer-events:none}
+@keyframes ride-in {from{opacity:0}to{opacity:1}}
+@keyframes ride-grow {from{scale:.78}to{scale:1}}
+@media(prefers-reduced-motion:reduce){
+  #game :is(#rideWheel,.ride-dial,#hudPopup) {animation:none}
+  #game :is(#hudBar,#stick,#actions,#interact,.ride-dial button) {transition:none}
+}

@@ -111,5 +111,5 @@ export function encounters({state,panel,cmd,close,start}){
     }[id]
     show(title,say(name,text),[['join',action,()=>play(id)],['leave','下次再来',close]])
   }
-  return {open,cat,eligible}
+  return {open,cat,eligible,exam,volunteer}
 }

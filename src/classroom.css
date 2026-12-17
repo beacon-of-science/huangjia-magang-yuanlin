@@ -1,0 +1,45 @@
+#classroom { --sea:#136853; --mist:#e1ede9; color:#173d39 }
+#classroom svg { width:19px; height:19px }
+.class-switches { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(184px,100%),1fr)); gap:0 22px }
+.class-switches label { display:flex; align-items:center; justify-content:space-between; min-height:55px; border-bottom:1px solid #d7e1dc; cursor:pointer; font-size:15px }
+.class-switches input { appearance:none; margin:0; width:39px; height:24px; padding:3px; border-radius:20px; background:#86968f; cursor:pointer }
+.class-switches input:before { content:''; display:block; width:18px; height:18px; background:white; border-radius:50%; transition:transform .15s }
+.class-switches input:checked { background:var(--sea) }
+.class-switches input:checked:before { transform:translateX(15px) }
+.class-stage { border-bottom:4px solid #c49863; padding:7px; margin:0 auto 16px; width:62%; background:#26564f; text-align:center; color:white; font-weight:600 }
+.class-seating { display:grid; grid-template-columns:1fr 1fr; gap:24px }
+.class-seating>div { display:grid; gap:5px; grid-template-columns:repeat(var(--cols),minmax(0,1fr)) }
+.class-seating button { background:var(--mist); height:37px; border-bottom:3px solid #79a499; border-radius:4px; font:600 14px Consolas,monospace }
+.class-seating button:hover,.class-seating button:focus-visible { background:var(--sea); color:white }
+.class-tools,.class-pen,.class-chalk,.class-text,.class-modes { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.class-tools { justify-content:space-between }
+.class-tools select,.class-text input { font:inherit; padding:6px; min-width:0; border:1px solid #93b4a9; border-radius:5px; background:white; color:inherit; height:38px }
+.class-tools input { accent-color:var(--sea); max-width:100px }
+.class-text input { flex:1 }
+.class-pen button,.class-chalk button,.class-modes button { width:36px; height:36px; border-radius:5px; background:var(--mist) }
+.class-chalk button { background:#294b45 }
+.class-chalk button:before { content:''; width:20px; height:20px; border-radius:50%; background:var(--chalk) }
+.class-chalk button[aria-pressed=true] { outline:2px solid #cc8b38; outline-offset:1px }
+.class-pen button:disabled { opacity:.45; cursor:default }
+#classroom :is(.class-pen,.class-modes,.class-bones) button[aria-pressed=true] { background:var(--sea); color:white }
+.class-slate { margin:12px auto; width:min(100%,59dvh); border:4px solid #b99365; touch-action:none }
+.class-slate canvas { width:100%; height:auto; cursor:crosshair }
+.class-model { display:grid; grid-template-columns:1fr 1fr; gap:20px }
+.class-specimen { position:relative; height:min(60dvh,510px); min-height:250px }
+.class-specimen canvas { width:100%; height:100%; touch-action:none; cursor:grab }
+.class-specimen .class-pen { position:absolute; bottom:8px; right:8px; flex-direction:column }
+.class-modes button { flex:1; font-size:15px }
+.class-bones { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+.class-lesson h3 { font-size:18px; margin:18px 0 12px }
+.class-lesson p { line-height:1.7; font-size:15px; min-height:3.4em; margin:12px 0 }
+@media(max-width:760px){
+  .class-seating,.class-model { grid-template-columns:1fr; gap:12px }
+  .class-seating>div { gap:3px }
+  .class-seating button { font-size:12px }
+  .class-seating>div:before { content:'左区'; grid-column:1/-1; font-size:14px; font-weight:600 }
+  .class-seating>div+div:before { content:'右区' }
+  .class-specimen { height:38dvh }
+  .class-lesson h3 { margin:10px 0 }
+  .class-switches { grid-template-columns:1fr 1fr; gap:0 10px }
+  .class-switches label { font-size:14px }
+}

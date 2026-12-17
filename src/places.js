@@ -1,6 +1,7 @@
 import sources from '../sources.json'
 import {markedGates} from './sketch.js'
-import {scenicPoints,deyue} from './layout.js'
+import {scenicPoints,deyue,ruyiPassage} from './layout.js'
+import {bank,market,seven} from './commerce-catalog.js'
 import {teachingRooms} from './teaching-rooms.js'
 import {homes,catView} from './campus-cats.js'
 import {swanView} from './black-swans.js'
@@ -36,7 +37,7 @@ export const sites=[
   ['秋实堂三栋','lab',teachingRooms[19]],['秋实堂四栋','lab',teachingRooms[20]],['秋实堂五栋','lab',teachingRooms[21]],
   ['凌云塔','tower',['塔下展厅','校史陈列室','观景台']],
   ['康复楼','class',['阶梯教室','示教室','阅览室']],
-  ['如意坊','shop',['一楼 7-Eleven','一楼饼屋','二楼小吃街']],
+  ['如意坊','shop',[seven,'一楼饼屋','二楼小吃街',market,bank]],
   ['倚水居门诊部','clinic',['候诊区','服务台']],
   ...['春草园南座','学生公寓 B','学生公寓 C','春风园中座','学生公寓 E','春风园南座','学生公寓 G'].map(name=>[name,'dorm']),
   ['春华堂塔楼','class',['共享自习室','研讨室']],['秋实堂塔楼','lab',labs],
@@ -46,6 +47,12 @@ export const sites=[
   ['第二食堂','food',['一楼餐厅','二楼餐厅']],['教职工周转房','staff',['公共休息厅','接待室']],['学生宿舍','dorm'],
   ['学术厅','hall',['学术报告厅','会前休息区']]
 ].map(([name,type,rooms],id)=>({name,type,rooms,id,via:markedGates.get(id)?.approach,...(id===22?{x:towerLanding[0],z:towerLanding[1],yaw:heading(towerLanding,tower)}:entrance(id))}))
+// The existing shopDoor still serves 7-Eleven. These two approaches line up with
+// ruyiShops in residence-portals.js, measured in the south porch's local frame.
+export const commerceDoors=[[-8.92,bank],[11.28,market]].map(([offset,room])=>{
+  const [x,z]=ruyiPassage.at(offset,2.26)
+  return {x,z,room}
+})
 const mid=mixPoint(...hong.points,.5)
 export const danceRoom='一楼舞房'
 export function teachingFloor(name){

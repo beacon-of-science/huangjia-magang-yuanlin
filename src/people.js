@@ -3,6 +3,11 @@ import {joint} from './avatar-mesh.js'
 import {makeStudent,upper,fore} from './avatar-student.js'
 import {accessories,bicycle} from './avatar-gear.js'
 import {gearRatio,hipY,hipZ,legPose,solveLeg,soleOffset} from './cycling.js'
+import {playerMotion} from './avatar-motion.js'
+import {animatedStudent,avatarReady} from './avatar-runtime.js'
+import {gaitPhase} from './avatar-gait.js'
+export {gaitPhase}
+export {prepareAvatar,swimRootDepth} from './avatar-runtime.js'
 
 const {clamp,smoothstep}=T.MathUtils
 const aim=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3(),pole=new T.Vector3()
@@ -37,13 +42,21 @@ function step(angles,height,stride,swing,forward,run,jump,side){
 
 export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,rider=false){
   const root=joint(scene,''),frame=joint(root,'RiderFrame')
-  const {body,head,limbs,face}=makeStudent(frame,shirt,bag,hero,variant)
+  const rig=makeStudent(frame,shirt,bag,hero,variant)
+  const {body,head,limbs,face}=rig
   const blinkPeriod=3.65+(variant%5)*.36
   const cycle=hero||rider?bicycle(frame):null
   const {umbrella,shade}=accessories(root,hero,variant)
-  let lastTime=-Infinity,lastYaw=0,turn=0,wasRowing=false
+  const avatar=hero?animatedStudent(root,frame,rig,shirt):null
+  const pedestrian=!hero&&avatarReady()
+  const motion=hero||pedestrian?playerMotion(root,rig,umbrella,shade,(limb,target,pitch)=>{
+    aim.copy(target);orientation.setFromEuler(euler.set(0,0,Math.PI/2))
+    reach(body,limb,pitch)
+  }):null
+  let lastTime=-Infinity,lastYaw=0,turn=0,wasRowing=false,npcTime=-Infinity,npcPhase=variant
+  const npcOptions={}
 
-  function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false,stairFloor=null){
+  function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false,stairFloor=null,walking=null){
     const sin=Math.sin(phase),cos=Math.cos(phase),idle=Math.sin(t*2.7)
     const amp=smoothstep(v,0,1.45),run=smoothstep(v,3.25,6.55)
     const stride=sin*amp,swing=cos*amp,air=clamp(jump,0,1)
@@ -65,9 +78,30 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       for(const pedal of cycle.pedals)pedal.rotation.x=phase
     }
     // Preserve explicit shadow hiding by the GLB exporter.
-    if(wasRowing!==rowing){shade.visible=!rowing;wasRowing=rowing}
+    const hideShadow=!!(rowing||walking?.swim)
+    if(wasRowing!==hideShadow){shade.visible=!hideShadow;wasRowing=hideShadow}
     shade.position.set(0,.032-jump,0);shade.scale.setScalar(1+jump*.27)
     umbrella.visible=raining&&!riding&&!rowing&&!seated
+    const blink=(t+variant*1.71)%blinkPeriod
+    face.morphTargetInfluences[0]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
+    if(motion&&(walking||pedestrian&&v>0)&&!riding&&!rowing&&!seated){
+      if(pedestrian&&!walking){
+        const dt=t-npcTime
+        if(dt>0&&dt<.3)npcPhase+=gaitPhase(v*dt/root.scale.x,v)
+        else npcPhase=phase
+        npcTime=t;phase=npcPhase
+      }
+      if(walking?.swim&&avatar&&!walking.forceRig){
+        motion.reset();umbrella.visible=false;shade.visible=false
+      }else motion.update(t,phase,v,jump,stairFloor,walking||npcOptions)
+      if(avatar){
+        if(!walking.forceRig&&(walking.swim||!motion.posing&&!umbrella.visible))avatar.update(t,phase,v,jump,stairFloor,walking)
+        else avatar.reset()
+      }
+      return
+    }
+    avatar?.reset()
+    motion?.reset()
 
     let height,z=0,reachZ=0,flight=0
     if(rowing){
@@ -98,8 +132,6 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       body.rotation.set(-.041*amp-.142*run-.11*air,-.109*stride,.027*swing)
     }
     body.position.set(0,height-.01+idle*.004,z)
-    const blink=(t+variant*1.71)%blinkPeriod
-    face.morphTargetInfluences[0]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
     head.rotation.set(seated?-.145+.028*Math.sin(t*1.7):-body.rotation.x*.83,
       -.72*body.rotation.y+.062*Math.sin(t*.94)+turn*.15,-.66*body.rotation.z-turn*.081)
     umbrella.position.set(.29,2.08+height-.902,-.286)
@@ -174,5 +206,5 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     }
   }
   animate(0,0,0,false,0)
-  return {root,animate,fall}
+  return {root,animate,fall,avatar}
 }

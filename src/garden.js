@@ -131,6 +131,7 @@ export function garden(k){
   })
   const banner=new T.MeshLambertMaterial({map:flag,side:T.DoubleSide})
   function lamp(x,z,festive){
+    k.register?.('lamp',x,z,.36,.36)
     cyl(0x304441,x,2.44,z,.07,5);cyl(0x29403d,x,.4,z,.16,.86)
     cyl(0xe8af5c,x,4.9,z,.13,.13);orb(0xfff4ca,x,5.23,z,.31,.34,.31)
     cyl(0x293d39,x,5.56,z,.26,.09);wall(x,z,.27,.27,5.4)
@@ -222,7 +223,12 @@ export function garden(k){
     const arena=z> -6&&z<39&&Math.abs(x-471)<16
     const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045
     plantingStride(14,flowers)
+    // Keep the seeded scatter sequence while checking the entire trunk footprint.
+    for(const dx of [-.24,.24])for(const dz of [-.24,.24]){
+      if(!contains(boundary,x+dx,z+dz)||wet(x+dx,z+dz))return
+    }
     treePositions.push([x,z,h,flowers])
+    if(h>2.5)wall(x,z,.32,.32,h*.49)
   }
   for(const lane of lanes.filter(r=>!r.foot&&!r.bridge))for(let i=1;i<lane.points.length;i++){
     const [x,z]=lane.points[i-1],[u,v]=lane.points[i],d=Math.hypot(u-x,v-z)

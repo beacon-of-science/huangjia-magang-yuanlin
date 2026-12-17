@@ -275,9 +275,9 @@ export function shopInterior(k,{box,wall,sign,solid,plant}){
     }
     k.local(side*7.34,z,1,1,1,()=>{
       solid(0xe7d6bc,0,-.195,3.58,.38,2.21)
-      stock(k,0,.19,3.52,5,z>0?1:4)
+      stock(k,0,.19,3.52,5,z>0?1:4,side>0&&z<0)
       wall(0,.2,3.58,.43,2.21)
-      sign(z>0?'休闲零食':'方便食品',0,2.18,.315,2.33,.36,0,true)
+      sign(side<0?(z>0?'日用百货':'方便食品'):(z>0?'牛奶面包':'冷藏饮料'),0,2.18,.415,2.33,.36,0,true)
     },side*Math.PI/2,zone)
   }
   return [0,-2.14]

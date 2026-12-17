@@ -28,10 +28,25 @@ export function rowingBoat(scene,k){
     plank(arm,0xfcce70,1.65*s,0,0,.57,.056,.23);oars.push([arm,s])
   }
   plank(root,0xe2a666,0,.37,0,1.22,.13,.46)
+  const wakes=Array.from({length:6},()=>{
+    const ring=new T.Mesh(new T.RingGeometry(.96,1,40),new T.MeshBasicMaterial({color:0xdbfff6,transparent:true,depthWrite:false}))
+    ring.rotation.x=-Math.PI/2;scene.add(ring);ring.visible=false
+    return ring
+  })
+  let last=-1
   return function update(state,heading,t,phase){
     if(state.boat)root.position.copy(state.pos)
     else root.position.set(mooring[0],waterLevel+.064+.016*Math.sin(t*1.35),mooring[1])
     root.rotation.set(.018*Math.cos(t*1.9),state.boat?-heading:0,.029*Math.sin(t*1.53),'YXZ')
+    const index=Math.floor(t*3)
+    if(index!==last&&state.boat&&state.speed>.15){
+      const ring=wakes[index%wakes.length];last=index;ring.visible=true;ring.userData.start=t
+      ring.position.set(root.position.x-Math.sin(heading)*1.3,waterLevel+.035,root.position.z+Math.cos(heading)*1.3)
+    }
+    for(const ring of wakes)if(ring.visible){
+      const f=(t-ring.userData.start)/1.9
+      ring.visible=f<1;ring.scale.setScalar(.48+1.64*f);ring.material.opacity=.45*(1-f)
+    }
     for(const [arm,s] of oars){
       arm.rotation.y=s*.54*Math.sin(phase);arm.rotation.z=-s*(.32+.136*Math.cos(phase))
     }

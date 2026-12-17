@@ -1,4 +1,5 @@
-import {student,fallDuration} from './people.js'
+import {student} from './people.js'
+import {knockdown} from './knockdown.js'
 import {ground,hong,mixPoint,yiCourt} from './layout.js'
 import {crankAngle} from './cycling.js'
 
@@ -33,20 +34,22 @@ const visitors=new Map([[1,0],[6,1],[10,2],[12,3],[19,4]])
 const roles=[0,1,2,3,4,5,6,7,8,0,2,4,0,2,1,6,2,8,3,9,10,9,7,4,1,8,10,7,9,4,2,6,3,9]
 // Sweep the relative movement of both bodies. A fast rider can cross a
 // pedestrian's entire diameter in one frame at a busy intersection.
-export function impact(a,b,c,d,dt,bike,rider){
-  if(dt<=0||dt>.1||Math.abs(b.y-d.y)>.66)return null
+export function impact(a,b,c,d,dt,bike,rider,car=false){
+  if(dt<=0||dt>.13||Math.abs(b.y-d.y)>.66)return null
   const x=c.x-a.x,z=c.z-a.z,dx=b.x-a.x-(d.x-c.x),dz=b.z-a.z-(d.z-c.z)
   const travel2=dx*dx+dz*dz,dot=x*dx+z*dz
-  if(dot<=0||travel2<(3.75*dt)**2)return null
-  const radius=bike||rider?.705:.527,u=Math.min(1,dot/travel2)
+  if(dot<=0||travel2<((bike||rider?1.15:3.75)*dt)**2)return null
+  const radius=car?1.46:bike||rider?.79:.527,u=Math.min(1,dot/travel2)
   if((x-u*dx)**2+(z-u*dz)**2>radius*radius)return null
   const direct=dot/(dt*Math.max(.01,Math.hypot(x,z)))
   const playerSpeed=Math.hypot(b.x-a.x,b.z-a.z)/dt
-  if(direct<3.6||!bike&&!rider&&playerSpeed<5.1)return null
-  return {side:x*dz-z*dx<0?-1:1,player:rider||(!bike&&direct>6.9),other:bike||playerSpeed>5.1}
+  if(direct<(bike||rider?.94:3.6)||!bike&&!rider&&playerSpeed<5.1)return null
+  const force=Math.min(17,(Math.sqrt(travel2)/dt*.32+direct*.68)*(car?1.23:rider?1.14:1))
+  return {side:x*dz-z*dx<0?-1:1,player:rider||!car&&force>3,other:bike||playerSpeed>5.1,
+    force,dx:dx/dt,dz:dz/dt}
 }
 
-export function campusLife(scene){
+export function campusLife(scene,world){
   const people=walks.map((points,i)=>{
     const riding=i>=23&&i<=27
     const person=student(scene,shirts[i%shirts.length],[0x553c34,0x283449,0x395553,0x6e4251][i%4],false,i+1,riding)
@@ -65,9 +68,13 @@ export function campusLife(scene){
   function update(t,state,previous,dt){
     let playerHit=null
     people.forEach((s,i)=>{
-      const elapsed=t-s.fallAt
-      if(elapsed<fallDuration){
-        s.fall(t,elapsed,s.side,s.riding)
+      const density=(s.riding?state.trafficDensity:state.crowdDensity)??1
+      if(state.quiet||((i*17+3)%37)/37>=density){s.root.visible=false;return}
+      if(!s.root.visible&&t<s.nextCheck)return
+      if(s.reaction){
+        if(s.reaction.update(t,dt)){
+          s.reaction=null;s.down=false;s.returnFrom=s.root.position.clone();s.recovered=t
+        }
         return
       }
       const time=t-s.delay
@@ -75,27 +82,39 @@ export function campusLife(scene){
       const section=s.sections.find(q=>progress<=q.end)||s.sections.at(-1)
       const {a,b,start,length}=section,[x,z]=mixPoint(a,b,(progress-start)/length)
       const active=s.root.visible
-      s.root.visible=(state.night<.8||i%3===0)&&Math.hypot(state.pos.x-x,state.pos.z-z)<76
+      const distance=Math.hypot(state.pos.x-x,state.pos.z-z)
+      const late=state.hour<5.5||state.hour>22.5
+      s.root.visible=(!late||i%7===0)&&(state.night<.8||i%3===0)&&distance<([38,55,76,98][state.quality]??76)
+      s.nextCheck=t+Math.min(.64,distance/240)
       if(!s.root.visible)return
       s.previous.copy(s.root.position)
       s.root.position.set(x,ground(x,z),z)
+      if(s.returnFrom){
+        const u=Math.min(1,(t-s.recovered)/2.6)
+        s.root.position.lerp(s.returnFrom,1-u)
+        if(u===1)s.returnFrom=null
+      }
       s.root.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1])+(u<1?0:Math.PI)
       s.down=false
       if(active&&previous&&!playerHit&&t>s.protectedUntil&&s.previous.distanceToSquared(s.root.position)<1){
-        const hit=impact(previous,state.pos,s.previous,s.root.position,dt,state.mode!=='walk',s.riding)
+        const hit=impact(previous,state.pos,s.previous,s.root.position,dt,state.mode!=='walk',s.riding,state.mode==='car')
         if(hit){
-          s.protectedUntil=t+fallDuration+1.25
+          s.protectedUntil=t+4.6
           if(hit.player||state.mode==='car')playerHit=hit
           if(hit.other){
             state.memory?.set('incident')
-            s.fallAt=t;s.side=-hit.side;s.delay+=fallDuration;s.down=true
+            s.down=true
             s.root.rotation.y=Math.atan2(state.pos.x-previous.x,previous.z-state.pos.z)
-            s.fall(t,0,s.side,s.riding);return
+            s.reaction=knockdown(s,world,{x:hit.dx,z:hit.dz},hit.force,-hit.side)
+            s.delay+=s.reaction.duration;return
           }
         }
       }
       const phase=s.riding?crankAngle(time*s.speed/s.root.scale.x):time*s.speed*3.16
-      s.animate(t,phase+i,s.speed,s.riding,0,false,state.weather===2)
+      if(!active||distance<21||t>=s.nextPose){
+        s.animate(t,phase+i,s.speed,s.riding,0,false,state.raining??[2,4,5,7].includes(state.weather))
+        s.nextPose=t+(distance>40?.125:.065)
+      }
     })
     return playerHit
   }

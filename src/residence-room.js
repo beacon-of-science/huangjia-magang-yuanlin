@@ -1,6 +1,45 @@
+import * as T from 'three'
+
+function furnishing(k,controls,id,label,palette,initial){
+  const colors=palette.map(c=>'#'+c.toString(16).padStart(6,'0'))
+  const mat=new T.MeshLambertMaterial({color:initial})
+  const control={id,label,colors,type:'color',active:true,get value(){return '#'+mat.color.getHexString()},
+    set(value){if(/^#[\da-f]{6}$/i.test(value))mat.color.set(value);return control.value},
+    toggle(){return control.set(colors[(colors.indexOf(control.value)+1)%colors.length])}}
+  controls.push(control)
+  return (x,y,z,w,h,d)=>{
+    const part=k.mesh(new T.BoxGeometry(w,h,d),mat,x,y,z)
+    part.name=id
+    return part
+  }
+}
+
+// The resting pose faces -Z on both sides of the aisle. Gather the cloth at
+// that end independently of which way the cupboard and ladder are mirrored.
+function curtain(k,ctx,x,z,side,number,material){
+  const cloth=new T.PlaneGeometry(1.9,.792,80,1).translate(.95,0,0)
+  const p=cloth.attributes.position
+  for(let i=0;i<p.count;i++)p.setZ(i,.018*Math.sin(i%81*Math.PI/2))
+  cloth.computeVertexNormals()
+  const panel=k.mesh(cloth,material,x-side*.453,2.454,z-.95)
+  panel.name='Bed curtain '+number
+  panel.rotation.set(side<0?Math.PI:0,-Math.PI/2,0,'YXZ')
+  panel.scale.x=.054
+  ctx.updates.push((t,dt)=>{
+    panel.scale.x=T.MathUtils.damp(panel.scale.x,ctx.bedCurtains.active?.054:1,8,dt)
+  })
+}
+
 // Clear openings from the dimensioned photo in SMU's 2024 student guide.
 // Local u runs along the bed, v from the back panel towards the aisle.
-export function bedDesk({box,cyl},x,z,side,accent,colors){
+export function bedDesk(k,x,z,side,accent,colors,ctx,number){
+  const {box,cyl}=k,{controls,locations,site}=ctx
+  const quilt=furnishing(k,controls,'bed'+number,number+' 号床品',colors,accent)
+  const finishes=[0xe6be8e,0xbb8459,0xe2d4b9,0x7a5646,0x89a6a0,0x9eafc9]
+  const deskTop=furnishing(k,controls,'desk'+number,number+' 号书桌',finishes,finishes[site.id%4])
+  const cover=quilt(x,1.985,z-.22,.89,.13,1.42)
+  quilt(x,2.083,z-.75,.88,.065,.33)
+  box(0xeee5d0,x,2.119,z-.81,.877,.009,.042)
   const oak=0xd6a574,edge=0xf0cc98,back=0xaf794b,metal=0x606a6c
   const panel=(color,u,y,v,w,h,d)=>box(color,x+side*(.46-v),y,z+side*u,d,h,w)
   const t=.016,left=-.955,divider=left+.34+t,right=divider+.93+t,end=right+.56+t
@@ -11,7 +50,7 @@ export function bedDesk({box,cyl},x,z,side,accent,colors){
     panel(oak,u,full?top/2:(top+desk)/2,full?.30:.155,t,full?top:top-desk,full?.60:.31)
   }
   const narrow=left+(t+.34)/2,wide=divider+(t+.93)/2,wardrobe=right+(t+.56)/2
-  panel(edge,(left+right)/2,desk-.012,.30,right-left,.024,.60)
+  deskTop(x+side*.16,desk-.012,z+side*(left+right)/2,.6,.024,right-left)
   for(let i=1;i<=2;i++){
     panel(edge,narrow,desk+i*(.33+t)-t/2,.155,.34,t,.31)
     panel(edge,wide,top-i*(.26+t)+t/2,.155,.93,t,.31)
@@ -32,6 +71,11 @@ export function bedDesk({box,cyl},x,z,side,accent,colors){
   for(let i=0;i<5;i++)panel(colors[4-i],wide+.19+i*.044,top-.44,.15,.04,.172,.19)
   panel(metal,wide,.91,.346,.484,.29,.035)
   panel(0x86bfce,wide,.91,.366,.448,.254,.006)
+  panel(0xf0efe9,wide+.052,.917,.371,.275,.212,.005)
+  for(let i=0;i<7;i++)panel(i?0x7e9c9e:0xa34737,wide+.04,.99-i*.023,.375,i?.191:.13,.006,.004)
+  panel(0x202e36,wide+.32,.689,.496,.083,.018,.153)
+  panel(0x659395,wide+.32,.7,.496,.077,.005,.134)
+  k.beam(0x474447,[x-side*.036,.69,z+side*(wide+.36)],[x+side*.21,.69,z+side*(wide+.41)],.006)
   panel(metal,wide,.726,.346,.057,.096,.05)
   panel(metal,wide,.69,.495,.412,.023,.14)
   panel(accent,narrow,desk+.019,.474,.245,.038,.19)
@@ -47,10 +91,14 @@ export function bedDesk({box,cyl},x,z,side,accent,colors){
   for(const u of [-.94,-.48,0,.515])panel(metal,u,2.012,.94,.031,.51,.035)
   for(const u of [.56,.94])panel(metal,u,.883,1.024,.036,1.766,.045)
   for(let j=1;j<=5;j++)panel(edge,.75,j*.29,1.024,.38,.035,.12)
-  for(let j=0;j<6;j++)panel(accent,-.94+j*.06,2.50,.934+.025*Math.sin(j*1.6),.065,.75,.043)
+  curtain(k,ctx,x,z,side,number,cover.material)
+  for(const u of [-.955,.955])panel(0xe7e5d9,u,2.44,.502,.022,.87,.022)
+  panel(0xe7e5d9,0,2.865,.94,1.95,.024,.027)
   cyl(metal,x-side*.91,.21,z+side*wide,.047,.42)
-  panel(accent,wide,.468,1.37,.44,.074,.43)
-  panel(accent,wide,.703,1.57,.44,.45,.046)
+  deskTop(x-side*.91,.468,z+side*wide,.43,.074,.44)
+  deskTop(x-side*1.11,.703,z+side*wide,.046,.45,.44)
+  locations.push({kind:'bed',label:number+' 号床',x,y:2.055,z,yaw:0,id:'bed'+number},
+    {kind:'desk',label:number+' 号书桌',x:x-side*.91,y:.505,z:z+side*wide,yaw:side*Math.PI/2,id:'desk'+number})
   return z+side*wide
 }
 
@@ -69,6 +117,17 @@ export function balcony({box,cyl,orb,wall,sign},doors,depth,mirror=1){
     for(const s of [-1,1])box(metal,x+s*.047,.58,-4.168,.015,.123,.027)
   }
   const x=1.76*mirror
+  // Red tiled balcony and twin sinks from photos/dorm.jpeg. Mirror per wing.
+  for(const s of [-1,1])for(let i=0;i<16;i++)for(let j=0;j<7;j++){
+    box((i+j)%4?0x9f5343:0xae6453,s*2.653,.091+i*.181,-4.75+j*.289,.062,.176,.283)
+  }
+  box(metal,-2.589*mirror,1.562,-3.984,.047,.75,.93)
+  box(0xbcd2d3,-2.558*mirror,1.562,-3.984,.017,.694,.87)
+  for(let i=0;i<3;i++){
+    const u=(-1.89+i*.176)*mirror
+    cyl([0xbadddb,0xffefd3,0x5397a2][i],u,.975,-4.565,.061,.244)
+    cyl(metal,u,1.12,-4.565,.03,.055)
+  }
   for(const a of [-1,1]){
     box(0x9e4939,-.86*mirror,.39+a*.275,-4.625,3.44,.216,.099)
     for(let i=0;i<11;i++)box(0xb96651,-.86*mirror+(i-5)*.308,.39,-4.625,.079,.353,.103,[0,0,a*.73])

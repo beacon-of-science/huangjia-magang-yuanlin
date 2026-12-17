@@ -1,0 +1,384 @@
+{
+  "spec": {
+    "walk": [
+      {
+        "hz": 30,
+        "speed": 1.7,
+        "braking": 0.145,
+        "cadence": 126
+      },
+      {
+        "hz": 30,
+        "speed": 2,
+        "braking": 0.2,
+        "cadence": 133
+      },
+      {
+        "hz": 60,
+        "speed": 1.7,
+        "braking": 0.145,
+        "cadence": 126
+      },
+      {
+        "hz": 60,
+        "speed": 2,
+        "braking": 0.2,
+        "cadence": 133
+      },
+      {
+        "hz": 120,
+        "speed": 1.7,
+        "braking": 0.145,
+        "cadence": 126
+      },
+      {
+        "hz": 120,
+        "speed": 2,
+        "braking": 0.2,
+        "cadence": 133
+      }
+    ],
+    "run": [
+      {
+        "hz": 30,
+        "speed": 4.5,
+        "braking": 1.014,
+        "cadence": 175
+      },
+      {
+        "hz": 30,
+        "speed": 6.2,
+        "braking": 1.923,
+        "cadence": 194
+      },
+      {
+        "hz": 60,
+        "speed": 4.5,
+        "braking": 1.013,
+        "cadence": 175
+      },
+      {
+        "hz": 60,
+        "speed": 6.2,
+        "braking": 1.922,
+        "cadence": 194
+      },
+      {
+        "hz": 120,
+        "speed": 4.5,
+        "braking": 1.013,
+        "cadence": 175
+      },
+      {
+        "hz": 120,
+        "speed": 6.2,
+        "braking": 1.922,
+        "cadence": 194
+      }
+    ],
+    "board": [
+      {
+        "hz": 30,
+        "speed": 3.4,
+        "braking": 1.285
+      },
+      {
+        "hz": 30,
+        "speed": 6.8,
+        "braking": 5.138
+      },
+      {
+        "hz": 60,
+        "speed": 3.4,
+        "braking": 1.285
+      },
+      {
+        "hz": 60,
+        "speed": 6.8,
+        "braking": 5.138
+      },
+      {
+        "hz": 120,
+        "speed": 3.4,
+        "braking": 1.284
+      },
+      {
+        "hz": 120,
+        "speed": 6.8,
+        "braking": 5.138
+      }
+    ],
+    "bike": [
+      {
+        "hz": 30,
+        "speed": 5.1,
+        "braking": 2.204
+      },
+      {
+        "hz": 30,
+        "speed": 9,
+        "braking": 6.865
+      },
+      {
+        "hz": 60,
+        "speed": 5.1,
+        "braking": 2.204
+      },
+      {
+        "hz": 60,
+        "speed": 9,
+        "braking": 6.865
+      },
+      {
+        "hz": 120,
+        "speed": 5.1,
+        "braking": 2.204
+      },
+      {
+        "hz": 120,
+        "speed": 9,
+        "braking": 6.864
+      }
+    ],
+    "scooter": [
+      {
+        "hz": 30,
+        "speed": 6.8,
+        "braking": 3.303
+      },
+      {
+        "hz": 30,
+        "speed": 11.3,
+        "braking": 9.122
+      },
+      {
+        "hz": 60,
+        "speed": 6.8,
+        "braking": 3.303
+      },
+      {
+        "hz": 60,
+        "speed": 11.3,
+        "braking": 9.121
+      },
+      {
+        "hz": 120,
+        "speed": 6.8,
+        "braking": 3.303
+      },
+      {
+        "hz": 120,
+        "speed": 11.3,
+        "braking": 9.121
+      }
+    ],
+    "car": [
+      {
+        "hz": 30,
+        "speed": 9,
+        "braking": 4.71
+      },
+      {
+        "hz": 30,
+        "speed": 16,
+        "braking": 14.884
+      },
+      {
+        "hz": 60,
+        "speed": 9,
+        "braking": 4.709
+      },
+      {
+        "hz": 60,
+        "speed": 16,
+        "braking": 14.884
+      },
+      {
+        "hz": 120,
+        "speed": 9,
+        "braking": 4.709
+      },
+      {
+        "hz": 120,
+        "speed": 16,
+        "braking": 14.884
+      }
+    ],
+    "boat": [
+      {
+        "hz": 30,
+        "speed": 2,
+        "braking": 1.212
+      },
+      {
+        "hz": 30,
+        "speed": 4,
+        "braking": 4.849
+      },
+      {
+        "hz": 60,
+        "speed": 2,
+        "braking": 1.212
+      },
+      {
+        "hz": 60,
+        "speed": 4,
+        "braking": 4.849
+      },
+      {
+        "hz": 120,
+        "speed": 2,
+        "braking": 1.212
+      },
+      {
+        "hz": 120,
+        "speed": 4,
+        "braking": 4.848
+      }
+    ],
+    "swim": [
+      {
+        "hz": 30,
+        "speed": 1.24,
+        "braking": 0.385
+      },
+      {
+        "hz": 30,
+        "speed": 2.1,
+        "braking": 1.103
+      },
+      {
+        "hz": 60,
+        "speed": 1.24,
+        "braking": 0.384
+      },
+      {
+        "hz": 60,
+        "speed": 2.1,
+        "braking": 1.102
+      },
+      {
+        "hz": 120,
+        "speed": 1.24,
+        "braking": 0.384
+      },
+      {
+        "hz": 120,
+        "speed": 2.1,
+        "braking": 1.103
+      }
+    ]
+  },
+  "placement": {
+    "counts": {
+      "lamp": 18,
+      "sign": 8,
+      "parcel": 3,
+      "pickup": 2,
+      "bin": 4,
+      "hydrant": 3,
+      "edge": 894,
+      "curb": 894,
+      "manhole": 89,
+      "drain": 101,
+      "speedCushion": 3,
+      "bikeBay": 3,
+      "tree": 3473,
+      "bench": 52,
+      "guardPost": 2,
+      "guard": 2,
+      "entrance": 45,
+      "car": 53,
+      "bike": 23,
+      "scooter": 20,
+      "exercise": 1,
+      "patrol": 303,
+      "pedestrian": 34
+    },
+    "issues": []
+  },
+  "physics": [
+    {
+      "speed": 1.7,
+      "side": false,
+      "travel": 0.077,
+      "peak": 0,
+      "recovered": true
+    },
+    {
+      "speed": 1.7,
+      "side": true,
+      "travel": 0.077,
+      "peak": 0,
+      "recovered": true
+    },
+    {
+      "speed": 3.2,
+      "side": false,
+      "travel": 0.291,
+      "peak": 0,
+      "recovered": true
+    },
+    {
+      "speed": 3.2,
+      "side": true,
+      "travel": 0.291,
+      "peak": 0,
+      "recovered": true
+    },
+    {
+      "speed": 6,
+      "side": false,
+      "travel": 1.498,
+      "peak": 0.024,
+      "recovered": true
+    },
+    {
+      "speed": 6,
+      "side": true,
+      "travel": 1.75,
+      "peak": 0.025,
+      "recovered": true
+    },
+    {
+      "speed": 11.3,
+      "side": false,
+      "travel": 3.851,
+      "peak": 0.425,
+      "recovered": true
+    },
+    {
+      "speed": 11.3,
+      "side": true,
+      "travel": 3.724,
+      "peak": 0.438,
+      "recovered": true
+    },
+    {
+      "speed": 16,
+      "side": false,
+      "travel": 6.579,
+      "peak": 0.91,
+      "recovered": true
+    },
+    {
+      "speed": 16,
+      "side": true,
+      "travel": 6.049,
+      "peak": 0.934,
+      "recovered": true
+    }
+  ],
+  "perf": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "quality": 2,
+    "fps": 120.7,
+    "p95ms": 10,
+    "jsHeapMiB": 271,
+    "geometries": 1251,
+    "textures": 282,
+    "drawCalls": 544,
+    "triangles": 1499325
+  },
+  "errors": []
+}

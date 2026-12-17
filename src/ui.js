@@ -3,7 +3,13 @@ import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,C
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
   LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink } from 'lucide'
 import { places,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js'
-import {Scooter,CarFront,Route,GraduationCap,Zap} from 'lucide'
+import {Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit} from 'lucide'
+import {openClassroom} from './classroom.js'
+import {outfits} from './dorm.js'
+import {openAlbum} from './album.js'
+import {createCommerce} from './commerce.js'
+import {hud} from './hud.js'
+import {environmentPanel,soundscape,isRaining} from './environment.js'
 import {colleges} from './encounters.js'
 import {encounters} from './medical-story.js'
 import {comicClub} from './comic-club.js'
@@ -20,43 +26,18 @@ const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,B
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Heart,Ship,ScanEye,EyeOff,
   X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink}
 const $=s=>document.querySelector(s)
-Object.assign(icons,{Scooter,CarFront,Route,GraduationCap,Zap})
+Object.assign(icons,{Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit})
 function icon(name){return createElement(icons[name],{'aria-hidden':'true'})}
 function decorate(){
   document.querySelectorAll('[data-i]').forEach(e=>e.replaceWith(icon(e.dataset.i)))
   document.querySelectorAll('button[title]').forEach(e=>e.setAttribute('aria-label',e.title))
 }
-function soundscape(){
-  let ctx,level,last=0
-  function chime(hz=600,len=.16,vol=.09,end=hz){
-    if(!ctx||!level.gain.value)return
-    const oscillator=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
-    oscillator.frequency.setValueAtTime(hz,t);oscillator.frequency.exponentialRampToValueAtTime(end,t+len)
-    gain.gain.setValueAtTime(vol,t);gain.gain.exponentialRampToValueAtTime(.00001,t+len)
-    oscillator.connect(gain).connect(level);oscillator.start();oscillator.stop(t+len)
-  }
-  function toggle(on){
-    if(!ctx){
-      ctx=new AudioContext();level=ctx.createGain();level.connect(ctx.destination)
-      const buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate), data=buf.getChannelData(0)
-      let n=0
-      for(let i=0;i<data.length;i++){n=n*.974+.012*(Math.random()-.5);data[i]=n*(.31+.11*Math.sin(i/data.length*6.28))}
-      const wind=ctx.createBufferSource();wind.buffer=buf;wind.loop=true;wind.connect(level);wind.start()
-    }
-    ctx.resume();level.gain.value=on?1:0;chime(740)
-  }
-  function step(t,speed,bike){
-    if(speed>.6&&t-last>(bike?.25:Math.max(.22,.56-speed*.046))){chime(bike?221:103,.12,bike?.019:.083,43);last=t}
-  }
-  return {toggle,chime,step}
-}
-
 export function interfaceFor(trees,state,api){
   decorate()
-  const dialog=$('#overlay'),modal=$('#modal'),audio=soundscape()
+  const dialog=$('#overlay'),modal=$('#modal'),audio=soundscape(state)
   const close=()=>dialog.close()
   const cmd=(id,i,label,primary=false)=>`<button id="${id}" class="cmd ${primary?'primary':''}">${i?`<i data-i="${i}"></i>`:''}${label}</button>`
-  let focused='',muted=true,clearMap,atlas
+  let focused='',clearMap,atlas
   function panel(id,i,title,body,back){
     clearMap?.();clearMap=null
     api.clear();state.paused=true;focused=id
@@ -74,7 +55,7 @@ export function interfaceFor(trees,state,api){
   }
   function guard(){
     const h=state.hour,late=h<6,night=late||h>=19
-    const words=late?'宿舍已经过了门禁时间，天亮后六点开门。':h>=22?'图书馆刚闭馆，十二点前记得回宿舍。':night?'晚上湖边的石阶有点滑，走大路吧。':'同学，图书馆晚上十点闭馆，宿舍午夜门禁。'
+    const words=!state.curfew?'图书馆和宿舍全天都能去。晚上走湖边，小心台阶。':late?'宿舍已经过了门禁时间，天亮后六点开门。':h>=22?'图书馆刚闭馆，十二点前记得回宿舍。':night?'晚上湖边的石阶有点滑，走大路吧。':'同学，图书馆晚上十点闭馆，宿舍午夜门禁。'
     const collision=state.memory.get('incident')
     panel('guard','MessageCircle',night?'夜间值勤':'校园保安',`<p class="speech">${collision?'刚才有同学在路口摔倒了，过来登记一下。':words}</p><div class="foot">${cmd('bye','Check','知道了')}${collision?cmd('incident','NotebookPen','处理碰撞',true):cmd('ask','MapPin','问路')}</div>`)
     $('#bye').onclick=close
@@ -83,6 +64,7 @@ export function interfaceFor(trees,state,api){
   }
   dialog.onclick=e=>{if(e.target===dialog)close()}
   const story=encounters({state,panel,cmd,close,start:api.start})
+  const commerce=createCommerce({state,panel,cmd,close,api,audio})
   story.comic=()=>comicClub({state,panel,cmd,close})
   function studentCard(){
     $('#college span').textContent=state.memory.school||'选择性别与学院'
@@ -98,15 +80,19 @@ export function interfaceFor(trees,state,api){
         }
       }
     }
-    refresh()
+    $('#gender').insertAdjacentHTML('afterend',`<div id="shirts">${outfits.map(([name,c],i)=>`<button title="${name}" style="background:#${c.toString(16)}" data-shirt="${i}"></button>`).join('')}</div>`)
+    const swatches=document.querySelectorAll('#shirts button')
+    const mark=i=>swatches.forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
+    mark(state.memory.get('shirt')||0)
+    swatches.forEach((b,i)=>b.onclick=()=>{api.wear(i);mark(i)})
+    refresh();decorate()
     for(let i=0;i<2;i++)$('#gender'+i).onclick=()=>{api.gender(!!i);refresh()}
     colleges.forEach((_,i)=>$('#school'+i).onclick=()=>{state.memory.set('school',i);refresh()})
     $('#later').onclick=close
   }
   const modes=[['walk','Footprints','步行'],['board','Zap','滑板'],['bike','Bike','自行车'],['scooter','Scooter','小电驴'],['car','CarFront','小汽车']]
   function transport(){
-    panel('transport','Route','出行方式',`<div class="grid">${modes.map(([id,i,text])=>cmd('ride-'+id,i,text,id===state.mode)).join('')}</div><p id="rideNotice" role="status"></p>`)
-    for(const [id] of modes)$('#ride-'+id).onclick=()=>{if(api.changeMode(id))close();else $('#rideNotice').textContent='这里空间不足，请移到开阔路面。'}
+    hudControls.openTransport()
   }
   function journal(){
     const m=state.memory,entries=[]
@@ -123,13 +109,56 @@ export function interfaceFor(trees,state,api){
     entry('cup','院际五球赛',`这次上场，我投进了 ${m.get('cup')} 球。`)
     entry('trained','健身房','练完一组弯举，拧水瓶盖都觉得费劲。')
     entry('duty','路口的臂章','我在学生队值过一班岗。')
-    for(const [i,name] of ['蛋挞','墨墨','糯米','桂花'].entries()){
+    for(const [i,cat] of api.cats.entries()){
       const stage=m.get('care'+i)
-      if(stage)entries.push([name,['','它愿意让我靠近了。','志愿者送它去了动物医院。','它已经回到原来晒太阳的地方了。'][stage]])
+      if(stage)entries.push([cat.name,['','它愿意让我靠近了。','志愿者送它去了动物医院。','它已经回到原来晒太阳的地方了。'][stage]])
     }
     if(!entries.length)entries.push(['开学第一天','走到北门的时候，风里有一点桂花香。今天想去哪里，就去哪里。'])
-    panel('journal','BookOpen','校园日记',`<div class="foot lifeLinks">${cmd('mySchool','GraduationCap',m.school||'我的学生证')}${cmd('bulletin','NotebookPen','校园布告栏')}</div>`+entries.map(([title,text])=>`<section class="news"><b>${title}</b><p>${text}</p></section>`).join(''))
+    panel('journal','BookOpen','校园日记',`<div class="foot lifeLinks">${cmd('mySchool','GraduationCap',m.school||'我的学生证')}${cmd('bulletin','Flag','校园布告栏')}${cmd('playNow','Play','自由活动')}${cmd('album','Images','照片相册')}${cmd('writeDiary','NotebookPen','写日记',true)}</div><div id="personal"></div>`+entries.map(([title,text])=>`<section class="news"><b>${title}</b><p>${text}</p></section>`).join(''))
     $('#mySchool').onclick=college;$('#bulletin').onclick=bulletin
+    $('#album').onclick=()=>openAlbum({panel,cmd,close,back:journal})
+    $('#playNow').onclick=activities
+    const key='smu:diary:1'
+    let pages=[]
+    try{pages=JSON.parse(localStorage.getItem(key)||'[]').filter(p=>typeof p?.text==='string'&&typeof p.title==='string')}catch{}
+    function edit(entry){
+      const current=entry||{title:`${new Date().toLocaleDateString('zh-CN')} · ${$('#place').textContent}`,text:''}
+      panel('journal','NotebookPen','我的日记',`<form id="diaryForm"><h3></h3><textarea maxlength="4000" aria-label="日记正文" rows="8"></textarea><p role="status"></p><div class="foot">${entry?cmd('deleteDiary','Trash2','删除'):''}${cmd('saveDiary','Check','保存',true)}</div></form>`,journal)
+      const text=$('#diaryForm textarea')
+      $('#diaryForm h3').textContent=current.title;text.value=current.text;text.focus()
+      const persist=items=>{
+        try{localStorage.setItem(key,JSON.stringify(items));journal()}
+        catch{$('#diaryForm p').textContent='浏览器存储空间不足，日记未保存。'}
+      }
+      $('#diaryForm').onsubmit=e=>{
+        e.preventDefault()
+        if(!text.value.trim())return text.focus()
+        persist([{...current,text:text.value},...pages.filter(p=>p!==entry)])
+      }
+      if(entry){
+        const button=$('#deleteDiary');button.type='button'
+        button.onclick=()=>{button.textContent='确认删除';button.onclick=()=>persist(pages.filter(p=>p!==entry))}
+      }
+    }
+    $('#writeDiary').onclick=()=>edit()
+    for(const page of pages){
+      const item=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span')
+      title.textContent=page.title;text.textContent=page.text;item.className='news';item.append(title,text)
+      item.onclick=()=>edit(page);$('#personal').append(item)
+    }
+  }
+  function activities(){
+    const choices=[['dragon','景湖龙舟','Ship'],['race','田径场短跑','Footprints'],['basket','自由投篮','Flag'],['cup','院际五球赛','Flag'],['badminton','羽毛球练习','Flag'],['gym','健身房','PersonStanding'],['exercise','户外健身','PersonStanding'],['dance','舞房合练','PersonStanding'],['comic','四格漫画','NotebookPen'],['exam','心脏知识问答','Heart'],['service','支教试讲','BookOpen'],['piano','自由弹琴','Volume2']]
+    panel('activities','Play','自由活动',`<div class="grid">${choices.map(([id,label,icon])=>cmd('free-'+id,icon,label)).join('')}</div>`,journal)
+    $('.grid').insertAdjacentHTML('beforeend',cmd('free-swim','Ship','景湖游泳'));decorate()
+    $('#free-swim').onclick=()=>{close();if(state.boat||state.swim)api.travel(places[4]);api.sail(true)}
+    for(const [id] of choices)$('#free-'+id).onclick=()=>{
+      if(id==='comic')return story.comic()
+      if(id==='exam')return story.exam()
+      if(id==='service')return story.volunteer()
+      if(id==='piano')return interactAt({kind:'piano'})
+      close();api.freePlay(id)
+    }
   }
   function bulletin(){
     const m=state.memory
@@ -144,6 +173,8 @@ export function interfaceFor(trees,state,api){
       <div id="guideList"></div><p id="guideEmpty" role="status" hidden>没有相符的地点</p></div></div>
       <div class="foot">${cmd('sites','Building2','建筑与房间')}${cmd('book','BookOpen','校园日记',true)}</div>`)
     $('#sites').onclick=buildings
+    $('#sites').insertAdjacentHTML('beforebegin',cmd('open3D','Orbit','上帝视角'));decorate()
+    $('#open3D').onclick=()=>{close();api.overview()}
     atlas??=maps(trees,state)
     clearMap=atlas.full($('#bigmap'),goToGuide);decorate()
     $('#book').onclick=journal
@@ -153,11 +184,6 @@ export function interfaceFor(trees,state,api){
     panel('pause','Pause','漫游暂停',cmd('resume','Play','继续漫游',true)+cmd('atlasBtn','Map','校园地图')+cmd('home','RotateCcw','返回北门')+(document.fullscreenEnabled?cmd('full',document.fullscreenElement?'Shrink':'Expand',document.fullscreenElement?'退出全屏':'全屏'):''))
     $('#resume').onclick=close;$('#home').onclick=()=>{api.travel();close()};$('#atlasBtn').onclick=campus
     if($('#full'))$('#full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();close()}
-  }
-  function capture(){
-    const src=api.photo();audio.chime(1190,.092,.13,220)
-    panel('capture','Camera','校园留影',`<img class="capture" src="${src}" alt="校园留影"><div class="foot">${cmd('save','Download','下载照片',true)}</div>`)
-    $('#save').onclick=()=>{const link=document.createElement('a');link.download=`南医-${Date.now()}.jpg`;link.href=src;link.click()}
   }
   function buildings(){
     const categories=[['校园地标',[0,1,35,22,36,6,44]],['教学区',[2,5,16,17,18,33,3,4,19,20,21,34,23,40,39]],['生活与运动',[14,41,24,25,7,37,38,10,42]],['学生宿舍',[8,9,11,12,13,15,26,27,28,29,30,31,32,43]]]
@@ -190,8 +216,12 @@ export function interfaceFor(trees,state,api){
   function rooms(site,floor,selected=0){
     const dorm=site.type==='dorm',names=roomNames(site,floor)
     const levels=dorm?`<div class="row floors">${Array.from({length:site.block.levels},(_,n)=>cmd('floor'+(n+1),'',`${n+1} 楼`,n+1===floor)).join('')}</div>`:''
-    panel('directory','Building2',site.name,`<p class="note">${dorm?'宿舍门禁　00:00 至 06:00':''}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
+    panel('directory','Building2',site.name,`<p class="note">${dorm&&state.curfew?'宿舍门禁　00:00 至 06:00':''}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
     names.forEach((room,i)=>$('#room'+i).onclick=()=>{if(api.enter(site,room,floor)!==false)close()})
+    if(api.rooftops.has(site.id)){
+      $('#front').insertAdjacentHTML('beforebegin',cmd('rooftop','Sun','天台观景'));decorate()
+      $('#rooftop').onclick=()=>{api.rooftop(site,floor);close()}
+    }
     const wings=autumnWings.includes(site.id)?autumnWings:springWings.includes(site.id)?springWings:null
     if(wings){
       const floors=[...new Set([1,...names.map(teachingFloor).filter(Boolean),...(linksFrom(site.id).length?[2]:[])])].sort((a,b)=>a-b)
@@ -222,7 +252,7 @@ export function interfaceFor(trees,state,api){
       decorate()
     }
     if(site.type==='library'){
-      $('.note').textContent='开放时间　08:00 至 22:00'
+      $('.note').textContent=state.curfew?'开放时间　08:00 至 22:00':'全天开放'
       if(site.id===1){
         $('#front').insertAdjacentHTML('beforebegin',cmd('selectSeat','BookOpen','自助选座',true));decorate()
         $('#selectSeat').onclick=()=>selectSeat(site,state.inside?.site===site&&state.inside?.seats.length?state.inside.room:'自习室')
@@ -247,7 +277,7 @@ export function interfaceFor(trees,state,api){
   }
   function directory(){if(state.inside)rooms(state.inside.site,state.inside.floor);else if(state.lookout)rooms(sites[22],1);else buildings()}
   function auntie(){
-    const greeting=state.weather===2?'外面下雨了，先在店里歇会儿吧。':state.hour<10?'早呀！第一节课前，记得吃点热乎的。':state.hour>=18?'这么晚还去自习啊？记得早点回去休息。':'从春霖园过来的吧？饭团刚热好，豆浆也还有。'
+    const greeting=isRaining(state)?'外面下雨了，先在店里歇会儿吧。':state.hour<10?'早呀！第一节课前，记得吃点热乎的。':state.hour>=18?'这么晚还去自习啊？记得早点回去休息。':'从春霖园过来的吧？饭团刚热好，豆浆也还有。'
     panel('talk','MessageCircle','红阿姨',`<p class="speech" id="reply"></p><div class="grid">${cmd('breakfast','Sun','来份饭团和豆浆')}${cmd('askTree','MapPin','许愿树在哪儿？')}${cmd('askStudy','BookOpen','去图书馆自习')}${cmd('bye','Check','谢谢阿姨')}</div>`)
     dialog.className='compact';$('#reply').textContent=greeting
     $('#breakfast').onclick=()=>{
@@ -297,11 +327,109 @@ export function interfaceFor(trees,state,api){
       ['Lina','I’m sketching the campus. Is there a good view of the tower?','我在画校园速写，哪里能看见凌云塔？',6]
     ][i]
     const known=state.memory.get('visitor'+i)
-    const answer=['开放时间是早八点到晚十点。','去图书馆西阶吧。','去景湖东阶看看吧。','我帮你标出春华堂。','我带你找凌云塔。'][i]
+    const answer=[state.curfew?'开放时间是早八点到晚十点。':'全天开放。','去图书馆西阶吧。','去景湖东阶看看吧。','我帮你标出春华堂。','我带你找凌云塔。'][i]
     panel('visitor','MessageCircle',name+' · 国际访客',`<p class="speech" lang="en">${known?'Good to see you again! ':''}${line}</p><p class="note">${meaning}</p><div class="foot">${cmd('bye','Check','再见')}${cmd('showDir','MapPin',answer,true)}</div>`)
     $('#bye').onclick=close;$('#showDir').onclick=()=>{state.memory.set('visitor'+i);$('#showDir').remove();$('.speech').textContent='Thank you! See you around campus.';$('.note').textContent='谢谢你，我们校园里再见。'}
   }
-  const skies=[['晴天','Sun'],['多云','Cloud'],['阵雨','CloudRain'],['薄雾','CloudFog']]
+  function soundLabel(){
+    $('#sound').replaceChildren(icon(audio.enabled?'Volume2':'VolumeX'))
+    $('#sound').title=audio.enabled?'关闭音效':'打开音效';decorate()
+  }
+  function classroom(tab,side){return openClassroom({inside:state.inside,panel,close,takeSeat:api.takeSeat},tab,side)}
+  function roomTools(){
+    const h=state.inside
+    if(!h)return
+    if(classroom()){
+      if(/形体|舞房/.test(h.room)){
+        $('#classroom').insertAdjacentHTML('afterbegin',cmd('solo','PersonStanding','自由跳舞',true));decorate()
+        $('#solo').onclick=()=>{state.pose='dance';close()}
+      }
+      return
+    }
+    const menu=h.locations.filter(l=>!['service','book','seat'].includes(l.kind))
+    const switches=h.controls.map(c=>`<label class="envSwitch">${c.label}<input id="room-${c.id}" ${c.colors?'type="color"':'type="checkbox" role="switch"'}></label>`).join('')
+    const seats=h.locations.filter(l=>l.kind==='seat')
+    panel('roomTools','SlidersHorizontal',h.room||h.site.name,`<div id="environment"><section>${switches}</section></div><div class="grid">${menu.map((p,i)=>cmd('indoor'+i,'',p.label)).join('')}${seats.length?cmd('pickChair','',state.meal?'选座享用'+state.meal:'选择座位'):''}${h.seats.length?cmd('readBook','BookOpen','自习选座'):''}${/形体|舞房/.test(h.room)?cmd('solo','PersonStanding','自由跳舞'):''}</div>`)
+    if(h.stairs.length){
+      $('#environment').insertAdjacentHTML('beforebegin',`<div class="grid stairLinks">${h.stairs.map(n=>cmd('stairs'+n,'Footprints',`走楼梯去 ${n} 楼`)).join('')}</div>`)
+      decorate()
+      for(const n of h.stairs)$('#stairs'+n).onclick=()=>{close();api.climb(n)}
+    }
+    if(h.decor){
+      const {slots,styles}=h.decor
+      $('#environment').insertAdjacentHTML('beforebegin',`<details class="arrange"><summary>整理书桌与换装</summary>
+        <div id="shirts">${outfits.map(([name,c],i)=>`<button title="${name}" style="background:#${c.toString(16)}" data-shirt="${i}"></button>`).join('')}</div>
+        <div class="grid">${slots.map((s,i)=>`<label>${s.label}<select id="decor${i}">${styles.map((name,n)=>`<option value="${n}">${name}</option>`).join('')}</select></label>`).join('')}</div>
+        <div class="grid">${menu.filter(p=>p.kind==='desk').map((p,i)=>cmd('pc'+i,'BookOpen',`${i+1} 号电脑自习`)).join('')}</div></details>`)
+      const swatches=document.querySelectorAll('[data-shirt]')
+      const select=i=>swatches.forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
+      select(state.memory.get('shirt')||0)
+      swatches.forEach((b,i)=>b.onclick=()=>{api.wear(i);select(i)})
+      slots.forEach((s,i)=>{const el=$('#decor'+i);el.value=s.value;el.onchange=()=>s.choose(+el.value)})
+      menu.filter(p=>p.kind==='desk').forEach((p,i)=>$('#pc'+i).onclick=()=>{close();api.sit(p)})
+      decorate()
+    }
+    for(const c of h.controls){
+      const el=$('#room-'+c.id)
+      if(c.colors)el.value=c.value
+      else el.checked=c.active
+      el.oninput=()=>{
+        c.set(c.colors?el.value:el.checked)
+        if(c.colors)try{localStorage.setItem(`smu:decor:${h.site.id}:${h.room}:${c.id}`,c.value)}catch{}
+        audio.chime(580,.06,.03)
+      }
+    }
+    menu.forEach((p,i)=>$('#indoor'+i).onclick=()=>interactAt(p))
+    if(seats.length)$('#pickChair').onclick=()=>{
+      panel('roomTools','PersonStanding','选择座位',`<div class="grid">${seats.map((p,i)=>cmd('seat'+i,'',`${i+1} 号 · ${p.label}`)).join('')}</div>`,roomTools)
+      seats.forEach((p,i)=>$('#seat'+i).onclick=()=>interactAt(p))
+    }
+    if(h.seats.length)$('#readBook').onclick=()=>{
+      if(h.site.id===1)return selectSeat(h.site,h.room)
+      panel('roomTools','BookOpen','自习选座',`<div class="grid">${h.seats.map((s,i)=>cmd('read'+i,'',s.id)).join('')}</div>`,roomTools)
+      h.seats.forEach((s,i)=>$('#read'+i).onclick=()=>{api.takeSeat(h.site,h.room,s.id);close()})
+    }
+    if($('#solo'))$('#solo').onclick=()=>{state.pose='dance';close()}
+  }
+  function interactAt(p){
+    const h=state.inside
+    if(p.kind==='commerce')return commerce.use(p)
+    if(p.kind==='food'||p.kind==='shop'){
+      const choices=p.kind==='food'?[p.label]:p.label==='休闲零食'?['海苔饭团','牛奶','苏打饼干']:['车仔面','鱼蛋','关东煮']
+      panel('order','Heart',p.label,`<div class="grid">${choices.map((name,i)=>cmd('order'+i,'',name)).join('')}</div><p class="speech" id="bill"></p><div class="foot">${cmd('pay','Check','刷校园卡',true)}</div>`,roomTools)
+      let order
+      choices.forEach((name,i)=>$('#order'+i).onclick=()=>{order=name;$('#bill').textContent='已选 · '+name})
+      $('#order0').click()
+      $('#pay').onclick=()=>{
+        state.meal=order;audio.chime(960);state.memory.set('dining')
+        panel('order','Check','已取餐',`<p class="speech">${order}</p><div class="foot">${h.locations.some(a=>a.kind==='seat')?cmd('eatHere','PersonStanding','选座就餐'):''}${cmd('eatNow','Heart','现在享用',true)}</div>`)
+        if($('#eatHere'))$('#eatHere').onclick=()=>{roomTools();$('#pickChair').click()}
+        $('#eatNow').onclick=()=>{close();api.eat()}
+      };return
+    }
+    if(p.kind==='piano'){
+      const notes=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24]
+      panel('piano','Volume2','钢琴',`<div class="piano">${notes.map((n,i)=>`<button aria-label="琴键 ${i+1}">${'CDEFGAB'[i%7]}</button>`).join('')}</div>`,p.label?roomTools:activities)
+      if(!audio.enabled){audio.toggle(true);soundLabel()}
+      document.querySelectorAll('.piano button').forEach((b,i)=>{
+        const play=()=>{const hz=261.63*2**(notes[i]/12);audio.chime(hz,1.8,.14);audio.chime(hz*2,.77,.035)}
+        b.onpointerdown=play;b.onclick=e=>{if(!e.detail)play()}
+      });return
+    }
+    if(p.kind==='service')return directory()
+    close()
+    if(p.kind==='basketball')api.start('basket')
+    else if(p.kind==='fitness')api.start('gym')
+    else if(p.kind==='badminton')api.start('badminton',p)
+    else if(p.kind==='book'||!p.kind){
+      const seat=h.seats[0]
+      if(seat)api.takeSeat(h.site,h.room,seat.id)
+      else state.pose='read'
+    }else api.rest(p)
+  }
+  $('#brake').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);state.brake=true}
+  $('#brake').onlostpointercapture=()=>{state.brake=false}
+  $('#brake').oncontextmenu=e=>e.preventDefault()
   function cameraLabel(){
     const button=$('#view')
     button.title=state.first?'第三人称':state.bike&&!state.sideView?'单车侧视':'第一人称'
@@ -314,17 +442,19 @@ export function interfaceFor(trees,state,api){
       else{state.first=!state.first;state.sideView=false}
       cameraLabel()
     },
-    directory,transport,college,leave:api.leave,interact(){state.near?.act()},
+    directory,transport,college,roomTools,bag:commerce.bag,overview:api.overview,leave:api.leave,interact(){state.near?.act()},
     weather(){
-      panel('weather','CloudSun','校园天气',`<div class="grid">${skies.map(([label,i],n)=>cmd('sky'+n,i,label,state.weather===n)).join('')}</div>`)
-      skies.forEach(([,i],n)=>$('#sky'+n).onclick=()=>{state.weather=n;$('#weather').replaceChildren(icon(n?i:'CloudSun'));close()})
+      environmentPanel({state,panel,cmd,close,audio,onChange(s,key){
+        if(key==='quality')api.resize()
+        if(key==='sound')soundLabel()
+      }})
+      $('#env-quiet').parentElement.insertAdjacentHTML('afterend','<label class="envSwitch">启用宿舍门禁和图书馆闭馆<input type="checkbox" id="curfew" role="switch"></label>')
+      $('#curfew').checked=!!state.curfew;$('#curfew').onchange=e=>state.curfew=e.target.checked
     },
-    map:campus,journal,pause,snap:capture,jump:api.jump,
-    sound(){
-      muted=!muted;audio.toggle(!muted);$('#sound').replaceChildren(icon(muted?'VolumeX':'Volume2'))
-      $('#sound').title=muted?'打开音效':'关闭音效';decorate()
-    },
+    map:campus,journal,pause,snap:api.photo,jump:api.jump,pose:api.pose,
+    sound(){audio.toggle(!audio.enabled);soundLabel()},
     time(){
+      state.syncClock=false
       const h=state.hour;state.hour=h<6?10.5:h>=22?.25:h>=19?22.25:h>=17?21:17.75
     },
     bike(){
@@ -336,14 +466,21 @@ export function interfaceFor(trees,state,api){
     run(){state.run=!state.run;$('#run').classList.toggle('active',state.run)}
   }
   for(const [id,fn] of Object.entries(actions))$('#'+id).onclick=()=>{fn();document.activeElement?.blur()}
+  const hudControls=hud({state,api,actions})
   function shortcut(key){
     if(dialog.open){if(key===focused)close();return}
     actions[key]?.()
   }
   function update(t,speed){
     const {inside,near,boat,hour}=state
+    const riding=boat||state.mode!=='walk'
+    $('#roomTools').hidden=!inside||!!inside.stairTo||!!state.rest
+    $('#pose').hidden=riding||!!state.swim||!!state.fall||!!state.rest
+    $('#run').hidden=!!state.rest
+    $('#speed').hidden=!riding||!state.showSpeed;$('#brake').hidden=!riding
+    if(riding)$('#speed b').textContent=(speed*3.6).toFixed(1)
     const location=inside?(inside.room===danceRoom?'秋实堂 · 一楼舞房':inside.site.name+' · '+(inside.room||inside.floor+' 楼大堂')):
-      state.deck?.gallery.name||(boat?'景湖 · 划船':state.lookout?'凌云塔 · 观景台':state.arrival?.name||'校园步道')
+      state.deck?.roof?.name||state.deck?.gallery?.name||(state.swim?'景湖 · 游泳':boat?'景湖 · 划船':state.lookout?'凌云塔 · 观景台':state.arrival?.name||'校园步道')
     if($('#place').textContent!==location)$('#place').textContent=location
     if($('#transport').dataset.mode!==state.mode){
       const [,glyph,text]=modes.find(([id])=>state.mode===id)
@@ -354,7 +491,7 @@ export function interfaceFor(trees,state,api){
     cameraLabel()
     const timeText=[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':')
     if($('#time b').textContent!==timeText){$('#time b').textContent=timeText;$('#time svg').replaceWith(icon(hour<6||hour>=19?'Moon':hour>=17?'Sunset':'Sun'))}
-    $('#leave').hidden=!inside&&!state.deck;$('#transport').hidden=$('#bike').hidden=!!inside||boat||!!state.deck;$('#jump').hidden=boat||!!state.deck||state.mode!=='walk';$('#bike').classList.toggle('active',state.mode!=='walk')
+    $('#leave').hidden=!inside&&!state.deck;$('#transport').hidden=$('#bike').hidden=!!inside||boat||!!state.swim||!!state.deck;$('#jump').hidden=boat||!!state.swim||!!state.deck||!!state.rest||state.mode!=='walk';$('#bike').classList.toggle('active',state.mode!=='walk')
     document.body.classList.toggle('lookout',state.lookout)
     const action=$('#interact');action.hidden=!near
     if(near&&action.dataset.label!==near.label){
@@ -365,5 +502,5 @@ export function interfaceFor(trees,state,api){
     document.body.classList.toggle('onDeck',!!state.deck)
     audio.step(t,speed,state.mode!=='walk')
   }
-  return {shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime}
+  return {shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
 }

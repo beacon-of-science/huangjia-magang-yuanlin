@@ -1,4 +1,5 @@
 import {chromium} from 'playwright'
+import {pressHud} from './hud-helper.mjs'
 import {PNG} from 'pngjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
@@ -35,7 +36,7 @@ async function test(width,height){
   p.on('pageerror',e=>fail(e.message))
   p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))fail(e.text())})
   p.on('request',r=>{if(/^https?:/.test(r.url()))fail(r.url())})
-  const press=s=>mobile?p.tap(s):p.click(s)
+  const press=pressHud(p,mobile)
   const shot=name=>p.screenshot({path:`test-output/teaching-${name}-${width}.png`})
   const action=label=>p.locator('#interact').filter({hasText:label}).waitFor()
   async function visit(label){

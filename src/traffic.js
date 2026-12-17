@@ -1,0 +1,224 @@
+import * as T from 'three'
+import {Capsule} from 'three/addons/math/Capsule.js'
+import {joint,part} from './avatar-mesh.js'
+import {crankAngle,crankRadius,hubHeight,legPose,hipY,hipZ,thigh,shin,wheelRadius,pedalX} from './cycling.js'
+import {pathTo,ground} from './layout.js'
+
+// Map road, first/last centreline point, clearances from junctions, initial lap fraction.
+const routes=[
+  [441600829,0,1,8,25,.35],       // 校门内侧
+  [441600942,0,6,10,10,.66],     // 春草园至春风园
+  [1234356426,0,1,10,10,.12],    // 南方大道
+  [1234356430,3,4,9,9,.83],      // 翰林路西段
+  [441600783,0,1,12,10,.48],     // 桃李路
+  [441600904,0,1,12,9,.91],      // 珠江大道
+  [1234356430,1,2,10,10,.25],    // 翰林路东段
+  [1234356426,4,5,10,10,.46]
+]
+const ink=0x203447,skin=0xf0bc97,white=0xfff7e3,tyre=0x252c35,rim=0xc7d3d5
+const shirts=[0x69b3bb,0xffca69,0xe57969,0xfff9ee]
+
+// Two straight lanes linked by semicircular turns. Distance drives both pose and wheels.
+function circuit([id,start,end,inset,exit]){
+  const road=pathTo(id),a=road.points[start],b=road.points[end]
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length
+  const run=length-inset-exit,r=Math.min(2.15,road.width*.24),half=run+Math.PI*r
+  function sample(distance,out){
+    const d=distance%half,sign=distance%(2*half)<half?1:-1
+    const angle=Math.max(0,d-run)/r,c=Math.cos(angle),s=Math.sin(angle)
+    const u=inset+(sign===1?0:run)+sign*(Math.min(d,run)+r*s),v=sign*r*c
+    out.x=a[0]+dx*u-dz*v;out.z=a[1]+dz*u+dx*v
+    out.yaw=Math.atan2(-sign*(dx*c+dz*s),-sign*(dz*c-dx*s))
+    out.toBend=Math.max(0,run-d)
+  }
+  return {sample,total:2*half}
+}
+
+function wheel({line,add},motor,r){
+  const width=motor?.052:.026
+  add(tyre,new T.TorusGeometry(r-width,width,6,18),new T.Vector3(),[0,Math.PI/2,0])
+  line(ink,[-.054,0,0],[.054,0,0],motor?.084:.035)
+  for(let i=0;i<5;i++){
+    const a=i*2*Math.PI/5
+    line(i?rim:0xe8a130,[0,0,0],[0,r*Math.cos(a),r*Math.sin(a)],motor?.016:.007)
+  }
+}
+
+function rider(scene,i){
+  const motor=i%2===0,kind=motor?'scooter':'bike',shirt=shirts[(i>>1)%shirts.length]
+  const root=joint(scene,'Traffic_'+kind+'_'+i),frame=joint(root,'Lean')
+  root.visible=false
+  const r=motor?.22:wheelRadius,hip=motor?.87:hipY,z=motor?.23:hipZ
+  const wheels=[-1,1].map(side=>{
+    const w=part(frame,'traffic-wheel-'+kind,draw=>wheel(draw,motor,r))
+    w.position.set(0,r,side*.55);return w
+  })
+  // Fixed body, helmet, backpack and vehicle share a single vertex-coloured mesh.
+  part(frame,'traffic-frame-'+kind+shirt,({line,block,egg})=>{
+    const shoulder=motor?.105:-.075,coat=motor?0x26a597:0xe5833c
+    line(shirt,[0,hip,z],[0,hip+.42,shoulder],.156,.134,10)
+    line(skin,[0,hip+.41,shoulder],[0,hip+.51,shoulder-.03],.065)
+    egg(ink,0,hip+.24,shoulder+.19,.155,.215,.105,[-.26,0,0])
+    block(0x678b99,0,hip+.2,shoulder+.278,.21,.115,.04,.012)
+    egg(skin,0,hip+.585,shoulder-.046,.118,.147,.13)
+    egg(ink,0,hip+.61,shoulder+.016,.128,.137,.108)
+    egg(coat,0,hip+.685,shoulder-.042,.141,.105,.158)
+    block(white,0,hip+.665,shoulder-.12,.268,.027,.223,.01)
+    for(const side of [-1,1]){
+      egg(ink,side*.043,hip+.593,shoulder-.165,.009,.012,.007)
+      const elbow=[side*.207,hip+.242,shoulder-.098],grip=[side*.205,1.081,-.411]
+      line(shirt,[side*.105,hip+.38,shoulder],elbow,.05,.075)
+      line(skin,elbow,grip,.035,.048);egg(skin,...grip,.048,.048,.051)
+      if(motor){
+        const knee=[side*.153,.574,-.095]
+        line(ink,[side*.083,hip,z],knee,.076,.099)
+        egg(ink,...knee,.077,.077,.077)
+        line(ink,knee,[side*.15,.316,-.054],.05,.074)
+        egg(white,side*.15,.285,-.115,.069,.055,.135)
+      }
+    }
+    line(ink,[-.26,1.08,-.411],[.26,1.08,-.411],.024)
+    line(ink,[0,r,-.55],[0,1.08,-.411],motor?.05:.022)
+    line(ink,[0,r,.55],[0,.35,0],.022)
+    if(motor){
+      block(coat,0,.52,.343,.35,.395,.618,.075)
+      block(ink,0,.727,.33,.36,.105,.65,.045)
+      block(ink,0,.189,-.125,.39,.08,.62,.022)
+      line(ink,[0,.19,.03],[0,.44,.19],.066)
+      line(ink,[0,r,.55],[0,.43,.46],.045)
+      block(coat,0,.59,-.448,.36,.73,.135,.048,[.12,0,0])
+      egg(white,0,1.07,-.505,.11,.089,.066)
+      block(0xe44330,0,.633,.655,.222,.067,.035)
+    }else{
+      for(const end of [[0,.95,.135],[0,.81,-.455]])line(coat,[0,.35,0],end,.022)
+      line(coat,[0,.95,.135],[0,r,.55],.016)
+      line(coat,[0,.81,-.455],[0,.78,.095],.019)
+      egg(ink,0,.947,.14,.105,.038,.15)
+    }
+  })
+  const crank=motor?null:part(frame,'traffic-crank',({line})=>{
+    line(ink,[-.08,0,0],[.08,0,0],.038)
+    for(const side of [-1,1]){
+      line(rim,[side*.08,0,0],[side*.08,side*crankRadius,0],.017)
+      line(ink,[side*.08,side*crankRadius,0],[side*pedalX,side*crankRadius,0],.014)
+    }
+  })
+  if(crank)crank.position.y=hubHeight
+  const legs=motor?[]:[-1,1].map(side=>{
+    const leg=part(frame,'traffic-thigh',({line})=>line(ink,[0,0,0],[0,-thigh,0],.064,.089))
+    leg.position.set(side*pedalX,hip,z)
+    const knee=part(leg,'traffic-shin',({line,egg})=>{
+      egg(ink,0,0,0,.065,.065,.065);line(ink,[0,0,0],[0,-shin,0],.044,.062)
+    })
+    knee.position.y=-thigh
+    const foot=part(knee,'traffic-shoe',({egg,block})=>{
+      egg(white,0,-.06,-.055,.061,.055,.139);block(tyre,0,-.122,-.055,.136,.032,.09)
+    })
+    foot.position.y=-shin
+    return {leg,knee,foot,side,angles:{}}
+  })
+  function pose(distance){
+    for(const w of wheels)w.rotation.x=-distance/r
+    if(!crank)return
+    const phase=crankAngle(distance);crank.rotation.x=-phase
+    for(const {leg,knee,foot,side,angles} of legs){
+      legPose(phase,side,angles)
+      leg.rotation.x=angles.hip;knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
+    }
+  }
+  return {root,frame,pose,cruise:motor?5.9:4.25}
+}
+
+// After update, sweep previous -> root.position for visible people. On impact
+// call person.knockDown(t, side). The rider owns braking, recovery and cooldown.
+export function traffic(scene,world){
+  const riders=routes.map((route,i)=>{
+    const path=circuit(route),distance=route[5]*path.total,model=rider(scene,i)
+    const s={...model,path,distance,speed:0,check:0,stop:Infinity,nextPose:0}
+    path.sample(distance,s);s.root.position.set(s.x,ground(s.x,s.z),s.z)
+    return s
+  })
+  const people=riders.map(s=>{
+    const root=s.root,previous=root.position.clone()
+    let protectedUntil=-Infinity
+    return {root,previous,riding:true,mode:s.cruise>5?'scooter':'bike',down:false,
+      get speed(){return s.speed},
+      knockDown(t,side=1){
+        if(!root.visible||t<protectedUntil)return false
+        s.fell=t;s.side=Math.sign(side)||1;s.speed=0;s.check=0
+        protectedUntil=t+3.7;this.down=true;return true
+      }}
+  })
+  const actors=[],probe={},capsule=new Capsule(new T.Vector3(),new T.Vector3(),.45)
+  let nextScan=0,childCount=0
+  function scan(t){
+    actors.length=0;nextScan=t+1;childCount=scene.children.length
+    for(const obj of scene.children){
+      if(obj.walkers)for(const person of obj.walkers)actors.push(person.root)
+      if(obj.children[0]?.name==='RiderFrame'||obj.name.startsWith('Parked_'))actors.push(obj)
+    }
+  }
+  // Sample the curved lane, including the turn, and retain the stop line between probes.
+  function clearance(s,state){
+    const reach=2.6+s.speed*.21+s.speed*s.speed/7
+    for(let d=.6;d<=reach;d+=.65){
+      s.path.sample(s.distance+d,probe)
+      const {x,z}=probe,y=s.root.position.y
+      capsule.start.set(x,y+.49,z);capsule.end.set(x,y+1.24,z)
+      if(world?.capsuleIntersect(capsule))return d-1.15
+      const pos=state.pos
+      if(Math.abs(pos.y-y)<1.5&&(pos.x-x)**2+(pos.z-z)**2<(state.mode==='car'?6.25:1.1))return d-1.2
+      for(const obj of actors){
+        if(!obj.visible||obj.position===pos||Math.abs(obj.position.y-y)>1.5)continue
+        const limit=obj.name==='Parked_car'?6.25:obj.name.startsWith('Parked_')?1.96:1.1
+        if((obj.position.x-x)**2+(obj.position.z-z)**2<limit)return d-1.2
+      }
+      for(const other of riders)if(other!==s&&other.root.visible&&(other.x-x)**2+(other.z-z)**2<1.96)return d-1.2
+    }
+    return Infinity
+  }
+  function update(t,dt,state){
+    const {pos,hour=10.5,weather=0,trafficDensity=1}=state,focus=state.crowdFocus??pos
+    const wet=weather===2||weather===4||weather===5||weather===7
+    const rush=hour>=7&&hour<9||hour>=11.5&&hour<13||hour>=16.5&&hour<19
+    const load=hour<6||hour>=23?.16:hour>=21?.42:rush?1:.87
+    const density=state.quiet||state.inside||!pos?0:trafficDensity*load*(wet?weather===2?.78:weather===7?.62:.47:1)
+    const radius=[42,60,80,105][state.quality]??80
+    if(density>0&&(t>=nextScan||childCount!==scene.children.length))scan(t)
+    dt=Math.min(.1,Math.max(0,dt))
+    for(let i=0;i<riders.length;i++){
+      const s=riders[i],root=s.root,person=people[i]
+      person.previous.copy(root.position)
+      if(density<=(i+.5)/people.length){root.visible=false;s.speed=0;continue}
+      const dist2=(s.x-focus.x)**2+(s.z-focus.z)**2,near=dist2<radius*radius
+      if(person.down){
+        const elapsed=t-s.fell
+        const tilt=T.MathUtils.smoothstep(elapsed,0,.42)*(1-T.MathUtils.smoothstep(elapsed,1.5,2.55))
+        s.frame.rotation.z=s.side*tilt*1.42;s.frame.position.y=tilt*.19
+        person.down=elapsed<2.55;root.visible=near
+        if(person.down)continue
+      }
+      const cruise=s.cruise*(wet?.76:weather===3?.88:1)*(load<.5?.85:1)
+      if(near&&(!root.visible||t>=s.check)){
+        const space=clearance(s,state)
+        s.stop=space<.65?0:space;s.check=t+.12
+      }
+      if(!near)s.stop=Infinity
+      const target=Math.min(cruise,Math.sqrt(3.24+4*s.toBend),Math.sqrt(7*s.stop))
+      s.speed+=T.MathUtils.clamp(target-s.speed,-4*dt,1.85*dt)
+      const travel=Math.min(s.speed*dt,s.stop)
+      s.stop-=travel;s.distance+=travel
+      s.path.sample(s.distance,s)
+      const entered=near&&!root.visible
+      root.visible=near
+      if(!near)continue
+      root.position.set(s.x,ground(s.x,s.z),s.z);root.rotation.y=s.yaw
+      if(entered)person.previous.copy(root.position)
+      s.frame.rotation.z=T.MathUtils.damp(s.frame.rotation.z,s.toBend===0?.095*s.speed:0,7,dt)
+      if(entered||t>=s.nextPose){
+        s.pose(s.distance);s.nextPose=t+(dist2<400?0:dist2<1600?.065:.14)
+      }
+    }
+  }
+  return {people,update}
+}
