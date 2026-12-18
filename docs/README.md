@@ -4,8 +4,9 @@
 
 ## 工程
 
-- [入口、模組與後續分類](architecture/overview.md)及[源碼依賴清單](architecture/dependencies.json)
-- [美術與資料資產](architecture/assets.md)及[建置、測試與發布](architecture/build.md)
+- [工程概覽](architecture/overview.md)、[功能索引](architecture/module-index.md)、[上下游與檢查](architecture/dependencies.md)、[源碼依賴清單](architecture/dependencies.json)
+- [動畫流程](architecture/animation-pipeline.md)、[校園玩法](gameplay/README.md)與[事件和回憶](narrative/README.md)
+- [美術與資料資產](architecture/asset-pipeline.md)及[建置、測試與發布](architecture/release.md)
 - [目前角色工程](characters/Character-build.md)、[歷史角色工作流](characters/Actor-build.md)、[場景建模記錄](characters/Model-notes.md)
 - [深度更新](development/Deep-update.md)及[早期版本紀錄](development/Update-notes.md)
 

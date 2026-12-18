@@ -1,15 +1,19 @@
 # 美術與資料資產
 
+美術按題材整理，腳本按工序整理。先讀 [art 規範](../../art/AGENTS.md)與 [tools 規範](../../tools/AGENTS.md)。人物製作另看[動畫流程](animation-pipeline.md)。日常建置直接讀取 `src/` 內資源。
+
 | 類別 | 位置 | 取得方式 |
 | --- | --- | --- |
-| 遊戲模型 | `src/hero-toon.glb`、`src/felines.glb`、`src/herd.glb`、`src/residence-night.glb` | Git 內的實體 GLB，建置時內嵌。`src/avatar-campus.glb` 供舊版使用。 |
-| 材質與照片 | `src/textiles/`、`src/photos/`、[來源](../../sources.json) | 保留執行路徑。 |
-| 可編輯人物 | [StudentM](../../art/blender/characters/StudentM.blend)、[StudentF](../../art/blender/characters/StudentF.blend) | 兩份均包含完整骨架和衣櫃，初始可見模板不同。早期模型見 `art/blender/characters/legacy/`。 |
-| 設計圖 | [TOON](../../art/references/characters/TOON.png)、[頭模](../../art/references/characters/01-Face-Sculpt.png)、[控制](../../art/references/characters/02-Head-Modules.png) | 其餘角色、服裝和動作圖位於同一目錄。 |
-| 校園與其他可編輯來源 | `art/blender/campus/`、`art/blender/animals/` | 僅本機。正式離線遊戲及日常建置無需載入這些工程。 |
-| 測繪輸入 | `data/maps/shunde-osm.json`、`data/maps/master-full.jpg` | 僅本機，分別供 `tools/project.mjs` 和 `tools/register-plan.py` 使用。生成結果留在 `src/`。 |
-| 校方資料 | `data/surveys/`、`data/manifests/field-references.json`、`art/references/campus/field/` | 僅本機。`tools/field_refs.py` 收集資料，`tools/field-register.mjs` 產生分類和[來源索引](../../data/manifests/campus-references.json)。 |
+| 遊戲模型 | `src/actors/assets/hero-toon.glb`、`src/actors/assets/felines.glb`、`src/actors/assets/herd.glb`、`src/world/interiors/residence-night.glb` | Git 內的實體 GLB，建置時內嵌。`src/actors/assets/avatar-campus.glb` 供舊版使用。 |
+| 材質與照片 | `src/actors/assets/textiles/`、`src/world/map/photos/`、[來源](../../sources.json) | 修改圖檔時同步核對 Vite 資產模式、照片鍵和說明頁。 |
+| 可編輯人物 | [StudentM](../../art/characters/blender/StudentM.blend)、[StudentF](../../art/characters/blender/StudentF.blend) | 兩份均包含完整骨架和衣櫃，初始可見模板不同。早期模型見 `art/characters/blender/legacy/`。 |
+| 設計圖 | [TOON](../../art/characters/references/TOON.png)、[頭模](../../art/characters/references/01-Face-Sculpt.png)、[控制](../../art/characters/references/02-Head-Modules.png) | 其餘角色、服裝和動作圖位於同一目錄。 |
+| 校園與其他可編輯來源 | `art/campus/blender/`、`art/animals/blender/` | 僅本機。正式離線遊戲及日常建置無需載入這些工程。 |
+| 測繪輸入 | `data/maps/shunde-osm.json`、`data/maps/master-full.jpg` | 僅本機，分別供 `tools/world/project.mjs` 和 `tools/world/register-plan.py` 使用。生成結果留在 `src/`。 |
+| 校方資料 | `data/surveys/`、`data/manifests/field-references.json`、`art/campus/references/field/` | 僅本機。`tools/world/field_refs.py` 收集資料，`tools/world/field-register.mjs` 產生分類和[來源索引](../../data/manifests/campus-references.json)。 |
 | 展示與歷史 | `media/`、`local/renders/`、`local/archive/`、`local/exports/` | 版本庫保留正式展示資料。原尺寸渲染、專用影片與場景導出保留在本機。 |
+
+`tools/blender/characters/`、`tools/blender/animals/`、`tools/blender/campus/` 對應各題材來源。匯出入口是 `tools/export/model.mjs`，場景中間檔放在 `local/exports/campus/`。先備份會被覆寫的檔案，再檢查外部貼圖、相對路徑與模型 SHA-256。`tools/build/offline-game.mjs` 的 `modelPaths` 統一列出正式內嵌模型位置。
 
 地圖資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，使用 ODbL 1.0。校方與攝影者的圖片、圖紙及影片各有權利歸屬，來源記錄不代表取得重發授權。新原始資料先存本機。未確認可公開的素材不加入 Git。
 

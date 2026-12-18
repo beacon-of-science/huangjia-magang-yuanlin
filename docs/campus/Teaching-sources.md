@@ -24,7 +24,7 @@
 
 ## 秋实堂
 
-用 Umi-OCR PaddleOCR 对[本地分布图](../../src/photos/teaching.jpg)做了整图和分栋放大识别。该文件与[学生处 2023 年原图](https://www.smu.edu.cn/__local/7/48/F8/783B54D93E3822856923B1EE607_69FE65D3_1E11E.jpg)的 SHA-256 一致。[2024 年指南](https://news.smu.edu.cn/info/1014/95716.htm)中的[现场照片](https://news.smu.edu.cn/__local/C/AA/B4/E05FC9346F1560968CB06177445_85B23651_1E8EF.jpeg)显示相同的楼栋和楼层标注。
+用 Umi-OCR PaddleOCR 对[本地分布图](../../src/world/map/photos/teaching.jpg)做了整图和分栋放大识别。该文件与[学生处 2023 年原图](https://www.smu.edu.cn/__local/7/48/F8/783B54D93E3822856923B1EE607_69FE65D3_1E11E.jpg)的 SHA-256 一致。[2024 年指南](https://news.smu.edu.cn/info/1014/95716.htm)中的[现场照片](https://news.smu.edu.cn/__local/C/AA/B4/E05FC9346F1560968CB06177445_85B23651_1E8EF.jpeg)显示相同的楼栋和楼层标注。
 
 按图面从左到右，靠翰林路为一、五、四栋，靠清辉路为二、三栋。南方大道在图左。下表的左右均以图面为准。
 
@@ -38,8 +38,8 @@
 
 ## 游戏数据
 
-春华堂 4102 教室的[课堂照片](../../src/photos/lecture.jpeg)取自[卫生管理学院活动报道](https://www.smu.edu.cn/info/1140/55829.htm)中第一幅图片的原图，尺寸 1269 × 714。报道中的到场人数未用于推断实际座位总数。模型使用两个座区、每区十排、每排八席。另一张[走廊照片](../../src/photos/springPassage.png)来自[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)，用于核对砖柱与栏杆。拍摄楼栋、方向及楼层尚待核实。
+春华堂 4102 教室的[课堂照片](../../src/world/map/photos/lecture.jpeg)取自[卫生管理学院活动报道](https://www.smu.edu.cn/info/1140/55829.htm)中第一幅图片的原图，尺寸 1269 × 714。报道中的到场人数未用于推断实际座位总数。模型使用两个座区、每区十排、每排八席。另一张[走廊照片](../../src/world/map/photos/springPassage.png)来自[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)，用于核对砖柱与栏杆。拍摄楼栋、方向及楼层尚待核实。
 
-七段连廊共用[校图配准轮廓](../../src/official-plan.js)。[廊下步道](../../src/layout.js)、[二楼连接点及侧门](../../src/teaching-access.js)与[连廊外观](../../src/teaching-gallery.js)分别保留地面、通行区域和建筑细节。游戏二层廊面高 4.10 米，17 个通向楼栋的门位按邻接边设置。高度、门的位置和通行状态均为推估，游戏中仅按邻接关系连接各楼大堂。秋实堂二栋在这一版的地图数据中没有对应的架空连接体，须从地面或目录进入。
+七段连廊共用[校图配准轮廓](../../src/world/map/official-plan.js)。[廊下步道](../../src/world/map/layout.js)、[二楼连接点及侧门](../../src/world/interiors/teaching-access.js)与[连廊外观](../../src/world/interiors/teaching-gallery.js)分别保留地面、通行区域和建筑细节。游戏二层廊面高 4.10 米，17 个通向楼栋的门位按邻接边设置。高度、门的位置和通行状态均为推估，游戏中仅按邻接关系连接各楼大堂。秋实堂二栋在这一版的地图数据中没有对应的架空连接体，须从地面或目录进入。
 
-[teachingRooms](../../src/teaching-rooms.js) 使用 [places.js](../../src/places.js) 的 `sites` 数字 ID。每栋原有搜索名称和顺序保持不变，新条目追加在末尾。搜索门牌时需区分楼群，春华堂 1203 是教室，秋实堂 1203 是教室管理中心办公地点。入口数仅表示游戏可选项，未列出的楼层和房间用途仍待核实。
+[teachingRooms](../../src/world/interiors/teaching-rooms.js) 使用 [places.js](../../src/world/map/places.js) 的 `sites` 数字 ID。每栋原有搜索名称和顺序保持不变，新条目追加在末尾。搜索门牌时需区分楼群，春华堂 1203 是教室，秋实堂 1203 是教室管理中心办公地点。入口数仅表示游戏可选项，未列出的楼层和房间用途仍待核实。

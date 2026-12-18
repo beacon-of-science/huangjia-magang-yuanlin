@@ -1,10 +1,10 @@
 # 南方医科大学顺德校区春华堂外观核对
 
-[外观模块](../../src/chunhua.js)覆盖一至五栋和独立塔楼。校方实拍支持楼群轮廓、立面色系和部分构件。春华堂未找到逐栋标注入口的校方平面图。下列门位是根据总图和通行关系作出的模型选择，二栋的编号与开门方向尤其需要现场核实。
+[外观模块](../../src/world/buildings/chunhua.js)覆盖一至五栋和独立塔楼。校方实拍支持楼群轮廓、立面色系和部分构件。春华堂未找到逐栋标注入口的校方平面图。下列门位是根据总图和通行关系作出的模型选择，二栋的编号与开门方向尤其需要现场核实。
 
 ## 逐栋门位
 
-采用[后勤保障部 2019 年总图](https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm)的 9627 × 6996 原图坐标，左上为原点，图右为东，图上为北。边号从 0 起算，`t` 指从 `ring[i]` 到下一顶点的比例。门点由 [layout.js](../../src/layout.js) 贴到实际墙边，再经 [toPlan](../../src/official-plan.js) 反算并四舍五入。方向指从楼内走出时所朝的方向。
+采用[后勤保障部 2019 年总图](https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm)的 9627 × 6996 原图坐标，左上为原点，图右为东，图上为北。边号从 0 起算，`t` 指从 `ring[i]` 到下一顶点的比例。门点由 [layout.js](../../src/world/map/layout.js) 贴到实际墙边，再经 [toPlan](../../src/world/map/official-plan.js) 反算并四舍五入。方向指从楼内走出时所朝的方向。
 
 | 楼栋 | site | 外环边及 t | 门点像素 | 朝向 | 直接观察与判断 |
 | --- | ---: | --- | --- | --- | --- |
@@ -15,30 +15,30 @@
 | 五栋 | 18 | 3，0.32 | 4623, 3063 | 东 | 东端白色矩形约在 x=4625 至 4639、y=3055 至 3070，朝向中轴侧道路。西端和北侧接连廊。 |
 | 独立塔楼 | 33 | 4，近中点 | 4589, 2755 | 北 | 沿用场地入口，西、南两处保留连廊。首层门向缺少现场标注。 |
 
-按 [plan.json](../../src/plan.json) 的 SHA-256 核对本地总图 `data/maps/master-full.jpg`。上表矩形范围由邻墙白色像素连通区估算，白块的具体用途未标明。仅凭这些形状无法确定门洞、是否常开或主次关系。一栋东端、三栋南侧和西端保留为待核线索。校方指南展示的[分布图](../../src/photos/teaching.jpg)属于秋实堂，不能镜像套用到春华堂。
+按 [plan.json](../../src/world/map/plan.json) 的 SHA-256 核对本地总图 `data/maps/master-full.jpg`。上表矩形范围由邻墙白色像素连通区估算，白块的具体用途未标明。仅凭这些形状无法确定门洞、是否常开或主次关系。一栋东端、三栋南侧和西端保留为待核线索。校方指南展示的[分布图](../../src/world/map/photos/teaching.jpg)属于秋实堂，不能镜像套用到春华堂。
 
 ## 屋面与墙色
 
 [校方航拍 A](https://www.smu.edu.cn/__local/0/97/05/21D24F4F18EC49D94663BA9FFE9_6697378B_95705.jpg)和[航拍 B](https://www.smu.edu.cn/__local/6/0B/81/F8DD473E51ED0EE761C5EF52385_41CF0F45_98B82.jpg)对应工作区的 `smu-air-south.jpg` 与 `residence-14864-B.jpg`，两张文件的 MD5 均与网址的分段标识吻合。按提供者对两图的判读，五栋长楼共用宽蓝灰瓦坡围合大平顶的形式，短端小山花有浅黄或白色勾边。四侧瓦坡在平顶边缘收口。平顶宽深、起翘高度、山花数量和南北两面开间均为估计。
 
-[楼群实拍](../../src/photos/spring.jpg)和[走廊近景](../../src/photos/springPassage.png)支持红砖、深色窗带及浅色收边。五栋与塔楼沿用[教学区材质表](../../src/building-palette.js)的砖红 `#BD6045`、蓝灰 `#465872`、暖白 `#E7DFD1`。檐口采用蓝灰压边、浅黄线脚和深褐檐底，砖纹保留深浅变化。未见逐栋独立色样，这些是场景光照前的材质目标值。
+[楼群实拍](../../src/world/map/photos/spring.jpg)和[走廊近景](../../src/world/map/photos/springPassage.png)支持红砖、深色窗带及浅色收边。五栋与塔楼沿用[教学区材质表](../../src/world/buildings/building-palette.js)的砖红 `#BD6045`、蓝灰 `#465872`、暖白 `#E7DFD1`。檐口采用蓝灰压边、浅黄线脚和深褐檐底，砖纹保留深浅变化。未见逐栋独立色样，这些是场景光照前的材质目标值。
 
 ## 实拍与工程资料
 
 | 可复查来源 | 照片或文字能支持的内容 | 建模取舍与证据边界 |
 | --- | --- | --- |
-| [南方医科大学《春华堂》](https://www.smu.edu.cn/info/1033/1041.htm) · [校方原图](https://www.smu.edu.cn/__local/4/09/C4/F37FEC004716859388D1F4038A2_FF7407D8_7E155.jpg?e=.jpg) · [本地照片](../../src/photos/spring.jpg) | 中部方塔上部有出挑平台、红白栏板和白色山花。右侧楼体可见蓝灰坡顶、突出屋面的山花、连续窗带、红砖端墙和浅色拱形线脚。 | 五栋共用这组外观特征，按各自轮廓定宽。端墙中间做深色竖窗，两侧做浅色拱框。照片没有逐栋标注，侧后墙的对称处理、窗格和山花数量属推估。 |
+| [南方医科大学《春华堂》](https://www.smu.edu.cn/info/1033/1041.htm) · [校方原图](https://www.smu.edu.cn/__local/4/09/C4/F37FEC004716859388D1F4038A2_FF7407D8_7E155.jpg?e=.jpg) · [本地照片](../../src/world/map/photos/spring.jpg) | 中部方塔上部有出挑平台、红白栏板和白色山花。右侧楼体可见蓝灰坡顶、突出屋面的山花、连续窗带、红砖端墙和浅色拱形线脚。 | 五栋共用这组外观特征，按各自轮廓定宽。端墙中间做深色竖窗，两侧做浅色拱框。照片没有逐栋标注，侧后墙的对称处理、窗格和山花数量属推估。 |
 | [学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm) · [春华堂走廊](https://portal.smu.edu.cn/__local/9/C7/BC/8C01733AFD3EA0032B0D18DB09C_D8AB5E69_36597.png?e=.png) · [同段实拍](https://portal.smu.edu.cn/__local/8/C3/C0/8C2EDBD7DD680FC232B9C6B90FC_F1C14016_32C04.png?e=.png) | 走廊近景提供砖柱、砖栏竖缝、浅色收边和檐下阴影的参照。 | 在上层窗廊做真实镂空，保留下部窗带。照片未证实该栏板在每栋的具体楼层与朝向。 |
 | [后勤保障部首期工程表](https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm) · [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm) | 工程表中教学楼的建筑面积为 23,777.3 平方米，结构层数为 6。 | 工程表按项目统计。模块以传入的 `b.levels` 和 `h` 为准，未将 6 层套用到塔楼。塔楼高度和顶层挑台比例缺少单体剖面佐证。 |
 | [2023 年新生指南](https://www.smu.edu.cn/info/1139/25439.htm) · [2024 年南医生活指南](https://news.smu.edu.cn/info/1014/95716.htm) · [指南中的分布图照片](https://news.smu.edu.cn/__local/C/AA/B4/E05FC9346F1560968CB06177445_85B23651_1E8EF.jpeg) | 指南说明春华堂、秋实堂各五栋，入口设地图。分布图示例的图名为秋实堂。 | 五处门旁示意图按本项目春华堂轮廓重绘，黄色方点表示对应入口。牌匾文字采用 `site.name`。字体、配色、尺寸和安装位置均为导览设计。 |
 
-校方原图与本地 `src/photos/spring.jpg` 均为 720 × 474 像素，文件 SHA-256 核对一致，值为 `f2d099a4d7cf6af9d0fe01146367921000688364244a65558301f93b54f236d9`。照片只用于比对，模型运行时无需联网读取。
+校方原图与本地 `src/world/map/photos/spring.jpg` 均为 720 × 474 像素，文件 SHA-256 核对一致，值为 `f2d099a4d7cf6af9d0fe01146367921000688364244a65558301f93b54f236d9`。照片只用于比对，模型运行时无需联网读取。
 
 **公众号检索缺口**　使用“南方医科大学、顺德校区、春华堂、教学楼、走廊”等组合检索了微信公众号公开文章。未核到可复查且能把各立面逐一对应到栋号的公众号原文。上表的校园游记和生活指南均按校方网页列出。
 
 ## 校图与楼栋定位
 
-[校区管委会地图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)及[本地校图](../../src/photos/map.jpg)用于辨认教学区位置。[总图原件](https://portal.smu.edu.cn/__local/7/A3/00/8CE2655DA55AA6A5BB6C602436B_2C24F5FD_5CCBE1.jpg)用于校核相对位置。长楼框取自 [plan.json](../../src/plan.json)，塔楼按 [official-plan.js](../../src/official-plan.js) 的轮廓取框，顺序为左、上、右、下。轮廓来源包括 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。楼栋名和入口以 [places.js](../../src/places.js) 与 [layout.js](../../src/layout.js) 为准。
+[校区管委会地图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)及[本地校图](../../src/world/map/photos/map.jpg)用于辨认教学区位置。[总图原件](https://portal.smu.edu.cn/__local/7/A3/00/8CE2655DA55AA6A5BB6C602436B_2C24F5FD_5CCBE1.jpg)用于校核相对位置。长楼框取自 [plan.json](../../src/world/map/plan.json)，塔楼按 [official-plan.js](../../src/world/map/official-plan.js) 的轮廓取框，顺序为左、上、右、下。轮廓来源包括 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。楼栋名和入口以 [places.js](../../src/world/map/places.js) 与 [layout.js](../../src/world/map/layout.js) 为准。
 
 | 模型名称 | site | 原轮廓 | 总图像素框 | 楼体轴向包围框宽 × 深，米 |
 | --- | ---: | --- | --- | ---: |
@@ -53,7 +53,7 @@
 
 ## 接入与局部复核
 
-- `chunhuaBuilding(k,b,site,h,roof)` 在窗贴图外皮和贴顶板之后调用。五栋由 [teaching-orientation.js](../../src/teaching-orientation.js) 按楼体长边定位屋面和山墙。北侧长边的镂空窗廊为风格推断。塔楼按外环投影求净宽深并调用宿主蓝灰坡顶，保留南面新增的共边分点。
+- `chunhuaBuilding(k,b,site,h,roof)` 在窗贴图外皮和贴顶板之后调用。五栋由 [teaching-orientation.js](../../src/world/interiors/teaching-orientation.js) 按楼体长边定位屋面和山墙。北侧长边的镂空窗廊为风格推断。塔楼按外环投影求净宽深并调用宿主蓝灰坡顶，保留南面新增的共边分点。
 - 入口依 `site.point` 和 `site.yaw` 对齐，门框外挑，暗色门洞背板贴外皮。通行、碰撞及室内切换由宿主处理。此模块不切开原有碰撞壳，不建室内、楼间连廊或新增碰撞体。
-- [连廊模块](../../src/teaching-gallery.js)的压顶标高为 7.89 米。四条连廊 `1347352447`、`1347352449`、`1347352452`、`1347352455` 用于核对接缝。共边位置的高位构件从 7.96 米或更高处开始，邻接墙脚与腰线缩短，塔楼背面额外核对局部共边。
-- 运行 `node tests/teaching-orientation.mjs`。独立场景加载项目墙壳、贴顶板、两组楼和七段连廊。检查外法线、瓦坡与平顶覆盖、门牌可见性、入口胶囊碰撞和连廊接点。两种视口在内存中检查截图及 WebGL 像素。塔顶回调检查尺寸和瓦色参数。测试范围不含全校场景、角色实走或模型导出。
+- [连廊模块](../../src/world/interiors/teaching-gallery.js)的压顶标高为 7.89 米。四条连廊 `1347352447`、`1347352449`、`1347352452`、`1347352455` 用于核对接缝。共边位置的高位构件从 7.96 米或更高处开始，邻接墙脚与腰线缩短，塔楼背面额外核对局部共边。
+- 运行 `node tests/world/teaching-orientation.mjs`。独立场景加载项目墙壳、贴顶板、两组楼和七段连廊。检查外法线、瓦坡与平顶覆盖、门牌可见性、入口胶囊碰撞和连廊接点。两种视口在内存中检查截图及 WebGL 像素。塔顶回调检查尺寸和瓦色参数。测试范围不含全校场景、角色实走或模型导出。

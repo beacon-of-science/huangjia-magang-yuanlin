@@ -39,7 +39,7 @@ npm ci
 npm run dev
 ```
 
-改动后运行以下检查。开发入口是 `index.html`，离线候选页是 `dist/index.html`。
+从[功能索引](docs/architecture/module-index.md)查找代码、资源和对应测试。开发入口是 `index.html`，离线候选页是 `dist/index.html`。修改导入或资源引用后用 `npm run docs:dependencies` 更新[依赖清单](docs/architecture/dependencies.md)，再运行以下检查。
 
 ```sh
 npm run check:repo
@@ -48,7 +48,7 @@ npm test
 npm run test:offline
 ```
 
-`npm run build:offline` 与普通建置等价。确认待发布的源码范围后运行 `npm run release:offline`，该命令重新建置、离线验收并核对压缩包，成功后更新根目录的 HTML 和 ZIP。详见[建置与发布](docs/architecture/build.md)。
+`npm run build:offline` 与普通建置等价。确认待发布的源码范围后运行 `npm run release:offline`，该命令重新建置、离线验收并核对压缩包，成功后更新根目录的 HTML 和 ZIP。详见[建置与发布](docs/architecture/release.md)。
 
 | 目录 | 用途 |
 | --- | --- |
@@ -58,7 +58,7 @@ npm run test:offline
 | `tools/`、`tests/` | 生成与发布脚本、自动化测试 |
 | `dist/`、`local/` | 可重建候选页、本地备份与开发输出，不提交 |
 
-[文档目录](docs/README.md) · [项目结构](docs/architecture/overview.md) · [模型与素材](docs/architecture/assets.md) · [更新记录](CHANGELOG.md) · [协作规范](AGENTS.md)
+[文档目录](docs/README.md) · [项目结构](docs/architecture/overview.md) · [模型与素材](docs/architecture/asset-pipeline.md) · [更新记录](CHANGELOG.md) · [协作规范](AGENTS.md)
 
 ## 素材与声明
 

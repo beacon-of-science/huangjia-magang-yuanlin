@@ -4,7 +4,7 @@
 
 ## 人物和操作
 
-[Blender 源文件](../../art/blender/characters/legacy/avatar.blend)与 [GLB](../../src/avatar-campus.glb)包括男女角色、蒙皮和 21 段动作。原创建模沿用本项目的五官和服饰造型，未引入第三方游戏角色或动捕资源。通过 `tools/avatar-parts.mjs` 读取造型数据，使用 `blender --background --factory-startup --python-exit-code 1 --python tools/avatar.py` 再生成。GLB 由构建工具嵌入 HTML。步态由 AnimationMixer、转向混合、足部锁定和反向运动学共同驱动。速度和距离决定每步时长，只在局部地面有阶差时缩短步幅。平坦高台与楼梯中间的休息平台按平地处理。
+[Blender 源文件](../../art/characters/blender/legacy/avatar.blend)与 [GLB](../../src/actors/assets/avatar-campus.glb)包括男女角色、蒙皮和 21 段动作。原创建模沿用本项目的五官和服饰造型，未引入第三方游戏角色或动捕资源。通过 `tools/blender/characters/avatar-parts.mjs` 读取造型数据，使用 `blender --background --factory-startup --python-exit-code 1 --python tools/blender/characters/avatar.py` 再生成。GLB 由构建工具嵌入 HTML。步态由 AnimationMixer、转向混合、足部锁定和反向运动学共同驱动。速度和距离决定每步时长，只在局部地面有阶差时缩短步幅。平坦高台与楼梯中间的休息平台按平地处理。
 
 | 行动 | 常速与极速，米每秒 | 最高速制停距离，米 | 正面、侧面与背面录像 |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@
 | 划船 | 2 / 4 | 4.85 | |
 | 游泳 | 1.24 / 2.1 | 1.10 | |
 
-距离取自 `tests/deep-audit.mjs` 的干燥路面或水面控制器测试，60 Hz 逐帧积分，步行和跑步使用松键减速。另检验 30 和 120 Hz。实际位移受路面与避障影响。步行、跑步和冲刺对应 125.93、174.76、193.85 步每分钟，见 `tests/avatar-motion.mjs`。原有道具互动、坐姿、骑行、驾驶与摔倒继续使用可独立控制关节的角色，切换动作时外形会有些差异。
+距离取自 `tests/integration/deep-audit.mjs` 的干燥路面或水面控制器测试，60 Hz 逐帧积分，步行和跑步使用松键减速。另检验 30 和 120 Hz。实际位移受路面与避障影响。步行、跑步和冲刺对应 125.93、174.76、193.85 步每分钟，见 `tests/actors/avatar-motion.mjs`。原有道具互动、坐姿、骑行、驾驶与摔倒继续使用可独立控制关节的角色，切换动作时外形会有些差异。
 
 ## 校道与人群
 
@@ -34,7 +34,7 @@
 
 四档画质分别维护 112、224、448、896 名模拟学生。附近人群使用分批实例化、路段分区、分时活动、距离剔除及简化动画。暴雨场景新增人群中有 10 人撑伞、9 人避雨。调整时间后要给人流几秒钟疏散或入场。快捷菜单中可选自动调节画质、车速、界面比例和肩后视角。
 
-96 个可用路边载具包括 53 辆汽车、23 辆单车、20 辆电动车。停车记录由 `smu:parking:1` 兼容读入 `smu:parking:2`。取车会撤除原位显示与碰撞体。`tests/fleet-game.mjs` 在完整地图逐车检查上下车及再次骑乘，另验证离开、重载、颜色与位置。部分车型共用驾驶部件。
+96 个可用路边载具包括 53 辆汽车、23 辆单车、20 辆电动车。停车记录由 `smu:parking:1` 兼容读入 `smu:parking:2`。取车会撤除原位显示与碰撞体。`tests/vehicles/fleet-game.mjs` 在完整地图逐车检查上下车及再次骑乘，另验证离开、重载、颜色与位置。部分车型共用驾驶部件。
 
 ## 实景与游戏设定
 
@@ -47,7 +47,7 @@
 
 - [地形和碰撞记录](../../media/deep/audit.json)覆盖 6030 个位置或采样点，包括 3473 棵树、两个岗亭及站位、303 个巡逻点、45 个入口、52 张长椅、路边车、路灯、路牌、井盖和新街道设施。已登记的检测项未报告异常。桥亭和复杂装饰仍需分场景人工核图，不能由取样结果推断所有细节都无穿插。
 - 使用 cannon-es 在较重碰撞时启用 11 个刚体和关节约束，按相对速度与方向施加冲量。5 档速度的正面、侧面共 10 组受控测试均可起身并恢复行走。详见[腾空](../../media/deep/impact-air.jpg)、[落地](../../media/deep/impact-land.jpg)、[恢复](../../media/deep/impact-up.jpg)。近身碰撞仍是近似模型，支撑面按骨盆下方地形采样。批量人群使用简化倒地动画。骑车受撞会脱离并停放，未对整车做完整翻滚和悬架求解。
-- 通过 `tests/room-directory.mjs` 的 45 个地点、979 个场景案例和 6672 个互动位置检查，并抽检桌面和手机视口。含按层生成的宿舍和大厅。按需载入房间，保留门口切换。几何检查不代表每间均有独立实拍。
-- `tests/commerce-offline.mjs` 直接在断网的 Chrome 打开根目录 HTML，完成取现 500、存入 257、查看记录、在可玛特买矿泉水和篮球、现金结账、饮用和装备、重开背包、在便利店电子支付及食用。初始银行余额 100000、现金 1000，可自由补充。没有发出 HTTP 请求或控制台错误。图见[自助银行](../../media/deep/commerce-offline-bank.png)、[超市](../../media/deep/commerce-offline-komart.png)、[结账](../../media/deep/commerce-offline-scan.png)。
-- `npm test` 和 `tests/offline-explorer.mjs` 检查校园与互动、手机触控视口、存档、楼梯、照片、相册和日记。另有 `tests/hud.mjs`、`tests/overview.mjs`、`tests/study.mjs`、`tests/teaching.mjs`、`tests/campus-life.mjs`、`tests/wildcats.mjs` 等。图片与录像集中在 renders/deep（本機 `local/renders/deep/`）。
+- 通过 `tests/world/room-directory.mjs` 的 45 个地点、979 个场景案例和 6672 个互动位置检查，并抽检桌面和手机视口。含按层生成的宿舍和大厅。按需载入房间，保留门口切换。几何检查不代表每间均有独立实拍。
+- `tests/gameplay/commerce-offline.mjs` 直接在断网的 Chrome 打开根目录 HTML，完成取现 500、存入 257、查看记录、在可玛特买矿泉水和篮球、现金结账、饮用和装备、重开背包、在便利店电子支付及食用。初始银行余额 100000、现金 1000，可自由补充。没有发出 HTTP 请求或控制台错误。图见[自助银行](../../media/deep/commerce-offline-bank.png)、[超市](../../media/deep/commerce-offline-komart.png)、[结账](../../media/deep/commerce-offline-scan.png)。
+- `npm test` 和 `tests/integration/offline-explorer.mjs` 检查校园与互动、手机触控视口、存档、楼梯、照片、相册和日记。另有 `tests/presentation/hud.mjs`、`tests/presentation/overview.mjs`、`tests/gameplay/study.mjs`、`tests/world/teaching.mjs`、`tests/integration/campus-life.mjs`、`tests/actors/wildcats.mjs` 等。图片与录像集中在 renders/deep（本機 `local/renders/deep/`）。
 - 性能取自开发测试版 Chrome 在生活区岗亭的短时采样，显卡为 RTX 5060，具体采样见 JSON。JS 堆占用不含显存。性能随浏览器、后台负载、画质和场景变化。未进行实体手机、平板长时间热稳定性测试，不能保证全设备 60 或 30 FPS。模型使用共享网格、材质和动画，未另加 Draco 解码器。

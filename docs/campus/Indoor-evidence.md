@@ -1,12 +1,12 @@
 # 南方医科大学顺德校区室内考证
 
-核对日期为 2026 年 12 月 18 日。以下数字均为[游戏地点目录](../../src/places.js)的 `site`，从 0 到 44。校方导览图另有编号，例如图上 14 是学术厅，游戏 `14` 是陶然轩。对照[管委会地图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[高清导览图](../../src/guide-original.jpg)和[图例](Guide-evidence.md)可查楼名与方位。
+核对日期为 2026 年 12 月 18 日。以下数字均为[游戏地点目录](../../src/world/map/places.js)的 `site`，从 0 到 44。校方导览图另有编号，例如图上 14 是学术厅，游戏 `14` 是陶然轩。对照[管委会地图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[高清导览图](../../src/world/map/guide-original.jpg)和[图例](Guide-evidence.md)可查楼名与方位。
 
 **取材原则**　优先看同一房间的实拍，再看写出顺德楼名、房号或楼层的校方文字。学生走拍只代表镜头里的样本。表中推测包含目录暂名和美术建议。未列为实证的开间、层高、走道宽度、座位数、门窗朝向、灯位、设备型号和开放状态均待核。年份不同的布置分开记录。
 
 **校区判别**　[学生处指南](https://news.smu.edu.cn/info/1014/95716.htm)同时列出广州白云区沙太南路和佛山顺德容桂马岗大道 33 号。页脚出现两地址不足以定位照片。核对正文、图注、门牌及相邻地标。[办公地点表](https://portal.smu.edu.cn/zsb/bmgk/lxwm.htm)按校区取行，排除广州教学馆门牌。[广州探校视频](https://www.bilibili.com/video/BV1Mg4y1X7E3/)明确标广州，未用于顺德建模。
 
-**项目底稿**　核读[原单文件版](../../Shunde-Explorer.html)的房间数组、来源与内嵌图。按 SHA-256 比对出与 `src/photos` 相同的秋实堂分布图、四书院合照、部分园门照、馆楼和综合馆外景等。另从[照片索引](../../sources.json)追到课堂与宿舍原片。索引中有文件名不保证图片已打包。以下合并[教学房间](../../src/teaching-rooms.js)、[动态房间和楼厅](../../src/interior.js)、[目录快捷入口](../../src/ui.js)及[建筑资料](../../src/building-references.js)。渲染图只用来查游戏现状。
+**项目底稿**　核读[原单文件版](../../Shunde-Explorer.html)的房间数组、来源与内嵌图。按 SHA-256 比对出与 `src/world/map/photos` 相同的秋实堂分布图、四书院合照、部分园门照、馆楼和综合馆外景等。另从[照片索引](../../sources.json)追到课堂与宿舍原片。索引中有文件名不保证图片已打包。以下合并[教学房间](../../src/world/interiors/teaching-rooms.js)、[动态房间和楼厅](../../src/world/interiors/interior.js)、[目录快捷入口](../../src/presentation/ui/ui.js)及[建筑资料](../../src/world/buildings/building-references.js)。渲染图只用来查游戏现状。
 
 ## 春华堂
 
@@ -21,13 +21,13 @@
 | `18` 五栋 | [5103](https://portal.smu.edu.cn/ctd/info/1039/35489.htm)、[5201 和 5202](https://portal.smu.edu.cn/xsc/info/1002/1838.htm)、[5301](https://news.smu.edu.cn/info/1014/23676.htm)有记录。 | 讨论室、自习室及哪一间为阶梯教室待核。可用不同桌组、走道和投影面区分。 |
 | `33` 春华堂塔楼 | [春华楼群记录](Chunhua-evidence.md)支持外部体量。 | 共享自习室、研讨室均为游戏安排。塔内交通和对外通行待核。 |
 
-**4102 前墙**　[课堂原片](../../src/photos/lecture.jpeg)从学生视角可见中间白色投影面、两边各一组上下分块深绿板、中央吊投、左侧浅灰讲台和话筒、长条灯、顶置出风口、红棕长桌。可保留粉笔擦痕。幕布升降方式、控制台面板、吊扇、时钟、窗帘与插座数量按玩法补充。
+**4102 前墙**　[课堂原片](../../src/world/map/photos/lecture.jpeg)从学生视角可见中间白色投影面、两边各一组上下分块深绿板、中央吊投、左侧浅灰讲台和话筒、长条灯、顶置出风口、红棕长桌。可保留粉笔擦痕。幕布升降方式、控制台面板、吊扇、时钟、窗帘与插座数量按玩法补充。
 
-**公区**　[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)与[廊道照片](../../src/photos/springPassage.png)支持砖柱和栏杆。具体栋层不明。[连廊记录](Teaching-sources.md)中的二层接点来自轮廓相邻关系。两组教学楼的大堂、楼梯间、侧门、洗手间、饮水机、公告栏和消防标识均按通行需要估放。未取得逐层疏散图。
+**公区**　[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm)与[廊道照片](../../src/world/map/photos/springPassage.png)支持砖柱和栏杆。具体栋层不明。[连廊记录](Teaching-sources.md)中的二层接点来自轮廓相邻关系。两组教学楼的大堂、楼梯间、侧门、洗手间、饮水机、公告栏和消防标识均按通行需要估放。未取得逐层疏散图。
 
 ## 秋实堂
 
-[现场分布牌](../../src/photos/teaching.jpg)可与[2023 年校方图](https://www.smu.edu.cn/__local/7/48/F8/783B54D93E3822856923B1EE607_69FE65D3_1E11E.jpg)、[2024 年现场照](https://news.smu.edu.cn/__local/C/AA/B4/E05FC9346F1560968CB06177445_85B23651_1E8EF.jpeg)交叉核对。面向图牌，翰林路一排从左到右为一、五、四栋，清辉路一排为二、三栋。[楼群和连廊](Qiushi-evidence.md)另记各端入口。下表的陈设仅为区分教学用途的美术建议。
+[现场分布牌](../../src/world/map/photos/teaching.jpg)可与[2023 年校方图](https://www.smu.edu.cn/__local/7/48/F8/783B54D93E3822856923B1EE607_69FE65D3_1E11E.jpg)、[2024 年现场照](https://news.smu.edu.cn/__local/C/AA/B4/E05FC9346F1560968CB06177445_85B23651_1E8EF.jpeg)交叉核对。面向图牌，翰林路一排从左到右为一、五、四栋，清辉路一排为二、三栋。[楼群和连廊](Qiushi-evidence.md)另记各端入口。下表的陈设仅为区分教学用途的美术建议。
 
 | site 与楼栋 | 分布牌及补充记录 | 推测陈设 |
 | --- | --- | --- |
@@ -58,16 +58,16 @@
 
 [学生处 2024 年指南](https://news.smu.edu.cn/info/1014/95716.htm)和[本科招生网](https://portal.smu.edu.cn/bkzs/info/1294/2494.htm)支持顺德四人间、上床下桌、书架衣柜、空调、饮水设备、独立卫浴及阳台。标准床 190 × 90 厘米，另有约 210 厘米的加长床。广州本部也有六人间，未用作顺德样本。洗衣机非标配。
 
-- [寝室实拍](../../src/photos/dorm2.jpeg)中两侧各两组浅灰金属高床，梯子朝中央通道，木色桌柜、浅色地砖，尽端门上有亮窗。[家具标注图](https://news.smu.edu.cn/__local/8/D5/A0/284BA30391DE0A976FEB5E1F849_9EC2BBCB_8965.jpeg)与本地留存（本機 `data/surveys/dorm-furniture.jpeg`）可读中部横格宽 93、侧格宽 34、右柜宽 56 厘米。标注针对局部，不能把 93 当整套桌柜宽。
-- [阳台实拍](../../src/photos/dorm.jpeg)可见红褐砖、漏花矮墙、左侧白门、右侧石色双盆及墙镜。照片未标园名。左门通卫生间的判断另有[春风园玩家描述](Chunfeng-evidence.md)支持。厕位、淋浴隔断、门扇和镜像分配待核。
+- [寝室实拍](../../src/world/map/photos/dorm2.jpeg)中两侧各两组浅灰金属高床，梯子朝中央通道，木色桌柜、浅色地砖，尽端门上有亮窗。[家具标注图](https://news.smu.edu.cn/__local/8/D5/A0/284BA30391DE0A976FEB5E1F849_9EC2BBCB_8965.jpeg)与本地留存（本機 `data/surveys/dorm-furniture.jpeg`）可读中部横格宽 93、侧格宽 34、右柜宽 56 厘米。标注针对局部，不能把 93 当整套桌柜宽。
+- [阳台实拍](../../src/world/map/photos/dorm.jpeg)可见红褐砖、漏花矮墙、左侧白门、右侧石色双盆及墙镜。照片未标园名。左门通卫生间的判断另有[春风园玩家描述](Chunfeng-evidence.md)支持。厕位、淋浴隔断、门扇和镜像分配待核。
 - [炖角七 2021 年顺德宿舍走拍](https://www.bilibili.com/video/BV1vh411W7fQ/)标题及简介明确校区。本次核看项目留帧，约 00:50 桌边网口（本機 `data/surveys/room-video-010.jpg`）、01:00 上铺插座（本機 `data/surveys/room-video-012.jpg`）、01:50 顶部晾衣杆（本機 `data/surveys/room-video-022.jpg`）、02:05 红框封窗阳台（本機 `data/surveys/room-video-025.jpg`）。可做开放、封窗两种阳台。视频未定位到具体园或 303。
 
 | site 与住宿区 | 可核对 | 推测及区别 |
 | --- | --- | --- |
-| `8` 春草园、`26` 春草园南座 | 博雅书院。[园门](../../src/photos/chuncao.jpg)与[居住区核对](Residence-evidence.md)可辨入口。 | 南座依玩家方位。天井边廊、寝室镜像和首层公共房门序待核。 |
-| `9` 春风园、`29` 中座、`31` 南座 | 德风书院。[入口](../../src/photos/chunfeng.jpg)、[春风园二栋记录](https://news.smu.edu.cn/info/1014/68086.htm)及[三座资料](Chunfeng-evidence.md)。 | 北、中、南是游戏方位。仅春风样本采用面向阳台左卫右盆，实际栋号、303 的陈设待核。 |
-| `11` 春霖园 | 尚进书院。[四园合照](../../src/photos/colleges.jpeg)右下可见红框门和穿堂，[校方报道](https://www.smu.edu.cn/info/1140/10531.htm)提及一楼舞蹈室。 | 可将活动室做成排练空间。寝室沿用春风卫浴朝向属游戏处理。 |
-| `12` 春晖园 | 知行书院，[入口实拍](../../src/photos/chunhui.jpg)。 | 可在公共区突出自习和交流。阳台封窗、书桌方向、具体功能房位置待核。 |
+| `8` 春草园、`26` 春草园南座 | 博雅书院。[园门](../../src/world/map/photos/chuncao.jpg)与[居住区核对](Residence-evidence.md)可辨入口。 | 南座依玩家方位。天井边廊、寝室镜像和首层公共房门序待核。 |
+| `9` 春风园、`29` 中座、`31` 南座 | 德风书院。[入口](../../src/world/map/photos/chunfeng.jpg)、[春风园二栋记录](https://news.smu.edu.cn/info/1014/68086.htm)及[三座资料](Chunfeng-evidence.md)。 | 北、中、南是游戏方位。仅春风样本采用面向阳台左卫右盆，实际栋号、303 的陈设待核。 |
+| `11` 春霖园 | 尚进书院。[四园合照](../../src/world/map/photos/colleges.jpeg)右下可见红框门和穿堂，[校方报道](https://www.smu.edu.cn/info/1140/10531.htm)提及一楼舞蹈室。 | 可将活动室做成排练空间。寝室沿用春风卫浴朝向属游戏处理。 |
+| `12` 春晖园 | 知行书院，[入口实拍](../../src/world/map/photos/chunhui.jpg)。 | 可在公共区突出自习和交流。阳台封窗、书桌方向、具体功能房位置待核。 |
 | `13` 春语园 | 指南记知行书院医工学生住宿，[学院揭牌报道](https://portal.smu.edu.cn/swyxgcxy/info/1013/9497.htm)涉及 C 栋。 | 不据此把游戏的学生公寓 C 改配为春语园。门牌、柜体和公区按通用房型估计。 |
 | `15` 道康苑 | 指南记博雅书院康复学生住宿。 | 可用书院和学院告示区分，未取得专属户型、床长或卫浴朝向。 |
 | `27` 学生公寓 B、`28` C、`30` E、`32` G、`43` 学生宿舍 | [导览图例](Guide-evidence.md)第 34 项只称学生宿舍。 | 字母为项目代号，`43` 为图示通名。五处的院属、实际楼号、房型、家具及入口均需另证。 |
@@ -113,10 +113,10 @@
 | `42` 教职工周转房 | 图上 36 独列，另见[管委会通知入口](https://portal.smu.edu.cn/sdgwh/)及[导览取证](Guide-evidence.md)。 | 公共休息厅、接待室、沙发和登记桌均为估设。不能套用倚云居的二楼小屋。 |
 | `23` 康复楼 | [竣工记录](https://portal.smu.edu.cn/hqbzb/info/1731/16881.htm)记五层。[学院教学中心](https://portal.smu.edu.cn/kfyxy/info/1030/1123.htm)记顺德综合楼启用及 14 间教学科研实验室，设备包括训练桌、平衡踏板、治疗床与言语训练系统。 | 阶梯教室、示教室、阅览室均待逐间定位。示教室可按教学中心设备类型取样，床数、分区、图书架及楼层未知。 |
 | `40` 医工楼 | [学院迎新报道](https://portal.smu.edu.cn/swyxgcxy/info/1013/15477.htm)有北塔会议厅。[教学发展中心](https://portal.smu.edu.cn/ctd/info/1040/37759.htm)记南塔一楼 S1-12 学术报告厅。[环评表与建筑比对](Faculty-evidence.md)另有双中庭、连廊及一楼环形阶梯教室线索。 | 环形阶梯教室和 S1-12 是否同室待核。讨论室、会议桌、阶梯座位排布、跨塔楼层均为推测。 |
-| `39` 东区教学楼 | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)及[项目建筑表](../../src/building-references.js)只用于比对区域和轮廓。 | 楼名及 101 阶梯教室、202 教室、303 讨论室均为目录暂配，不能由春华堂照片确认。 |
+| `39` 东区教学楼 | [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)及[项目建筑表](../../src/world/buildings/building-references.js)只用于比对区域和轮廓。 | 楼名及 101 阶梯教室、202 教室、303 讨论室均为目录暂配，不能由春华堂照片确认。 |
 | `44` 学术厅 | 图上 14 在图书馆一侧。[顺德参访报道](https://www.smu.edu.cn/info/1140/35139.htm)有国际学术厅座谈会图注。 | 报道场地与图签尚未一一对应。学术报告厅、会前休息区、签到台与借用馆东翼的入口均待核。与 `6` 和 `40` 分开。 |
-| `22` 凌云塔 | [塔基全景比对](Tower-evidence.md)及[正面留帧](../../src/photos/towerFront.jpg)可看塔下开口、台基和外廊。 | 塔下展厅、校史陈列室、观景台及可登塔路线为游戏设定，未确认常设展柜和实际开放楼层。 |
-| `35` 紫荆坛 | [校方相册](https://www.smu.edu.cn/info/1033/1036.htm)题作紫金坛，[实拍](../../src/photos/plaza.jpg)可见层叠檐口。导览图用紫荆坛。 | 圆厅、二楼会议室、校景展廊均为推测。外部重檐数量不能换算内部楼层。 |
+| `22` 凌云塔 | [塔基全景比对](Tower-evidence.md)及[正面留帧](../../src/world/map/photos/towerFront.jpg)可看塔下开口、台基和外廊。 | 塔下展厅、校史陈列室、观景台及可登塔路线为游戏设定，未确认常设展柜和实际开放楼层。 |
+| `35` 紫荆坛 | [校方相册](https://www.smu.edu.cn/info/1033/1036.htm)题作紫金坛，[实拍](../../src/world/map/photos/plaza.jpg)可见层叠檐口。导览图用紫荆坛。 | 圆厅、二楼会议室、校景展廊均为推测。外部重檐数量不能换算内部楼层。 |
 
 ## 检索边界
 
