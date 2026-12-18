@@ -21,12 +21,12 @@ jobs:
       - run: npm run check:repo
       - run: npm run build
       - name: Repository tool tests
-        run: node --test tests/repo-tools.mjs
+        run: node --test tests/integration/repo-tools.mjs
       - name: Core simulation tests
         run: |
-          node tests/geography.mjs
-          node tests/toon-rig.mjs
-          node tests/avatar-motion.mjs
-          node tests/vehicle-motion.mjs
-          node tests/impact-physics.mjs
-          node tests/crowds.mjs
+          node tests/world/geography.mjs
+          node tests/actors/toon-rig.mjs
+          node tests/actors/avatar-motion.mjs
+          node tests/vehicles/vehicle-motion.mjs
+          node tests/physics/impact-physics.mjs
+          node tests/actors/crowds.mjs

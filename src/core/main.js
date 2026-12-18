@@ -1,0 +1,1010 @@
+import '../presentation/ui/style.css'
+import {namedCampus} from '../actors/npc/named-campus.js'
+import {characterShadows} from '../presentation/lighting/character-shadows.js'
+import {prepareCharacterLighting} from '../actors/avatar/avatar-runtime.js'
+import {sanitize} from '../actors/wardrobe/character-editor.js'
+import {fields} from '../actors/wardrobe/character-look.js'
+import {cuts,migrateHair} from '../actors/wardrobe/hair-styles.js'
+import * as T from 'three'
+import { Capsule } from 'three/addons/math/Capsule.js'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { kit,vec } from '../shared/utils/draw.js'
+import { architecture } from '../world/buildings/architecture.js'
+import { atmosphere } from '../presentation/lighting/sky.js'
+import { garden } from '../world/vegetation/garden.js'
+import { ground,places,dock,sites,viewpoint,fieldViews,fieldView,danceRoom,teachingFloor } from '../world/map/places.js'
+import {canStep,canRow,mooring,gateway,hong,tower,towerBase,nearPath,flagBase,chunfengSites,shopDoor,wishPoint,springWings,autumnWings,stairApproach,onEntranceLanding,onLakeSteps,waterLevel} from '../world/map/layout.js'
+import {shopKeeper} from '../gameplay/shopping/convenience.js'
+import {setWishText,hillHeight} from '../world/vegetation/wish-tree.js'
+import {campusLife,impact,contactImpact} from '../physics/collision/life.js'
+import {crowds} from '../actors/npc/crowds.js'
+import {overview} from '../presentation/camera/overview.js'
+import {commerceDoors} from '../gameplay/shopping/commerce.js'
+import {crankAngle} from '../vehicles/bicycle/cycling.js'
+import {applyOcclusion} from '../shared/utils/static-mesh.js'
+import {setWind} from '../world/props/courts.js'
+import courtyardShadows from '../world/buildings/chunfeng-ao.json'
+import { interior } from '../world/interiors/interior.js'
+import { rowingBoat } from '../vehicles/boat/boat.js'
+import { student,gaitPhase,prepareAvatar,swimRootDepth } from '../actors/player/people.js'
+import {knockdown} from '../physics/impact/knockdown.js'
+import {wildlife} from '../actors/animals/wildlife.js'
+import {streets} from '../world/roads/streets.js'
+import {groundcover} from '../world/vegetation/groundcover.js'
+import {controller,stepSurface} from '../physics/movement/motion.js'
+import {parking,surfaceAt,prepareFleet} from '../vehicles/traffic/rides.js'
+import {poses,poseWheel} from '../gameplay/photography/poses.js'
+import '../gameplay/photography/poses.css'
+import {photography} from '../gameplay/photography/photography.js'
+import {initEnvironment,advanceTime,isRaining} from '../presentation/weather/environment.js'
+import {classroomActions} from '../gameplay/study/classroom.js'
+import {badmintonSession} from '../gameplay/sports/badminton.js'
+import {indoorLife,indoorContacts} from '../actors/npc/indoor-life.js'
+import {traffic} from '../vehicles/traffic/traffic.js'
+import {stairwell} from '../world/interiors/stairwell.js'
+import {buildRooftops,rooftops} from '../world/interiors/rooftop.js'
+import {buildExercise,exerciseSession} from '../gameplay/sports/exercise.js'
+import {wardrobe,deskDecor} from '../gameplay/dormitory/dorm.js'
+import {dining} from '../gameplay/dormitory/eating.js'
+import { interfaceFor } from '../presentation/ui/ui.js'
+import { studyDesk } from '../gameplay/study/study.js'
+import {labSideDoors,deckHeight,onDeck,linksFrom} from '../world/interiors/teaching-access.js'
+import {guideByKey} from '../world/map/guide.js'
+import {blackSwans} from '../actors/animals/black-swans.js'
+import {campusCats,prepareCats} from '../actors/animals/campus-cats.js'
+import {wetlandHerd,prepareHerd} from '../actors/animals/wetland-herd.js'
+import {memories} from '../narrative/memories/encounters.js'
+import {fitnessSession} from '../gameplay/sports/fitness.js'
+import {basketballSession} from '../gameplay/sports/basketball.js'
+import {danceSession} from '../gameplay/sports/dance-session.js'
+import {sportSession} from '../gameplay/sports/outdoor-sports.js'
+import {benchNear,benchSession} from '../gameplay/interaction/benches.js'
+import {petSession} from '../gameplay/interaction/pet-session.js'
+import {playerCar} from '../vehicles/car/player-car.js'
+import {boardScooter} from '../vehicles/scooter/board-scooter.js'
+import {nightEntries,windowSession,closedLibrary} from '../gameplay/interaction/night-entry.js'
+import {patrol,posts,postView} from '../actors/npc/patrol.js'
+
+const canvas=document.querySelector('#scene'),load=document.querySelector('#load')
+const small=matchMedia('(pointer:coarse)').matches
+const clamp=T.MathUtils.clamp, pi=Math.PI
+function showWelcome(){
+  const enter=document.querySelector('#enterCampus')
+  enter.disabled=false
+  const timer=setTimeout(finishWelcome,Math.max(4000,20000-performance.now()))
+  function finishWelcome(){
+    clearTimeout(timer)
+    load.hidden=true
+    load.removeEventListener('click',finishWelcome)
+    removeEventListener('keydown',skipWelcome,true)
+    removeEventListener('hashchange',finishWelcome)
+  }
+  function skipWelcome(event){
+    if(event.ctrlKey||event.metaKey||event.altKey||event.key==='Tab')return
+    finishWelcome()
+    if(['Enter','Space','Escape'].includes(event.code)){
+      event.preventDefault();event.stopImmediatePropagation()
+    }
+  }
+  load.addEventListener('click',finishWelcome)
+  addEventListener('keydown',skipWelcome,true)
+  addEventListener('hashchange',finishWelcome)
+}
+async function boot(){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.075,330)
+  const sky=atmosphere(scene,small),k=kit(scene)
+  prepareFleet(k)
+  await Promise.all([architecture(k),prepareAvatar(),prepareHerd(),prepareCats()])
+  buildRooftops(k)
+  const exercisePoint=buildExercise(k)
+  const trees=garden(k),boatUpdate=rowingBoat(scene,k)
+  k.placements.push(...streets(k))
+  const world=k.finish(),plants=groundcover(scene,trees)
+  const nightEntriesBySite=await nightEntries(scene,sites,world)
+  const swans=blackSwans(scene),cats=campusCats(scene),herd=wetlandHerd(scene),nature=wildlife(scene)
+  applyOcclusion(scene,courtyardShadows)
+  const nationalFlag=scene.getObjectByName('Administration_FiveStars')
+  const hero=student(scene,0xfffbef,0x22475b,true)
+  const car=playerCar(hero),ride=boardScooter(hero),head=hero.root.getObjectByName('Head')
+  const memory=memories()
+  migrateHair(memory)
+  const clothes=wardrobe(hero.root,memory),meal=dining(hero)
+  const lookData=hero.root.getObjectByName('Portrait').userData
+  function gender(female){memory.set('female',female);lookData.setGender(female)}
+  gender(!!memory.get('female'))
+  const look=()=>sanitize(lookData,!!memory.get('female'))
+  const stored=Object.fromEntries(Object.keys(fields).map(k=>[k,memory.get(k)]))
+  Object.assign(lookData,sanitize(stored,!!memory.get('female')))
+  function applyLook(next){
+    const outfit=sanitize(next,!!memory.get('female'))
+    for(const [key,value] of Object.entries(outfit)){lookData[key]=value;memory.set(key,value)}
+    clothes.wear(0)
+  }
+  function wear(index){lookData.tint=0;memory.set('tint',0);clothes.wear(index)}
+  function hair(style){
+    if(!Number.isInteger(style)||style<0||style>=cuts[+!!memory.get('female')].length)return
+    hero.root.getObjectByName('Portrait').userData.hair=style;memory.set('hair',style)
+  }
+  function dress(key,value){
+    if(!['layer','lower'].includes(key)||!Number.isInteger(value)||value<0||value>(key==='layer'?7:4))return
+    hero.root.getObjectByName('Portrait').userData[key]=value;memory.set(key,value)
+  }
+  const guide=student(scene,0x74aaa6,0x335964),auntie=shopKeeper(scene)
+  let host=guide
+  guide.root.removeFromParent();auntie.root.removeFromParent()
+  const crowd=campusLife(scene,world),security=patrol(scene,world),residents=indoorLife(),riders=traffic(scene,world)
+  const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
+  world.impactObstacles=[...riders.people,...crowd.people.filter(p=>p.riding)]
+  const track=fieldView('track')
+  const volunteers=[['dragon',41.8,-469,'龙舟队在喊你'],['race',track.x+1,track.z,'短跑检录'],['student',-2,32,'学生队招新']].map(([id,x,z,label],i)=>{
+    const npc=student(scene,[0xed7446,0x52a1c7,0xf2bc49][i],0x345976,false,i+2)
+    npc.root.position.set(x,ground(x,z),z);npc.root.visible=false
+    return {...npc,id,label,previous:npc.root.position.clone(),down:false,protectedUntil:0,
+      knockDown(now,side,strike){
+        if(this.down||now<this.protectedUntil)return false
+        this.down=true
+        this.reaction=knockdown(this,world,strike.normal,strike.impactSpeed,side,strike)
+        this.protectedUntil=now+this.reaction.duration+.35
+        return true
+      }}
+  })
+  const pos=hero.root.position,vel=vec(0,0,0),ray=new T.Ray()
+  const motion=controller(vel),garage=parking(scene,hero.root,world)
+  const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
+    hour:10.5,weather:0,night:0,boat:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
+  initEnvironment(state,small)
+  state.fieldCats=cats.cats
+  try{state.wish=localStorage.getItem('smu:wish')?.slice(0,40)||''}catch{state.wish=''}
+  if(state.wish)setWishText(scene,state.wish)
+  function hangWish(text){
+    state.wish=text;setWishText(scene,text)
+    try{if(text)localStorage.setItem('smu:wish',text);else localStorage.removeItem('smu:wish');return true}catch{return false}
+  }
+  const capsule=new Capsule(vec(0,0,0),vec(0,0,0),.335),keys=new Set(),stick=document.querySelector('#stick')
+  let pitch=0,camDist=5.5,t=0,phase=0,vertical=0,lift=0,heading=0,joyX=0,joyZ=0,dusk=0
+  let prev=performance.now(),drag,controlId,lastHud=-1,cycleDistance=0,pedalDistance=0,eyeFloor=0
+  const previousPos=vec(0,0,0)
+  const physicsStep=1/120,fromStep=vec(),simulation=vec()
+  let residue=0,stepSpeed=0,interpolate=false
+  const walkPose={onStep:()=>state.footContact=true}
+  let drawFloor=null,drawWalk=false
+  const bumper=new Capsule(vec(),vec(),.91)
+  let lastMoving=0,runDistance=0,session,restore
+  function fitsCar(x,z,yaw){
+    if(garage.active?.mode==='car')return garage.fits(x,z,yaw)
+    const dx=Math.sin(yaw),dz=-Math.cos(yaw),y=ground(x,z)
+    for(const d of [-1.63,0,1.63])for(const w of [-.83,.83]){
+      const a=x+d*dx-w*dz,b=z+d*dz+w*dx
+      if(!canStep(x,z,a,b)||Math.abs(ground(a,b)-y)>.45)return false
+    }
+    bumper.start.set(x-.88*dx,y+.91,z-.88*dz);bumper.end.set(x+.88*dx,y+.91,z+.88*dz)
+    return !world.capsuleIntersect(bumper)
+  }
+  function changeMode(mode,id,forced=false){
+    if(mode!=='walk'&&(state.inside||state.boat||state.swim||state.lookout||state.deck||state.fall||session||lift>0))return false
+    if(mode===state.mode)return true
+    if(!id&&mode==='car'&&state.mode==='walk'&&!fitsCar(pos.x,pos.z,state.yaw))return false
+    if(forced&&mode==='walk')garage.drop(pos,heading)
+    else if(!garage.change(state.mode,mode,pos,heading,t,id))return false
+    if(id)heading=state.yaw=garage.active.yaw
+    state.driverDoor=false;state.headlights=null
+    ride.hide();car.hide();head.visible=true;lastMoving=0;motion.reset();state.pose=null
+    state.run=false;document.querySelector('#run').classList.remove('active')
+    state.mode=mode;state.bike=mode==='bike';state.sideView=false;lastHud=-1
+    if(mode==='scooter'||mode==='car'){heading=state.yaw;pitch=.13}
+    return true
+  }
+  function finish(){
+    if(!session)return
+    session.dispose();session=null;state.pet=null;state.activity=null
+    document.body.classList.remove('playing');clear()
+    pos.copy(restore.pos);state.yaw=restore.yaw;heading=restore.heading;pitch=restore.pitch
+    hero.root.visible=true;hero.root.rotation.y=-heading;hero.animate(t,0,0,false,0)
+    camera.fov=restore.fov;camera.updateProjectionMatrix();lastHud=-1;invulnerableUntil=t+.7
+    state.near=null
+  }
+  function start(kind,object){
+    if(session||state.fall||state.seat)return
+    getUp();state.pose=null;changeMode('walk');clear();vertical=lift=0
+    restore={pos:pos.clone(),yaw:state.yaw,heading,pitch,fov:camera.fov}
+    const context={state,hero,host,camera,finish,kind,scene,chime:ui.chime}
+    state.activity=kind;state.near=null
+    document.body.classList.add('playing')
+    if(kind==='pet'){
+      state.pet=object
+      if(!memory.get('care'+object.id))memory.set('care'+object.id,1)
+      session=petSession(context,cats,object,t)
+    }else if(kind==='window')session=windowSession(context,nightEntriesBySite.model,object.site,object.arrive)
+    else if(kind==='bench')session=benchSession(context,object)
+    else if(kind==='dance')session=danceSession(context)
+    else if(kind==='gym')session=fitnessSession(context)
+    else if(kind==='badminton')session=badmintonSession(context,object)
+    else if(kind==='exercise')session=exerciseSession(context,object)
+    else if(kind==='basket'||kind==='cup')session=basketballSession(context)
+    else session=sportSession(context)
+  }
+  function freePlay(kind){
+    if(kind==='dragon'||kind==='race')travel(kind==='dragon'?places[4]:track)
+    else if(kind==='exercise')travel(exercisePoint)
+    else{
+      const room={dance:danceRoom,basket:'主球场',cup:'主球场',gym:'健身房',badminton:'羽毛球室'}[kind]
+      enter(sites[kind==='dance'?3:7],room)
+    }
+    const point=kind==='exercise'?exercisePoint:state.inside?.locations.find(p=>p.kind===kind)
+    start(kind,point)
+  }
+  let invulnerableUntil=0,wallImpact=0
+  function fallOver(hit){
+    const {side,dx,dz,force}=hit,mode=hit.playerMode||state.mode
+    const riding=state.mode!=='walk'
+    if(riding)changeMode('walk',null,true)
+    const direction=hit.normal?{x:-dx,z:-dz}:{x:dx,z:dz}
+    const reaction=knockdown(hero,world,direction,force,side,{...hit,mode})
+    state.fall={start:t,side,riding,reaction}
+    state.sideView=false;state.near=null;lastHud=-1
+    invulnerableUntil=t+reaction.duration+1.25;vertical=lift=0
+    motion.reset();state.pose=null;pos.y=ground(pos.x,pos.z)
+  }
+  const desk=studyDesk(standUp,()=>ui.audio.event('page'))
+  function eat(){
+    if(!state.meal||state.eating)return
+    state.pose=state.rest?'sit':null;state.eating=true;state.finishMeal=t+3;lastHud=-1
+  }
+  function clearMeal(){
+    state.eating=false;state.meal=null;meal.clear();lastHud=-1
+  }
+  function rest(point){
+    getUp();clear();lift=vertical=0
+    state.rest={point,back:pos.clone(),yaw:state.yaw,pitch,heading}
+    const bed=point.kind==='bed'
+    state.pose=bed?'lie':'sit';state.support={height:bed?0:point.y}
+    pos.set(point.x,bed?point.y:0,point.z);heading=state.yaw=point.yaw||0;pitch=.22
+    hero.root.rotation.y=-heading;lastHud=-1
+  }
+  function getUp(){
+    if(!state.rest)return
+    const previous=state.rest
+    if(state.eating)clearMeal()
+    state.rest=state.pose=state.support=null
+    pos.copy(previous.back);state.yaw=previous.yaw;pitch=previous.pitch;heading=previous.heading
+    hero.root.rotation.y=-heading;clear();lastHud=-1
+  }
+  function sit(seat){
+    if(!state.inside||state.seat||!state.inside.seats.includes(seat)&&!state.inside.locations.includes(seat))return
+    memory.set('study')
+    clear();state.seat={...seat,returnPoint:pos.clone(),yaw:state.yaw,pitch,first:false}
+    state.seat.first=state.inside.room==='单人学习舱'||seat.kind==='desk'
+    state.near=null;state.pose=null;pos.set(seat.x,seat.y||0,seat.z);hero.root.rotation.y=0
+    lift=vertical=0;heading=state.yaw=seat.yaw||0;hero.root.rotation.y=-heading;pitch=.32;lastHud=-1;desk.open(seat)
+  }
+  function standUp(){
+    if(!state.seat)return
+    clear();pos.copy(state.seat.returnPoint);pos.y=0
+    heading=state.yaw=state.seat.yaw;pitch=state.seat.pitch;hero.root.rotation.y=-heading
+    state.seat=null;lastHud=-1;desk.close()
+  }
+  document.querySelector('#deskView').onclick=()=>{if(state.seat)state.seat.first=!state.seat.first}
+  function resize(){
+    camera.aspect=innerWidth/innerHeight
+    camera.fov=camera.aspect<.83?68:54;camera.updateProjectionMatrix()
+    renderer.shadowMap.enabled=state.quality!==0
+    camera.far=[200,265,330,510][state.quality];camera.updateProjectionMatrix()
+    renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.36,1.65,2.25][state.quality],Math.sqrt([820000,1500000,2400000,4600000][state.quality]/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight,false)
+  }
+  function clear(){
+    residue=stepSpeed=0;interpolate=drawWalk=false
+    lastMoving=0;motion.reset();state.brake=false;state.speed=0
+    keys.clear();joyX=joyZ=0;drag=controlId=null;stick.firstElementChild.style.transform='';vel.setScalar(0)
+  }
+  function outdoors(){
+    if(aerial.active)aerial.close()
+    lens.close();wheel.close();finish();getUp();clearMeal();changeMode('walk',null,true);garage.cancel();state.pose=null
+    standUp()
+    state.fall=null;invulnerableUntil=t+.35
+    if(state.inside){
+      residents.leave();scene.add(hero.root);host.root.removeFromParent();state.inside.dispose();state.inside=null
+    }
+    state.near=null;state.boat=state.swim=state.canSail=false;state.lookout=false;state.deck=null;state.arrival=null;eyeFloor=0
+  }
+  function stairOptions(site,floor){
+    const low=site.id===1?2:1
+    const high=site.type==='dorm'?site.block.levels:site.id===1?4:site.id===14?3:[24,41].includes(site.id)?2:
+      springWings.includes(site.id)||autumnWings.includes(site.id)?Math.max(2,...site.rooms.map(teachingFloor)):1
+    return [floor+1,floor-1].filter(n=>n>=low&&n<=high)
+  }
+  function climb(to){
+    const h=state.inside
+    if(h?.stairs?.includes(to))enter(h.site,'楼梯间',h.floor,h.exit,false,to)
+  }
+  function enter(site,room='',floor=1,exit=state.inside?.site===site?state.inside.exit:null,byWindow=false,stairTo=null){
+    if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
+    if(state.curfew&&site.type==='dorm'&&state.inside?.site!==site&&state.hour<6&&!byWindow){
+      const window=nightEntriesBySite.windows.get(site.id)
+      travel(window)
+      start('window',{site,arrive:()=>{memory.set('late'+site.id);enter(site,room,floor,exit,true)}})
+      return
+    }
+    const parent=state.inside?.room
+    if(site.id===1&&!stairTo)floor=room==='四楼赠书专区'?4:room==='三楼中文社科书库'?3:room?2:Math.max(2,floor)
+    if([14,24,41].includes(site.id)&&room&&!stairTo)floor=room.startsWith('三楼')?3:room.startsWith('二楼')?2:1
+    if(room&&(springWings.includes(site.id)||autumnWings.includes(site.id)))floor=teachingFloor(room)??floor
+    outdoors();clear();state.bike=false;heading=state.yaw=0;camDist=4;pitch=.065;lift=vertical=0
+    if(site.type==='tower'&&room==='观景台'){
+      state.lookout=true;state.yaw=-2.09;pitch=.38;pos.set(tower[0],towerBase.podium+29.5,tower[1]);lastHud=-1
+      return
+    }
+    const inside=stairTo?stairwell(site,floor,stairTo):interior(site,room,floor)
+    state.inside=inside;inside.stairTo=stairTo;inside.stairs=stairTo?[]:stairOptions(site,floor)
+    residents.enter(inside)
+    deskDecor(inside)
+    for(const c of inside.controls)if(c.colors)try{
+      const saved=localStorage.getItem(`smu:decor:${site.id}:${room}:${c.id}`)
+      if(saved)c.set(saved)
+    }catch{}
+    if(inside.card)inside.card.visible=!memory.get('card')
+    if(room===danceRoom||room==='四楼赠书专区'||room==='社团活动室')inside.guidePos=[-1.24,inside.spawnZ-1.94]
+    if(room===danceRoom&&renderer.extensions.has('EXT_color_buffer_float')){
+      const panel=inside.scene.getObjectByName('Studio mirror')
+      const mirror=new Reflector(panel.geometry,{textureWidth:small?384:896,textureHeight:512,color:0x858986,multisample:0,clipBias:.001})
+      mirror.position.copy(panel.position);mirror.name='Dance studio live mirror'
+      panel.removeFromParent();panel.material.map.dispose();panel.material.dispose();inside.scene.add(mirror)
+    }
+    host=inside.shop?auntie:guide
+    inside.parent=parent;inside.exit=exit;inside.scene.add(hero.root,host.root)
+    const [x,z]=inside.guidePos
+    host.root.position.set(x,0,z);host.root.rotation.y=Math.PI
+    inside.hasGuide=!stairTo&&room!=='卫浴'&&room!==danceRoom&&(!inside.seats.length||site.id===17&&room==='4102 教室'||room==='四楼赠书专区')
+    host.root.visible=inside.hasGuide
+    pos.set(0,inside.heightAt?.(0,inside.spawnZ)||0,inside.spawnZ);hero.root.rotation.y=0;lastHud=-1
+    if(stairTo){pitch=stairTo>floor?-.21:.37;camDist=3.1}
+  }
+  function leave(){
+    if(state.lookout)return enter(sites[22])
+    if(state.deck?.roof)return enter(sites[state.deck.id],'',state.deck.floor)
+    if(state.deck)return enter(sites[state.deck.start.site],'',2)
+    if(!state.inside)return
+    const {site,room,floor,parent,exit}=state.inside
+    if(state.inside.shop)return travel(shopDoor)
+    if(room)return enter(site,room==='卫浴'?parent:room.startsWith('研讨室 ')?'研讨室':'',site.id===1?2:floor)
+    travel(exit||site)
+  }
+  function crossGallery(gallery,site){
+    const start=gallery.exits.find(e=>e.site===site.id)
+    travel({x:start.x,z:start.z,yaw:start.facing})
+    state.deck={gallery,start};state.bike=false;state.sideView=false
+    pos.y=deckHeight;pitch=.053;camDist=2.85
+  }
+  function rooftop(site,floor){
+    const roof=rooftops.get(site.id)
+    travel(roof);state.deck={id:site.id,roof,floor};pitch=.21;camDist=3.85
+    pos.y=eyeFloor=roof.y
+  }
+  function floorAt(x,z){
+    if(state.deck)return state.deck.roof?.y??deckHeight
+    return state.inside?state.inside.heightAt?.(x,z)??0:ground(x,z)
+  }
+  function sail(swim=false){
+    if(state.boat||state.swim){travel(places[4]);return}
+    travel({x:mooring[0],z:mooring[1],yaw:1.58});state.swim=swim;state.boat=!swim;state.bike=false;pitch=.24
+    pos.y=eyeFloor=waterLevel+(swim?-swimRootDepth:.074)
+  }
+  function travel(p){
+    outdoors()
+    clear()
+    // Travel starts at the foot of the stairs. An indoor exit returns to its landing.
+    if(p?.guide||p===places[3]||p===places[2]){
+      const approach=stairApproach(p.guide?p.site:p===places[3]?1:35)
+      if(approach)p={...p,...approach,field:true}
+    }
+    // Back up the photographic viewpoints to frame the entrance on a narrow screen.
+    if((p?.field&&!p.guide||p?.landmark===places[10])&&camera.aspect<1.36){
+      const frame={chunlinGate:[12.8,17.1],taoran:[15.2,21.7],chuncao:[10,13],chunhui:[10,15],chunfengGate:[11,19.6],screen:[16.5,17],ruyi:[15.8,23.6]}[p.landmark===places[10]?'chunfengGate':p.key]
+      if(frame){
+        const [span,range]=frame,halfWidth=camera.aspect*Math.tan(camera.fov*pi/360)
+        const extra=clamp(span/(2*halfWidth)-range,0,6)
+        p={...p,x:p.x-extra*Math.sin(p.yaw),z:p.z+extra*Math.cos(p.yaw),pitch:Math.atan(Math.tan(p.pitch)*range/(range+extra))}
+      }
+    }
+    const gateView=!p||p.key==='north'||p.key==='01'||p.landmark===places[0]||p===places[0]
+    pos.set(p?.x??gateway.x,0,gateView?46:p.z);pos.y=ground(pos.x,pos.z)
+    state.arrival={x:pos.x,z:pos.z,name:p?.name||p?.landmark?.name||'北大门'}
+    state.yaw=heading=p?.yaw||0;pitch=p===places[6]?-.23:p===places[4]?-.034:.023;camDist=5.5;lift=vertical=0
+    if(p?.landmark||p?.field)pitch=p.pitch??0
+    if(p?.field)state.first=false
+    if(p?.key==='swans')swans.restart(t)
+    if(/^(swans|herd|cat\d)$/.test(p?.key))state.first=true
+    if(gateView)pitch=camera.aspect<.83?-.19:-.205
+    eyeFloor=pos.y
+    hero.root.rotation.y=-heading;lastHud=-1
+  }
+  const firstStop=location.hash.slice(1)
+  const readingRooms={study:'自习室',libraryLobby:'',digital:'二楼电子阅览区',pods:'单人学习舱',seminar:'研讨室',discussion:'研讨室 1',donations:'四楼赠书专区',social:'三楼中文社科书库'}
+  const interiors={gym:[7,'健身房',1],club:[7,'社团活动室',1],auntie:[24,sites[24].rooms[0],1],court:[7,'主球场',1],room303:[9,'303 宿舍',3],chunlin303:[11,'303 宿舍',3],
+    corridor:[9,'',3],kitchen:[9,'学生厨房',1],reading:[9,'书院阅览室',1],
+    lecture:[17,'4102 教室',1],computer:[3,'2F 计算机实验室',2],anatomy:[20,'2F 局解实验室',2],lab:[4,'1F 物理实验室',1],dance:[3,danceRoom,1]}
+  resize()
+  function jump(){if(!state.paused&&!state.fall&&lift<=0&&state.mode==='walk'&&!state.boat&&!state.swim&&!state.lookout&&!state.deck){state.pose=null;vertical=4.85}}
+  const wheel=poseWheel(state,{onChange:id=>{
+    state.support=null
+    if(id!=='rail'&&id!=='wall')return
+    const side=id==='wall'?-1:1
+    let best=null
+    for(let i=0;i<16;i++){
+      const a=state.yaw+i*pi/8
+      ray.origin.set(pos.x,pos.y+(side>0?.85:1.21),pos.z)
+      ray.direction.set(Math.sin(a)*side,0,-Math.cos(a)*side)
+      const hit=(state.inside?.world||world).rayIntersect(ray)
+      if(hit&&hit.distance<.78&&(!best||hit.distance<best.distance))best={distance:hit.distance,a}
+    }
+    if(best){heading=best.a;state.support=best}
+  }})
+  function pose(){
+    if(state.mode!=='walk'||state.boat||state.swim||state.lookout||state.fall||state.rest||lift)return
+    clear();wheel.open()
+  }
+  const lens=photography({renderer,camera,scene,state,hero,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
+    npcs:()=>[...named.people,students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
+  const named=namedCampus({scene,world,state,hero,camera,lens,clear})
+  actors.push(...named.people,...security.guards,...volunteers)
+  const shadows=characterShadows({renderer,scene,state,hero,floorAt})
+  for(const person of named.people)shadows.register(person)
+  const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites})
+  const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,cats:cats.cats,
+    takeSeat(site,room,id){
+      if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
+      if(state.inside?.site!==site||state.inside.room!==room)enter(site,room)
+      const seat=state.inside.seats.find(s=>s.id===id)
+      if(!seat)return
+      pos.set(seat.exitX??seat.x,0,seat.exitZ??seat.z+(room==='单人学习舱'?1.62:.83));sit(seat)
+    }})
+  function openStop(key){
+    finish()
+    if(document.querySelector('#overlay').open)document.querySelector('#overlay').close()
+    state.bike=false;state.first=false;state.sideView=false
+    if(key==='bench')return travel({x:13.3,z:-97,yaw:pi/2})
+    if(key==='guard'||key==='guard-life')return travel(postView(key==='guard'?0:1))
+    if(Object.hasOwn(readingRooms,key))return enter(sites[1],readingRooms[key])
+    if(Object.hasOwn(interiors,key)){
+      const [id,room,floor]=interiors[key];return enter(sites[id],room,floor)
+    }
+    if(key==='walkway')return crossGallery(linksFrom(34).find(g=>g.exits.some(e=>e.site===21)),sites[34])
+    const p=key==='chunfeng'?viewpoint(places[10]):key==='bridge'?viewpoint(places[5]):Object.hasOwn(fieldViews,key)?fieldView(key):guideByKey.get(key)
+    travel(p)
+    if(key==='map'){
+      follow(.016);renderer.render(scene,camera);load.hidden=true;ui.campus()
+    }
+  }
+  openStop(firstStop)
+  addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
+  addEventListener('resize',resize);addEventListener('blur',clear)
+  const shortcuts={KeyH:'overview',KeyM:'map',KeyJ:'journal',KeyP:'snap',Escape:'pause',Space:'jump',KeyT:'time',KeyE:'interact',KeyG:'directory',KeyR:'weather',KeyV:'view',KeyI:'bag'}
+  addEventListener('keydown',e=>{
+    if(state.wheelOpen||state.aerial)return
+    if(session){
+      if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space'){
+        e.preventDefault();if(!e.repeat){if(e.code==='Escape')finish();else session.press()}
+      }
+      return
+    }
+    if(state.seat){
+      if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return
+      if(e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement){
+        if(e.code==='Escape')e.target.blur()
+        return
+      }
+      if(e.repeat)return
+      if(e.code==='Escape'||e.code==='KeyE')standUp()
+      else if(e.code==='KeyV')state.seat.first=!state.seat.first
+      else if(e.code==='ArrowLeft'||e.code==='ArrowRight')document.querySelector(e.code==='ArrowLeft'?'#previousPage':'#nextPage').click()
+      return
+    }
+    if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement)return
+    if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+    if(!state.paused&&!e.repeat&&['car','scooter'].includes(state.mode)){
+      if(e.code==='KeyL'){state.headlights=!(state.headlights??state.night>.3);return}
+      if(e.code==='KeyO'&&state.mode==='car'&&state.speed<.12){state.driverDoor=!state.driverDoor;return}
+    }
+    if(state.rest&&!state.paused&&['Escape','Space','KeyA','KeyW','KeyD','KeyS'].includes(e.code)){e.preventDefault();getUp();return}
+    if(!state.paused&&!e.repeat&&e.code==='KeyF'){lens.open('flight');return}
+    if(!state.paused&&!e.repeat&&e.code==='KeyQ'){pose();return}
+    if(!state.paused&&e.code==='Space'&&(state.boat||state.mode!=='walk')){e.preventDefault();keys.add(e.code);return}
+    if(!state.paused&&!state.aerial&&!e.repeat&&/^Digit[1-5]$/.test(e.code)){
+      const mode=['walk','board','bike','scooter','car'][Number(e.key)-1]
+      if(mode&&!changeMode(mode)&&mode==='car'&&!state.inside&&!state.deck&&!state.boat&&!state.lookout&&!state.fall)ui.shortcut('transport')
+      return
+    }
+    if(e.code==='Escape'&&state.paused)return
+    if(shortcuts[e.code]){
+      if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
+      e.preventDefault();if(!e.repeat)ui.shortcut(shortcuts[e.code]);return
+    }
+    if(state.paused)return
+    if(e.code.startsWith('Arrow'))e.preventDefault()
+    keys.add(e.code)
+  })
+  addEventListener('keyup',e=>keys.delete(e.code))
+  canvas.onpointerdown=e=>{
+    if(drag||state.paused||state.aerial||state.wheelOpen)return
+    document.activeElement?.blur();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+  }
+  canvas.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    const sensitivity=e.pointerType==='touch'?.0072:.0051
+    state.yaw+=(e.clientX-drag.x)*sensitivity;pitch=clamp(pitch+(e.clientY-drag.y)*sensitivity*.75,-.36,.94)
+    drag.x=e.clientX;drag.y=e.clientY
+  }
+  canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+  canvas.onwheel=e=>{if(!state.aerial&&!state.seat)camDist=clamp(camDist+e.deltaY*.006,2.55,9.4)}
+  canvas.oncontextmenu=e=>e.preventDefault()
+  function moveStick(e){
+    if(controlId!==e.pointerId)return
+    const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2
+    const radius=r.width*.31,d=Math.max(Math.hypot(x,z),radius)
+    joyX=x/d;joyZ=z/d;stick.firstElementChild.style.transform=`translate(${joyX*radius}px,${joyZ*radius}px)`
+  }
+  stick.onpointerdown=e=>{controlId=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)}
+  stick.onpointermove=moveStick
+  stick.onlostpointercapture=()=>{controlId=null;joyX=joyZ=0;stick.firstElementChild.style.transform=''}
+  function walk(dt,draw=true){
+    if(state.rest){
+      if(joyX||joyZ)getUp()
+      else{hero.animate(t,phase,0,false,0,false,false,false,null,{pose:state.pose,support:state.support});return 0}
+    }
+    if(state.fall){
+      if(!state.fall.reaction.update(t,dt))return 0
+      state.fall=null;lastHud=-1
+    }
+    if(state.seat){desk.tick();hero.animate(t,0,0,false,0,false,false,true);return 0}
+    const key=k=>+keys.has(k)
+    state.yaw+=(key('ArrowRight')-key('ArrowLeft'))*dt*2.19
+    pitch=clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt*1.24,-.36,.94)
+    if(state.lookout){
+      state.yaw+=(key('KeyD')-key('KeyA'))*dt*1.2
+      pitch=clamp(pitch+(key('KeyS')-key('KeyW'))*dt,-.16,1.1)
+      return 0
+    }
+    const boarding=garage.busy(t)
+    const boost=!boarding&&(state.run||key('ShiftLeft')||key('ShiftRight'))
+    const driving=state.mode==='car',motor=driving||state.mode==='scooter',board=state.mode==='board'
+    const xInput=boarding?0:key('KeyD')-key('KeyA')+joyX,zInput=boarding?0:key('KeyS')-key('KeyW')+joyZ
+    const throttle=Math.min(1,motor?Math.abs(zInput):Math.hypot(xInput,zInput))
+    if(xInput||zInput)state.pose=null
+    state.surface=state.swim?'water':surfaceAt(state,sites)
+    const strafe=state.first||state.shoulder||(!boost&&zInput>=0&&!!(xInput||zInput))
+    const {speed:signed,rotation,steering,braking}=motion.advance({mode:state.swim?'swim':state.boat?'boat':state.mode,
+      x:xInput,z:zInput,yaw:state.yaw,heading,boost,brisk:key('KeyC'),strafe,brake:state.brake||key('Space'),
+      wet:isRaining(state),surface:state.surface,air:lift>0},dt)
+    const canTurn=!driving||!rotation||fitsCar(pos.x,pos.z,heading+rotation)
+    if(canTurn)heading+=rotation
+    if(motor){
+      if(canTurn)state.yaw+=rotation
+      else vel.set(Math.sin(heading)*signed,0,-Math.cos(heading)*signed)
+      if(!drag&&signed>1)state.yaw+=Math.sin(heading-state.yaw)*dt*4
+    }
+    hero.root.rotation.y=-heading
+    const speed=vel.length()
+    vertical-=dt*13.55;lift=Math.max(0,lift+vertical*dt);if(!lift)vertical=0
+    state.air=lift>0
+    if(state.boat||state.swim){
+      const steps=Math.ceil(speed*dt/.14)||1,a=pos.x,b=pos.z
+      for(let i=0;i<steps;i++){
+        const x=pos.x+vel.x*dt/steps,z=pos.z+vel.z*dt/steps
+        if(canRow(x,pos.z))pos.x=x
+        if(canRow(pos.x,z))pos.z=z
+      }
+      const moving=Math.hypot(pos.x-a,pos.z-b)/dt
+      if(moving<speed*.2)motion.reset()
+      pos.y=waterLevel+(state.swim?-swimRootDepth:.074)+.018*Math.sin(t*2.5);phase+=dt*(.56+moving*1.06)
+      if(!draw)return moving
+      if(state.swim)hero.animate(t,phase,moving,false,0,false,false,false,null,{swim:true})
+      else hero.animate(t,phase,moving,false,0,true)
+      return moving
+    }
+    // Keep the capsule at leg height even mid-jump to prevent hopping through the lake edge.
+    const n=Math.max(1,Math.ceil(dt*speed/.2))
+    const oldX=pos.x,oldZ=pos.z
+    for(let i=0;i<n;i++){
+      const x=pos.x+vel.x*dt/n,z=pos.z+vel.z*dt/n
+      if(driving){
+        if(fitsCar(x,z,heading)){pos.x=x;pos.z=z}
+        else {motion.reset();break}
+        continue
+      }else if(state.deck?.roof){
+        const r=state.deck.roof
+        pos.x=clamp(x,r.x-r.half,r.x+r.half);pos.z=clamp(z,r.z-r.half,r.z+r.half)
+      }else if(state.deck){
+        if(onDeck(state.deck.gallery,x,pos.z))pos.x=x
+        if(onDeck(state.deck.gallery,pos.x,z))pos.z=z
+      }else{
+        if(state.inside||canStep(pos.x,pos.z,x,pos.z))pos.x=x
+        if(state.inside||canStep(pos.x,pos.z,pos.x,z))pos.z=z
+      }
+      const floor=floorAt(pos.x,pos.z)
+      capsule.start.set(pos.x,floor+.346,pos.z);capsule.end.set(pos.x,floor+1.42,pos.z)
+      const hit=(state.inside?.world||world).capsuleIntersect(capsule)
+      if(hit){
+        pos.x+=hit.normal.x*hit.depth;pos.z+=hit.normal.z*hit.depth
+        if(state.mode!=='walk'&&lastMoving>4&&-vel.dot(hit.normal)>4.8)wallImpact={side:vel.x*hit.normal.z-vel.z*hit.normal.x<0?-1:1,dx:vel.x,dz:vel.z,force:-vel.dot(hit.normal)}
+        if(vel.dot(hit.normal)<0)vel.addScaledVector(hit.normal,-vel.dot(hit.normal)).setY(0)
+      }
+    }
+    pos.y=floorAt(pos.x,pos.z)+lift
+    const distance=Math.hypot(pos.x-oldX,pos.z-oldZ)
+    const floorSample=state.inside?.heightAt??(!state.inside&&!state.deck?ground:null)
+    const stair=state.mode==='walk'&&floorSample&&stepSurface(floorSample,pos.x,pos.z,heading)
+    const moving=Math.min(speed,distance/dt)
+    if(state.mode!=='walk'){
+      cycleDistance+=signed<0?-distance:distance
+      if(state.bike&&throttle&&!braking)pedalDistance+=distance
+      if(moving<speed*.35)motion.reset()
+    }else if(!lift)phase+=gaitPhase(distance,moving,stair)
+    lastMoving=moving
+    if(state.mode==='walk'&&!state.inside&&moving>4.6&&!memory.get('ran')){
+      runDistance+=distance;if(runDistance>6)memory.set('ran')
+    }
+    const forward=(vel.x*Math.sin(heading)-vel.z*Math.cos(heading))/(speed||1)
+    const lateral=(vel.x*Math.cos(heading)+vel.z*Math.sin(heading))/(speed||1)
+    if(!draw)return moving
+    if(state.mode==='walk'){
+      drawWalk=true;drawFloor=floorSample
+      walkPose.pose=state.pose;walkPose.vertical=vertical;walkPose.forward=forward;walkPose.lateral=lateral
+      walkPose.forceRig=state.handsBusy||state.eating;walkPose.support=state.support
+    }else hero.animate(t,state.bike?crankAngle(pedalDistance):phase,driving?0:moving,state.bike,lift,false,false,driving,floorSample,null)
+    if(moving>.12)state.driverDoor=false
+    if(motor||board){
+      const settings={throttle,signedSpeed:Math.sign(signed)*moving,door:state.driverDoor,lights:state.headlights,roughness:state.surface==='grass'?.94:state.surface==='stone'?.35:.11}
+      if(driving)car.update(t,moving,cycleDistance,steering,state.night,braking,settings)
+      else ride.update(state.mode,t,moving,cycleDistance,steering,state.night,braking,settings)
+    }
+    garage.animate(t,heading,{throttle,distance:cycleDistance,speed:moving,braking})
+    return moving
+  }
+  // Resolve collisions on the authoritative position. Render only the last pair of samples.
+  function advance(dt){
+    wallImpact=0
+    if(state.fall||state.rest||state.seat||state.lookout){residue=0;interpolate=drawWalk=false;return walk(dt)}
+    residue=Math.min(residue+dt,physicsStep*10)
+    const count=Math.floor(residue/physicsStep)
+    for(let i=0;i<count;i++){
+      drawWalk=false
+      fromStep.copy(pos);residue-=physicsStep
+      stepSpeed=walk(physicsStep,i===count-1)
+      interpolate=true
+    }
+    return stepSpeed
+  }
+  let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
+  const lag=vec()
+  function follow(dt){
+    const driving=state.mode==='car'
+    head.visible=!(driving&&state.first)
+    if(state.rest){
+      const bed=state.rest.point.kind==='bed',side=bed?-Math.sign(pos.x):0
+      hero.root.visible=!state.first
+      const a=state.yaw+(bed?side*1.46:.44)
+      camera.position.copy(pos);camera.position.y+=bed?.64:state.first?1.23:1.83
+      if(!state.first){
+        const distance=bed?clamp(1.07/(Math.tan(camera.fov*pi/360)*camera.aspect),1.8,3.15):1.72
+        camera.position.x+=Math.sin(a)*distance;camera.position.z+=Math.cos(a)*distance
+        camera.lookAt(pos.x,pos.y+(bed?.17:.91),pos.z)
+      }else camera.rotation.set(-pitch,-state.yaw,0,'YXZ')
+      return
+    }
+    if(driving&&state.first){
+      hero.root.visible=true;camera.fov=68;camera.updateProjectionMatrix()
+      camera.position.set(-.344,1.27,.077).applyQuaternion(hero.root.quaternion).add(pos)
+      camera.rotation.set(-pitch,-state.yaw,0,'YXZ');return
+    }
+    const floor=pos.y-lift
+    eyeFloor=Math.abs(floor-eyeFloor)>.55?floor:T.MathUtils.damp(eyeFloor,floor,13,dt)
+    if(state.seat){
+      const first=state.seat.first,booth=state.inside.room==='单人学习舱',angle=state.yaw+(first||booth?0:.63)
+      hero.root.visible=!first
+      camera.position.copy(pos);camera.position.y+=first?1.26:1.79
+      if(!first){camera.position.x-=1.43*Math.sin(angle);camera.position.z+=1.43*Math.cos(angle)}
+      const targetY=pos.y+(first?(camera.aspect<.83?state.seat.kind==='desk'?.45:.55:.87):1.04)
+      camera.lookAt(pos.x+Math.sin(state.yaw)*.71,targetY-(pitch-.32)*(first?1:2),pos.z-Math.cos(state.yaw)*.71)
+      return
+    }
+    // Orbit the camera independently of the steering direction when watching the crank.
+    const side=state.bike&&state.sideView
+    const fall=state.fall?Math.sin(pi*clamp((t-state.fall.start)/state.fall.reaction.duration,0,1)):0
+    const yaw=side?heading-pi/2:state.yaw,tilt=side?.038:pitch+fall*.16
+    cameraBoost=T.MathUtils.damp(cameraBoost,state.cameraMotion?T.MathUtils.smoothstep(state.speed||0,2.4,driving?16:8):0,4,dt)
+    const shoulder=state.shoulder&&!side&&!state.first&&state.mode==='walk'&&!state.swim&&!state.boat
+    shoulderOffset=T.MathUtils.damp(shoulderOffset,shoulder?.46:0,8,dt)
+    vehicleOffset=T.MathUtils.damp(vehicleOffset,driving?2:state.bike?.8:0,7,dt)
+    const distance=side?clamp(camDist*.65,2.7,6)*Math.max(1,1.06/camera.aspect):camDist*(shoulder?.69:1)+vehicleOffset+cameraBoost*(driving?1.35:.33)
+    const fov=state.lookout?clamp(camDist*13,30,78):side?38:(camera.aspect<.83?68:state.first||state.inside?64:54)+cameraBoost*(driving?9:4)
+    if(fov!==camera.fov){camera.fov=fov;camera.updateProjectionMatrix()}
+    camera.rotation.set(-tilt,-yaw,0,'YXZ')
+    if(state.lookout){
+      camera.position.set(tower[0]+Math.sin(yaw)*6.18,towerBase.podium+29.91,tower[1]-Math.cos(yaw)*6.18)
+      hero.root.visible=false;return
+    }
+    if(state.first||(state.boat&&nearPath(hong,pos.x,pos.z,6.5))){
+      hero.root.visible=false;camera.position.copy(pos);camera.position.y=eyeFloor+lift+(state.boat?1.26:1.59-fall*1.06)
+      if(state.fall)camera.rotateZ(fall*state.fall.side*.32)
+      return
+    }
+    ray.origin.set(pos.x,eyeFloor+lift*.34+(side?.92:1.49),pos.z)
+    lag.lerp(vel,1-Math.exp(-dt*9))
+    if(!side&&state.cameraMotion)ray.origin.addScaledVector(lag,driving?-.013:-.025)
+    if(shoulderOffset>.01){
+      ray.direction.set(Math.cos(yaw),0,Math.sin(yaw))
+      const wall=(state.inside?.world||world).rayIntersect(ray)
+      ray.origin.addScaledVector(ray.direction,wall?clamp(wall.distance-.17,0,shoulderOffset):shoulderOffset)
+    }
+    ray.direction.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt)+(side?0:.51/5.5),Math.cos(yaw)*Math.cos(tilt)).normalize()
+    if(state.inside&&ray.direction.y>0){ray.direction.y=Math.min(ray.direction.y,.54);ray.direction.normalize()}
+    const hit=(state.inside?.world||world).rayIntersect(ray)
+    let d=hit?Math.min(distance,Math.max(.15,hit.distance-.2)):distance
+    if(state.inside||hit||orbitRange<distance-.05){
+      // Check the edges of the near plane around door jambs and outside corners.
+      const dx=.12*Math.cos(yaw),dz=.12*Math.sin(yaw),x=ray.origin.x,z=ray.origin.z
+      for(const s of [-1,1]){
+        ray.origin.x=x+s*dx;ray.origin.z=z+s*dz
+        const edge=(state.inside?.world||world).rayIntersect(ray)
+        if(edge)d=Math.min(d,Math.max(.15,edge.distance-.18))
+      }
+      ray.origin.x=x;ray.origin.z=z
+    }
+    if(state.inside&&ray.direction.y>0)d=Math.min(d,((state.inside.ceiling||3)-.27-ray.origin.y)/ray.direction.y)
+    if(state.deck?.gallery&&ray.direction.y>0)d=Math.min(d,(7.18-ray.origin.y)/ray.direction.y)
+    orbitRange=Math.min(d,T.MathUtils.damp(orbitRange,d,9,dt))
+    camera.position.copy(ray.origin).addScaledVector(ray.direction,orbitRange)
+    camera.position.y=Math.max((state.boat||state.swim?waterLevel:floorAt(camera.position.x,camera.position.z))+.32,camera.position.y)
+    if(!state.inside&&!state.boat&&hillHeight(pos.x,pos.z)>0){
+      camera.position.y=Math.max(camera.position.y,hillHeight(camera.position.x,camera.position.z)+1.06)
+    }
+    hero.root.visible=d>1.28
+  }
+  function proximity(){
+    let nearest=Infinity;state.near=null
+    state.canSail=!state.inside&&!state.boat&&!state.swim&&!state.deck&&!state.lookout&&(Math.hypot(pos.x-dock.x,pos.z-dock.z)<4.6||onLakeSteps(pos.x,pos.z)?.sign===1)
+    if(state.seat||state.fall)return
+    if(state.eating){state.near={label:'结束用餐',act:clearMeal};return}
+    if(state.rest){
+      const meal=state.meal&&state.rest.point.kind==='seat'
+      state.near={label:meal?'享用'+state.meal:state.pose==='lie'?'起床':'起身',act:()=>{
+        if(meal)eat()
+        else getUp()
+      }};return
+    }
+    if(state.lookout){state.near={label:'返回塔下',act:leave};return}
+    if(state.deck?.roof)return
+    function offer(point,radius,label,act){
+      const d=Math.hypot(pos.x-point.x,pos.z-point.z)
+      if(d<radius&&d<nearest){nearest=d;state.near={label,act}}
+    }
+    const h=state.inside,story=ui.story
+    named.offer(offer)
+    if(state.deck){
+      for(const exit of state.deck.gallery.exits){
+        const site=sites[exit.site]
+        offer(exit,2.35,`进入${site.name}二楼`,()=>enter(site,'',2))
+      }
+    }else if(h?.stairTo){
+      const dest=pos.z<h.endZ+1.8?h.stairTo:pos.z>h.spawnZ-1.4?h.floor:null
+      if(dest)state.near={label:`进入${dest}楼`,act:()=>enter(h.site,'',dest)}
+    }else if(h){
+      offer({x:0,z:h.depth},2.1,h.shop?'回到如意坊':h.room==='卫浴'?'返回宿舍':h.room?'返回大堂':'离开建筑',leave)
+      for(const d of h.doors){
+        if(d.selectSeat)offer(d,2.1,'自助选座',()=>ui.selectSeat(h.site,'自习室'))
+        else if(d.gallery)offer(d,2,`前往${d.name}`,()=>crossGallery(d.gallery,h.site))
+        else if(d.exit)offer(d,2,'返回大堂',leave)
+        else if(d.levels&&h.stairs.length)offer(d,2,'楼梯间',h.stairs.length===1?()=>climb(h.stairs[0]):ui.roomTools)
+        else offer(d,2,d.levels?'选择楼层':`进入${d.name}`,d.levels?ui.directory:()=>enter(h.site,d.name,h.floor))
+      }
+      for(const p of h.locations)if(p.kind==='commerce')offer(p,p.radius,p.label,()=>ui.interactAt(p))
+      for(const point of classroomActions(h))offer(point,point.radius,point.label,()=>ui.classroom(point.tab,point.side))
+      for(const seat of h.seats){
+        const d=Math.hypot(pos.x-seat.x,pos.z-seat.z)
+        if(d<(seat.exitX!=null?1.36:2.47)&&d<nearest&&pos.z>seat.z-.45&&(h.room!=='单人学习舱'||Math.abs(pos.x-seat.x)<1.23)){
+          nearest=d;state.near={seat,label:`坐下学习 · ${seat.id}`,act:()=>sit(seat)}
+        }
+      }
+      const {room,site}=h
+      if(h.card?.visible)offer(h.card.position,1.85,'捡起饭卡',()=>story.open('card'))
+      if(room==='健身房')offer({x:0,z:3.5},1.9,'哑铃弯举',()=>start('gym'))
+      if(room==='主球场'&&site.id===7){
+        offer({x:0,z:20},2.8,story.eligible('cup')?'报名院际五球赛':'罚球练习',()=>story.eligible('cup')?story.open('captain'):start('basket'))
+        offer({x:7.9,z:0},3.5,'罚球练习',()=>start('basket'))
+        offer(host.root.position,3.1,'和阿岑聊聊',()=>story.open('captain'))
+      }
+      if(room==='4102 教室'&&site.id===17){
+        const exam=story.eligible('exam')
+        offer({x:1.92,z:8.5},2.45,exam?'参加期末考':'看看复习纸条',()=>story.open(exam?'exam':'lecture'))
+        offer(host.root.position,2.6,'和小满复习',()=>story.open('lecture'))
+      }
+      if(room==='2F 局解实验室'&&site.id===20)offer({x:2.45,z:3.98},2.86,'观察心脏模型',()=>story.open('model'))
+      if(host.root.visible&&room==='四楼赠书专区'&&story.eligible('service'))offer(host.root.position,3,'支教队在备课',()=>story.open('service'))
+      if(host.root.visible&&room===danceRoom&&story.eligible('dance'))offer(host.root.position,3,'街舞队合练',()=>story.open('dance'))
+      if(host.root.visible&&room==='社团活动室'&&site.id===7&&story.eligible('comic'))offer(host.root.position,3,'动漫社在赶稿',story.comic)
+      if(host.root.visible&&h.shop)offer(host.root.position,3.56,'和红阿姨聊聊',ui.auntie)
+      else if(host.root.visible)offer(host.root.position,2.45,'交谈',()=>ui.talk(-1))
+      if(!state.near)for(const point of h.locations){
+        const label=({bed:'躺下休息',desk:'坐到书桌前',seat:'坐下休息',piano:'弹钢琴',food:'点餐 · '+point.label,book:'阅读 · '+point.label,service:'查看房间'})[point.kind]||point.label
+        offer(point,point.kind==='seat'?1.35:2.2,label,()=>ui.interactAt(point))
+      }
+      state.near??={label:'楼层与房间',act:ui.directory}
+    }else if(state.boat||state.swim){state.near={label:'返回景湖西阶',act:()=>sail()}}
+    else{
+      for(const p of commerceDoors)offer(p,p.radius??3.2,'进入'+p.room.replace(/^一楼/,''),()=>enter(sites[24],p.room,1,p))
+      offer(dock,4.6,'景湖划船',sail)
+      if(state.mode==='walk')offer(exercisePoint,2.65,exercisePoint.label,()=>start('exercise',exercisePoint))
+      if(onLakeSteps(pos.x,pos.z)?.sign===1)offer(pos,1,'景湖划船',sail)
+      offer(shopDoor,4.21,'进入 7-Eleven',()=>enter(sites[24],sites[24].rooms[0]))
+      offer(wishPoint,3.86,state.wish?'查看许愿牌':'挂许愿牌',ui.wish)
+      for(const door of labSideDoors){
+        const site=sites[door.site]
+        offer(door,3.35,`进入${site.name}`,()=>enter(site,'',1,door))
+      }
+      sites.forEach(s=>{
+        if(!onEntranceLanding(s.id,pos.x,pos.z))return
+        const enterSite=()=>enter(s)
+        const label=state.curfew&&state.hour<6&&s.type==='dorm'?'门禁 · 去夜归窗':state.curfew&&closedLibrary(s,state.hour)?'图书馆已闭馆':`进入${s.name}`
+        offer(s,s.id===35?2.25:4.2,label,enterSite)
+        if(s.link){
+          const [x,z]=s.link.at(0,-s.link.depth/2-1.4)
+          offer({x,z},3.7,`进入${s.name}`,()=>enter(s,'',1,{x,z,yaw:s.yaw+Math.PI}))
+        }
+        if(chunfengSites.includes(s.id)||s.block?.court){
+          offer(s.block.box,3.65,`进入${s.name}`,enterSite)
+          offer({x:s.block.box.x,z:s.block.box.top-.5},3.5,`进入${s.name}`,enterSite)
+          if(s.id===11)offer({x:s.block.box.x,z:s.block.box.bottom+.5},3.5,`进入${s.name}`,enterSite)
+        }
+        if(s.id===1)for(const side of [-1,1])offer({x:s.x+side*8.16,z:s.z-1.6},4.34,'进入图书馆',enterSite)
+      })
+      if(state.hour<6)for(const w of nightEntriesBySite.windows.values())offer(w,2.6,`翻窗进入${w.site.name}`,()=>start('window',{site:w.site,arrive:()=>enter(w.site,'',1,null,true)}))
+      if(!state.quiet&&state.crowdDensity)for(const post of posts)offer(post,3.9,post.name,ui.guard)
+      for(const guard of security.guards)if(guard.root.visible&&!guard.down)offer(guard.root.position,3.1,'和保安交谈',ui.guard)
+      for(const npc of volunteers)if(npc.root.visible&&!npc.down){
+        const patrol=npc.id==='student'&&story.eligible('patrol')
+        offer(npc.root.position,3.5,patrol?'值勤同学叫住了你':npc.label,()=>{changeMode('walk');story.open(patrol?'patrol':npc.id)})
+      }
+      const seat=benchNear(k.benches,pos)
+      if(seat&&state.mode==='walk')offer(seat,1.66,'坐下休息',()=>start('bench',seat))
+      if(state.mode==='walk')for(const cat of cats.cats){
+        const stage=memory.get('care'+cat.id)
+        const pet=()=>start('pet',cat)
+        offer(cat.root.position,2.65,stage===2?'查看送医记录':stage?`看看${cat.name}`:`摸摸${cat.name}`,()=>{
+          if(stage)story.cat(cat,()=>{document.querySelector('#overlay').close();pet()})
+          else pet()
+        })
+      }
+      if(!state.near)crowd.people.forEach(s=>{if(s.root.visible&&!s.down)offer(s.root.position,2.7,s.visitor!=null?'和国际访客交谈':'交谈',()=>s.visitor!=null?ui.visitor(s.visitor):ui.talk(s.role))})
+      if(state.mode==='walk'){
+        const v=garage.nearest(pos)
+        if(v)state.near={label:v.label,act:()=>changeMode(v.mode,v.id)}
+      }else state.near={label:'下车',act:()=>changeMode('walk')}
+    }
+  }
+  let sampleTime=0,frames=0,headroom=0
+  function adaptQuality(elapsed){
+    if(!state.autoQuality||session||lens.active||aerial.active||state.wheelOpen){sampleTime=frames=headroom=0;return}
+    sampleTime+=elapsed;frames++
+    if(sampleTime<4)return
+    const rate=frames/sampleTime,level=state.quality,target=small?30:60
+    headroom=rate>target*.97?headroom+1:0
+    if(rate<target*.7&&level>0)state.quality--
+    else if(headroom>=5&&level<3)state.quality++
+    if(level!==state.quality){resize();headroom=0}
+    sampleTime=frames=0
+  }
+  function frame(now){
+    if(!load.hidden&&load.classList.contains('ready')){prev=now;return}
+    const elapsed=clamp((now-prev)*.001,.001,.12),dt=elapsed*(state.wheelOpen?.18:1);prev=now
+    if(state.paused||document.hidden)return
+    adaptQuality(elapsed)
+    t+=dt
+    state.raining=isRaining(state)
+    plants(t,dt,state)
+    if(!state.inside)nature(t,dt,state)
+    state.crowdFocus=lens.active||aerial.active?camera.position:null
+    shadows.update(t,camera)
+    if(aerial.active){
+      const solar=12-Math.abs(state.hour-12)
+      dusk=clamp((8-solar)/1.55,0,1);state.night=clamp((6.1-solar)/1.3,0,1)
+      students.update(t,dt,state);sky(t,camera.position,dusk,state,heading);aerial.render(dt);return
+    }
+    students.update(t,dt,state)
+    if(!state.inside)riders.update(t,dt,state)
+    if(session){
+      session.update(t,dt)
+      if(!session)return
+      if(session.scene){renderer.render(session.scene,camera);return}
+      if(!state.inside){
+        sky(t,pos,dusk,state,heading);crowd.update(t,state,null,dt);cats.update(t,state);swans.update(t,state);herd.update(t,state)
+      }
+      renderer.render(state.inside?.scene||scene,camera);return
+    }
+    previousPos.copy(pos)
+    state.footContact??=false
+    const speed=state.speed=advance(dt)
+    clothes.update()
+    if(drawWalk&&state.mode==='walk'&&!state.fall&&!state.boat&&!state.swim){
+      simulation.copy(pos)
+      if(interpolate)pos.lerpVectors(fromStep,simulation,residue/physicsStep)
+      hero.animate(t,phase,speed,false,lift,false,!state.inside&&!state.deck?.gallery&&state.raining,false,drawFloor,walkPose)
+      pos.copy(simulation)
+    }
+    ui.commerce.tick(t,dt,hero)
+    if(state.eating&&(t>=state.finishMeal||speed>.1))clearMeal()
+    meal.update(t,state)
+    if(!state.inside&&Math.abs(pos.z-flagBase.z)<220&&Math.abs(pos.x)<220)setWind(nationalFlag,t,state.weather)
+    if(!state.inside){
+      if(state.arrival&&Math.hypot(pos.x-state.arrival.x,pos.z-state.arrival.z)>10)state.arrival=null
+      const contact=!state.wheelOpen&&!lens.active&&!state.deck&&!state.boat&&!state.swim&&!state.lookout&&!state.fall&&t>=invulnerableUntil&&lift<.48
+      let hit=crowd.update(t,state,contact?previousPos:null,dt)
+      if(contact&&!hit)for(const actor of actors){
+        const strike=contactImpact(actor,previousPos,pos,dt,state.mode)
+        if(!strike)continue
+        if(strike.other&&actor.knockDown(t,-strike.side,strike)&&strike.impactSpeed>=3.5)state.memory.set('incident')
+        if(strike.player||state.mode==='car'&&strike.impactSpeed>=3.5){hit=strike;break}
+      }
+      if(contact&&(wallImpact||hit)){
+        if(state.mode==='car'){clear();invulnerableUntil=t+1.5}
+        else fallOver(wallImpact||hit)
+      }
+      for(const npc of volunteers){
+        const p=npc.root.position
+        npc.previous.copy(p)
+        if(npc.reaction){
+          if(npc.reaction.update(t,dt)){npc.reaction=null;npc.down=false}
+          continue
+        }
+        npc.root.visible=!state.quiet&&state.crowdDensity>0&&!state.boat&&p.distanceToSquared(pos)<1600&&(ui.story.eligible(npc.id)||npc.id==='student'&&ui.story.eligible('patrol'))
+        if(npc.root.visible){npc.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z);npc.animate(t,0,0,false,0);npc.detail(t,p.distanceTo(pos))}
+      }
+    }
+    if(!state.inside){swans.update(t,state);cats.update(t,state);herd.update(t,state);security.update(t,state)}
+    advanceTime(state,dt)
+    nightEntriesBySite.floor.visible=state.hour<6
+    if(state.curfew&&closedLibrary(state.inside?.site,state.hour)){
+      travel(state.inside.site);ui.closed();return
+    }
+    for(const cat of cats.cats){
+      const key='care'+cat.id
+      if(memory.get(key)!==2)continue
+      if((state.hour-memory.get(key+'At')+24)%24>=3)memory.set(key,3)
+      else cat.root.visible=false
+    }
+    const solar=12-Math.abs(state.hour-12)
+    dusk=T.MathUtils.damp(dusk,clamp((8-solar)/1.55,0,1),4.2,dt)
+    state.night=T.MathUtils.damp(state.night,clamp((6.1-solar)/1.3,0,1),4.2,dt)
+    if(state.inside){
+      indoorContacts(t,dt,state,previousPos,host,residents,named)
+      host.root.visible=!state.quiet&&state.crowdDensity>0&&(state.inside.room===danceRoom?ui.story.eligible('dance'):state.inside.hasGuide)
+      host.root.rotation.y=Math.atan2(host.root.position.x-pos.x,host.root.position.z-pos.z)
+      host.animate(t,0,0,false,0)
+      state.inside.tick(t,dt,state)
+      residents.update(t,state)
+    }else{sky(t,lens.active?camera.position:pos,dusk,state,heading);boatUpdate(state,heading,t,phase)}
+    named.update(t,dt,host)
+    if(lens.active){ui.audio.step(t,0);lens.render(dt);return}
+    const blend=interpolate&&!state.fall&&fromStep.distanceToSquared(pos)<.09
+    if(blend){simulation.copy(pos);pos.lerpVectors(fromStep,simulation,residue/physicsStep)}
+    follow(dt)
+    if(t-lastHud>.047){proximity();ui.update(t,speed);lastHud=t}
+    renderer.render(state.inside?.scene||scene,camera)
+    if(blend)pos.copy(simulation)
+    if(!load.hidden){
+      if(location.hash)load.hidden=true
+      else{load.classList.add('ready');showWelcome()}
+    }
+  }
+  if(!state.inside){
+    sky(t,pos,dusk,state,heading)
+    await prepareCharacterLighting(renderer,camera,scene,hero)
+    prev=performance.now()
+  }
+  renderer.setAnimationLoop(frame)
+}
+
+boot().catch(error=>{
+  load.textContent='场景加载失败，请确认浏览器已打开 WebGL 2。';console.error(error)
+})

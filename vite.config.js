@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import {assertOutputDirectory,compressModels,licenseNotices,validateOfflineHtml} from './tools/offline-game.mjs'
+import {assertOutputDirectory,compressModels,licenseNotices,validateOfflineHtml} from './tools/build/offline-game.mjs'
 
 export default defineConfig({
   build:{outDir:'dist',copyPublicDir:false},
