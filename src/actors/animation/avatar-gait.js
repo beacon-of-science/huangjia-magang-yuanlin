@@ -50,7 +50,10 @@ export function footwork(root,at){
     const anchor=model.position===p?model:model.parent
     const horizontal=anchor?.position===p&&anchor.scale.x!==anchor.scale.y?scale*anchor.scale.x/anchor.scale.y:scale
     legSpeed=lastPhase===undefined?speed:MathUtils.damp(legSpeed,speed,12,dt)
-    const run=smoothstep(legSpeed,gaitSpeeds.brisk,(gaitSpeeds.jog+gaitSpeeds.run)/2),length=stepLength(legSpeed,stairs)/horizontal
+    const run=smoothstep(legSpeed,gaitSpeeds.brisk,(gaitSpeeds.jog+gaitSpeeds.run)/2)
+    // Predict the first foothold from the same stride that advanced the phase.
+    // Lagging behind acceleration leaves the supporting foot near the idle pose.
+    const length=stepLength(Math.max(Math.min(speed,gaitSpeeds.walk),legSpeed),stairs)/horizontal
     const stance=Math.min(.56,Math.max(.501-.352*run,(.419-.041*run)/length))
     const facing=Math.hypot(forward,lateral)||1,dx=lateral/facing,dz=-forward/facing
     const backwards=dz>.35,direction=backwards?-1:1
@@ -103,7 +106,7 @@ export function footwork(root,at){
       const error=Math.hypot(goal.x-f.lock.x,goal.z-f.lock.z)
       // Exponential blending approaches one asymptotically. Once loaded, the
       // stance must become a hard lock, including a start from idle.
-      const release=discontinuity||air?1:Math.max(amount>.98?0:1-amount,smoothstep(error,.19,.43))
+      const release=discontinuity||air?1:Math.max(amount>.98?0:1-Math.pow(amount,120*dt),smoothstep(error,.19,.43))
       if(pivoting){
         if(f===lifted){
           const w=smoothstep(turnTime,0,1)

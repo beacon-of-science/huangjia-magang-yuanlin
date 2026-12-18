@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 
 PARTS = ('StudentM','StudentF','JeansM','JeansF')
 
@@ -12,11 +13,13 @@ def smooth(x, low, high):
     return t*t*(3-2*t)
 
 
-def transfer(part, bone, height, front, x, rear_only=False):
-    # Limit the rear adjustment to the pocket panels and fade it before the side seam.
+def transfer(part, bone, height, front, x, version=0):
+    # Each pass operates on the remaining thigh influence. Blend across the side seam.
     if part.startswith('Jeans') and bone in ('LThigh','RThigh') and front<0:
-        return .30 * smooth(-front,.020,.085) * smooth(height,.720,.860) * (1-smooth(abs(x),.140,.160))
-    if rear_only:
+        pocket = .30 * smooth(-front,.020,.085) * smooth(height,.720,.860) * (1-smooth(abs(x),.140,.160)) if version<2 else 0.
+        band = .15 * smooth(-front,.005,.055) * smooth(height,.720,.815) * (1-smooth(abs(x),.160,.180))
+        return pocket + (1-pocket)*band
+    if version>=1:
         return 0.
     if part.startswith('Student') and bone=='Hem':
         return .9 * (1-smooth(height,.935,1.045)) * smooth(front,0.,.070)
@@ -28,7 +31,7 @@ def transfer(part, bone, height, front, x, rear_only=False):
 def apply_blender(obj):
     '''Call once after building each named garment, before export. No bpy context changes.'''
     version = int(obj.get('student_waist_fit',0))
-    if obj.name not in PARTS or version>=2:
+    if obj.name not in PARTS or version>=3:
         return 0
     groups = obj.vertex_groups
     pelvis = groups['Pelvis']
@@ -37,14 +40,14 @@ def apply_blender(obj):
         moved = 0.
         for i,w in [(g.group,g.weight) for g in v.groups]:
             # Student Blender coordinates use +Y forward and +Z up.
-            take = w*transfer(obj.name,groups[i].name,v.co.z,v.co.y,v.co.x,version==1)
+            take = w*transfer(obj.name,groups[i].name,v.co.z,v.co.y,v.co.x,version)
             if take>1e-8:
                 groups[i].add([v.index],w-take,'REPLACE')
                 moved += take
         if moved:
             pelvis.add([v.index],moved,'ADD')
             changed += 1
-    obj['student_waist_fit'] = 2
+    obj['student_waist_fit'] = 3
     return changed
 
 
@@ -56,8 +59,13 @@ def patch_glb(source):
         raise ValueError('Expected a GLB 2.0 with a BIN chunk')
     doc = json.loads(raw[20:20+n])
     log = {'source':hashlib.sha256(raw).hexdigest(),'vertices':{},'bytes':len(raw)}
-    rear_only = log['source']=='d148511018b7f02711bee66b76d6a41cc3a196c578b146f5d89d687d07c31bbc'
-    if not rear_only and log['source']!='355f39cf45d09061de56fdb2c00e96309d0fb227ce641553123483b3fc0edb77':
+    fit_version = {
+        '355f39cf45d09061de56fdb2c00e96309d0fb227ce641553123483b3fc0edb77':0,
+        'd148511018b7f02711bee66b76d6a41cc3a196c578b146f5d89d687d07c31bbc':1,
+        'aad0a35e2e36282dbd7d09d8ad700334e9549603b4262063b7a66017e3e3f7c0':2,
+        'ebb465fd99ef6500e52a8823c6f992a898c88200a5c18d3f9cb33946a1041479':2,
+    }.get(log['source'])
+    if fit_version is None:
         raise ValueError('Already processed or unsupported GLB. Use the editable source for future exports.')
 
     def view(id,kind):
@@ -84,7 +92,7 @@ def patch_glb(source):
         changed = 0
         for i in range(p[3]):
             (x,height,z),ids,weights = [list(fmt.unpack_from(raw,base+i*stride)) for fmt,base,stride,_ in (p,j,w)]
-            amounts = [a*transfer(part,joints[k],height,-z,x,rear_only) for k,a in zip(ids,weights)]
+            amounts = [a*transfer(part,joints[k],height,-z,x,fit_version) for k,a in zip(ids,weights)]
             if sum(amounts)<=1e-8:
                 continue
             index = ids.index(pelvis) if pelvis in ids else weights.index(0.)
@@ -106,17 +114,19 @@ if __name__=='__main__':
     root = Path(__file__).resolve().parents[3]
     folder = root/'local/exports/student-actions'
     folder.mkdir(parents=True,exist_ok=True)
-    raw,info = patch_glb(root/'src/actors/assets/hero-toon.glb')
+    staged = '--candidate' in sys.argv
+    bpy.context.preferences.filepaths.save_version = 0
+    raw,info = patch_glb((folder if staged else root/'src/actors/assets')/'hero-toon.glb')
     # One-time migration of the original densely packed GLB. Future exports
     # apply the same adjustment in Blender before writing the skin attributes.
     for sex in 'MF':
-        src = root/f'art/characters/blender/Student{sex}.blend'
+        src = (folder if staged else root/'art/characters/blender')/f'Student{sex}.blend'
         bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False)
         counts = {part:apply_blender(bpy.data.objects[part]) for part in PARTS}
         if counts!=info['vertices']:
             raise ValueError(f'Garments disagree between Blender and GLB: {counts} vs {info["vertices"]}')
         info[sex] = counts
-        bpy.ops.wm.save_as_mainfile(filepath=str(folder/src.name),compress=True,copy=True,relative_remap=False)
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder/src.name),compress=True,copy=not staged,relative_remap=False)
     (folder/'hero-toon.glb').write_bytes(raw)
     (folder/'weights.json').write_text(json.dumps(info,indent=2)+'\n',encoding='utf8')
     print(info)

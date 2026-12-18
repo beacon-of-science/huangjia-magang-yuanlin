@@ -10,7 +10,7 @@ Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../char
 
 ## 動作封裝
 
-目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。Sprint 只調整兩條上臂旋轉軌。待機和衝刺分別增加 1.4 度和 2.5 度外展，保留步幅與移動速度。`student-actions.py` 在記憶體中編輯現有工程，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
+目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。Slow Walk、Walk Start、Hard Stop 的上臂各增加 2 度外展，Fast Walk、Jog、Sprint 各增加 2.5 度。動作上的 `arm_clearance_deg` 記錄已套用的角度，重新匯出只計差值。`student-actions.py` 在記憶體中編輯現有工程，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
 
 ```powershell
 & 'E:\tools\blender\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py
@@ -47,5 +47,7 @@ npm run test:offline
 換裝另看[服飾檢查](../../tests/actors/garment-fit.mjs)。建置時 [offline-game](../../tools/build/offline-game.mjs) 核對內嵌位元組和來源雜湊，交付依[發布步驟](release.md)進行。
 
 腰側蒙皮由 [waist_fix.py](../../tools/blender/characters/waist_fix.py) 管理。`avatar.py --toon` 在生成新衣片後套用前後腰權重，現有 Student 工程已包含修正。使用 Blender 執行 `tests/actors/waist-source.py` 可核對兩份來源和 GLB 的頂點權重與手臂動畫。`node tests/actors/waist-motion.mjs --compare --render` 讀取提交 `35a98b4` 的真實舊蒙皮，在相同 IK 姿勢下比較上衣、手臂和牛仔褲，不需另建工作區。若缺少該版本歷史，可不帶參數檢查目前模型。
+
+`student_waist_fit` 第三版把後腰帶剩餘大腿權重的最多 15% 轉到骨盆，側縫平滑收尾。現行來源已套用。`waist_fix.py -- --candidate` 僅用於遷移已知舊版的本機匯出，具備來源雜湊檢查。起步的落腳點按當前步速預估，上限為正常步行速度，支撐期完全載重後鎖地。`node tests/actors/waist-motion.mjs --transitions` 使用兩個模板、預設上衣與牛仔褲、雙肩包、四個起步相位，在 30、60、120 FPS 下檢查平地起步、加速、急停與衝刺。檢查衣褲、前臂、手部及骨盆最低位置，結果在 `local/test-output/phase2/waist/transitions.json`。
 
 要重錄校園實機影片，將 `BEFORE_HTML` 指向改動前留存的實際離線頁，執行 `node tests/integration/campus-reel.mjs --before`。建置新版後執行 `node tests/integration/campus-reel.mjs`。輸出在 `local/renders/phase2/`。並排片左側是快照，右側是候選，另有騎車、換裝和碰撞。測試只在記憶體中的頁面加入固定時鐘與鏡頭。

@@ -57,7 +57,8 @@ function verifyInput(relative,hash){
   if(register)return reviewedSource(register,relative,hash)
 }
 const base=load('src/actors/assets/hero-toon.glb'),g=structuredClone(base.json)
-const names=originals?['Idle','Walk','Run','Sprint']:['Idle','Walk','Run'],changes=[],seen=new Map()
+const clearance=new Set(['Sprint','Slow Walk','Walk Start','Fast Walk','Jog','Hard Stop'])
+const names=originals?['Idle','Walk','Run',...clearance]:['Idle','Walk','Run'],changes=[],seen=new Map()
 const authored=originals?load(join(folder,'actions.glb')):null
 const required=/^(Pelvis|Spine|Chest|Neck|Skull|[LR](Clavicle|Arm|Forearm|Palm|Thigh|Shin|Ankle|Toe))$/
 const arms=/^[LR](Arm|Forearm|Palm|Digit[0-4])$/
@@ -110,7 +111,7 @@ for(const clip of g.animations){
   let changed=0
   for(const ch of clip.channels){
     const {node,path}=ch.target,name=g.nodes[node].name,key=name+'.'+path
-    const use=replace&&(clip.name==='Sprint'?/^[LR]Arm$/:originals?arms:required).test(name)
+    const use=replace&&(clearance.has(clip.name)?/^[LR]Arm$/:originals?arms:required).test(name)
     const data=use?src:base,s=use?tracks.get(key):old.samplers[ch.sampler]
     assert(s,'Missing baked '+clip.name+' '+key)
     const type=path==='rotation'?'VEC4':'VEC3'
@@ -133,7 +134,7 @@ for(const clip of g.animations){
     clip.samplers[ch.sampler]={input:insert(t,'SCALAR'),output:insert(v,type),interpolation:s.interpolation??'LINEAR'}
   }
   if(replace){
-    assert.equal(changed,clip.name==='Sprint'?2:originals?16:22)
+    assert.equal(changed,clearance.has(clip.name)?2:originals?16:22)
     changes.push({name:clip.name,changed,duration,source:src.sha256})
   }
 }

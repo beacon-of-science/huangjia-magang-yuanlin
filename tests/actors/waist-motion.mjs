@@ -8,13 +8,18 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {student,prepareAvatar,gaitPhase} from '../../src/actors/player/people.js'
 import {fields} from '../../src/actors/wardrobe/character-look.js'
-import {gaitSpeeds} from '../../src/physics/movement/motion.js'
+import {controller,gaitSpeeds} from '../../src/physics/movement/motion.js'
 
 const out='local/test-output/phase2/waist',source='src/actors/assets/hero-toon.glb'
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const hash=()=>digest(readFileSync(source))
 const sha256=hash(),compare=process.argv.includes('--compare')
 const fullIdle=process.argv.includes('--full-idle')
+const transitions=process.argv.includes('--transitions')
+assert(!transitions||(!compare&&!fullIdle&&!process.argv.includes('--render')),'Run the transition sweep separately')
+const cases=[['Idle','Walk',1],['Walk','Run',1],['Run','Idle',1.6],['Run','Sprint',2.6]]
+const rates=[30,60,120]
+const phases=[0,.25,.5,.75]
 const commit='35a98b41ccef9db6f9ccf25fe485a7612d3b73ad'
 
 async function historicalSkin(){
@@ -78,11 +83,12 @@ async function send(value){
   if(!child.stdin.write(JSON.stringify(value)+'\n'))await once(child.stdin,'drain')
 }
 try{
-  await send({sha256,before:history?.before,baseline:history?.baseline,fullIdle,render:process.argv.includes('--render')})
+  await send({sha256,before:history?.before,baseline:history?.baseline,fullIdle,render:process.argv.includes('--render'),
+    transitions:transitions?{cases,rates,phases}:null})
   for(const sex of ['M','F']){
     const scene=new T.Scene(),hero=student(scene,0xfffbef,0x22475b,true),{root,avatar}=hero
     const look=root.getObjectByName('Portrait').userData
-    look.setGender(sex==='F');Object.assign(look,fields,{bag:3})
+    look.setGender(sex==='F');Object.assign(look,fields,transitions?{}:{bag:3})
     const [top,jeans,arms]=['Student','Jeans','Arms'].map(k=>avatar.model.getObjectByName(k+sex))
     const prevTop=compare&&reference(top),prevJeans=compare&&reference(jeans)
     await send({sex,indices:[top,jeans,arms].map(indices),rest:[top,jeans,arms].map(o=>encode(o.geometry.attributes.position.array))})
@@ -94,6 +100,39 @@ try{
       assert(top.visible&&jeans.visible&&arms.visible)
       const hip=top.morphTargetInfluences[top.morphTargetDictionary.HipFlex]
       await send({clip,i,hip,points:[points(top),points(jeans),points(arms)],previous:compare?[prevTop(),prevJeans()]:null})
+    }
+    if(transitions){
+      for(const fps of rates)for(const [from,to,seconds] of cases)for(const offset of phases){
+        const player=student(new T.Scene(),0xfffbef,0x22475b,true),portrait=player.root.getObjectByName('Portrait').userData
+        portrait.setGender(sex==='F');Object.assign(portrait,fields)
+        const meshes=['Student','Jeans','Arms'].map(k=>player.avatar.model.getObjectByName(k+sex))
+        const velocity=new T.Vector3(),motion=controller(velocity),dt=1/120
+        let phase=offset*2*Math.PI,heading=0,z=0,speed=0
+        const pelvis=player.avatar.model.getObjectByName('Pelvis')
+        const count=Math.round(fps*seconds)
+        // Warm up the real controller. All render rates divide the 120 Hz physics clock.
+        for(let i=-fps;i<count;i++){
+          const state=i<0?from:to
+          for(let j=0;j<120/fps;j++){
+            const input=motion.advance({mode:'walk',x:0,z:state==='Idle'?0:-1,yaw:0,heading,
+              boost:state==='Run'||state==='Sprint',strafe:false,brake:false,wet:false,surface:'stone',air:false},dt)
+            heading+=input.rotation
+            player.root.position.z=z
+            z+=velocity.z*dt
+            speed=velocity.length();phase+=gaitPhase(speed*dt,speed)
+          }
+          player.root.rotation.y=-heading
+          player.animate(1+offset*6+(i+1)/fps,phase,speed,false,0,false,false,false,()=>0,
+            {pose:null,vertical:0,forward:-velocity.z/(speed||1),lateral:0,forceRig:false})
+          if(i===-1||i===count-1)assert.equal(player.avatar.player.clip,i<0?from:to)
+          if(i<0)continue
+          player.root.updateMatrixWorld(true)
+          assert(meshes.every(o=>o.visible)&&player.avatar.model.getObjectByName('Satchel'+sex).visible)
+          const hip=meshes[0].morphTargetInfluences[meshes[0].morphTargetDictionary.HipFlex]
+          await send({clip:`${from}-${to}/${fps}/${offset}`,i,hip,pelvisY:pelvis.position.y,points:meshes.map(points)})
+        }
+      }
+      continue
     }
     // These two frames match the run capture in garment-fit.mjs.
     hero.animate(0,0,0,false,0,false,false,false,null,{})

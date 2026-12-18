@@ -132,8 +132,10 @@ def main():
         arm=tree(p[2],distal)
         hits,centers=collisions(p,ix,arm)
         r=dict(sex=sex,clip=sample['clip'],frame=sample['i'],hip=sample['hip'],current=hits,centers=centers)
+        if meta.get('transitions'):
+            r['pelvisY']=sample['pelvisY']
         previous=None
-        if sample['previous']:
+        if sample.get('previous'):
             previous=[unpack(a) for a in sample['previous']]
             r['previous']=collisions(previous,ix,arm)[0]
             r['deformation']=[deformation(a,b,f) for a,b,f in zip(previous,p,ix)]
@@ -147,6 +149,25 @@ def main():
             if key not in worst or hits[pair]>worst[key][0]:
                 worst[key]=(hits[pair],r['frame'],pair,p,ix,centers[pair])
         records.append(r)
+    if meta.get('transitions'):
+        spec=meta['transitions']
+        expected={(s,f'{a}-{b}/{fps}/{phase}'):round(fps*seconds)
+                  for s in 'MF' for a,b,seconds in spec['cases'] for fps in spec['rates'] for phase in spec['phases']}
+        observed={}
+        for r in records:
+            key=r['sex'],r['clip']
+            assert r['frame']==observed.get(key,0)
+            observed[key]=r['frame']+1
+        assert expected==observed
+        hits=[r for r in records if any(r['current'].values())]
+        totals={k:sum(r['current'][k]>0 for r in hits) for k in ('waist','armsTop','armsJeans')}
+        min_height=min(r['pelvisY'] for r in records if r['clip'].startswith('Idle-Walk/'))
+        print('Transition frames',len(records),totals,'minimum start height',min_height,flush=True)
+        (OUT/'transitions.json').write_text(json.dumps(dict(**meta,frames=len(records),cases=len(expected),
+            minStartHeight=min_height,totals=totals,hits=hits),indent=2,allow_nan=False)+'\n',encoding='utf8')
+        assert min_height>.70, 'Hip collapse on the first step'
+        assert not hits, hits[:2]
+        return
     assert set(pictures)=={'M','F'}
     summary={}
     for sex in 'MF':

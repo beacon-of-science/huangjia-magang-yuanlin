@@ -20,9 +20,13 @@ KEYS = {
 }
 
 
-def sprint_clearance(rig, degrees=2.5):
-    # Bake the existing sprint once in its local bone axes. Re-exporting must not add another offset.
-    action = bpy.data.actions['Sprint']
+CLEARANCE = {'Sprint': 2.5, 'Slow Walk': 2.0, 'Walk Start': 2.0, 'Fast Walk': 2.5,
+             'Jog': 2.5, 'Hard Stop': 2.0}
+
+
+def arm_clearance(rig, name, degrees):
+    # Offset only the two upper arms in bind space. A second export must be idempotent.
+    action = bpy.data.actions[name]
     delta = degrees - action.get('arm_clearance_deg', 0.)
     if abs(delta) < 1e-6:
         return
@@ -36,7 +40,7 @@ def sprint_clearance(rig, degrees=2.5):
         channel = sorted((c for c in curves if c.data_path == bone.path_from_id('rotation_quaternion')),
                          key=lambda c:c.array_index)
         if len(channel) != 4:
-            raise ValueError('Missing Sprint upper arm keys')
+            raise ValueError(f'Missing {name} upper arm keys')
         frames = range(int(action.frame_range[0]),int(action.frame_range[1])+1)
         values = [Quaternion(tuple(c.evaluate(i) for c in channel)).normalized() @ offset for i in frames]
         for curve in channel:
@@ -48,7 +52,8 @@ def sprint_clearance(rig, degrees=2.5):
 
 
 def key_arms(rig):
-    sprint_clearance(rig)
+    for name, degrees in CLEARANCE.items():
+        arm_clearance(rig, name, degrees)
     for name, keys in KEYS.items():
         action = bpy.data.actions[name]
         rig.animation_data.action = action
@@ -86,6 +91,7 @@ def key_arms(rig):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0
     for sex in 'MF':
         src = ROOT / f'art/characters/blender/Student{sex}.blend'
         bpy.ops.wm.open_mainfile(filepath=str(src), load_ui=False, use_scripts=False)
