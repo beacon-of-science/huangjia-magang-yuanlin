@@ -3,7 +3,7 @@ import {crowdStudent} from '../avatar/avatar-runtime.js'
 import {footwork} from './avatar-gait.js'
 import {thigh,shin,soleOffset} from '../../vehicles/bicycle/cycling.js'
 
-const {smoothstep,euclideanModulo}=MathUtils
+const {smoothstep}=MathUtils
 const xAxis=new Vector3(1,0,0),q=new Quaternion(),offset=new Vector3(),offsetRotation=new Quaternion()
 
 // The fall clips animate the pelvis and trunk, but their original ankle
@@ -71,8 +71,6 @@ export function npcStudent(){
     const face=faces[Number(p.appearance?.female??!!(p.style%2))]
     const k=t+seed
     const idle=1-smoothstep(p.speed,.04,1.1),beat=Math.sin(k*1.31)
-    const blink=euclideanModulo(k,3.1+seed%1.84)
-    expression(face,'Blink',smoothstep(blink,0,.074)-smoothstep(blink,.094,.234))
     expression(face,'Brow',.07+.05*beat+(p.chat?.22:0))
     expression(face,'Pant',smoothstep(p.speed,2.3,4.2)*(.35+.14*beat))
     expression(face,'Startle',p.down?1-smoothstep(t-p.fell,.1,.68):0)

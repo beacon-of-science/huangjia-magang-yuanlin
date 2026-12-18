@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {footwork} from '../animation/avatar-gait.js'
+import {actorTiming,clipPlayer} from '../animation/clip-player.js'
 import {stepSurface,gaitBlend} from '../../physics/movement/motion.js'
 import {actorBytes} from '../assets/actor-data.js'
 import {legPose,solveLeg} from '../../vehicles/bicycle/cycling.js'
@@ -152,13 +153,15 @@ function npcFabric(tint){
 }
 
 // Instances own only joint transforms. Geometry, clip data and materials stay in the library.
+const crowdClips=new Set(['Idle','Walk','Jog','Sit','Ride','Run','Slow Walk','Fall','Get Up'])
 export function crowdStudent(){
   if(!source)return null
   const root=character(true),at=n=>root.getObjectByName(n),bones=[],pieces=new Map()
   const wardrobe=outfit(root,true)
   root.userData.correctClothing=wardrobe.correct
   const pelvis=at('Pelvis'),head=at('Skull'),arm=at('LArm'),elbow=at('LForearm'),right=at('RForearm')
-  const mixer=new T.AnimationMixer(root),clips={}
+  const player=clipPlayer(root,source.animations.filter(c=>crowdClips.has(c.name)))
+  const {mixer,sample}=player
   const legs=['L','R'].map((k,i)=>{
     const thigh=at(k+'Thigh'),shin=at(k+'Shin'),foot=at(k+'Ankle')
     return {side:i?1:-1,thigh,shin,foot,base:thigh.quaternion.clone(),ankle:foot.quaternion.clone(),angles:{}}
@@ -168,15 +171,10 @@ export function crowdStudent(){
     if(o.isSkinnedMesh||o.name.startsWith('Features')){pieces.set(o.name,o);o.visible=false}
     if(o.isBone)bones.push([o,o.quaternion.clone(),o.quaternion.clone()])
   })
-  for(const clip of source.animations)if(['Idle','Walk','Jog','Sit','Ride','Run','Slow Walk','Fall','Get Up'].includes(clip.name)){
-    const action=clips[clip.name]=mixer.clipAction(clip);action.paused=true;action.play()
-  }
-  function sample(name,weight,u){
-    const a=clips[name];a.enabled=weight>0
-    if(a.enabled){a.setEffectiveWeight(weight);a.time=euclideanModulo(u,1)*a.getClip().duration}
-  }
+  let timing
   function update(p,t,tint,detail){
-    const fresh=person!==p.id||t<last||t-last>.25
+    const fresh=!timing||person!==p.id||style!==p.style||t<last||t-last>.25
+    if(fresh)timing=actorTiming(p.id,p.style)
     if(fresh||level!==detail){
       person=p.id;style=p.style;level=detail;next=0
       face=npcLook(p,style,detail,pieces,npcFabric(tint),wardrobe)
@@ -187,9 +185,11 @@ export function crowdStudent(){
       for(const [b,a,z] of bones){a.copy(b.quaternion);b.quaternion.copy(z)}
       before.copy(pelvis.position);pelvis.position.copy(after)
       const activeFall=p.down&&!p.flight,fallen=activeFall?Math.max(0,t-(p.fell??t)):0,free=!activeFall&&!p.seat&&!p.riding
-      const walk=free?smoothstep(p.speed,.05,.78):0,run=walk*smoothstep(p.speed,1.96,2.87),u=p.posePhase/(2*Math.PI)
+      const walk=free?smoothstep(p.speed,.05,.78):0,run=walk*smoothstep(p.speed,1.96,2.87),u=euclideanModulo(p.posePhase/(2*Math.PI),1)
       const slow=walk*(1-smoothstep(p.speed,.74,1.32)),fast=run*smoothstep(p.speed,3.3,5.4)
-      sample('Idle',free?1-walk:0,t/6+style*.239);sample('Slow Walk',slow,u);sample('Walk',walk-run-slow,u)
+      player.begin()
+      player.idle(t*timing.breath,free?1-walk:0,timing.offset)
+      sample('Slow Walk',slow,u);sample('Walk',walk-run-slow,u)
       sample('Jog',run-fast,u);sample('Run',fast,u)
       sample('Sit',p.seat&&!p.down?1:0,.52);sample('Ride',p.riding&&!p.down?1:0,p.motor?0:u)
       sample('Fall',activeFall&&fallen<1.2?1:0,Math.min(.999,fallen/.83))
@@ -212,19 +212,19 @@ export function crowdStudent(){
     }
     head.rotateY((p.look||0)+.07*Math.sin(t+style));head.rotateX(p.carry===0?-.36:p.carry===1?-.14:0)
     if(p.carry>=0){arm.rotateX(.16);elbow.rotateX(p.carry===0?1.4:1.07)}
-    else if(!p.riding)arm.rotateX(.08*Math.sin(p.posePhase)*(style%5-2))
     if(p.umbrella||p.carry===3)right.rotateX(1.05)
     else if(p.chat)right.rotateX(.6+.45*Math.sin(t*3.2+style))
     if(!level){
       const d=face.morphTargetDictionary,v=face.morphTargetInfluences
-      v[d.Blink]=smoothstep(Math.cos(1.58*t+style),.991,1)
+      const blink=euclideanModulo(t+timing.offset*timing.blink,timing.blink)
+      v[d.Blink]=smoothstep(blink,0,.074)-smoothstep(blink,.094,.234)
       v[d.Talk]=p.chat?.35+.35*Math.sin(9*t+style):0
       v[d.Down]=p.carry===0?.72:0
       wardrobe.animate(t,.38*(p.look||0)+.038*Math.sin(t+style),p.speed,p.riding?'ride':'')
       wardrobe.correct()
     }
   }
-  return {root,update}
+  return {root,update,player}
 }
 
 export function animatedStudent(root,frame,rig,shirt){
@@ -396,8 +396,9 @@ export function animatedStudent(root,frame,rig,shirt){
   model.updateMatrixWorld=function(force){sync();root.userData.transit?.apply(model);wardrobe.correct();matrices.call(this,force)}
   function control(t,action,speed){
     reset();driven=true;clock=t;pose=action;pace=speed;frame.visible=model.visible=true;sync()
+    player.drive(action,findRide())
   }
-  const foot=footwork(root,at),mixer=new T.AnimationMixer(model)
+  const foot=footwork(root,at),player=clipPlayer(model,source.animations),{mixer,sample}=player
   const color=new T.Color()
   const colors=rig.body.children.find(o=>o.isMesh).geometry.attributes.color
   let index=0
@@ -405,12 +406,6 @@ export function animatedStudent(root,frame,rig,shirt){
   male.castShadow=female.castShadow=true
   male.receiveShadow=female.receiveShadow=true
   root.add(model)
-  const actions=new Map()
-  for(const clip of source.animations){
-    const action=mixer.clipAction(clip)
-    action.paused=true;action.enabled=false;action.play()
-    actions.set(clip.name,action)
-  }
   // The mixer skips unchanged tracks. Restore the sampled pose before solving
   // new contacts, including frames where the gait clock is held still.
   const saved=[]
@@ -422,12 +417,6 @@ export function animatedStudent(root,frame,rig,shirt){
   function reset(){
     if(last===null)return
     last=null;turnProgress=1;turnSign=0;turnQuiet=1;sweep=0;collect=0;foot.reset()
-  }
-  function sample(name,weight,phase){
-    if(weight<.00001)return
-    const action=actions.get(name)
-    action.enabled=true;action.setEffectiveWeight(weight)
-    action.time=clamp(phase,0,.999999)*action.getClip().duration
   }
   function update(t,phase,speed,lift,floor,options){
     if(driven)for(const part of sleeves)if(part.morphTargetDictionary?.Handle!==undefined)part.morphTargetInfluences[part.morphTargetDictionary.Handle]=0
@@ -465,7 +454,7 @@ export function animatedStudent(root,frame,rig,shirt){
     appearance()
     for(const [bone,rotation] of saved)bone.quaternion.copy(rotation)
     pelvis.position.copy(savedPosition)
-    for(const action of actions.values())action.enabled=false
+    player.begin()
     const u=euclideanModulo(phase/(2*Math.PI),1)
     let stairs=false,air=0
     if(swim){
@@ -489,7 +478,7 @@ export function animatedStudent(root,frame,rig,shirt){
       const around=smoothstep(sweep,1.57,2.01)
       sample(turnSign>0?'Turn Left':'Turn Right',base*(1-start)*bend*(1-around),turnProgress)
       sample(turnSign>0?'Turn Around L':'Turn Around R',base*(1-start)*bend*around,turnProgress)
-      sample('Idle',gait*(1-move),t/6%1)
+      player.idle(t,gait*(1-move))
       const walk=gait*move
       const p=root.position,s=(Math.sin(yaw)*direction-Math.cos(yaw)*side)*.39
       const c=(Math.cos(yaw)*direction+Math.sin(yaw)*side)*.39
@@ -519,5 +508,5 @@ export function animatedStudent(root,frame,rig,shirt){
       else foot.update(phase,speed,scale,move,floor,stairs,direction,side,dt,air,options.onStep,collect&&stepTime<.42?Math.sin(Math.PI*stepTime/.42)*Math.sign(Math.cos(stopPhase)):0)
     }
   }
-  return {model,mixer,feet:foot.feet,update,reset,control,sync}
+  return {model,mixer,player,feet:foot.feet,update,reset,control,sync}
 }

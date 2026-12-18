@@ -3,6 +3,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {ground,walkable} from '../../world/map/layout.js'
 import {crowdModel} from './crowds-model.js'
 import {gaitPhase} from '../animation/avatar-gait.js'
+import {actorTiming} from '../animation/clip-player.js'
 import {npcFlight} from '../../physics/impact/npc-flight.js'
 import {population,limits,nearRoutes,routes,demand,district} from './crowds-routes.js'
 
@@ -129,7 +130,7 @@ export function crowds(scene,world,benches=[]){
     const carry=jog||chat?-1:pause?id%3:style%3?-1:kind==='dorm'&&id%3===0?3:kind==='class'||kind==='library'||kind==='lab'?1:
       kind==='shop'||kind==='meal'?2:style%4===0?0:-1
     const yaw=chat?Math.atan2(-sign*path.dz,sign*path.dx)+(leader?Math.PI:0):Math.atan2(-sign*path.dx,-sign*path.dz)
-    Object.assign(p,{student,id,style,height,width,kind,path,carry,chat,queue,pace,sign,u,offset,range,
+    Object.assign(p,{student,id,style,height,width,kind,path,carry,chat,queue,pace,sign,u,offset,range,cadence:actorTiming(id,style).cadence,
       squad:leader?.squad??++sequence,leader,wait:leader?.wait??(pause?t+10+random()*24:0),
       lean:0,look:0,alpha:instant?1:0,leaving:false,down:false,protectedUntil:0,phase:random()*6.28,
       speed:pause||chat||queue?0:pace,poseTime:t,nextPose:t,stuck:0,radius:1.24,entering:true,seeking:false,seat:null,
@@ -196,7 +197,7 @@ export function crowds(scene,world,benches=[]){
       p.poseTime=t;p.speed=1.65
       if(p.flight.returnToStart(dt,p.speed))p.flight=null
       root.rotation.y=Math.atan2(p.previous.x-pos.x,p.previous.z-pos.z)
-      p.phase+=gaitPhase(pos.distanceTo(p.previous),p.speed)/p.height;p.posePhase=p.phase
+      p.phase+=gaitPhase(pos.distanceTo(p.previous),p.speed)*p.cadence/p.height;p.posePhase=p.phase
       return
     }
     if(heavy&&!p.seeking){
@@ -269,7 +270,7 @@ export function crowds(scene,world,benches=[]){
       const x=path.x+d*path.dx-v*path.dz,z=path.z+d*path.dz+v*path.dx,y=ground(x,z)
       if(Math.abs(y-pos.y)>.29||!clear(x,z,y,state,p,p.radius))continue
       pos.set(x,y,z);p.u=d;p.stuck=0
-      p.phase+=gaitPhase(pos.distanceTo(p.previous),p.speed)/p.height
+      p.phase+=gaitPhase(pos.distanceTo(p.previous),p.speed)*p.cadence/p.height
       p.posePhase=p.phase
       student.x=x;student.z=z
       return

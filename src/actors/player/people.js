@@ -123,7 +123,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       lastPos.copy(root.position);npcTime=t
     }
     const sin=Math.sin(phase),cos=Math.cos(phase),idle=Math.sin(t*2.7)
-    const amp=smoothstep(v,0,1.45),run=smoothstep(v,gaitSpeeds.brisk,gaitSpeeds.run)
+    const amp=smoothstep(v,0,1.45),run=smoothstep(v,gaitSpeeds.jog,gaitSpeeds.run)
     const stride=sin*amp,swing=cos*amp,air=clamp(jump,0,1)
     const dt=t-lastTime,yaw=root.rotation.y-lastYaw
     if(!riding||dt<0||dt>.24||v<.15)turn=0

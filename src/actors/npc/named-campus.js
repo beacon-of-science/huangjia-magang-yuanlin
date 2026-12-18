@@ -3,6 +3,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {ground,canStep} from '../../world/map/layout.js'
 import {profiles,routine} from '../../narrative/characters/named-profiles.js'
 import {gaitPhase} from '../animation/avatar-gait.js'
+import {actorTiming} from '../animation/clip-player.js'
 import {modelFor,updateHost} from './named-actors.js'
 import {social} from '../../gameplay/social/named-social.js'
 import {enableImpact,advanceImpact,clearImpact,clearSceneImpacts} from '../../physics/impact/resident-impact.js'
@@ -19,7 +20,7 @@ function resident(profile,i){
   root.name='FixedNPC_'+profile.id;root.userData.namedId=profile.id;root.visible=false
   const scale=height/1.76
   root.scale.set(scale*appearance.build,scale,scale*appearance.build)
-  return {profile,root,id:profile.id,home:new Vector3(),phase:i*1.721,seed:i*.819,
+  return {profile,root,id:profile.id,home:new Vector3(),phase:i*1.721,seed:i*.819,cadence:actorTiming(profile.id,i).cadence,
     speed:0,dir:1,pause:0,stop:null,activity:'',range:Infinity,appearance}
 }
 
@@ -161,7 +162,7 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
       if(gap<.78&&gap<hypot(a.x-pos.x,a.z-pos.z))continue
       if(people.some(q=>q!==p&&q.root.visible&&hypot(u-q.root.position.x,v-q.root.position.z)<1.01))continue
       a.set(u,floor(u,v),v);facing=yaw;p.speed=step/dt
-      p.phase+=gaitPhase(step/root.scale.y,p.speed);break
+      p.phase+=gaitPhase(step/root.scale.y,p.speed)*p.cadence;break
     }
     root.rotation.y+=clamp(wrap(facing-root.rotation.y),-dt*5,dt*5)
     return false
