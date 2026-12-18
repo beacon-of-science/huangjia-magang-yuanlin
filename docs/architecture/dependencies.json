@@ -1,0 +1,837 @@
+{
+  "src/academic.js": [
+    "src/arena-exterior.js",
+    "src/building-palette.js",
+    "src/campus-porticos.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/library-exterior.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/actor-data.js": [],
+  "src/aerial-registration.js": [
+    "src/official-plan.js"
+  ],
+  "src/album.js": [],
+  "src/architecture.js": [
+    "src/blocks.js",
+    "src/building-palette.js",
+    "src/deyue-lotus.jpg",
+    "src/deyue-slate.jpg",
+    "src/deyue.js",
+    "src/draw.js",
+    "src/gate-inscription.png",
+    "src/guide-gardens.js",
+    "src/layout.js",
+    "src/library-paving.jpg",
+    "src/library-plaza.js",
+    "src/north-gate.js",
+    "src/perimeter.js",
+    "src/photo-surfaces.js",
+    "src/photos/arena.jpg",
+    "src/photos/chuncao.jpg",
+    "src/photos/chunfeng.jpg",
+    "src/photos/chunhui.jpg",
+    "src/photos/colleges.jpeg",
+    "src/photos/gate.jpg",
+    "src/photos/lake.jpg",
+    "src/photos/teaching.jpg",
+    "src/photos/towerFront.jpg",
+    "src/places.js",
+    "src/qiushi.js",
+    "src/screen-name.jpg",
+    "src/screen-reference.jpg",
+    "src/screen-sides.jpg",
+    "src/wetland.js"
+  ],
+  "src/arena-exterior.js": [
+    "src/building-palette.js",
+    "src/campus-porticos.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/avatar-contacts.js": [
+    "src/avatar-poses.js",
+    "src/cycling.js"
+  ],
+  "src/avatar-gait.js": [
+    "src/avatar-poses.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/avatar-gear.js": [
+    "src/avatar-mesh.js",
+    "src/cycling.js"
+  ],
+  "src/avatar-mesh.js": [],
+  "src/avatar-motion.js": [
+    "src/avatar-gait.js",
+    "src/avatar-poses.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/avatar-portrait.js": [
+    "src/avatar-mesh.js"
+  ],
+  "src/avatar-poses.js": [
+    "src/avatar-mesh.js"
+  ],
+  "src/avatar-runtime.js": [
+    "src/actor-data.js",
+    "src/avatar-gait.js",
+    "src/character-look.js",
+    "src/cycling.js",
+    "src/hero-toon.glb?inline",
+    "src/motion.js",
+    "src/textiles/*-*.webp"
+  ],
+  "src/avatar-student.js": [
+    "src/avatar-gear.js",
+    "src/avatar-mesh.js",
+    "src/avatar-portrait.js",
+    "src/cycling.js"
+  ],
+  "src/axis-gardens.js": [
+    "src/official-plan.js"
+  ],
+  "src/badminton.js": [
+    "src/avatar-mesh.js",
+    "src/badminton.css",
+    "src/cycling.js",
+    "src/people.js"
+  ],
+  "src/basketball.js": [
+    "src/avatar-student.js",
+    "src/basketball.css",
+    "src/cycling.js",
+    "src/draw.js"
+  ],
+  "src/benches.js": [
+    "src/cycling.js",
+    "src/layout.js"
+  ],
+  "src/black-swans.js": [
+    "src/layout.js"
+  ],
+  "src/blocks.js": [
+    "src/academic.js",
+    "src/building-palette.js",
+    "src/building-references.js",
+    "src/chunfeng.js",
+    "src/chunhua.js",
+    "src/convenience.js",
+    "src/courts.js",
+    "src/deyue.js",
+    "src/draw.js",
+    "src/faculty.js",
+    "src/guide-buildings.js",
+    "src/hong-deck.js",
+    "src/landmarks.js",
+    "src/layout.js",
+    "src/life-entrances.js",
+    "src/official-plan.js",
+    "src/photo-surfaces.js",
+    "src/qiushi.js",
+    "src/teaching-gallery.js",
+    "src/teaching-orientation.js",
+    "src/wing-roofs.js"
+  ],
+  "src/board-scooter.js": [
+    "src/avatar-mesh.js",
+    "src/avatar-student.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/boat.js": [
+    "src/cycling.js",
+    "src/layout.js"
+  ],
+  "src/building-labels.js": [
+    "src/guide.js",
+    "src/landmark-layout.js",
+    "src/landmark-points.js",
+    "src/layout.js",
+    "src/places.js"
+  ],
+  "src/building-palette.js": [],
+  "src/building-references.js": [
+    "src/layout.js"
+  ],
+  "src/campus-cats.js": [
+    "src/avatar-mesh.js",
+    "src/feline-behavior.js",
+    "src/feline-runtime.js"
+  ],
+  "src/campus-porticos.js": [
+    "src/draw.js"
+  ],
+  "src/character-editor.js": [
+    "src/character-editor.css",
+    "src/character-look.js",
+    "src/cycling.js",
+    "src/hair-styles.js",
+    "src/motion.js",
+    "src/people.js"
+  ],
+  "src/character-look.js": [
+    "src/hair-styles.js"
+  ],
+  "src/character-shadows.js": [
+    "src/cycling.js",
+    "src/layout.js"
+  ],
+  "src/chunfeng.js": [
+    "src/building-palette.js",
+    "src/building-references.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/chunhua.js": [
+    "src/building-palette.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/photo-surfaces.js",
+    "src/teaching-gallery.js",
+    "src/teaching-orientation.js"
+  ],
+  "src/classroom-model.js": [
+    "src/draw.js",
+    "src/teaching-interiors.js"
+  ],
+  "src/classroom.js": [
+    "src/classroom-model.js",
+    "src/classroom.css",
+    "src/teaching-interiors.js"
+  ],
+  "src/comic-club.js": [
+    "src/comic-club.css"
+  ],
+  "src/commerce-catalog.js": [],
+  "src/commerce-props.js": [
+    "src/avatar-mesh.js"
+  ],
+  "src/commerce-rooms.js": [
+    "src/commerce-catalog.js",
+    "src/draw.js",
+    "src/named-actors.js"
+  ],
+  "src/commerce-wallet.js": [
+    "src/commerce-catalog.js"
+  ],
+  "src/commerce.js": [
+    "src/commerce-catalog.js",
+    "src/commerce-props.js",
+    "src/commerce-wallet.js",
+    "src/commerce.css",
+    "src/places.js"
+  ],
+  "src/convenience.js": [
+    "src/building-palette.js",
+    "src/draw.js",
+    "src/npc-motion.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/court-fencing.js": [
+    "src/layout.js"
+  ],
+  "src/court-ornaments.js": [
+    "src/photo-surfaces.js"
+  ],
+  "src/courts.js": [
+    "src/court-ornaments.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/official-plan.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/crowds-model.js": [
+    "src/avatar-mesh.js",
+    "src/crowds-routes.js",
+    "src/layout.js",
+    "src/npc-motion.js"
+  ],
+  "src/crowds-routes.js": [
+    "src/layout.js"
+  ],
+  "src/crowds.js": [
+    "src/avatar-gait.js",
+    "src/crowds-model.js",
+    "src/crowds-routes.js",
+    "src/layout.js",
+    "src/npc-flight.js"
+  ],
+  "src/cycling.js": [],
+  "src/dance-session.js": [
+    "src/cycling.js",
+    "src/dance-session.css"
+  ],
+  "src/deyue-banks.js": [
+    "src/foliage-textures.js",
+    "src/foliage-trees.js",
+    "src/layout.js"
+  ],
+  "src/deyue.js": [],
+  "src/dorm.js": [
+    "src/avatar-mesh.js"
+  ],
+  "src/dragon-boat.js": [],
+  "src/draw.js": [],
+  "src/eating.js": [
+    "src/avatar-mesh.js",
+    "src/avatar-student.js"
+  ],
+  "src/encounters.js": [],
+  "src/environment.js": [
+    "src/environment.css",
+    "src/layout.js",
+    "src/sky.js"
+  ],
+  "src/exercise.js": [
+    "src/avatar-student.js",
+    "src/exercise.css",
+    "src/layout.js"
+  ],
+  "src/faculty.js": [
+    "src/building-palette.js",
+    "src/draw.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/feline-behavior.js": [],
+  "src/feline-runtime.js": [
+    "src/actor-data.js",
+    "src/felines.glb?inline",
+    "src/textiles/fur-base.webp?inline",
+    "src/textiles/fur-normal.webp?inline",
+    "src/textiles/fur-orm.webp?inline"
+  ],
+  "src/fitness.js": [
+    "src/fitness.css"
+  ],
+  "src/fleet-contacts.js": [
+    "src/layout.js"
+  ],
+  "src/fleet-models.js": [
+    "src/avatar-mesh.js"
+  ],
+  "src/foliage-textures.js": [
+    "src/draw.js"
+  ],
+  "src/foliage-trees.js": [
+    "src/draw.js",
+    "src/foliage-textures.js"
+  ],
+  "src/garden-rockery.js": [
+    "src/draw.js",
+    "src/foliage-textures.js"
+  ],
+  "src/garden.js": [
+    "src/axis-gardens.js",
+    "src/blocks.js",
+    "src/courts.js",
+    "src/deyue-banks.js",
+    "src/dragon-boat.js",
+    "src/draw.js",
+    "src/landscape.js",
+    "src/layout.js",
+    "src/north-parking.js",
+    "src/official-plan.js",
+    "src/places.js",
+    "src/sports.js",
+    "src/waterfront.js",
+    "src/wish-tree.js",
+    "src/yiyuan-wall.js"
+  ],
+  "src/groundcover.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/layout.js",
+    "src/official-plan.js"
+  ],
+  "src/guide-buildings.js": [
+    "src/building-palette.js",
+    "src/life-entrances.js"
+  ],
+  "src/guide-gardens.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/foliage-trees.js",
+    "src/garden-rockery.js",
+    "src/layout.js"
+  ],
+  "src/guide.js": [
+    "src/layout.js",
+    "src/sketch.js"
+  ],
+  "src/hair-styles.js": [],
+  "src/hong-deck.js": [
+    "src/draw.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/hud-transport.js": [],
+  "src/hud.js": [
+    "src/hud-transport.js",
+    "src/hud.css"
+  ],
+  "src/impact-rig.js": [],
+  "src/indoor-life.js": [
+    "src/life.js",
+    "src/named-actors.js",
+    "src/resident-impact.js"
+  ],
+  "src/interior.js": [
+    "src/character-shadows.js",
+    "src/commerce-catalog.js",
+    "src/commerce-rooms.js",
+    "src/convenience.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/library.js",
+    "src/places.js",
+    "src/residence-room.js",
+    "src/room-public.js",
+    "src/room-reading.js",
+    "src/room-shell.js",
+    "src/sports.js",
+    "src/teaching-access.js",
+    "src/teaching-interiors.js"
+  ],
+  "src/knockdown.js": [
+    "src/npc-flight.js"
+  ],
+  "src/lake-landing.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/lake-railings.js": [
+    "src/layout.js"
+  ],
+  "src/landmark-layout.js": [],
+  "src/landmark-points.js": [
+    "src/layout.js",
+    "src/places.js",
+    "src/wish-tree.js"
+  ],
+  "src/landmarks.js": [
+    "src/draw.js",
+    "src/layout.js",
+    "src/official-plan.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/landscape.js": [
+    "src/draw.js",
+    "src/foliage-trees.js",
+    "src/lake-railings.js",
+    "src/layout.js",
+    "src/patrol.js"
+  ],
+  "src/layout.js": [
+    "src/aerial-registration.js",
+    "src/campus.json",
+    "src/court-ornaments.js",
+    "src/north-parking.js",
+    "src/official-plan.js",
+    "src/wish-tree.js"
+  ],
+  "src/library-exterior.js": [
+    "src/building-palette.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/official-plan.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/library-plaza.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/layout.js"
+  ],
+  "src/library.js": [
+    "src/draw.js"
+  ],
+  "src/life-entrances.js": [
+    "src/building-palette.js",
+    "src/building-references.js",
+    "src/draw.js",
+    "src/official-plan.js",
+    "src/photo-surfaces.js",
+    "src/residence-portals.js"
+  ],
+  "src/life.js": [
+    "src/cycling.js",
+    "src/knockdown.js",
+    "src/layout.js",
+    "src/people.js"
+  ],
+  "src/main.js": [
+    "src/architecture.js",
+    "src/avatar-runtime.js",
+    "src/badminton.js",
+    "src/basketball.js",
+    "src/benches.js",
+    "src/black-swans.js",
+    "src/board-scooter.js",
+    "src/boat.js",
+    "src/campus-cats.js",
+    "src/character-editor.js",
+    "src/character-look.js",
+    "src/character-shadows.js",
+    "src/chunfeng-ao.json",
+    "src/classroom.js",
+    "src/commerce.js",
+    "src/convenience.js",
+    "src/courts.js",
+    "src/crowds.js",
+    "src/cycling.js",
+    "src/dance-session.js",
+    "src/dorm.js",
+    "src/draw.js",
+    "src/eating.js",
+    "src/encounters.js",
+    "src/environment.js",
+    "src/exercise.js",
+    "src/fitness.js",
+    "src/garden.js",
+    "src/groundcover.js",
+    "src/guide.js",
+    "src/hair-styles.js",
+    "src/indoor-life.js",
+    "src/interior.js",
+    "src/knockdown.js",
+    "src/layout.js",
+    "src/life.js",
+    "src/motion.js",
+    "src/named-campus.js",
+    "src/night-entry.js",
+    "src/outdoor-sports.js",
+    "src/overview.js",
+    "src/patrol.js",
+    "src/people.js",
+    "src/pet-session.js",
+    "src/photography.js",
+    "src/places.js",
+    "src/player-car.js",
+    "src/poses.css",
+    "src/poses.js",
+    "src/rides.js",
+    "src/rooftop.js",
+    "src/sky.js",
+    "src/stairwell.js",
+    "src/static-mesh.js",
+    "src/streets.js",
+    "src/study.js",
+    "src/style.css",
+    "src/teaching-access.js",
+    "src/traffic.js",
+    "src/ui.js",
+    "src/wetland-herd.js",
+    "src/wildlife.js",
+    "src/wish-tree.js"
+  ],
+  "src/map.js": [
+    "src/aerial-registration.js",
+    "src/building-labels.js",
+    "src/guide.js",
+    "src/landmark-points.js",
+    "src/layout.js",
+    "src/official-plan.js",
+    "src/wish-tree.js"
+  ],
+  "src/medical-story.js": [
+    "src/encounters.js",
+    "src/medical-story.css"
+  ],
+  "src/motion.js": [],
+  "src/named-actors.js": [
+    "src/avatar-gear.js",
+    "src/avatar-mesh.js",
+    "src/commerce-catalog.js",
+    "src/npc-motion.js"
+  ],
+  "src/named-campus.js": [
+    "src/avatar-gait.js",
+    "src/layout.js",
+    "src/named-actors.js",
+    "src/named-profiles.js",
+    "src/named-social.js",
+    "src/resident-impact.js"
+  ],
+  "src/named-profiles.js": [
+    "src/commerce-catalog.js",
+    "src/hair-styles.js",
+    "src/layout.js"
+  ],
+  "src/named-social.js": [
+    "src/named-profiles.js",
+    "src/named-social.css"
+  ],
+  "src/night-entry.js": [
+    "src/layout.js",
+    "src/residence-night.glb?url&inline"
+  ],
+  "src/north-gate.js": [
+    "src/draw.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/north-parking.js": [
+    "src/draw.js",
+    "src/foliage-textures.js"
+  ],
+  "src/npc-flight.js": [
+    "src/impact-rig.js",
+    "src/layout.js"
+  ],
+  "src/npc-motion.js": [
+    "src/avatar-gait.js",
+    "src/avatar-runtime.js",
+    "src/cycling.js"
+  ],
+  "src/official-plan.js": [
+    "src/plan.json"
+  ],
+  "src/outdoor-sports.js": [
+    "src/avatar-student.js",
+    "src/cycling.js",
+    "src/dragon-boat.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/outdoor-sports.css",
+    "src/people.js"
+  ],
+  "src/overview.js": [
+    "src/blocks.js",
+    "src/building-labels.js",
+    "src/environment.js",
+    "src/guide.js",
+    "src/landmark-layout.js",
+    "src/layout.js",
+    "src/overview.css",
+    "src/sky.js"
+  ],
+  "src/patrol.js": [
+    "src/avatar-gait.js",
+    "src/layout.js",
+    "src/named-actors.js",
+    "src/placement.js",
+    "src/resident-impact.js"
+  ],
+  "src/people.js": [
+    "src/avatar-contacts.js",
+    "src/avatar-gait.js",
+    "src/avatar-gear.js",
+    "src/avatar-mesh.js",
+    "src/avatar-motion.js",
+    "src/avatar-runtime.js",
+    "src/avatar-student.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/perimeter.js": [
+    "src/layout.js"
+  ],
+  "src/pet-session.js": [
+    "src/campus-cats.js",
+    "src/pet-session.css"
+  ],
+  "src/photo-surfaces.js": [
+    "src/draw.js"
+  ],
+  "src/photography.js": [
+    "src/album.js",
+    "src/layout.js",
+    "src/photography.css"
+  ],
+  "src/placement.js": [
+    "src/layout.js"
+  ],
+  "src/places.js": [
+    "sources.json",
+    "src/black-swans.js",
+    "src/campus-cats.js",
+    "src/commerce-catalog.js",
+    "src/layout.js",
+    "src/photos/{lake,aerial,bridge,gate,spring,plaza,library}.jpg",
+    "src/sketch.js",
+    "src/teaching-rooms.js",
+    "src/wetland-herd.js"
+  ],
+  "src/player-car.js": [
+    "src/avatar-mesh.js",
+    "src/avatar-student.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/poses.js": [],
+  "src/qiushi.js": [
+    "src/building-palette.js",
+    "src/layout.js",
+    "src/photo-surfaces.js",
+    "src/teaching-access.js",
+    "src/teaching-gallery.js",
+    "src/teaching-orientation.js"
+  ],
+  "src/residence-portals.js": [
+    "src/building-palette.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/residence-room.js": [],
+  "src/resident-impact.js": [
+    "src/avatar-gait.js",
+    "src/cycling.js",
+    "src/npc-flight.js"
+  ],
+  "src/rides.js": [
+    "src/fleet-contacts.js",
+    "src/fleet-models.js",
+    "src/layout.js",
+    "src/north-parking.js",
+    "src/vehicle-transit.js"
+  ],
+  "src/rooftop.js": [
+    "src/layout.js",
+    "src/teaching-orientation.js"
+  ],
+  "src/room-public.js": [
+    "src/draw.js",
+    "src/places.js"
+  ],
+  "src/room-reading.js": [
+    "src/room-shell.js"
+  ],
+  "src/room-shell.js": [
+    "src/draw.js",
+    "src/places.js"
+  ],
+  "src/routes.js": [
+    "src/court-fencing.js",
+    "src/lake-railings.js",
+    "src/layout.js"
+  ],
+  "src/sketch.js": [
+    "src/layout.js",
+    "src/official-plan.js"
+  ],
+  "src/sky.js": [
+    "src/blocks.js",
+    "src/character-shadows.js",
+    "src/draw.js",
+    "src/layout.js",
+    "src/teaching-access.js"
+  ],
+  "src/sports.js": [
+    "src/court-fencing.js",
+    "src/draw.js",
+    "src/layout.js"
+  ],
+  "src/stairwell.js": [
+    "src/draw.js",
+    "src/photos/lake.jpg"
+  ],
+  "src/static-mesh.js": [],
+  "src/streets.js": [
+    "src/layout.js"
+  ],
+  "src/study.js": [],
+  "src/survey.js": [
+    "src/blocks.js",
+    "src/building-labels.js",
+    "src/guide.js",
+    "src/layout.js",
+    "src/official-plan.js",
+    "src/official-plan.webp",
+    "src/places.js",
+    "src/wish-tree.js"
+  ],
+  "src/teaching-access.js": [
+    "src/layout.js"
+  ],
+  "src/teaching-gallery.js": [
+    "src/building-palette.js",
+    "src/building-references.js",
+    "src/campus-porticos.js",
+    "src/layout.js",
+    "src/photo-surfaces.js",
+    "src/teaching-access.js"
+  ],
+  "src/teaching-interiors.js": [
+    "src/draw.js"
+  ],
+  "src/teaching-orientation.js": [
+    "src/building-palette.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/teaching-rooms.js": [],
+  "src/traffic.js": [
+    "src/avatar-mesh.js",
+    "src/cycling.js",
+    "src/layout.js",
+    "src/npc-flight.js",
+    "src/npc-motion.js"
+  ],
+  "src/ui.js": [
+    "src/album.js",
+    "src/building-labels.js",
+    "src/character-editor.js",
+    "src/character-look.js",
+    "src/classroom.js",
+    "src/comic-club.js",
+    "src/commerce.js",
+    "src/dorm.js",
+    "src/encounters.js",
+    "src/environment.js",
+    "src/guide.js",
+    "src/hud.js",
+    "src/interior.js",
+    "src/layout.js",
+    "src/library.js",
+    "src/map.js",
+    "src/medical-story.js",
+    "src/places.js",
+    "src/teaching-access.js"
+  ],
+  "src/vehicle-transit.js": [
+    "src/avatar-mesh.js",
+    "src/avatar-poses.js",
+    "src/cycling.js",
+    "src/motion.js"
+  ],
+  "src/waterfront.js": [
+    "src/aerial-registration.js",
+    "src/draw.js",
+    "src/lake-landing.js",
+    "src/layout.js"
+  ],
+  "src/wetland-herd.js": [
+    "src/actor-data.js",
+    "src/herd.glb?inline",
+    "src/layout.js"
+  ],
+  "src/wetland.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/layout.js",
+    "src/photo-surfaces.js"
+  ],
+  "src/wildlife.js": [
+    "src/avatar-mesh.js",
+    "src/layout.js"
+  ],
+  "src/wing-roofs.js": [
+    "src/official-plan.js",
+    "src/teaching-orientation.js"
+  ],
+  "src/wish-tree.js": [
+    "src/draw.js",
+    "src/foliage-textures.js",
+    "src/foliage-trees.js"
+  ],
+  "src/yiyuan-wall.js": [
+    "src/draw.js",
+    "src/foliage-textures.js"
+  ]
+}
