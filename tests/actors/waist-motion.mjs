@@ -1,20 +1,33 @@
 // Replay the player through real IK, wardrobe and arm tracks without changing game assets.
 import assert from 'node:assert/strict'
-import {spawn} from 'node:child_process'
+import {execFileSync,spawn} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {once} from 'node:events'
 import {mkdirSync,readFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {student,prepareAvatar,gaitPhase} from '../../src/actors/player/people.js'
 import {fields} from '../../src/actors/wardrobe/character-look.js'
 import {gaitSpeeds} from '../../src/physics/movement/motion.js'
 
 const out='local/test-output/phase2/waist',source='src/actors/assets/hero-toon.glb'
-const hash=()=>createHash('sha256').update(readFileSync(source)).digest('hex')
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
+const hash=()=>digest(readFileSync(source))
 const sha256=hash(),compare=process.argv.includes('--compare')
-const delta=compare?JSON.parse(gunzipSync(readFileSync(`${out}/previous/weights-delta.json.gz`))):null
-if(compare)assert.equal(delta.after,sha256,'Historical comparison requires the exact post-fix model')
+const fullIdle=process.argv.includes('--full-idle')
+const commit='35a98b41ccef9db6f9ccf25fe485a7612d3b73ad'
+
+async function historicalSkin(){
+  const spec=`${commit}:${source}`
+  const bytes=execFileSync('git',['--no-replace-objects','cat-file','blob',spec],{
+    maxBuffer:128*1024*1024,windowsHide:true
+  })
+  assert.equal(bytes.toString('ascii',0,4),'glTF',`Expected a binary GLB at ${spec}`)
+  const loader=new GLTFLoader().register(()=>({name:'WaistTest',loadTexture:async()=>new T.Texture()}))
+  const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
+  return {scene,before:digest(bytes),baseline:spec}
+}
+const history=compare?await historicalSkin():null
 mkdirSync(out,{recursive:true})
 await prepareAvatar()
 assert.equal(hash(),sha256,'Model changed during load')
@@ -27,18 +40,27 @@ function points(obj){
   return encode(a)
 }
 
-// Restore only the changed skin entries on private geometry. Both variants share the exact same pose.
+// The pose, morphs and vertices are current. Only the joint assignments and weights come from Git.
 function reference(obj){
-  const geometry=obj.geometry.clone(),{skinIndex,skinWeight}=geometry.attributes
-  for(const [i,old,current] of delta.meshes[obj.name]){
-    const prev=Buffer.from(old,'base64'),live=Buffer.from(current,'base64')
-    for(let k=0;k<4;k++){
-      assert.equal(skinIndex.array[i*4+k],live.readUInt32LE(k*4))
-      assert.equal(skinWeight.array[i*4+k],live.readFloatLE(16+k*4))
-      skinIndex.array[i*4+k]=prev.readUInt32LE(k*4)
-      skinWeight.array[i*4+k]=prev.readFloatLE(16+k*4)
-    }
-  }
+  const old=history.scene.getObjectByName(obj.name)
+  assert(old?.isSkinnedMesh,`No historical skin for ${obj.name}`)
+  const {position,skinIndex,skinWeight}=old.geometry.attributes
+  const current=obj.geometry.attributes.position
+  assert(position.count===current.count&&position.array.every((x,i)=>Math.abs(x-current.array[i])<1e-6),
+    `${obj.name} vertex positions or order changed`)
+  assert(old.geometry.index.count===obj.geometry.index.count&&
+    old.geometry.index.array.every((x,i)=>x===obj.geometry.index.array[i]),`${obj.name} topology changed`)
+  const remap=old.skeleton.bones.map((bone,i)=>{
+    const j=obj.skeleton.bones.findIndex(b=>b.name===bone.name)
+    assert(j>=0,`Missing current bone ${bone.name}`)
+    assert(old.skeleton.boneInverses[i].elements.every((v,k)=>Math.abs(v-obj.skeleton.boneInverses[j].elements[k])<1e-5),
+      `${obj.name} bind changed at ${bone.name}`)
+    return j
+  })
+  assert.equal(new Set(remap).size,remap.length,'Ambiguous bone names')
+  const geometry=obj.geometry.clone()
+  geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(Uint16Array.from(skinIndex.array,i=>remap[i]),4))
+  geometry.setAttribute('skinWeight',skinWeight.clone())
   const clone=obj.clone(false)
   clone.geometry=geometry
   return ()=>{
@@ -56,7 +78,7 @@ async function send(value){
   if(!child.stdin.write(JSON.stringify(value)+'\n'))await once(child.stdin,'drain')
 }
 try{
-  await send({sha256,before:delta?.before,render:process.argv.includes('--render')})
+  await send({sha256,before:history?.before,baseline:history?.baseline,fullIdle,render:process.argv.includes('--render')})
   for(const sex of ['M','F']){
     const scene=new T.Scene(),hero=student(scene,0xfffbef,0x22475b,true),{root,avatar}=hero
     const look=root.getObjectByName('Portrait').userData
@@ -89,7 +111,7 @@ try{
         root.position.z-=speed/60
         phase+=gaitPhase(speed/60,speed)
         animate(1+i/60,phase,speed,{forward:1})
-        if(i>=60&&(speed||i%10===0))await sample(clip,i-60)
+        if(i>=60&&(speed||fullIdle||i%10===0))await sample(clip,i-60)
       }
     }
   }

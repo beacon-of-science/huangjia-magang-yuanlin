@@ -79,6 +79,10 @@ def render(sex,previous,current,ix,clip='capture',center=None):
         cam.data.ortho_scale=.40
         side=-1 if x<0 else 1
     cam.location=focus+Vector((side*1.5,2 if not center or center[2]<0 else -2,.20))
+    if clip=='walk-rear':
+        focus=Vector((0,-float(current[0][:,2].mean()),.80 if sex=='M' else .73))
+        cam.location=focus+Vector((0,-5.4,1.2))
+        cam.data.ortho_scale=.47
     cam.rotation_euler=(focus-cam.location).to_track_quat('-Z','Y').to_euler()
     for xyz,power in [((-2,2,3),125),((2,1,2),60),((0,-1,2),45)]:
         bpy.ops.object.light_add(type='AREA',location=xyz)
@@ -100,7 +104,7 @@ def render(sex,previous,current,ix,clip='capture',center=None):
             mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=col
             me.materials.append(mat)
             for poly in me.polygons:poly.use_smooth=True
-        suffix=group if clip=='capture' else clip
+        suffix=group if clip=='capture' else f'{clip}-{group}' if clip=='walk-rear' else clip
         scene.render.filepath=str(PICTURES/f'{sex}-{suffix}.png')
         bpy.ops.render.render(write_still=True)
 
@@ -110,6 +114,7 @@ def main():
     meta=json.loads(stream.readline())
     records=[]
     pictures={}
+    walk={}
     worst={}
     for line in stream:
         sample=json.loads(line)
@@ -134,6 +139,8 @@ def main():
             r['deformation']=[deformation(a,b,f) for a,b,f in zip(previous,p,ix)]
         if sample['clip']=='capture' and sample['i']==37:
             pictures[sex]=(previous,p,ix)
+        if sample['clip']=='walk' and sample['i']==(0 if sex=='M' else 30):
+            walk[sex]=(previous,p[:2],ix)
         if sample['clip']!='capture' and centers:
             pair=max(hits,key=hits.get)
             key=(sex,sample['clip'])
@@ -151,14 +158,18 @@ def main():
             summary[sex+'-'+clip]=dict(frames=len(frames),**sums)
             print(sex,clip,len(frames),sums,flush=True)
     name='comparison' if meta.get('before') else 'current'
+    if meta.get('fullIdle'):
+        name+='-full-idle'
+        assert all(summary[s+'-idle']['frames']==360 for s in 'MF')
     peaks={sex+'-'+clip:dict(frame=v[1],pair=v[2],count=v[0]) for (sex,clip),v in worst.items()}
     (OUT/(name+'.json')).write_text(json.dumps(dict(**meta,summary=summary,peaks=peaks,records=records),indent=2,allow_nan=False)+'\n',encoding='utf8')
     if meta['render']:
         PICTURES.mkdir(parents=True,exist_ok=True)
         for sex,inputs in pictures.items():render(sex,*inputs)
+        for sex,inputs in walk.items():render(sex,*inputs,clip='walk-rear')
         for (sex,clip),(_,_,_,p,ix,center) in worst.items():render(sex,None,p,ix,clip,center)
-    assert all(v['current']['waist']==0 for key,v in summary.items() if key.endswith(('-run','-capture','-sprint'))), 'Waist overlap in run'
-    assert all(not any(summary[s+'-run']['current'].values()) for s in 'MF'), 'Arm contact during steady run'
+    assert all(v['current']['waist']==0 for v in summary.values()), 'Waist overlap in sampled poses'
+    assert all(not any(v['current'].values()) for k,v in summary.items() if k.endswith(('-walk','-run'))), 'Arm contact during steady walk or run'
     if meta.get('before'):
         assert all(summary[s+'-run']['previous']['waist']>0 for s in 'MF'), 'Missing baseline overlap'
 

@@ -3,7 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-import sys
 
 PARTS = ('StudentM','StudentF','JeansM','JeansF')
 
@@ -13,7 +12,12 @@ def smooth(x, low, high):
     return t*t*(3-2*t)
 
 
-def transfer(part, bone, height, front):
+def transfer(part, bone, height, front, x, rear_only=False):
+    # Limit the rear adjustment to the pocket panels and fade it before the side seam.
+    if part.startswith('Jeans') and bone in ('LThigh','RThigh') and front<0:
+        return .30 * smooth(-front,.020,.085) * smooth(height,.720,.860) * (1-smooth(abs(x),.140,.160))
+    if rear_only:
+        return 0.
     if part.startswith('Student') and bone=='Hem':
         return .9 * (1-smooth(height,.935,1.045)) * smooth(front,0.,.070)
     if part.startswith('Jeans') and bone in ('LThigh','RThigh'):
@@ -23,7 +27,8 @@ def transfer(part, bone, height, front):
 
 def apply_blender(obj):
     '''Call once after building each named garment, before export. No bpy context changes.'''
-    if obj.name not in PARTS or obj.get('student_waist_fit'):
+    version = int(obj.get('student_waist_fit',0))
+    if obj.name not in PARTS or version>=2:
         return 0
     groups = obj.vertex_groups
     pelvis = groups['Pelvis']
@@ -32,14 +37,14 @@ def apply_blender(obj):
         moved = 0.
         for i,w in [(g.group,g.weight) for g in v.groups]:
             # Student Blender coordinates use +Y forward and +Z up.
-            take = w*transfer(obj.name,groups[i].name,v.co.z,v.co.y)
+            take = w*transfer(obj.name,groups[i].name,v.co.z,v.co.y,v.co.x,version==1)
             if take>1e-8:
                 groups[i].add([v.index],w-take,'REPLACE')
                 moved += take
         if moved:
             pelvis.add([v.index],moved,'ADD')
             changed += 1
-    obj['student_waist_fit'] = True
+    obj['student_waist_fit'] = 2
     return changed
 
 
@@ -51,6 +56,9 @@ def patch_glb(source):
         raise ValueError('Expected a GLB 2.0 with a BIN chunk')
     doc = json.loads(raw[20:20+n])
     log = {'source':hashlib.sha256(raw).hexdigest(),'vertices':{},'bytes':len(raw)}
+    rear_only = log['source']=='d148511018b7f02711bee66b76d6a41cc3a196c578b146f5d89d687d07c31bbc'
+    if not rear_only and log['source']!='355f39cf45d09061de56fdb2c00e96309d0fb227ce641553123483b3fc0edb77':
+        raise ValueError('Already processed or unsupported GLB. Use the editable source for future exports.')
 
     def view(id,kind):
         a = doc['accessors'][id]
@@ -75,8 +83,8 @@ def patch_glb(source):
         pelvis = joints.index('Pelvis')
         changed = 0
         for i in range(p[3]):
-            (_,height,z),ids,weights = [list(fmt.unpack_from(raw,base+i*stride)) for fmt,base,stride,_ in (p,j,w)]
-            amounts = [a*transfer(part,joints[k],height,-z) for k,a in zip(ids,weights)]
+            (x,height,z),ids,weights = [list(fmt.unpack_from(raw,base+i*stride)) for fmt,base,stride,_ in (p,j,w)]
+            amounts = [a*transfer(part,joints[k],height,-z,x,rear_only) for k,a in zip(ids,weights)]
             if sum(amounts)<=1e-8:
                 continue
             index = ids.index(pelvis) if pelvis in ids else weights.index(0.)
@@ -101,14 +109,12 @@ if __name__=='__main__':
     raw,info = patch_glb(root/'src/actors/assets/hero-toon.glb')
     # One-time migration of the original densely packed GLB. Future exports
     # apply the same adjustment in Blender before writing the skin attributes.
-    if info['source']!='355f39cf45d09061de56fdb2c00e96309d0fb227ce641553123483b3fc0edb77':
-        raise ValueError('Migration requires the pre-fit GLB from 35a98b4')
     for sex in 'MF':
         src = root/f'art/characters/blender/Student{sex}.blend'
         bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False,use_scripts=False)
         counts = {part:apply_blender(bpy.data.objects[part]) for part in PARTS}
-        if not all(counts.values()):
-            raise ValueError('Missing or already processed garment')
+        if counts!=info['vertices']:
+            raise ValueError(f'Garments disagree between Blender and GLB: {counts} vs {info["vertices"]}')
         info[sex] = counts
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/src.name),compress=True,copy=True,relative_remap=False)
     (folder/'hero-toon.glb').write_bytes(raw)
