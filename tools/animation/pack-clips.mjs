@@ -4,6 +4,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {Matrix4,Vector3,Quaternion} from 'three'
+import {clipInventory,reviewedSource} from './clip-inventory.mjs'
 
 const sha=b=>createHash('sha256').update(b).digest('hex')
 function load(file){
@@ -50,14 +51,10 @@ assert(!(originals&&fixture),'Choose either the editable student or the FBX fixt
 assert(process.argv.slice(2).every(a=>['--student','--fixture'].includes(a)),'Unexpected option')
 const folder=originals?'local/exports/student-actions':fixture?'local/mixamo/converted/non-mixamo':'local/mixamo/converted'
 const register=originals||fixture?null:JSON.parse(readFileSync('local/mixamo/source-register.json','utf8'))
-let character
+const inventory=[]
 function verifyInput(relative,hash){
   assert.equal(sha(readFileSync(join('local/mixamo',relative))),hash,'Input changed: '+relative)
-  if(!register)return
-  const record=register.assets[hash]
-  assert(record?.binaryFBX&&record.review==='confirmed'&&record.paths.includes(relative)&&record.character,'Review the source register: '+relative)
-  character??=record.character
-  assert.equal(record.character,character,'Use one source skeleton')
+  if(register)return reviewedSource(register,relative,hash)
 }
 const base=load('src/actors/assets/hero-toon.glb'),g=structuredClone(base.json)
 const names=originals?['Idle','Walk','Run','Sprint']:['Idle','Walk','Run'],changes=[],seen=new Map()
@@ -89,15 +86,19 @@ for(const clip of g.animations){
   const match=src.json.animations.filter(a=>a.name===clip.name)
   assert.equal(match.length,1,'Expected exactly one '+clip.name)
   const incoming=match[0],old=base.json.animations.find(c=>c.name===clip.name)
+  const duration=Math.max(...incoming.samplers.map(s=>readTrack(src,s.input,'SCALAR').at(-1)))
+  assert(duration>0&&duration<60)
   if(replace){
     checkRig(src.json,g)
     if(!originals){
       assert.equal(incoming.extras?.targetSha256,base.sha256,'Re-bake for the current rig')
       assert.equal(incoming.extras.origin.startsWith('NON-MIXAMO'),fixture,'Wrong source category')
-      verifyInput(`${fixture?'non-mixamo':'animations'}/${clip.name}.fbx`,incoming.extras.sourceSha256)
-      verifyInput(`${fixture?'non-mixamo':'characters'}/TPose.fbx`,incoming.extras.referenceSha256)
+      const source=verifyInput(`${fixture?'non-mixamo':'animations'}/${clip.name}.fbx`,incoming.extras.sourceSha256)
+      const reference=verifyInput(`${fixture?'non-mixamo':'characters'}/TPose.fbx`,incoming.extras.referenceSha256)
       const record=JSON.parse(readFileSync(join(folder,clip.name+'.json')))
       assert.equal(record.sha256,src.sha256,'Unverified bake '+clip.name)
+      assert(!inventory.some(entry=>entry.source.sha256===incoming.extras.sourceSha256),'Duplicate FBX for '+clip.name)
+      inventory.push(clipInventory(clip.name,incoming.extras,record,duration,source,reference))
     }
   }
   const tracks=new Map()
@@ -106,8 +107,6 @@ for(const clip of g.animations){
     assert(!tracks.has(key),'Repeated channel '+key);tracks.set(key,incoming.samplers[sampler])
   }
   const originalDuration=Math.max(...old.samplers.map(s=>readTrack(base,s.input,'SCALAR').at(-1)))
-  const duration=Math.max(...incoming.samplers.map(s=>readTrack(src,s.input,'SCALAR').at(-1)))
-  assert(duration>0&&duration<60)
   let changed=0
   for(const ch of clip.channels){
     const {node,path}=ch.target,name=g.nodes[node].name,key=name+'.'+path
@@ -142,6 +141,7 @@ assert.equal(changes.length,names.length)
 const result=encode(g,Buffer.concat(chunks)),out=folder
 mkdirSync(out,{recursive:true})
 const report={source:originals?'student-actions':fixture?'NON-MIXAMO fixture':'retargeted FBX',changes,base:base.sha256,bytes:result.length,sha256:sha(result)}
+if(!originals)report.inventory=inventory
 writeFileSync(join(out,'hero-toon.glb'),result)
 writeFileSync(join(out,'packing.json'),JSON.stringify(report,null,2)+'\n')
 console.log(report)

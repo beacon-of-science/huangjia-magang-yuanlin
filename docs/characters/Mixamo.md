@@ -93,6 +93,7 @@ foreach ($sex in 'M','F') {
 
 ### 輸出接口
 
+- 完成首批三個循環的回讀與驗收後，執行 `node tools/animation/pack-clips.mjs`。`local/mixamo/converted/packing.json` 的 `inventory` 逐段保存官網名稱、角色、公開來源、下載日期、設定、來源及校準檔雜湊、Blender 幀區間與幀率、秒數、循環、原地播放方式和候選 GLB 雜湊。`originalTravelMeters` 為換算至遊戲比例後、去除首尾漂移前的骨盆位移。封裝不代表已發布。`--fixture` 的清單只寫入 `converted/non-mixamo/`，不填寫官網來源及日期。可用 `node --test tests/actors/clip-inventory.mjs` 獨立驗證來源與時間檢查。
 - 每段另產生一個僅含 Action 的 `.blend`，可在 Blender 以 File → Append → Action 將 `Student.Idle`、`Student.Walk` 或 `Student.Run` 加入 Student 工程。`retarget.py` 把動作烘焙到目標骨架的局部空間，重新載入男女兩份工程逐幀驗證骨盆及旋轉，再將誤差和雜湊寫到同名 JSON。保留在 `local/mixamo/converted/`，不隨遊戲分發。
 - 正式候選檔為 `local/mixamo/converted/Idle.glb`、`Walk.glb`、`Run.glb`。自有測試只寫 `local/mixamo/converted/non-mixamo/`。同目錄 JSON 記錄來源、T 姿、目標和輸出 SHA-256、實際映射、時間及校正數值。外部來源標為 `User-supplied FBX`，來源授權需另核對。
 - 每個 GLB 只有一個同名動畫，無模型、皮膚、材質、圖片或外部依賴。37 個節點依目標 `skin.joints` 排序，保留其父子關係與局部綁定變換。合成須按**骨名**重映射節點，兩份文件的數字索引不同。用新的骨架雜湊重新驗收後才能整合。
