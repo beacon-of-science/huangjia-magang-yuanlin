@@ -19,7 +19,7 @@ node tools/animation/pack-clips.mjs --student
 
 `pack-clips.mjs` 保留原 GLB 的幾何、蒙皮、貼圖與非目標動作，按骨名取代所需軌道並重建動畫緩衝區。`--student` 輸出至 `local/exports/student-actions/`。自有 FBX 往返測試完成後可用 `--fixture`，輸出只到 `local/mixamo/converted/non-mixamo/`。兩種輸入都不含 Adobe 下載資料。
 
-實際 FBX 經來源登記、Blender 重定向、Three.js 回讀和兩套衣櫃驗收後，執行 `python tools/animation/source_register.py --check` 與 `node tools/animation/pack-clips.mjs`。程式比對來源、校準檔與目標雜湊，再建立 `local/mixamo/converted/hero-toon.glb` 和 `packing.json`。任何候選都不會自動取代正式人物。請在隔離副本更換 `src/actors/assets/hero-toon.glb` 試玩，發布前另核對散布條件。
+實際 FBX 經來源登記、Blender 重定向、Three.js 回讀和兩套衣櫃驗收後，執行 `python tools/animation/source_register.py --check` 與 `node tools/animation/pack-clips.mjs`。程式比對來源、校準檔與目標雜湊，再建立 `local/mixamo/converted/hero-toon.glb` 和 `packing.json`。任何候選都不會自動取代正式人物。主代理在原工程確認可恢復版本後，才可更換 `src/actors/assets/hero-toon.glb` 試玩，發布前另核對散布條件。
 
 [片段播放器](../../src/actors/animation/clip-player.js)為每人建立獨立混合器。待機採用片段實際秒數，移動以走過的距離和步幅換算週期。NPC 的步頻、呼吸和眨眼跟隨身份。地面接觸、車輛握把及跌倒由既有接觸與物理系統接手。
 
