@@ -5,8 +5,8 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {PNG} from 'pngjs'
 
 mkdirSync('local/test-output',{recursive:true})
-const offline=process.env.OFFLINE_HTML||'Shunde-Explorer.html'
-assert(readFileSync(offline).equals(readFileSync('dist/index.html')),'Offline build is out of date')
+const offline=process.env.OFFLINE_HTML||'dist/index.html'
+if(process.argv.includes('--published'))assert(readFileSync('Shunde-Explorer.html').equals(readFileSync('dist/index.html')),'Offline build is out of date')
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 const issues=[]
 async function sample(page){
@@ -84,7 +84,7 @@ try{
     p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url())})
     p.on('pageerror',e=>issues.push(String(e)))
     p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))issues.push(e.text())})
-    await p.goto(pathToFileURL(width<500?offline:'dist/index.html').href+'#plan')
+    await p.goto(pathToFileURL(offline).href+'#plan')
     await p.waitForSelector('#alignment[data-ready="true"]')
     assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
     const opacity=async v=>p.locator('#opacity').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v)

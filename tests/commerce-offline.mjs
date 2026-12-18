@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {revealHud} from './hud-helper.mjs'
 import {saveKey} from '../src/commerce-wallet.js'
 
-const url=new URL('../Shunde-Explorer.html',import.meta.url),html=readFileSync(url)
+const url=new URL(process.env.OFFLINE_HTML||'dist/index.html',new URL('../',import.meta.url)),html=readFileSync(url)
 console.log('Offline HTML',createHash('sha256').update(html).digest('hex'),'handsBusy',html.includes('handsBusy'))
 mkdirSync('local/renders/deep',{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})

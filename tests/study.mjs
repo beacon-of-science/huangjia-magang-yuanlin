@@ -34,7 +34,7 @@ async function test(width,height){
   const action=label=>p.waitForFunction(s=>document.querySelector('#interact:not([hidden])')?.innerText.includes(s),label)
   const location=label=>p.waitForFunction(s=>document.querySelector('#place').innerText.includes(s),label)
   const enter=async()=>{if(mobile)await press('#interact');else await p.keyboard.press('e')}
-  await p.goto(pathToFileURL('Shunde-Explorer.html').href+'#library')
+  await p.goto(pathToFileURL(process.env.OFFLINE_HTML||'dist/index.html').href+'#library')
   await location('图书馆前廊');await shot(p,'steps-'+width)
   await p.keyboard.down('w');await action('进入图书馆');await p.keyboard.up('w');await enter()
   await location('图书馆 · 2 楼大堂');await shot(p,'hall-'+width)
@@ -79,7 +79,7 @@ async function test(width,height){
     await location('2 楼大堂')
   }
   await press('#leave');await action('进入图书馆')
-  await p.goto(pathToFileURL('Shunde-Explorer.html').href+'#study');await p.reload();await action('坐下学习');await enter()
+  await p.goto(pathToFileURL(process.env.OFFLINE_HTML||'dist/index.html').href+'#study');await p.reload();await action('坐下学习');await enter()
   assert.equal(await p.innerText('#pageCounter'),'2 / 4');await press('#noteToggle');assert.equal(await p.inputValue('#studyNote'),note)
   await p.close();console.log('Library arcade, lobby, study, TXT, notes, timing, digital room and exit verified',width)
 }

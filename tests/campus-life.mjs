@@ -30,7 +30,7 @@ try{
       for(let x=40;x<width-40;x+=6)for(let y=155;y<height-140;y+=6)colors.add(png.data.readUInt32BE(4*(x+width*y)))
       assert(colors.size>175,`Blank ${name}`)
     }
-    await p.goto(pathToFileURL('Shunde-Explorer.html').href+'#chunlin');await visit('春霖园门前');await snap('chunlin')
+    await p.goto(pathToFileURL(process.env.OFFLINE_HTML||'dist/index.html').href+'#chunlin');await visit('春霖园门前');await snap('chunlin')
     assert.equal(await p.locator('#marker,#referencePhoto,#toast').count(),0)
     await p.keyboard.down('Shift');await walkTo('进入 7-Eleven');await p.keyboard.up('Shift')
     await snap('store');await click('#interact');await visit('一楼 7-Eleven');await snap('inside')
@@ -40,7 +40,7 @@ try{
     await walkTo('挂许愿牌');await click('#interact');assert(await p.isDisabled('#hang'))
     const text='顺德，愿每次相聚都尽兴。ewasd'
     await p.fill('#wishText',text);await click('#hang');await action('查看许愿牌');await snap('wish')
-    await p.goto(pathToFileURL('Shunde-Explorer.html').href+'#wish');await p.reload();await visit('许愿树下')
+    await p.goto(pathToFileURL(process.env.OFFLINE_HTML||'dist/index.html').href+'#wish');await p.reload();await visit('许愿树下')
     await walkTo('查看许愿牌');await click('#interact');assert.equal(await p.inputValue('#wishText'),text)
     await click('#unhang');await action('挂许愿牌');assert.equal(await p.evaluate(()=>localStorage.getItem('smu:wish')),null)
     for(const [id,name] of [[40,'医工楼'],[23,'康复楼'],[7,'综合馆']]){

@@ -8,6 +8,8 @@
 
 ## 驗證範圍
 
+`npm run test:residences` 驗證宿舍與校園幾何，`npm run test:labels` 驗證地標名稱、標註位置與路徑。若本機備有 `tests/residence-survey.mjs` 或 `tests/landmark-labels.mjs`，對應命令會追加本機檢查。前者需要原始標註圖 `src/residence-sketch.png`。乾淨副本會列出缺少的附加測試。
+
 `npm test` 的前置步驟執行地理測試，再檢查場地、校園事件與自由探索。`tests/npc-offline.mjs` 預設讀取 `dist/index.html`，涵蓋商店、銀行、衣櫃存檔、碰撞與航拍。真機效能仍需在目標裝置驗證。
 
 歷史比較請設定 `BEFORE_HTML` 指向真實舊版，或在本機保留 `local/archive/2026-12-18/html/Shunde-Explorer.original-20261218.html`。`BEFORE_GLB` 可指定歷史人物模型。乾淨副本不附帶這些歷史檔案。
