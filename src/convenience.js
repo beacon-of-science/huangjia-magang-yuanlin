@@ -302,6 +302,7 @@ export function shopKeeper(scene){
   tag.name='NameBadge';tag.position.set(.058,.09,-.143);tag.rotation.y=-.23
   tag.castShadow=tag.receiveShadow=true;chest.add(tag)
   root.traverse(o=>{o.userData.zone='Shopkeeper'})
+  const keeper={root,animate}
   const rotation=new T.Quaternion(),euler=new T.Euler()
   function animate(t=0){
     const phase=T.MathUtils.euclideanModulo(t+1,7.6)-1
@@ -309,8 +310,11 @@ export function shopKeeper(scene){
     const lift=ease(-.64,-.04)-ease(1.36,2.05),wave=ease(-.07,.21)-ease(1.03,1.37)
     const beat=(phase-.12)*8.9,nod=ease(-.24,.1)-ease(.1,.52),glance=ease(3.53,3.74)-ease(4.4,4.67)
     const blink=at=>ease(at-.078,at)-ease(at+.018,at+.152)
-    actor.look=.13*glance
+    actor.down=!!keeper.down;actor.flight=keeper.flight;actor.fell=keeper.fell
+    actor.look=actor.down?0:.13*glance
     skin.update(actor,t,green,0)
+    actor.flight=null
+    if(actor.down)return
     head.rotateX(-.09*nod-.072*glance);head.rotateZ(-.045*lift)
     expression(face,'Blink',blink(1.92)+blink(5.27));expression(face,'Smile',.27+.47*lift)
     expression(face,'Talk',.27*wave*(1+Math.sin(beat)))
@@ -327,5 +331,5 @@ export function shopKeeper(scene){
   }
   const rotationTarget=new T.Quaternion()
   animate(0)
-  return {root,animate}
+  return keeper
 }

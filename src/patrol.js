@@ -3,6 +3,7 @@ import {ambientPerson} from './named-actors.js'
 import {gaitPhase} from './avatar-gait.js'
 import {ground} from './layout.js'
 import {footprint} from './placement.js'
+import {enableImpact,advanceImpact} from './resident-impact.js'
 
 // Fictional posts and foot patrols for the game, independent of map survey data.
 export const posts=[{x:12.6,z:17.1,name:'北门值勤岗',route:[[8.9,19],[8.9,38]]},
@@ -37,32 +38,50 @@ export function guardPosts(k){
   }
 }
 
-export function patrol(scene){
+export function patrol(scene,world){
   const routes=patrolRoutes
   const guards=routes.map(([a,b],i)=>{
     const guard=ambientPerson(scene,'NightPatrol'+i,i,0x28537b,true)
     guard.root.visible=false;guard.floor=ground
+    enableImpact(guard,world)
     const band=new T.Mesh(new T.CylinderGeometry(.066,.064,.071,16),new T.MeshStandardMaterial({color:0xe3ed89,emissive:0x393a18}))
     band.position.y=.18;band.name='PatrolBand'
     const cone=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0xfff2ba,transparent:true,opacity:.43,depthWrite:false}))
     cone.name='PatrolBeam';cone.rotation.x=-Math.PI/2;cone.position.set(-.3,.055,-1.74);cone.scale.set(.52,1.12,1);guard.root.add(cone)
-    return Object.assign(guard,{a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),cone,band})
+    return Object.assign(guard,{a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),cone,band,delay:0})
   })
   function update(t,state){
     const night=state.hour>=19||state.hour<6
     for(const [i,g] of guards.entries()){
-      const {a,b,len,root}=g,phase=(t*1.21/len+i*.53)%2,u=phase<1?phase:2-phase
-      const x=night?a[0]+u*(b[0]-a[0]):posts[i]?.x,z=night?a[1]+u*(b[1]-a[1]):posts[i]?.z+1.83
-      const range=Math.hypot(state.pos.x-x,state.pos.z-z),wasVisible=root.visible
-      root.visible=!state.quiet&&state.crowdDensity!==0&&!state.aerial&&(night||i<posts.length)&&range<65
+      const {a,b,len,root}=g,wasVisible=root.visible,pos=root.position
+      const elapsed=t-(g.last??t),dt=T.MathUtils.clamp(elapsed,0,.1)
+      g.last=t;g.previous.copy(pos)
+      const reacting=advanceImpact(g,dt)
+      // Pause patrol time through the slide, get-up and walk back. The next
+      // normal step then starts at the impact point even on a moving route.
+      if(reacting||g.rejoining)g.delay+=elapsed
+      const phase=((t-g.delay)*1.21/len+i*.53)%2,u=phase<1?phase:2-phase
+      if(!reacting&&!night&&!posts[i]){root.visible=false;g.rejoining=false;continue}
+      if(!reacting){
+        const x=night?a[0]+u*(b[0]-a[0]):posts[i].x,z=night?a[1]+u*(b[1]-a[1]):posts[i].z+1.83
+        const gap=Math.hypot(x-pos.x,z-pos.z)
+        let yaw=night?Math.atan2(a[0]-b[0],a[1]-b[1])+(phase>1?Math.PI:0):Math.PI
+        g.rejoining=wasVisible&&gap>1.65*dt+1e-6
+        if(g.rejoining){
+          yaw=Math.atan2(pos.x-x,pos.z-z)
+          pos.x+=(x-pos.x)*1.65*dt/gap;pos.z+=(z-pos.z)*1.65*dt/gap
+        }else pos.set(x,0,z)
+        pos.y=ground(pos.x,pos.z)
+        if(!wasVisible)g.previous.copy(pos)
+        const turn=yaw-root.rotation.y
+        root.rotation.y=wasVisible?root.rotation.y+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*8):yaw
+        g.speed=g.rejoining?1.65:night?1.21:0
+        g.phase+=gaitPhase(pos.distanceTo(g.previous),g.speed)
+      }
+      const range=Math.hypot(state.pos.x-pos.x,state.pos.z-pos.z)
+      root.visible=!state.quiet&&state.crowdDensity!==0&&!state.aerial&&!state.inside&&range<65
       if(!root.visible)continue
-      root.position.set(x,ground(x,z),z)
-      const yaw=night?Math.atan2(a[0]-b[0],a[1]-b[1])+(phase>1?Math.PI:0):Math.PI
-      const dt=t-g.last,turn=yaw-root.rotation.y
-      root.rotation.y=wasVisible&&dt>0&&dt<.25?root.rotation.y+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*8):yaw
-      g.last=t
-      g.cone.visible=night;g.cone.position.x=-.29+.12*Math.sin(t*2)
-      g.phase=gaitPhase(t*1.21,1.21)+i*1.73;g.speed=night?1.21:0
+      g.cone.visible=night&&!g.down;g.cone.position.x=-.29+.12*Math.sin(t*2)
       g.pose(t,night?'patrol':'guard',range,state.raining)
       if(g.model&&!g.band.parent)g.model.skin.getObjectByName('LArm').add(g.band)
     }

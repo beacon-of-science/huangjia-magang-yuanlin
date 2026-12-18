@@ -3,7 +3,8 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {joint,part} from './avatar-mesh.js'
 import {crankAngle,crankRadius,hubHeight,legPose,hipY,hipZ,thigh,shin,wheelRadius,pedalX} from './cycling.js'
 import {pathTo,ground} from './layout.js'
-import {crowdStudent} from './avatar-runtime.js'
+import {npcStudent} from './npc-motion.js'
+import {npcFlight} from './npc-flight.js'
 
 // Map road, first/last centreline point, clearances from junctions, initial lap fraction.
 const routes=[
@@ -125,7 +126,7 @@ function rider(scene,i){
     appearance:{female:!!(i%2),hair:i>>1,layer:motor?3:4,lower:1,bag:0x244357,
       skin:[0xe9b993,0xd8a682,0xf1c5ab][i%3],face:i,age:20+i%4,build:1,accessories:motor?['helmet']:[]}}
   function pose(distance,t,range){
-    if(range<19&&!riderSkin){riderSkin=crowdStudent();if(riderSkin)frame.add(riderSkin.root)}
+    if(range<19&&!riderSkin){riderSkin=npcStudent();if(riderSkin)frame.add(riderSkin.root)}
     if(riderSkin){
       riderSkin.root.visible=range<(riderSkin.root.visible?21:19)
       far.visible=!riderSkin.root.visible
@@ -140,7 +141,21 @@ function rider(scene,i){
       leg.rotation.x=angles.hip;knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
     }
   }
-  return {root,frame,pose,cruise:motor?5.9:4.25}
+  function ejected(t,fell,returning,flight){
+    if(!riderSkin)return
+    if(riderSkin.root.parent!==root)root.add(riderSkin.root)
+    riderSkin.root.visible=true;far.visible=false
+    for(const l of legs)l.leg.visible=false
+    actor.riding=false;actor.down=!returning;actor.fell=fell;actor.range=0;actor.flight=returning?null:flight
+    actor.speed=returning?1.65:0;actor.posePhase=returning?(t-fell)*6:0
+    riderSkin.update(actor,t,shirt,0,root,ground)
+  }
+  function remount(){
+    actor.riding=true;actor.down=false;actor.speed=0;actor.flight=null
+    if(riderSkin)frame.add(riderSkin.root)
+    frame.position.setScalar(0);frame.rotation.z=0
+  }
+  return {root,frame,pose,ejected,remount,cruise:motor?7.1:4.25}
 }
 
 // After update, sweep previous -> root.position for visible people. On impact
@@ -157,10 +172,15 @@ export function traffic(scene,world){
     let protectedUntil=-Infinity
     return {root,previous,riding:true,mode:s.cruise>5?'scooter':'bike',down:false,
       get speed(){return s.speed},
-      knockDown(t,side=1){
-        if(!root.visible||t<protectedUntil)return false
+      knockDown(t,side=1,hit){
+        if(!root.visible||this.down||t<protectedUntil)return false
+        this.flight=npcFlight(root,world,hit)
+        if(this.flight){
+          s.parked=root.position.clone();s.inverse=root.quaternion.clone().invert()
+          s.pose(s.distance,t,0)
+        }
         s.fell=t;s.side=Math.sign(side)||1;s.speed=0;s.check=0
-        protectedUntil=t+3.7;this.down=true;return true
+        protectedUntil=t+(this.flight?.duration??2.55)+.5;this.down=true;return true
       }}
   })
   const actors=[],probe={},capsule=new Capsule(new T.Vector3(),new T.Vector3(),.45)
@@ -203,10 +223,32 @@ export function traffic(scene,world){
     for(let i=0;i<riders.length;i++){
       const s=riders[i],root=s.root,person=people[i]
       person.previous.copy(root.position)
-      if(density<=(i+.5)/people.length){root.visible=false;s.speed=0;continue}
+      if(density<=(i+.5)/people.length){
+        if(person.down){s.remount();person.down=false;person.flight=null}
+        root.visible=false;s.speed=0;continue
+      }
       const dist2=(s.x-focus.x)**2+(s.z-focus.z)**2,near=dist2<radius*radius
       if(person.down){
         const elapsed=t-s.fell
+        if(person.flight){
+          // The vehicle stays at the point of impact. Move the rider in world
+          // space, then walk the same clear segment back to the fallen bike.
+          const returning=person.flight.elapsed>=person.flight.duration
+          if(!returning)person.flight.update(dt)
+          const arrived=returning&&person.flight.returnToStart(dt)
+          const tilt=T.MathUtils.smoothstep(elapsed,0,.38)*T.MathUtils.smoothstep(s.parked.distanceTo(root.position),0,.8)
+          s.frame.position.subVectors(s.parked,root.position).applyQuaternion(s.inverse)
+          s.frame.position.y+=.19*tilt;s.frame.rotation.z=s.side*1.42*tilt
+          if(person.flight.fallen)s.ejected(t,s.fell,returning,person.flight)
+          else{
+            s.frame.position.setScalar(0)
+            s.frame.rotation.z=s.side*.15*Math.sin(Math.PI*Math.min(1,elapsed/person.flight.duration))
+          }
+          root.visible=near
+          if(!arrived)continue
+          s.remount();person.flight=null;person.down=false
+          s.pose(s.distance,t,Math.sqrt(dist2));continue
+        }
         const tilt=T.MathUtils.smoothstep(elapsed,0,.42)*(1-T.MathUtils.smoothstep(elapsed,1.5,2.55))
         s.frame.rotation.z=s.side*tilt*1.42;s.frame.position.y=tilt*.19
         person.down=elapsed<2.55;root.visible=near

@@ -5,6 +5,7 @@ import {profiles,routine} from './named-profiles.js'
 import {gaitPhase} from './avatar-gait.js'
 import {modelFor,updateHost} from './named-actors.js'
 import {social} from './named-social.js'
+import {enableImpact,advanceImpact,clearImpact,clearSceneImpacts} from './resident-impact.js'
 
 const {sin,cos,hypot,atan2,min,max}=Math
 const {clamp,damp}=MathUtils
@@ -28,6 +29,8 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
   const target=new Vector3(),candidate=new Vector3(),viewRay=new Ray()
   const {pos}=state
   let activeRoom,clock,weather,companion,portrait,time=0
+  for(const p of people)enableImpact(p,world,()=>p.placed&&free(state)&&!lens.active&&
+    p.root.parent===(state.inside?indoor:scene)&&p.indoorRoom===state.inside)
   const floor=(x,z)=>state.inside?state.inside.heightAt?.(x,z)??0:ground(x,z)
   const geometry=()=>state.inside?.world||world
   function valid(x,z,from){
@@ -61,16 +64,21 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
   function schedule(){
     const h=state.inside
     if(h!==activeRoom){
+      clearSceneImpacts(activeRoom?.scene??scene)
       indoor.removeFromParent();indoor.clear()
       if(h){h.namedGroup=indoor;h.scene.add(indoor)}
       activeRoom=h
     }
     clock=Math.floor(state.hour*60);weather=state.raining
     for(const p of people){
+      if(p.indoorRoom!==h){clearImpact(p);p.indoorRoom=h}
+      if(p.flight)continue
       if(companion?.person===p||portrait?.person===p)continue
       const now=routine(p.profile,state.hour,weather)
       const stop=now&&matches(now.stop,h)?now.stop:null
       if(p.stop===stop&&(!stop||p.placed&&p.root.parent===(h?indoor:scene))&&p.activity===now?.activity)continue
+      const localMove=!h&&p.placed&&p.root.parent===scene&&p.root.visible&&stop&&
+        hypot(stop.x-p.root.position.x,stop.z-p.root.position.z)<65
       p.placed=false;p.stop=stop;p.activity=now?.activity;p.root.visible=false;p.returning=false
       p.chair=stop?.seat&&h?.seats.find(s=>s.id===stop.seat);p.seated=false
       if(!stop){p.root.removeFromParent();continue}
@@ -79,7 +87,10 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
       p.speed=0;p.pause=time+1;p.dir=1
       const point=spot(p,stop)
       if(!point)continue
-      p.home.copy(point);p.placed=true;p.root.position.copy(point);p.root.rotation.y=stop.yaw
+      p.home.copy(point);p.placed=true
+      if(localMove)p.returning=true
+      else{p.root.position.copy(point);p.root.rotation.y=stop.yaw}
+      p.previous.copy(p.root.position)
     }
   }
 
@@ -132,6 +143,7 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
   function finishPhoto(){
     const {person,previous,rotation,seated}=portrait
     ui.stopWatching();person.root.position.copy(previous);person.root.rotation.y=rotation
+    person.previous.copy(previous)
     person.seated=seated
     portrait=null;clock=null
   }
@@ -217,13 +229,17 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
     if(activeRoom!==state.inside||clock!==Math.floor(state.hour*60)||weather!==state.raining)schedule()
     if(state.inside&&host?.root.visible)updateHost(host,state,t)
     const focus=state.crowdFocus??pos
+    dt=clamp(dt,0,.1)
     for(const p of people){
       if(!p.placed)continue
       const {root}=p
+      p.previous.copy(root.position)
+      const reacting=advanceImpact(p,dt)
+      if(reacting&&!p.flight)clock=null
       p.range=root.position.distanceTo(focus)
       root.visible=free(state)&&(p.range<(root.visible?72:68)||p===portrait?.person)
       if(!root.visible)continue
-      move(p,clamp(dt,0,.1))
+      if(!reacting)move(p,dt)
       p.floor=floor
       p.model??=modelFor(p)
       p.model?.update(t,p===portrait?.person?'portrait':p===companion?.person?'together':p.activity,
@@ -234,7 +250,7 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
     if(!free(state)||!walking(state)||lens.active||state.air)return
     for(const p of people){
       const at=p.root.position
-      if(!p.root.visible||!matches(p.stop,state.inside)||Math.abs(at.y-pos.y)>.7||at.distanceToSquared(pos)>7.56)continue
+      if(p.down||!p.root.visible||!matches(p.stop,state.inside)||Math.abs(at.y-pos.y)>.7||at.distanceToSquared(pos)>7.56)continue
       // A reader is addressed from the aisle. The chair itself still offers study.
       if(lineClear(at,pos))add(p.seated?p.home:at,2.75,`和${p.profile.name}交谈`,()=>ui.open(p))
     }

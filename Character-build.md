@@ -1,5 +1,29 @@
 # Shunde Explorer 03 / TOON
 
+## 人物碰撞
+
+`src/life.js` 對雙方的世界座標做掃掠檢查，以首次接觸的法線計算相對接近速度。`src/npc-flight.js` 負責反應分級與位置，`src/impact-rig.js` 驅動 11 個剛體及關節，`src/knockdown.js` 和 `src/resident-impact.js` 對接主角、路人與定點人物。所有速度以 m/s 計，距離以米計。
+
+| 接近速度 | 反應 |
+| --- | --- |
+| 0 至不足 1.5 | 輕推，沒有接近速度時不施力 |
+| 1.5 至不足 3.5 | 踉蹌與後退 |
+| 3.5 至不足 6.5 | 失衡摔倒 |
+| 6.5 至不足 9 | 輕度騰空 |
+| 9 至不足 13 | 騰空與翻滾 |
+| 13 以上 | 強烈撞飛與滑行 |
+
+滑板、自行車、電動車和汽車的衝量係數依次為 0.55、0.80、1.00、1.35。先按法線速度分級，再套用係數並限制最大衝量。一般步行、跑步碰撞最多摔倒。重力為 9.81 m/s²，物理步長為 1/120 秒，18 米外採簡化代理。室內狹窄處屈腿卸力，保留櫃檯、牆面和座位的位置。
+
+```powershell
+node tests/impact-physics.mjs
+node tests/impact-play.mjs
+node tests/named-flight.mjs
+node tests/impact-video.mjs --final
+```
+
+前兩項包含速度及方向矩陣、主迴圈車撞人與玩家受撞案例。第三項檢查具名人物、保安、店員、室內接觸和場景切換。影片另存於 `renders/sculpt/impact`，不嵌入離線遊戲。錄影片段在固定的驗收場地重演，校園截圖另由主迴圈擷取。
+
 `Shunde-Explorer-Character-Remastered.html` 可直接離線開啟。新版驗收圖與影片放在 `renders/sculpt/`。`Shunde-Character-Validation.html` 為歷史記錄。舊頁與新模型的對照以解碼後 GLB 的 SHA-256 為準。
 
 ## 人物來源

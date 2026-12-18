@@ -49,6 +49,8 @@ export function modelFor(person){
   const cache=new Map()
   function update(t,activity,wet){
     const {range,speed}=person,k=t+seed,beat=sin(k*2.7),pulse=sin(k*1.24)
+    actor.down=!!person.down;actor.fell=person.fell;actor.flight=person.down?person.flight:null
+    if(actor.down){wet=false;activity='impact';greeting=talking=-10}
     if(person.greet){greeting=t;person.greet=false}
     if(person.talking){talking=t;person.talking=false}
     actor.speed=speed;actor.range=range;actor.posePhase=person.phase;actor.seat=!!person.seated
@@ -59,6 +61,7 @@ export function modelFor(person){
     detail=range<(detail===0?9:8)?0:1
     const close=!detail
     skin.update(actor,t,profile.tint,detail,root,person.floor)
+    actor.flight=null
     if(wet&&!umbrella){
       const rain=accessories(root,false,appearance.face)
       rain.shade.removeFromParent();umbrella=rain.umbrella;umbrella.position.set(.29,2.07,-.28)
@@ -77,7 +80,7 @@ export function modelFor(person){
         if(close){left.rotateX(.14+.42*bounce);lArm.rotateX(.24)}
       }
     }
-    if(!close)return
+    if(!close||actor.down)return
     gesture(t,activity,wet,k,beat,pulse,speed)
     skin.root.userData.correctClothing?.()
   }
@@ -174,5 +177,7 @@ export function updateHost(host,state,t){
     data.site=h.site.id;data.room=h.room
   }
   data.actor.range=root.position.distanceTo(state.pos)
+  data.actor.down=host.down;data.actor.flight=host.flight;data.actor.fell=host.fell
   data.model.update(t,data.action,false)
+  data.actor.flight=null
 }

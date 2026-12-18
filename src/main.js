@@ -16,7 +16,7 @@ import { ground,places,dock,sites,viewpoint,fieldViews,fieldView,danceRoom,teach
 import {canStep,canRow,mooring,gateway,hong,tower,towerBase,nearPath,flagBase,chunfengSites,shopDoor,wishPoint,springWings,autumnWings,stairApproach,onEntranceLanding,onLakeSteps,waterLevel} from './layout.js'
 import {shopKeeper} from './convenience.js'
 import {setWishText,hillHeight} from './wish-tree.js'
-import {campusLife,impact} from './life.js'
+import {campusLife,impact,contactImpact} from './life.js'
 import {crowds} from './crowds.js'
 import {overview} from './overview.js'
 import {commerceDoors} from './commerce.js'
@@ -39,7 +39,7 @@ import {photography} from './photography.js'
 import {initEnvironment,advanceTime,isRaining} from './environment.js'
 import {classroomActions} from './classroom.js'
 import {badmintonSession} from './badminton.js'
-import {indoorLife} from './indoor-life.js'
+import {indoorLife,indoorContacts} from './indoor-life.js'
 import {traffic} from './traffic.js'
 import {stairwell} from './stairwell.js'
 import {buildRooftops,rooftops} from './rooftop.js'
@@ -114,11 +114,19 @@ async function boot(){
   guide.root.removeFromParent();auntie.root.removeFromParent()
   const crowd=campusLife(scene,world),security=patrol(scene),residents=indoorLife(),riders=traffic(scene,world)
   const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
+  world.impactObstacles=[...riders.people,...crowd.people.filter(p=>p.riding)]
   const track=fieldView('track')
   const volunteers=[['dragon',41.8,-469,'龙舟队在喊你'],['race',track.x+1,track.z,'短跑检录'],['student',-2,32,'学生队招新']].map(([id,x,z,label],i)=>{
     const npc=student(scene,[0xed7446,0x52a1c7,0xf2bc49][i],0x345976,false,i+2)
     npc.root.position.set(x,ground(x,z),z);npc.root.visible=false
-    return {...npc,id,label}
+    return {...npc,id,label,previous:npc.root.position.clone(),down:false,protectedUntil:0,
+      knockDown(now,side,strike){
+        if(this.down||now<this.protectedUntil)return false
+        this.down=true
+        this.reaction=knockdown(this,world,strike.normal,strike.impactSpeed,side,strike)
+        this.protectedUntil=now+this.reaction.duration+.35
+        return true
+      }}
   })
   const pos=hero.root.position,vel=vec(0,0,0),ray=new T.Ray()
   const motion=controller(vel),garage=parking(scene,hero.root,world)
@@ -206,11 +214,12 @@ async function boot(){
     start(kind,point)
   }
   let invulnerableUntil=0,wallImpact=0
-  function fallOver({side,dx,dz,force}){
+  function fallOver(hit){
+    const {side,dx,dz,force}=hit,mode=hit.playerMode||state.mode
     const riding=state.mode!=='walk'
     if(riding)changeMode('walk',null,true)
-    const direction=riding?{x:dx,z:dz}:{x:-dx,z:-dz}
-    const reaction=knockdown(hero,world,direction,force,side)
+    const direction=hit.normal?{x:-dx,z:-dz}:{x:dx,z:dz}
+    const reaction=knockdown(hero,world,direction,force,side,{...hit,mode})
     state.fall={start:t,side,riding,reaction}
     state.sideView=false;state.near=null;lastHud=-1
     invulnerableUntil=t+reaction.duration+1.25;vertical=lift=0
@@ -417,6 +426,7 @@ async function boot(){
   const lens=photography({renderer,camera,scene,state,hero,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
     npcs:()=>[...named.people,students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
   const named=namedCampus({scene,world,state,hero,camera,lens,clear})
+  actors.push(...named.people,...security.guards,...volunteers)
   const shadows=characterShadows({renderer,scene,state,hero,floorAt})
   for(const person of named.people)shadows.register(person)
   const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites})
@@ -829,8 +839,8 @@ async function boot(){
       })
       if(state.hour<6)for(const w of nightEntriesBySite.windows.values())offer(w,2.6,`翻窗进入${w.site.name}`,()=>start('window',{site:w.site,arrive:()=>enter(w.site,'',1,null,true)}))
       if(!state.quiet&&state.crowdDensity)for(const post of posts)offer(post,3.9,post.name,ui.guard)
-      for(const guard of security.guards)if(guard.root.visible)offer(guard.root.position,3.1,'和保安交谈',ui.guard)
-      for(const npc of volunteers)if(npc.root.visible){
+      for(const guard of security.guards)if(guard.root.visible&&!guard.down)offer(guard.root.position,3.1,'和保安交谈',ui.guard)
+      for(const npc of volunteers)if(npc.root.visible&&!npc.down){
         const patrol=npc.id==='student'&&story.eligible('patrol')
         offer(npc.root.position,3.5,patrol?'值勤同学叫住了你':npc.label,()=>{changeMode('walk');story.open(patrol?'patrol':npc.id)})
       }
@@ -908,11 +918,10 @@ async function boot(){
       const contact=!state.wheelOpen&&!lens.active&&!state.deck&&!state.boat&&!state.swim&&!state.lookout&&!state.fall&&t>=invulnerableUntil&&lift<.48
       let hit=crowd.update(t,state,contact?previousPos:null,dt)
       if(contact&&!hit)for(const actor of actors){
-        if(!actor.root.visible||actor.down||actor.root.position.distanceToSquared(pos)>12||actor.previous.distanceToSquared(actor.root.position)>2.5)continue
-        const strike=impact(previousPos,pos,actor.previous,actor.root.position,dt,state.mode!=='walk',actor.riding,state.mode==='car')
+        const strike=contactImpact(actor,previousPos,pos,dt,state.mode)
         if(!strike)continue
-        if(strike.other&&strike.force>3.5)actor.knockDown(t,-strike.side)
-        if(strike.player||state.mode==='car'){hit=strike;break}
+        if(strike.other&&actor.knockDown(t,-strike.side,strike)&&strike.impactSpeed>=3.5)state.memory.set('incident')
+        if(strike.player||state.mode==='car'&&strike.impactSpeed>=3.5){hit=strike;break}
       }
       if(contact&&(wallImpact||hit)){
         if(state.mode==='car'){clear();invulnerableUntil=t+1.5}
@@ -920,6 +929,11 @@ async function boot(){
       }
       for(const npc of volunteers){
         const p=npc.root.position
+        npc.previous.copy(p)
+        if(npc.reaction){
+          if(npc.reaction.update(t,dt)){npc.reaction=null;npc.down=false}
+          continue
+        }
         npc.root.visible=!state.quiet&&state.crowdDensity>0&&!state.boat&&p.distanceToSquared(pos)<1600&&(ui.story.eligible(npc.id)||npc.id==='student'&&ui.story.eligible('patrol'))
         if(npc.root.visible){npc.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z);npc.animate(t,0,0,false,0);npc.detail(t,p.distanceTo(pos))}
       }
@@ -940,6 +954,7 @@ async function boot(){
     dusk=T.MathUtils.damp(dusk,clamp((8-solar)/1.55,0,1),4.2,dt)
     state.night=T.MathUtils.damp(state.night,clamp((6.1-solar)/1.3,0,1),4.2,dt)
     if(state.inside){
+      indoorContacts(t,dt,state,previousPos,host,residents,named)
       host.root.visible=!state.quiet&&state.crowdDensity>0&&(state.inside.room===danceRoom?ui.story.eligible('dance'):state.inside.hasGuide)
       host.root.rotation.y=Math.atan2(host.root.position.x-pos.x,host.root.position.z-pos.z)
       host.animate(t,0,0,false,0)

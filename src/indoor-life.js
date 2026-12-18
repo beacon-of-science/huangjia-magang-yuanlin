@@ -1,4 +1,46 @@
 import {ambientPerson} from './named-actors.js'
+import {Ray} from 'three'
+import {contactImpact} from './life.js'
+import {enableImpact,advanceImpact,clearImpact,clearSceneImpacts} from './resident-impact.js'
+
+const sight=new Ray()
+// Called before the indoor animation pass. A solid checkout or shelf between
+// the player and a worker must not transfer an impact through the furniture.
+export function indoorContacts(t,dt,state,previousPos,host,residents,named){
+  const room=state.inside
+  if(!room)return
+  const walking=state.mode==='walk'&&!state.seat&&!state.rest&&!state.fall&&!state.activity&&
+    !state.quiet&&state.crowdDensity!==0&&!state.crowdFocus&&!state.air&&!state.aerial
+  let hit=false
+  function contact(p,scheduled=false){
+    if(!p||p.seated)return
+    const {root}=p,pos=root.position
+    if(scheduled){
+      if(p.indoorRoom!==room||!p.placed)return
+    }else{
+      if(!p.knockDown)enableImpact(p)
+      if(p.indoorRoom!==room){clearImpact(p);p.indoorRoom=room}
+      p.previous.copy(pos)
+      advanceImpact(p,dt)
+    }
+    if(!walking||!root.visible||p.flight||p.previous.distanceToSquared(pos)>1)return
+    const strike=contactImpact(p,previousPos,state.pos,dt,'walk')
+    if(!strike?.other)return
+    sight.origin.copy(previousPos);sight.origin.y+=.68
+    sight.direction.subVectors(pos,previousPos)
+    const length=sight.direction.length()
+    if(length<1e-6)return
+    sight.direction.divideScalar(length)
+    const wall=room.world?.rayIntersect(sight)
+    if(wall&&wall.distance<length-.04)return
+    if(p.knockDown(t,-strike.side,strike))hit=true
+  }
+  if(room.hasGuide){room.contactHost=host;contact(host)}
+  for(const p of room.commercePeople??[])contact(p)
+  for(const p of residents.people)if(p.root.parent===room.scene)contact(p)
+  for(const p of named.people)contact(p,true)
+  return hit
+}
 
 const shirts=[0x508891,0xe6ac60,0x758cb7,0xf4eade,0x985b69,0x68a782,0xd77d5d,0x426283]
 
@@ -35,6 +77,11 @@ export function indoorLife(){
 
   function leave(){
     // Room disposal traverses the scene, including any shared avatar geometry.
+    if(roomOwner){
+      clearSceneImpacts(roomOwner.scene)
+      if(roomOwner.contactHost)roomOwner.contactHost.indoorRoom=null
+      roomOwner.contactHost=null
+    }
     roomOwner?.namedGroup?.removeFromParent()
     roomOwner=null
     for(const person of people){

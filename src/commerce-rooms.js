@@ -204,8 +204,7 @@ export function commerceRoom(k,ctx){
     actor.root.position.set(x,0,z)
     actor.root.rotation.y=Math.sign(x)*Math.PI/2
     ctx.updates.push((t,dt,state)=>{
-      actor.root.visible=!state.quiet&&(state.crowdDensity??1)>(i?.65:.14)&&
-        (!state.pos||Math.hypot(state.pos.x-x,state.pos.z-z)>.86)
+      actor.root.visible=!state.quiet&&(state.crowdDensity??1)>(i?.65:.14)
       if(actor.root.visible){
         actor.pose(t,i?'watch':'check',state.pos?actor.root.position.distanceTo(state.pos):0)
       }

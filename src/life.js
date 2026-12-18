@@ -34,19 +34,47 @@ const visitors=new Map([[1,0],[6,1],[10,2],[12,3],[19,4]])
 const roles=[0,1,2,3,4,5,6,7,8,0,2,4,0,2,1,6,2,8,3,9,10,9,7,4,1,8,10,7,9,4,2,6,3,9]
 // Sweep the relative movement of both bodies. A fast rider can cross a
 // pedestrian's entire diameter in one frame at a busy intersection.
-export function impact(a,b,c,d,dt,bike,rider,car=false){
-  if(dt<=0||dt>.13||Math.abs(b.y-d.y)>.66)return null
-  const x=c.x-a.x,z=c.z-a.z,dx=b.x-a.x-(d.x-c.x),dz=b.z-a.z-(d.z-c.z)
-  const travel2=dx*dx+dz*dz,dot=x*dx+z*dz
-  if(dot<=0||travel2<((bike||rider?1.15:3.75)*dt)**2)return null
-  const radius=car?1.46:bike||rider?.79:.527,u=Math.min(1,dot/travel2)
-  if((x-u*dx)**2+(z-u*dz)**2>radius*radius)return null
-  const direct=dot/(dt*Math.max(.01,Math.hypot(x,z)))
-  const playerSpeed=Math.hypot(b.x-a.x,b.z-a.z)/dt
-  if(direct<(bike||rider?.94:3.6)||!bike&&!rider&&playerSpeed<5.1)return null
-  const force=Math.min(17,(Math.sqrt(travel2)/dt*.32+direct*.68)*(car?1.23:rider?1.14:1))
-  return {side:x*dz-z*dx<0?-1:1,player:rider||!car&&force>3,other:bike||playerSpeed>5.1,
-    force,dx:dx/dt,dz:dz/dt}
+// Time of first contact between two moving discs, with velocities derived
+// from resolved movement. Keep the older boolean interface for replay tools.
+export function impact(a,b,c,d,dt,vehicle,rider,car=false){
+  if(!(dt>0)||Math.abs(b.y-d.y)>.66)return null
+  const mode=typeof vehicle==='string'?vehicle:car?'car':vehicle?'bike':'walk'
+  const incoming=typeof rider==='string'?rider:rider?'bike':'walk'
+  const radius=mode==='car'?1.46:mode!=='walk'||incoming!=='walk'?.79:.527
+  const x=c.x-a.x,z=c.z-a.z,ux=b.x-a.x,uz=b.z-a.z,dx=ux-(d.x-c.x),dz=uz-(d.z-c.z)
+  const travel2=dx*dx+dz*dz,dot=x*dx+z*dz,gap=x*x+z*z-radius*radius
+  const disc=dot*dot-travel2*gap
+  if(dot<=0||disc<0||travel2<1e-16)return null
+  const u=gap>0?gap/(dot+Math.sqrt(disc)):0
+  if(u>1+1e-9)return null
+  const nx=x-u*dx,nz=z-u*dz,length=Math.hypot(nx,nz)
+  if(length<1e-9)return null
+  const normal={x:nx/length,z:nz/length}
+  const speed=Math.max(0,(dx*normal.x+dz*normal.z)/dt)
+  if(speed<1e-6)return null
+  const impactSpeed=Math.round(speed*1e9)/1e9
+  const offset=(dz*normal.x-dx*normal.z)/Math.sqrt(travel2)
+  const playerClosing=(ux*normal.x+uz*normal.z)/dt
+  const otherClosing=impactSpeed-playerClosing
+  const other=playerClosing>0||incoming!=='walk'&&impactSpeed>=3.5
+  const player=mode!=='car'&&(incoming!=='walk'||impactSpeed>=3.5&&mode!=='scooter'||mode==='scooter'&&impactSpeed>=6.5)
+  return {mode,playerMode:incoming!=='walk'&&otherClosing>0?incoming:mode,player,other,
+    normal,impactSpeed,force:impactSpeed,closingSpeed:impactSpeed,side:offset<0?-1:1,offset,
+    dx:normal.x,dz:normal.z,timeOfImpact:u*dt,radius}
+}
+
+// Each pair must separate before another impulse can be applied.
+const contacts=new WeakMap()
+export function contactImpact(actor,a,b,dt,mode){
+  const d=actor.root.position,latched=contacts.get(actor)
+  if(latched){
+    if(b.distanceToSquared(d)<latched*latched)return null
+    contacts.delete(actor)
+  }
+  if(!actor.root.visible||actor.down||!actor.previous||d.distanceToSquared(b)>25||actor.previous.distanceToSquared(d)>5)return null
+  const hit=impact(a,b,actor.previous,d,dt,mode,actor.riding?(actor.mode||'bike'):false)
+  if(hit)contacts.set(actor,hit.radius+.2)
+  return hit
 }
 
 export function campusLife(scene,world){
@@ -97,15 +125,14 @@ export function campusLife(scene,world){
       s.root.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1])+(u<1?0:Math.PI)
       s.down=false
       if(active&&previous&&!playerHit&&t>s.protectedUntil&&s.previous.distanceToSquared(s.root.position)<1){
-        const hit=impact(previous,state.pos,s.previous,s.root.position,dt,state.mode!=='walk',s.riding,state.mode==='car')
+        const hit=contactImpact(s,previous,state.pos,dt,state.mode)
         if(hit){
-          s.protectedUntil=t+4.6
-          if(hit.player||state.mode==='car')playerHit=hit
+          if(hit.player||state.mode==='car'&&hit.impactSpeed>=3.5)playerHit=hit
           if(hit.other){
-            state.memory?.set('incident')
+            if(hit.impactSpeed>=3.5)state.memory?.set('incident')
             s.down=true
-            s.root.rotation.y=Math.atan2(state.pos.x-previous.x,previous.z-state.pos.z)
-            s.reaction=knockdown(s,world,{x:hit.dx,z:hit.dz},hit.force,-hit.side)
+            s.reaction=knockdown(s,world,hit.normal,hit.force,-hit.side,hit)
+            s.protectedUntil=t+s.reaction.duration+.3
             s.delay+=s.reaction.duration;return
           }
         }

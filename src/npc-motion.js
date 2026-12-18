@@ -54,7 +54,14 @@ export function npcStudent(){
       previousYaw=anchor.rotation.y
     }
     last=t
+    if(p.down&&p.flight&&!fresh)p.flight.capture(root)
     skin.update(p,t,tint,detail)
+    if(p.down&&p.flight){
+      feet.reset();p.flight.apply(root)
+      expression(faces[Number(p.appearance?.female??!!(p.style%2))],'Startle',1-smoothstep(p.flight.elapsed,.1,.68))
+      if(!detail)root.userData.correctClothing?.()
+      return
+    }
     if(p.down){
       const catchWeight=1-smoothstep(pelvis.position.y,.39,.56)
       brace(pelvis,feet.feet,p.appearance?.lower===3)

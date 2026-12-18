@@ -186,14 +186,14 @@ export function crowdStudent(){
       interval=p.range<10?0:p.range<25?1/30:1/18;next=t+interval
       for(const [b,a,z] of bones){a.copy(b.quaternion);b.quaternion.copy(z)}
       before.copy(pelvis.position);pelvis.position.copy(after)
-      const fallen=p.down?Math.max(0,t-(p.fell??t)):0,free=!p.down&&!p.seat&&!p.riding
+      const activeFall=p.down&&!p.flight,fallen=activeFall?Math.max(0,t-(p.fell??t)):0,free=!activeFall&&!p.seat&&!p.riding
       const walk=free?smoothstep(p.speed,.05,.78):0,run=walk*smoothstep(p.speed,1.96,2.87),u=p.posePhase/(2*Math.PI)
       const slow=walk*(1-smoothstep(p.speed,.74,1.32)),fast=run*smoothstep(p.speed,3.3,5.4)
       sample('Idle',free?1-walk:0,t/6+style*.239);sample('Slow Walk',slow,u);sample('Walk',walk-run-slow,u)
       sample('Jog',run-fast,u);sample('Run',fast,u)
       sample('Sit',p.seat&&!p.down?1:0,.52);sample('Ride',p.riding&&!p.down?1:0,p.motor?0:u)
-      sample('Fall',p.down&&fallen<1.2?1:0,Math.min(.999,fallen/.83))
-      sample('Get Up',p.down&&fallen>=1.2?1:0,Math.min(.999,(fallen-1.2)/1.52))
+      sample('Fall',activeFall&&fallen<1.2?1:0,Math.min(.999,fallen/.83))
+      sample('Get Up',activeFall&&fallen>=1.2?1:0,Math.min(.999,(fallen-1.2)/1.52))
       mixer.update(0)
       for(const [b,,z] of bones)z.copy(b.quaternion)
       after.copy(pelvis.position)

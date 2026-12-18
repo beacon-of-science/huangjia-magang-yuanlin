@@ -3,6 +3,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {ground,walkable} from './layout.js'
 import {crowdModel} from './crowds-model.js'
 import {gaitPhase} from './avatar-gait.js'
+import {npcFlight} from './npc-flight.js'
 import {population,limits,nearRoutes,routes,demand,district} from './crowds-routes.js'
 
 const {smoothstep,clamp,damp}=T.MathUtils
@@ -10,13 +11,15 @@ const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const cell=(x,z)=>Math.floor(x/3)*10000+Math.floor(z/3)
 
-function collisionProxy(){
+function collisionProxy(world){
   const root=new T.Group()
   root.visible=false
   return {root,previous:new T.Vector3(),riding:false,down:false,speed:0,protectedUntil:0,
-    knockDown(t,side=1){
+    knockDown(t,side=1,hit){
       if(!root.visible||this.down||t<this.protectedUntil)return false
-      this.down=true;this.fell=t;this.side=Math.sign(side)||1;this.protectedUntil=t+3.4
+      this.flight=hit?npcFlight(root,world,{...hit,range:this.range}):null
+      this.seat=null;this.leaving=false;this.wait=0;this.chat=false;this.leader=null
+      this.down=true;this.fell=t;this.side=Math.sign(side)||1;this.protectedUntil=t+(this.flight?.duration??2.72)+.45
       return true
     }}
 }
@@ -24,7 +27,7 @@ function collisionProxy(){
 // people are world-space collision proxies. Hide group for photographs. Sweep
 // previous -> root.position only when visible && !down, then call knockDown(t,side).
 export function crowds(scene,world,benches=[]){
-  const group=new T.Group(),people=Array.from({length:limits[3]},collisionProxy)
+  const group=new T.Group(),people=Array.from({length:limits[3]},()=>collisionProxy(world))
   group.name='CampusCrowds';group.walkers=people;scene.add(group)
   const render=crowdModel(group),cap=new Capsule(new T.Vector3(),new T.Vector3(),.31)
   const stats={simulated:0,target:0,nearby:0,visible:0,umbrellas:0,sheltering:0,groups:0}
@@ -130,7 +133,7 @@ export function crowds(scene,world,benches=[]){
       squad:leader?.squad??++sequence,leader,wait:leader?.wait??(pause?t+10+random()*24:0),
       lean:0,look:0,alpha:instant?1:0,leaving:false,down:false,protectedUntil:0,phase:random()*6.28,
       speed:pause||chat||queue?0:pace,poseTime:t,nextPose:t,stuck:0,radius:1.24,entering:true,seeking:false,seat:null,
-      nextProbe:t,spacing:1,avoid:0,skinned:false,detail:1,distant:false,appearance:null})
+      nextProbe:t,spacing:1,avoid:0,skinned:false,detail:1,distant:false,appearance:null,flight:null})
     p.posePhase=p.phase
     p.root.name='CampusStudent_'+id;p.root.position.set(x,y,z);p.previous.copy(p.root.position)
     if(pause&&!chat&&!queue&&!heavy&&random()<.52){
@@ -178,7 +181,22 @@ export function crowds(scene,world,benches=[]){
       const elapsed=t-p.fell
       p.poseTime=t;p.umbrella=false
       p.speed=0;p.lean=p.side*1.48*smoothstep(elapsed,0,.37)*(1-smoothstep(elapsed,1.4,2.35))
-      if(elapsed>=2.72)p.down=false
+      if(p.flight&&!p.flight.fallen)p.lean*=.13
+      if(p.flight?p.flight.update(dt):elapsed>=2.72){
+        p.down=false
+        if(p.flight){
+          const along=(pos.x-path.x)*path.dx+(pos.z-path.z)*path.dz
+          const across=(pos.z-path.z)*path.dx-(pos.x-path.x)*path.dz
+          if(along>.25&&along<path.length-.25&&Math.abs(across)<path.width*.5-.36){p.u=along;p.flight=null}
+        }
+      }
+      return
+    }
+    if(p.flight){
+      p.poseTime=t;p.speed=1.65
+      if(p.flight.returnToStart(dt,p.speed))p.flight=null
+      root.rotation.y=Math.atan2(p.previous.x-pos.x,p.previous.z-pos.z)
+      p.phase+=gaitPhase(pos.distanceTo(p.previous),p.speed)/p.height;p.posePhase=p.phase
       return
     }
     if(heavy&&!p.seeking){

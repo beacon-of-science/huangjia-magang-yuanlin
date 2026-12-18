@@ -26,7 +26,7 @@ const server=await createServer({configFile:false,cacheDir:scratch+'/vite',logLe
   }}]})
 
 async function setup(sha){
-  const {performer}=await import('/tests/motion-scenes.mjs')
+  const {performer,stairs:dimensions}=await import('/tests/motion-scenes.mjs')
   const {prepareAvatar}=await import('/src/people.js')
   const T=await import('/node_modules/three/build/three.module.js')
   await prepareAvatar()
@@ -54,10 +54,11 @@ async function setup(sha){
     ground.receiveShadow=true;scene.add(ground)
     const steps=new T.Group();scene.add(steps)
     for(let j=-4;j<=13;j++){
-      const step=new T.Mesh(new T.BoxGeometry(2.5,2,.38),new T.MeshLambertMaterial({color:j%2?0xa8c4c8:0xb4d1d2}))
-      step.position.set(0,.144*j-1,-.38*j);step.receiveShadow=step.castShadow=true;steps.add(step)
+      const {rise,tread}=dimensions
+      const step=new T.Mesh(new T.BoxGeometry(2.5,2,tread),new T.MeshLambertMaterial({color:j%2?0xa8c4c8:0xb4d1d2}))
+      step.position.set(0,rise*j-1,-tread*j);step.receiveShadow=step.castShadow=true;steps.add(step)
       const lip=new T.Mesh(new T.BoxGeometry(2.5,.005,.024),new T.MeshLambertMaterial({color:0x40646c}))
-      lip.position.set(0,.144*j,-.38*j+.175);steps.add(lip)
+      lip.position.set(0,rise*j-.0025,-tread*j+tread/2-.015);steps.add(lip)
     }
     return {p,key,ground,steps}
   })
@@ -73,11 +74,9 @@ async function setup(sha){
       ground.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),name==='slope'?new T.Vector3(-.035,1,.155).normalize():new T.Vector3(0,1,0))
       ground.position.y=fall?p.pos.y:0
       const radius=bike?5.25:fall?5.75:4.08,angle=bike?1.12:fall?1.04:stairs?1.30:name==='pivot'?.39:1.03
-      focus.copy(p.pos);focus.y+=fall?.76:.91
-      if(bike){
-        if(p.transfer)focus.x+=p.transfer.offset.x*.53
-        if(!p.riding)focus.x+=.38
-      }
+      // Keep one world anchor across both ownership changes. No pose or
+      // camera filtering: the recorded motion is the live solver output.
+      focus.copy(bike?p.bikeAnchor:p.pos);focus.y+=fall?.76:.91
       camera.position.set(radius*Math.sin(angle),fall?1.26:stairs?.9:.57,-radius*Math.cos(angle)).add(focus)
       camera.lookAt(focus);key.position.copy(focus).add(new T.Vector3(3.2,5.8,-3.7));key.target.position.copy(focus)
       renderer.render(p.scene,camera)
