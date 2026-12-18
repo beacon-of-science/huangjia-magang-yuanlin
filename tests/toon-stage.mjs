@@ -4,7 +4,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {PNG} from 'pngjs'
 import assert from 'node:assert/strict'
 
-const dir='renders/toon/stage'
+const dir='local/renders/toon/stage'
 mkdirSync(dir,{recursive:true})
 // Match small textured regions by normalized cross correlation. Ignore global
 // shifts in illumination. Only the two pupils are used to register the crops.
@@ -17,7 +17,7 @@ function registerFace(female){
       return (1-v)*((1-u)*at(i)+u*at(i+4))+v*((1-u)*at(i+4*width)+u*at(i+4*width+4))
     }
   }
-  const ref=luminance('renders/character/reference/TOON.png'),shot=luminance(`renders/toon/head-${female?'female':'male'}.png`)
+  const ref=luminance('art/references/characters/TOON.png'),shot=luminance(`local/renders/toon/head-${female?'female':'male'}.png`)
   const x0=female?475:477,y0=female?707:232,ry=female?373:332
   function match(x,y,r=9){
     const points=[]
@@ -93,7 +93,7 @@ try{
     const name=`${female?'B':'A'}-${activity}-${Math.round(view*180/Math.PI)}.png`
     assert(new Set(PNG.sync.read(data).data).size>90);writeFileSync(`${dir}/${name}`,data)
   }
-  const sources=['renders/character/reference/TOON.png','renders/toon/head-male.png','renders/toon/head-female.png'].map(path=>'data:image/png;base64,'+readFileSync(path).toString('base64'))
+  const sources=['art/references/characters/TOON.png','local/renders/toon/head-male.png','local/renders/toon/head-female.png'].map(path=>'data:image/png;base64,'+readFileSync(path).toString('base64'))
   const alignment=[registerFace(false),registerFace(true)]
   writeFileSync(`${dir}/alignment.json`,JSON.stringify(alignment,null,2))
   const shots=await page.evaluate(async ({files,alignment})=>{

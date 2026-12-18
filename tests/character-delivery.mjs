@@ -1,22 +1,21 @@
 import assert from 'node:assert/strict'
-import {createHash} from 'node:crypto'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
+import {join} from 'node:path'
+import {archiveName,gameName,validateOfflineHtml} from '../tools/offline-game.mjs'
+import {readGameFromZip} from '../tools/offline-zip.mjs'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import {hairId,migrateHair,closetKey} from '../src/hair-styles.js'
 import {fields,outfit} from '../src/character-look.js'
 import {prepareAvatar,crowdStudent} from '../src/avatar-runtime.js'
 
-const sha=b=>createHash('sha256').update(b).digest('hex')
-const html=readFileSync('Shunde-Explorer-Character-Remastered.html')
-assert(html.equals(readFileSync('dist-character/index.html')))
-assert(html.length<100_000_000)
-const assets=[...html.toString().matchAll(/data:(application\/gzip|model\/gltf-binary);base64,([\w+/=]+)/g)].map(([,type,payload])=>{
-  const data=Buffer.from(payload,'base64');return sha(type==='application/gzip'?gunzipSync(data):data)
-})
-const models=Object.fromEntries(['hero-toon','herd','felines','residence-night'].map(n=>[n,sha(readFileSync(`src/${n}.glb`))]))
-assert.deepEqual(assets.sort(),Object.values(models).sort())
+const html=readFileSync(process.env.OFFLINE_HTML||'dist/index.html')
+const delivery=validateOfflineHtml(html)
+// A candidate can legitimately be newer than the last accepted release.
+if(process.argv.includes('--published')){
+  assert(html.equals(readFileSync(gameName)),'Published HTML differs from the tested build')
+  assert(html.equals(readGameFromZip(archiveName)),'Published ZIP differs from the tested build')
+}
 const buf=readFileSync('src/hero-toon.glb'),loader=new GLTFLoader()
 loader.register(()=>({name:'GeometryOnly',loadTexture:()=>Promise.resolve(new T.Texture())}))
 const {scene,animations}=await loader.parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length),'')
@@ -83,5 +82,6 @@ for(const female of [false,true]){
     face.morphTargetInfluences.fill(0);wear.correct();assert(jaw.quaternion.angleTo(rest)<1e-6)
   }
 }
-const report={bytes:html.length,sha256:sha(html),models,bones:skeleton.bones.length,clips:animations.length,meshes,vertices,weightError}
-mkdirSync('renders/sculpt',{recursive:true});writeFileSync('renders/sculpt/release.json',JSON.stringify(report,null,2));console.log(report)
+const report={...delivery,bones:skeleton.bones.length,clips:animations.length,meshes,vertices,weightError}
+const out='local/test-output/character-delivery'
+mkdirSync(out,{recursive:true});writeFileSync(join(out,'release.json'),JSON.stringify(report,null,2));console.log(report)

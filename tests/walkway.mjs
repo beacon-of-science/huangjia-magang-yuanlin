@@ -4,7 +4,7 @@ import {chromium} from 'playwright'
 import {galleries,labSideDoors,onDeck} from '../src/teaching-access.js'
 import {entrance,segmentDistance} from '../src/layout.js'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 assert.equal(galleries.length,7)
 assert.equal(galleries.flatMap(g=>g.exits).length,17)
 assert.equal(labSideDoors.length,5)
@@ -32,7 +32,7 @@ try{
         resolve(Array.from(new Uint32Array(ctx.getImageData(0,0,112,64).data.buffer)))
       })))
       assert(new Set(pixels).size>155,'Empty walkway '+name)
-      await p.screenshot({path:`test-output/bridge-${name}-${width}.png`})
+      await p.screenshot({path:`local/test-output/bridge-${name}-${width}.png`})
       return pixels
     }
     async function cross(to){

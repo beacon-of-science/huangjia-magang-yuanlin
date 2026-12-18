@@ -11,7 +11,7 @@ import {speeds} from '../src/motion.js'
 import {crankAngle} from '../src/cycling.js'
 import {meshProbe} from './motion-mesh.mjs'
 
-const out=process.env.MOTION_OUT||'test-output/motion-qa',rows=[],errors=[]
+const out=process.env.MOTION_OUT||'local/test-output/motion-qa',rows=[],errors=[]
 const hash=()=>createHash('sha256').update(readFileSync('src/hero-toon.glb')).digest('hex'),sha256=hash()
 await prepareAvatar()
 const origin=new T.Matrix4(),orient=new T.Matrix4()

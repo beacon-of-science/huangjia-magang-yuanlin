@@ -3,9 +3,9 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const out=process.env.IMPACT_OUT||'test-output/impact-qa'
+const out=process.env.IMPACT_OUT||'local/test-output/impact-qa'
 mkdirSync(out,{recursive:true})
-const server=await createServer({configFile:false,cacheDir:'test-output/impact-qa/vite',logLevel:'error',
+const server=await createServer({configFile:false,cacheDir:'local/test-output/impact-qa/vite',logLevel:'error',
   server:{host:'127.0.0.1',port:0,hmr:false,watch:null,forwardConsole:false},optimizeDeps:{entries:['src/main.js']},
   plugins:[{name:'campus-hit-test',enforce:'pre',transform(code,id){
     if(!id.endsWith('/src/main.js'))return

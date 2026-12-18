@@ -8,7 +8,7 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 
-const root=fileURLToPath(new URL('../',import.meta.url)),out=join(root,'renders/toon/wardrobe')
+const root=fileURLToPath(new URL('../',import.meta.url)),out=join(root,'local/renders/toon/wardrobe')
 const devices=[{id:'desktop',width:1440,height:900,touch:false},{id:'touch390',width:390,height:844,touch:true}]
 const report={started:new Date().toISOString(),devices:[],errors:[]}
 const path=name=>join(out,name)

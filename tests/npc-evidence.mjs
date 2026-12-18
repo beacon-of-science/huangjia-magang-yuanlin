@@ -5,14 +5,14 @@ import {prepareAvatar} from '../src/avatar-runtime.js'
 import {npcStudent} from '../src/npc-motion.js'
 import {Box3} from 'three'
 
-const base='test-output/npc-qa',before=`${base}/before`,after=`${base}/final`,out='renders/sculpt/npc'
+const base='local/test-output/npc-qa',before=`${base}/before`,after=`${base}/final`,out='local/renders/sculpt/npc'
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
 const json=file=>JSON.parse(readFileSync(file,'utf8'))
 const save=(name,data)=>writeFileSync(`${out}/${name}.json`,JSON.stringify(data,null,2)+'\n')
 const sha256=hash('src/hero-toon.glb')
 assert.equal(hash(`${after}/src/hero-toon.glb`),sha256)
 mkdirSync(out,{recursive:true})
-const start=json('test-output/sculpt-original/start.json').files
+const start=json('local/test-output/sculpt-original/start.json').files
 const changed=[],protectedFiles={}
 for(const [path,oldHash] of Object.entries(start)){
   if(!path.startsWith('src/'))continue
@@ -36,7 +36,7 @@ for(const [file,first,last] of [['convenience','const green','export function sh
   const text=section('');assert.equal(text,section(before+'/'),file)
   sections[file]={first,last,sha256:createHash('sha256').update(text).digest('hex')}
 }
-save('protection',{sha256,baseline:'test-output/sculpt-original/start.json',protectedFiles,sections,changedExistingSource:changed})
+save('protection',{sha256,baseline:'local/test-output/sculpt-original/start.json',protectedFiles,sections,changedExistingSource:changed})
 const crowd=dir=>json(`${dir}/renders/toon/crowd/crowd-metrics.json`)
 const a=crowd(before),b=crowd(after)
 for(const k of ['focus','camera','rotation','fov','resolution','quality','density'])assert.deepEqual(a[k],b[k])

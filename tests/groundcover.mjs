@@ -7,7 +7,7 @@ const server=await createServer({configFile:false,appType:'custom',cacheDir:'nod
   server:{host:'127.0.0.1',port:0,hmr:false},optimizeDeps:{noDiscovery:true,exclude:['three']}})
 let browser
 try{
-  mkdirSync('renders/deep',{recursive:true})
+  mkdirSync('local/renders/deep',{recursive:true})
   server.middlewares.use('/vegetation',(req,res)=>{
     res.setHeader('Content-Type','text/html');res.end('<!doctype html><link rel="icon" href="data:,"><body style="margin:0">')
   })
@@ -69,7 +69,7 @@ try{
   })
   const capture=async(label,settings)=>{
     const result=await page.evaluate(s=>snap(s),settings)
-    await page.screenshot({path:`renders/deep/vegetation-${label}.jpg`,quality:91})
+    await page.screenshot({path:`local/renders/deep/vegetation-${label}.jpg`,quality:91})
     return result
   }
   const seasons=[]

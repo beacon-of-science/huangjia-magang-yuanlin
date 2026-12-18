@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 def array(raw,dtype):return np.frombuffer(base64.b64decode(raw),dtype).reshape((-1,3))
 directions=[Vector(v).normalized() for v in [(0,.1,-1),(.65,.15,-1),(-.65,.15,-1),(0,.1,1),(.85,.2,1),(-.85,.2,1)]]
 report={'model':hashlib.sha256(Path('src/hero-toon.glb').read_bytes()).hexdigest(),'frames':{}}
-for path in json.loads(Path('test-output/garment-bvh/inputs.json').read_text()):
+for path in json.loads(Path('local/test-output/garment-bvh/inputs.json').read_text()):
     meshes={}
     for m in json.loads(Path(path).read_text()):
         v=array(m['p'],'<f4');tri=array(m['ix'],'<u4')
@@ -29,5 +29,5 @@ for path in json.loads(Path('test-output/garment-bvh/inputs.json').read_text()):
                     visible+=1;break
         results.append({'pair':[a,b],'trianglePairs':len(pairs),'samples':len(samples),'exposed':visible})
     report['frames'][Path(path).stem]=results
-Path('renders/sculpt/fit/bvh.json').write_text(json.dumps(report,indent=2))
+Path('local/renders/sculpt/fit/bvh.json').write_text(json.dumps(report,indent=2))
 print(len(report['frames']),'posed BVH snapshots')

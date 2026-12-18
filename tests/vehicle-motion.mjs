@@ -10,7 +10,7 @@ import {waterLevel} from '../src/layout.js'
 import {crankAngle,wheelRadius} from '../src/cycling.js'
 import {meshProbe} from './motion-mesh.mjs'
 
-const out=process.env.MOTION_OUT||'test-output/motion-qa'
+const out=process.env.MOTION_OUT||'local/test-output/motion-qa'
 mkdirSync(out,{recursive:true})
 const connected=readFileSync('src/avatar-runtime.js','utf8').includes('transit?.apply(')
 assert(connected,'Missing transit callback')

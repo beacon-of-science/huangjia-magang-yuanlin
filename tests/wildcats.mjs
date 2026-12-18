@@ -32,7 +32,7 @@ for(const cat of colony.cats){
 }
 for(const mode of ['walk','jump','chase','nap'])assert(behaviors.has(mode),mode)
 
-mkdirSync('renders/deep',{recursive:true})
+mkdirSync('local/renders/deep',{recursive:true})
 const probe={name:'wildcat-test',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/main.js'))return code.replace('openStop(firstStop)',
     `window.catTest={state,cats,openStop,camera,hero,lens};openStop(firstStop)`)
@@ -51,7 +51,7 @@ try{
     await p.goto(server.resolvedUrls.local[0]+'#cat0');await p.waitForSelector('#load[hidden]',{state:'attached'})
     const tap=selector=>mobile?p.tap(selector):p.click(selector)
     const shot=async name=>{
-      const img=PNG.sync.read(await p.screenshot({path:`renders/deep/cats-${width}-${name}.png`}))
+      const img=PNG.sync.read(await p.screenshot({path:`local/renders/deep/cats-${width}-${name}.png`}))
       const colors=new Set()
       for(let i=0;i<img.data.length;i+=236)colors.add(img.data.readUInt32BE(i))
       assert(colors.size>150,'blank '+name)

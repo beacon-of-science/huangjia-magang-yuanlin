@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import {pressHud} from './hud-helper.mjs'
 import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
 import {PNG} from 'pngjs'
 import {mkdirSync} from 'node:fs'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   for(const [width,height] of [[1240,760],[390,844]]){
@@ -16,11 +17,11 @@ try{
     p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
     const click=pressHud(p,mobile)
     const tick=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const go=async key=>{await p.goto(new URL('../Shunde-Explorer-Character-Remastered.html#'+key,import.meta.url).href);await tick()}
+    const go=async key=>{await p.goto(pathToFileURL(process.env.OFFLINE_HTML||'dist/index.html').href+'#'+key);await tick()}
     const at=label=>p.waitForFunction(s=>document.querySelector('#place').textContent.includes(s),label)
     const snap=async name=>{
       await tick()
-      const image=PNG.sync.read(await p.screenshot({path:`test-output/release-${width}-${name}.png`}))
+      const image=PNG.sync.read(await p.screenshot({path:`local/test-output/release-${width}-${name}.png`}))
       const colors=new Set()
       for(let i=0;i<image.data.length;i+=400)colors.add(image.data.readUInt32BE(i))
       assert(colors.size>160,`${name} blank`)
@@ -54,7 +55,7 @@ try{
       await click('#journal');await click('#playNow');await click('#free-exercise');await p.waitForSelector('#exerciseGame');await snap('exercise');await p.keyboard.press('Space');await tick();await p.keyboard.press('Escape');await p.waitForSelector('#exerciseGame',{state:'detached'})
       console.log(width,'album, diary, optional activities and outdoor exercise OK')
       assert.deepEqual(errors,[])
-    }catch(e){await p.screenshot({path:`test-output/release-${width}-failed.png`});console.error(await p.locator('body').innerText(),errors);throw e}
+    }catch(e){await p.screenshot({path:`local/test-output/release-${width}-failed.png`});console.error(await p.locator('body').innerText(),errors);throw e}
     finally{await p.close()}
   }
 }finally{await browser.close()}

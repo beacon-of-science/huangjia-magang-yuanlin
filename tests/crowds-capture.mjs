@@ -13,7 +13,7 @@ const probe={name:'crowd-capture',enforce:'pre',transform(code,id){
     load.hidden=true;document.body.classList.add('playing')`)
 }}
 const dev=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0,forwardConsole:false,watch:null},plugins:[probe]})
-const folder='renders/toon/crowd'
+const folder='local/renders/toon/crowd'
 mkdirSync(folder,{recursive:true})
 let browser
 try{

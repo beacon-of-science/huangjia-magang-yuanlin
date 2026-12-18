@@ -14,7 +14,7 @@ const movingRear=process.argv.includes('--moving-rear')
 const speeds=[3,5,6.5,8,10,13,16],fps=120,lead=96,mode='scooter'
 const selection=one?[Number(one.split('=')[1])]:speeds
 assert(!one||!final&&speeds.includes(selection[0]))
-const temp='test-output/motion-qa/impact',dest='renders/sculpt/impact'
+const temp='local/test-output/motion-qa/impact',dest='local/renders/sculpt/impact'
 const dir=temp+(movingRear?'/moving-rear':final?'/encode':'/preview')
 mkdirSync(dir,{recursive:true})
 const digest=path=>createHash('sha256').update(readFileSync(path)).digest('hex')

@@ -86,7 +86,7 @@ try{
   await p.waitForFunction(()=>fleetTest.garage.active?.id==='gate-e-7'&&fleetTest.state.near?.label==='下车')
   await p.keyboard.press('l');await p.keyboard.press('o')
   await p.waitForFunction(()=>fleetTest.hero.root.getObjectByName('DriverDoor').rotation.y<-.88)
-  await p.screenshot({path:'renders/deep/fleet-game-driver.png'})
+  await p.screenshot({path:'local/renders/deep/fleet-game-driver.png'})
   await p.keyboard.press('e')
   await p.waitForFunction(()=>fleetTest.state.mode==='walk'&&!fleetTest.garage.active)
   assert.deepEqual(errors,[])

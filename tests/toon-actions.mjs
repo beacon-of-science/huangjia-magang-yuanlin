@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 
-const out=fileURLToPath(new URL('../renders/toon/actions/',import.meta.url))
+const out=fileURLToPath(new URL('../local/renders/toon/actions/',import.meta.url))
 const final=process.argv.includes('--final'),sample=process.argv.includes('--sample')
 const fps=final?60:30,width=final?1280:960,height=width*9/16
 const suffix=sample?'-sample':final?'':'-preview'

@@ -4,7 +4,7 @@ import {PNG} from 'pngjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 const lecture='春华堂四栋 · 4102 教室',computer='秋实堂一栋 · 2F 计算机实验室'
@@ -37,7 +37,7 @@ async function test(width,height){
   p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))fail(e.text())})
   p.on('request',r=>{if(/^https?:/.test(r.url()))fail(r.url())})
   const press=pressHud(p,mobile)
-  const shot=name=>p.screenshot({path:`test-output/teaching-${name}-${width}.png`})
+  const shot=name=>p.screenshot({path:`local/test-output/teaching-${name}-${width}.png`})
   const action=label=>p.locator('#interact').filter({hasText:label}).waitFor()
   async function visit(label){
     await p.locator('#place').filter({hasText:label}).waitFor()

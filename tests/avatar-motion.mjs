@@ -130,7 +130,7 @@ for(const speed of [1,1.955,2.3,3.32,5.175,7.13,walk,brisk,jog,run,sprint]){
   assert(Math.abs(spm-60*gaitPhase(speed,speed)/Math.PI)<1)
   measured[speed]={spm,count:events.length}
 }
-const out=process.env.MOTION_OUT||'test-output/motion-qa'
+const out=process.env.MOTION_OUT||'local/test-output/motion-qa'
 mkdirSync(out,{recursive:true})
 writeFileSync(out+'/gait.json',JSON.stringify({checks,rates,samples,drift,penetration,measured},null,2))
 console.log({clips:clips.length,rates,samples,drift,penetration,measured,openLoops:checks.filter(c=>c.endpointDelta>.001)})

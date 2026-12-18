@@ -1,12 +1,16 @@
 import {chromium} from 'playwright'
 import {pressHud} from './hud-helper.mjs'
-import {writeFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as pause} from 'node:timers/promises'
 import assert from 'node:assert/strict'
+const baseline=process.env.BEFORE_HTML||'local/archive/2026-12-18/html/Shunde-Explorer.original-20261218.html'
+assert(!readFileSync(baseline).equals(readFileSync('dist/index.html')),'Baseline must be historical')
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
-const out='renders/toon/'
+const out='local/renders/toon/'
+mkdirSync(out,{recursive:true})
 try{
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}}),errors=[]
   page.setDefaultTimeout(45000)
@@ -15,7 +19,7 @@ try{
   const ready=()=>page.waitForSelector('#load[hidden]',{state:'attached'})
   const tap=pressHud(page,false)
   const load=async label=>{
-    await page.goto(new URL('../Shunde-Explorer'+label+'.html#cat0',import.meta.url).href);await ready()
+    await page.goto(pathToFileURL(label?'dist/index.html':baseline).href+'#cat0');await ready()
   }
   await load('')
   await page.evaluate(()=>{

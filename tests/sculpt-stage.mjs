@@ -5,10 +5,10 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 
-const quick=process.argv.includes('--sculpt'),out=quick?'test-output':'renders/sculpt'
+const quick=process.argv.includes('--sculpt'),out=quick?'local/test-output':'local/renders/sculpt'
 mkdirSync(out,{recursive:true})
-const old=process.env.BEFORE_GLB||'test-output/sculpt-original/src/hero-toon.glb'
-const files={after:quick?'test-output/sculpt-head.glb':'src/hero-toon.glb',before:old}
+const old=process.env.BEFORE_GLB||'local/test-output/sculpt-original/src/hero-toon.glb'
+const files={after:quick?'local/test-output/sculpt-head.glb':'src/hero-toon.glb',before:old}
 const hashes=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,createHash('sha256').update(readFileSync(v)).digest('hex')]))
 assert.notEqual(hashes.before,hashes.after)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
@@ -21,7 +21,7 @@ try{
     if(url.origin!=='https://sculpt.test')return r.abort()
     if(!file)return r.fulfill({contentType:'text/html',body:'<link rel="icon" href="data:,">'})
     if(files[file])return r.fulfill({path:files[file],contentType:'model/gltf-binary'})
-    if(!/^(node_modules\/three|src|renders\/character\/reference)\/[\w./-]+\.(js|webp|png)$/.test(file))return r.abort()
+    if(!/^(node_modules\/three|src|art\/references\/characters)\/[\w./-]+\.(js|webp|png)$/.test(file))return r.abort()
     return r.fulfill({path:file})
   })
   await page.goto('https://sculpt.test/')
@@ -36,7 +36,7 @@ try{
     const sun=new T.DirectionalLight(0xfff4ed,2.38),rim=new T.DirectionalLight(0xffeacd,2.4)
     sun.position.set(4,6,-6);rim.position.set(-3,3,4)
     scene.add(sun,rim,new T.HemisphereLight(0xffffff,0xffeae5,1.68))
-    const board=new Image();board.src='/renders/character/reference/TOON.png';await board.decode()
+    const board=new Image();board.src='/art/references/characters/TOON.png';await board.decode()
     for(const k of quick?['after']:['before','after']){
       const model=models[k]=(await loader.loadAsync('/'+k)).scene
       scene.add(model)

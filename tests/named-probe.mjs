@@ -4,7 +4,7 @@ import {PNG} from 'pngjs'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
-export const output='renders/character/people'
+export const output='local/renders/character/people'
 // Only expose inspection, movement and location helpers in the Vite test server.
 const probe={name:'named-probe',enforce:'pre',transform(code,id){
   if(!id.endsWith('/src/main.js'))return

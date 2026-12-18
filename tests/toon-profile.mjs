@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 
-const renders=new URL('../renders/',import.meta.url)
+const renders=new URL('../local/renders/',import.meta.url)
 const output=new URL('toon/jaw/',renders)
-const names=['character/reference/TOON.png','toon/jaw/head-male.png','toon/head-male.png',
+const names=['../../art/references/characters/TOON.png','toon/jaw/head-male.png','toon/head-male.png',
   'toon/jaw/head-female.png','toon/head-female.png']
 
 // Coordinates in the master captures. Origin is nose-tip X and pupil Y.

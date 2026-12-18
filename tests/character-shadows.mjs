@@ -5,7 +5,7 @@ import {chromium} from 'playwright'
 import {createServer} from 'vite'
 import {PNG} from 'pngjs'
 
-const out=process.env.NPC_OUTPUT||'renders/character/shadows'
+const out=process.env.NPC_OUTPUT||'local/renders/character/shadows'
 mkdirSync(out,{recursive:true})
 const errors=[],captures=[],args=process.argv.slice(2)
 const report={captures,errors}

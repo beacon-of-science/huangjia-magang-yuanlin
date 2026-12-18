@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {student,prepareAvatar,gaitPhase} from '../src/people.js'
 import {bodyScale} from '../src/character-look.js'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 
@@ -69,4 +69,5 @@ for(const f of [false,true]){
     report.turns.push({sex,angle,used:[...used],maxRoll,settledDifferenceMm:heightGap('Arm')})
   }
 }
-writeFileSync('renders/toon/rig.json',JSON.stringify(report,null,2));console.log(report.standing,report.turns.slice(0,4))
+mkdirSync('local/renders/toon',{recursive:true})
+writeFileSync('local/renders/toon/rig.json',JSON.stringify(report,null,2));console.log(report.standing,report.turns.slice(0,4))

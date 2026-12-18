@@ -9,7 +9,7 @@ import {playerCar} from '../src/player-car.js'
 import {performer,takes} from './motion-scenes.mjs'
 
 const sha256=createHash('sha256').update(readFileSync('src/hero-toon.glb')).digest('hex')
-const names=await prepareAvatar(),out=process.env.MOTION_OUT||'test-output/motion-qa'
+const names=await prepareAvatar(),out=process.env.MOTION_OUT||'local/test-output/motion-qa'
 const library=performer('A').model.animations
 const coverage=Object.fromEntries(names.map(n=>[n,{}]))
 let scenario=''

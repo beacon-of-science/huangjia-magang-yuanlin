@@ -4,8 +4,8 @@ import {pathToFileURL} from 'node:url'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {PNG} from 'pngjs'
 
-mkdirSync('test-output',{recursive:true})
-const offline='Shunde-Explorer.html'
+mkdirSync('local/test-output',{recursive:true})
+const offline=process.env.OFFLINE_HTML||'Shunde-Explorer.html'
 assert(readFileSync(offline).equals(readFileSync('dist/index.html')),'Offline build is out of date')
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 const issues=[]
@@ -35,7 +35,7 @@ async function measure(p,width,height){
   assert.equal(measured,(100*unit).toFixed(1)+' 米')
   const segment=async()=>trace.evaluate(el=>parseFloat(el.style.width))
   assert(Math.abs(await segment()-100)<.05)
-  const frame=PNG.sync.read(await p.screenshot({path:`test-output/ruler-${width}.png`}))
+  const frame=PNG.sync.read(await p.screenshot({path:`local/test-output/ruler-${width}.png`}))
   for(const [px,py] of [[x-40,y-30],[x+40,y+30]]){
     const idx=(py*frame.width+px)*4
     assert(frame.data[idx]>240&&frame.data[idx+2]<115,'Missing ruler endpoint')
@@ -73,7 +73,7 @@ async function measure(p,width,height){
       return Math.abs(parseFloat(line.style.width)*parseFloat(bar.textContent)/parseFloat(bar.style.width)-m)<.06
     },metres)
   }
-  await p.screenshot({path:`test-output/tower-clinic-${width}.png`})
+  await p.screenshot({path:`local/test-output/tower-clinic-${width}.png`})
   await p.click('#undoPoint');assert.equal(await p.inputValue('#rulerPair'),'')
   await p.selectOption('#rulerPair','across')
   console.log('100px at map scale, zoom, drag, undo and clearing verified',width,measured)
@@ -90,7 +90,7 @@ try{
     const opacity=async v=>p.locator('#opacity').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v)
     await p.click('#linework');await opacity(100);const original=await sample(p)
     assert(new Set(original).size>80)
-    await p.screenshot({path:`test-output/plan-source-${width}.png`})
+    await p.screenshot({path:`local/test-output/plan-source-${width}.png`})
     await opacity(0);const bare=await sample(p)
     assert(original.filter((v,i)=>Math.abs(v-bare[i])>48).length>1600)
     await p.click('#linework');await opacity(62)
@@ -98,7 +98,7 @@ try{
     for(const region of ['all','gate','axis','classes','chunhua','qiushi','plaza','lake','tower','rooms','athletics','stands','library','seven','wish','bme','rehab','tennis','basketball','badminton','arena']){
       await p.selectOption('#planFocus',region)
       const colors=new Set(await sample(p));assert(colors.size>60,region+' is blank')
-      if(['all','classes','chunhua','qiushi','rooms','tower','athletics','stands'].includes(region))await p.screenshot({path:`test-output/map-${region}-${width}.png`})
+      if(['all','classes','chunhua','qiushi','rooms','tower','athletics','stands'].includes(region))await p.screenshot({path:`local/test-output/map-${region}-${width}.png`})
     }
     await measure(p,width,height)
     for(const [w,h] of [[width,height],[320,640],[375,667],[844,390],[667,375],[600,320],[1024,768]]){

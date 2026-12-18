@@ -25,7 +25,7 @@ const server=await createServer({configFile:false,plugins:[probe],logLevel:'erro
 let browser
 try{
   await server.listen()
-  mkdirSync('renders/deep',{recursive:true})
+  mkdirSync('local/renders/deep',{recursive:true})
   browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
   const page=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true}),errors=[]
   page.setDefaultTimeout(30000)
@@ -39,7 +39,7 @@ try{
   const closed=()=>page.waitForFunction(()=>!cmTest.state.paused)
   async function shot(name){
     await tick()
-    const image=PNG.sync.read(await page.screenshot({path:`renders/deep/commerce-${name}.png`}))
+    const image=PNG.sync.read(await page.screenshot({path:`local/renders/deep/commerce-${name}.png`}))
     const colors=new Set()
     for(let i=0;i<image.data.length;i+=388)colors.add(image.data.readUInt32BE(i))
     assert(colors.size>150,`${name} blank`)

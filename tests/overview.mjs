@@ -4,7 +4,7 @@ import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {createServer} from 'vite'
 
-mkdirSync('renders/deep',{recursive:true})
+mkdirSync('local/renders/deep',{recursive:true})
 const probe={name:'overview-test',enforce:'pre',transform(code,id){
   if(!id.endsWith('/src/main.js'))return
   return code.replace('openStop(firstStop)','window.campus={state,camera,hero,sites,world,openStop};openStop(firstStop)')
@@ -26,7 +26,7 @@ try{
     const tick=(n=2)=>p.evaluate(async count=>{for(let i=0;i<count;i++)await new Promise(requestAnimationFrame)},n)
     const click=id=>mobile?p.tap('#ov-'+id):p.click('#ov-'+id)
     async function shot(name){
-      const png=PNG.sync.read(await p.screenshot({path:`renders/deep/overview-${width}-${name}.png`}))
+      const png=PNG.sync.read(await p.screenshot({path:`local/renders/deep/overview-${width}-${name}.png`}))
       const colors=new Set()
       for(let i=0;i<png.data.length;i+=164)colors.add(png.data.readUInt32BE(i))
       assert(colors.size>140,`${name} blank`)

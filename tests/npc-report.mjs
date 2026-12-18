@@ -3,7 +3,7 @@ import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 
-const dir='renders/sculpt/npc',read=name=>JSON.parse(readFileSync(`${dir}/${name}.json`,'utf8'))
+const dir='local/renders/sculpt/npc',read=name=>JSON.parse(readFileSync(`${dir}/${name}.json`,'utf8'))
 const d=read('offline/regression-D'),crowds=read('density'),falls=read('falls'),audit=read('protection'),sh=read('shadows/verification')
 for(const item of [crowds,falls,audit,sh])assert.equal(item.sha256,d.model)
 assert.equal(d.runs.length,2)
@@ -53,6 +53,6 @@ try{
     await page.setViewportSize({width,height});await page.goto(pathToFileURL(file).href)
     const status=await page.evaluate(()=>({count:document.images.length,loaded:[...document.images].every(img=>img.complete&&img.naturalWidth),overflow:document.documentElement.scrollWidth>innerWidth}))
     console.log(width,status);assert(status.loaded&&!status.overflow)
-    await page.screenshot({path:`test-output/npc-qa/report-${width}.png`})
+    await page.screenshot({path:`local/test-output/npc-qa/report-${width}.png`})
   }
 }finally{await browser.close()}

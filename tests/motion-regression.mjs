@@ -8,7 +8,7 @@ import {performer,takes} from './motion-scenes.mjs'
 import {meshProbe} from './motion-mesh.mjs'
 import {impact} from '../src/life.js'
 
-const out=process.env.MOTION_OUT||'test-output/motion-qa'
+const out=process.env.MOTION_OUT||'local/test-output/motion-qa'
 mkdirSync(out,{recursive:true})
 const hash=()=>createHash('sha256').update(readFileSync('src/hero-toon.glb')).digest('hex')
 const report={sha256:hash(),unit:'mm',rows:[],controls:[],clips:await prepareAvatar()}

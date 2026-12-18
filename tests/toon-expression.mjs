@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 
-const project=new URL('../',import.meta.url),dir=new URL('renders/toon/expressions/',project)
+const project=new URL('../',import.meta.url),dir=new URL('local/renders/toon/expressions/',project)
 const sha=buffer=>createHash('sha256').update(buffer).digest('hex')
 const asset='src/hero-toon.glb',bytes=await readFile(new URL(asset,project)),hash=sha(bytes)
 const expected=process.argv[2]?.toLowerCase()

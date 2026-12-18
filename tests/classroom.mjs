@@ -16,7 +16,7 @@ let browser
 try{
   await server.listen()
   browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
-  mkdirSync('test-output',{recursive:true})
+  mkdirSync('local/test-output',{recursive:true})
   for(const [width,height] of [[1366,850],[390,844]]){
     const mobile=width<500,page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
     const errors=[],press=selector=>mobile?page.tap(selector):page.click(selector)
@@ -24,7 +24,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
     const shot=async name=>{
       assert(await page.evaluate(()=>[...document.querySelectorAll('dialog[open],#classroom')].every(e=>e.scrollWidth<=e.clientWidth+1)),name+' overflows')
-      await page.screenshot({path:`test-output/classroom-${name}-${width}.png`})
+      await page.screenshot({path:`local/test-output/classroom-${name}-${width}.png`})
     }
     await page.goto(server.resolvedUrls.local[0]+'classroom-test')
     await page.evaluate(async()=>{

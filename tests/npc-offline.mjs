@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {cpus,totalmem,platform,release} from 'node:os'
 import {pathToFileURL} from 'node:url'
-import {dirname,join} from 'node:path'
+import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
@@ -11,13 +11,13 @@ import {pressHud} from './hud-helper.mjs'
 import {bank} from '../src/commerce-catalog.js'
 import {saveKey} from '../src/commerce-wallet.js'
 
-const file=process.env.NPC_HTML||'Shunde-Explorer-Character-Remastered.html'
-const scratch='test-output/npc-qa',out=process.env.NPC_OUTPUT||`${scratch}/offline`
+const file=process.env.NPC_HTML||'dist/index.html'
+const scratch='local/test-output/npc-qa',out=process.env.NPC_OUTPUT||`${scratch}/offline`
 mkdirSync(out,{recursive:true});mkdirSync(scratch,{recursive:true})
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const html=readFileSync(file,'utf8'),bytes=Buffer.byteLength(html)
 const assets=[...html.matchAll(/data:application\/gzip;base64,([A-Za-z0-9+/=]+)/g)].map(m=>sha(gunzipSync(Buffer.from(m[1],'base64'))))
-const source=process.env.NPC_SOURCE||join(dirname(file),'src')
+const source=process.env.NPC_SOURCE||'src'
 const model=sha(readFileSync(join(source,'hero-toon.glb')))
 const report={file,sha256:sha(html),bytes,source,model,assets,host:{os:platform()+' '+release(),cpu:cpus()[0].model,ramGiB:totalmem()/2**30},runs:[]}
 assert(bytes<100_000_000,'Single-file release must be smaller than 100 MB')

@@ -38,7 +38,7 @@ const scenes=[['01','arena',[392,1.8,-36.65,436,11.4,-36.9,53]],['02','screen',[
   ['10b','hongqiao',[127,2.67,-355,158,5.4,-410,61]],['10c','mudan'],['10d','dragon'],['10e','westSteps'],['10f','eastSteps']]
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
-mkdirSync('test-output/model',{recursive:true})
+mkdirSync('local/test-output/model',{recursive:true})
 try{
   for(const [width,height] of [[1440,900],[390,844]]){
     const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,isMobile:width===390})
@@ -51,7 +51,7 @@ try{
       const {data}=PNG.sync.read(image),colors=new Set()
       for(let i=0;i<data.length;i+=284)colors.add(data.readUInt32BE(i))
       assert(colors.size>300,`Blank ${key} at ${width}`)
-      writeFileSync(`test-output/model/${number}-${width}.png`,image)
+      writeFileSync(`local/test-output/model/${number}-${width}.png`,image)
     }
     console.log(`${width}: ${scenes.length} model frames with nonblank canvas`)
     await page.close()

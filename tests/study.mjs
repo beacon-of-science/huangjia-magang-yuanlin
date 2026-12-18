@@ -5,11 +5,11 @@ import assert from 'node:assert/strict'
 import {PNG} from 'pngjs'
 import {mkdirSync} from 'node:fs'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 async function shot(p,name){
-  const png=PNG.sync.read(await p.screenshot({path:`test-output/study-${name}.png`}))
+  const png=PNG.sync.read(await p.screenshot({path:`local/test-output/study-${name}.png`}))
   const colors=new Set(),values=[]
   // Portrait study panels occupy the bottom half. Include shelves and lighting
   // above the book, while keeping the motion comparison away from the HUD.

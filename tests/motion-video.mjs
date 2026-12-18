@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {takes} from './motion-scenes.mjs'
 
-const scratch='test-output/motion-qa',out='renders/sculpt/motion',final=process.argv.includes('--final')
+const scratch='local/test-output/motion-qa',out='local/renders/sculpt/motion',final=process.argv.includes('--final')
 const hash=()=>createHash('sha256').update(readFileSync('src/hero-toon.glb')).digest('hex')
 const sha256=hash(),fps=120,errors=[],videos=[]
 mkdirSync(scratch,{recursive:true})

@@ -42,7 +42,7 @@ for(const hz of [20,60,144]){
   assert(drive('car',{x:1},1,hz).heading>0)
 }
 console.log('Speed limits, reverse, braking, traction and transitions verified at 20/60/144 Hz')
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const probe={name:'mobility',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/main.js'))return `import {screenWall} from './layout.js'\n`+code.replace('openStop(firstStop)',`window.g={state,openStop,enter,sites,hero,garage,keys,walk,travel,lens,camera,sail,changeMode,clear,proximity,ui,world,ride,car,renderer,screenWall};openStop(firstStop)`)
 }}
@@ -61,7 +61,7 @@ try{
     const tick=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     const click=pressHud(p,mobile)
     const shot=async id=>{
-      await tick();await p.screenshot({path:`test-output/mobility-${width}-${id}.png`})
+      await tick();await p.screenshot({path:`local/test-output/mobility-${width}-${id}.png`})
       const data=await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>{
         const ctx=document.createElement('canvas').getContext('2d');ctx.drawImage(document.querySelector('#scene'),0,0,96,64)
         r([...new Uint32Array(ctx.getImageData(0,0,96,64).data.buffer)])

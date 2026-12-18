@@ -4,13 +4,14 @@ import {createHash} from 'node:crypto'
 import {PNG} from 'pngjs'
 import assert from 'node:assert/strict'
 const tracing=process.argv.includes('--trace')
-const out=tracing?'renders/toon/trace':'renders/toon/performance'
+const out=tracing?'local/renders/toon/trace':'local/renders/toon/performance'
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--enable-precise-memory-info']})
 try{
   for(const [width,height] of [[1280,720],[390,844]])for(const name of ['original','remastered']){
     if(tracing&&(width!==1280||name!=='remastered'))continue
-    const file=name==='original'?'Shunde-Explorer.html':'Shunde-Explorer-Character-Remastered.html'
+    const file=name==='original'?(process.env.BEFORE_HTML||'local/archive/2026-12-18/html/Shunde-Explorer.original-20261218.html'):'dist/index.html'
+    if(name==='original')assert.notEqual(createHash('sha256').update(readFileSync(file)).digest('hex'),createHash('sha256').update(readFileSync('dist/index.html')).digest('hex'),'Baseline must be historical')
     const html=readFileSync(file,'utf8'),tail=html.slice(html.lastIndexOf('powerPreference:'))
     const state=tail.match(/(\w+)=\{pos:\w+,memory:/)[1]
     const hook=tail.match(/(\w+)\.setAnimationLoop\((\w+)\)\}/)[0]

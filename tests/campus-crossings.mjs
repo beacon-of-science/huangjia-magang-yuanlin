@@ -14,7 +14,7 @@ const probe={name:'movement-check',enforce:'pre',transform(code,id){
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
 const html=output.find(f=>f.fileName==='index.html').source
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 try{
   for(const [width,height] of [[1366,820],[390,844]]){
     const mobile=width<500,errors=[]
@@ -31,7 +31,7 @@ try{
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     }
     const shot=async name=>{
-      const frame=PNG.sync.read(await page.screenshot({path:`test-output/walkcheck-${name}-${width}.png`}))
+      const frame=PNG.sync.read(await page.screenshot({path:`local/test-output/walkcheck-${name}-${width}.png`}))
       const rgb=new Set()
       for(let i=0;i<frame.data.length;i+=496)rgb.add(frame.data.readUInt32BE(i))
       assert(rgb.size>320,`blank ${name}`)

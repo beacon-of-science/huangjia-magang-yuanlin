@@ -3,7 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {createServer} from 'vite'
 
-const out='test-output/npc-qa'
+const out='local/test-output/npc-qa'
 mkdirSync(out,{recursive:true})
 const server=await createServer({configFile:false,cacheDir:`${out}/vite-flight`,logLevel:'error',
   server:{host:'127.0.0.1',port:0,hmr:false,watch:null,forwardConsole:false},

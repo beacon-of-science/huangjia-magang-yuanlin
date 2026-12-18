@@ -4,7 +4,7 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {revealHud} from './hud-helper.mjs'
 
-mkdirSync('renders/deep',{recursive:true})
+mkdirSync('local/renders/deep',{recursive:true})
 const server=await createServer({configFile:false,logLevel:'silent',cacheDir:'node_modules/.vite-hud',server:{port:0,host:'127.0.0.1',hmr:false}})
 let browser
 try{
@@ -15,7 +15,7 @@ try{
     const errors=[],click=s=>mobile?page.tap(s):page.click(s),device=mobile?'mobile':'desktop'
     const shot=async label=>{
       await page.waitForTimeout(260)
-      await page.screenshot({path:`renders/deep/hud-${device}-${label}.jpg`,quality:89})
+      await page.screenshot({path:`local/renders/deep/hud-${device}-${label}.jpg`,quality:89})
     }
     const mode=id=>page.waitForFunction(id=>document.querySelector('#transport').dataset.mode===id,id)
     const center=async selector=>{

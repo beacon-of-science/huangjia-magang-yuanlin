@@ -6,7 +6,7 @@ import {viteSingleFile} from 'vite-plugin-singlefile'
 import {PNG} from 'pngjs'
 import {mkdirSync} from 'node:fs'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const probe={name:'free-roam',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/main.js'))return code.replace('openStop(firstStop)',`window.gameTest={state,openStop,enter,travel,sites,nightEntriesBySite,hero,crowd,security,k,ui,changeMode,proximity,finish};openStop(firstStop)`)
 }}
@@ -25,7 +25,7 @@ try{
     const tick=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
     const click=pressHud(p,mobile)
     async function shot(name){
-      const snap=PNG.sync.read(await p.screenshot({path:`test-output/play-${width}-${name}.png`}))
+      const snap=PNG.sync.read(await p.screenshot({path:`local/test-output/play-${width}-${name}.png`}))
       const colors=new Set()
       for(let i=0;i<snap.data.length;i+=720)colors.add(snap.data.readUInt32BE(i))
       assert(colors.size>130,name+' blank')

@@ -3,7 +3,7 @@ import {mkdirSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {guide} from '../src/guide.js'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 assert.deepEqual(readdirSync('dist').filter(f=>f.endsWith('.html')),['index.html'])
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
@@ -22,7 +22,7 @@ try{
       await page.waitForSelector('#load[hidden]',{state:'attached'})
     }
     async function snap(name){
-      await page.screenshot({path:`test-output/guide-${name}-${width}.png`})
+      await page.screenshot({path:`local/test-output/guide-${name}-${width}.png`})
     }
     await open('map');await page.waitForSelector('#bigmap')
     assert.equal(await page.locator('.guideRow').count(),46)

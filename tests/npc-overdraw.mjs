@@ -4,7 +4,7 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 
-const dir='test-output/npc-qa',label=process.argv[2]||'after',root=`${dir}/overdraw-${label}`
+const dir='local/test-output/npc-qa',label=process.argv[2]||'after',root=`${dir}/overdraw-${label}`
 const probe={name:'npc-dialogue-free-profile',enforce:'pre',transform(source,id){
   if(!id.endsWith('/src/main.js'))return
   return source.replace('renderer.setAnimationLoop(frame)',`window.measure={T,renderer,camera,hero,state,scene,travel,students,named,shadows,security,crowd,riders,sky,follow,k};load.hidden=true`)

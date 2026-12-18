@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { PNG } from 'pngjs'
 import {mkdirSync} from 'node:fs'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 
 const url=process.env.GAME_URL||pathToFileURL('dist/index.html').href
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
@@ -31,7 +31,7 @@ async function start(width,height,small=false){
   return page
 }
 async function shot(p,name){
-  const png=PNG.sync.read(await p.screenshot({path:`test-output/${name}.png`}))
+  const png=PNG.sync.read(await p.screenshot({path:`local/test-output/${name}.png`}))
   const colors=new Set(),samples=[]
   for(let y=png.height*.15|0;y<png.height*.85;y+=7)for(let x=png.width*.15|0;x<png.width*.85;x+=7){
     const i=(y*png.width+x)*4

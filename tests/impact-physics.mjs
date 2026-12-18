@@ -9,7 +9,7 @@ import {ground} from '../src/layout.js'
 import {traffic} from '../src/traffic.js'
 import {crowds} from '../src/crowds.js'
 
-const dir=process.env.IMPACT_OUT||'test-output/impact-qa'
+const dir=process.env.IMPACT_OUT||'local/test-output/impact-qa'
 mkdirSync(dir,{recursive:true})
 const speeds=[3,5,6.5,8,10,13,16],rates=[30,60,120],modes=['board','bike','scooter','car']
 const flat=()=>0,near=(a,b,t=1e-7)=>assert(Math.abs(a-b)<t,`${a} vs ${b}`)

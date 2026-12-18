@@ -6,7 +6,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 const file=new URL('../src/hero-toon.glb',import.meta.url)
-const out=new URL('../renders/toon/jaw/ears.json',import.meta.url)
+const out=new URL('../local/renders/toon/jaw/ears.json',import.meta.url)
 const bytes=readFileSync(file), sha256=data=>createHash('sha256').update(data).digest('hex')
 const loader=new GLTFLoader()
 loader.register(()=>({name:'GeometryOnly',loadTexture:()=>Promise.resolve(new T.Texture())}))

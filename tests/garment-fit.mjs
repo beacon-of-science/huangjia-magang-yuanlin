@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 
 const cases=[['default',{}],['lab',{layer:5}],['hoodie',{layer:3}],['bob',{hair:3}],['long',{hair:4}],['curl',{hair:5}],['helmet',{hair:0}],['wave',{layer:1}],['ride',{layer:2}],['crouch',{outer:2}],['sit',{lower:3}],['run',{bag:3}],['jump',{layer:4,lower:4}]]
-const tmp='test-output/garment-bvh',out='renders/sculpt/fit'
+const tmp='local/test-output/garment-bvh',out='local/renders/sculpt/fit'
 for(const dir of [tmp,out])mkdirSync(dir,{recursive:true})
 const server=await createServer({configFile:false,cacheDir:'node_modules/.vite-fit',logLevel:'error',server:{host:'127.0.0.1',port:0,hmr:false,watch:null},optimizeDeps:{entries:['src/people.js','src/board-scooter.js']},plugins:[{name:'fit',configureServer(s){s.middlewares.use('/__fit',(_,r)=>{r.setHeader('Content-Type','text/html');r.end('<link rel="icon" href="data:,">')})}}]})
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})

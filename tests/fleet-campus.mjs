@@ -132,7 +132,7 @@ try{
   if(!process.argv.includes('--geometry'))for(const [id,angle,night,width] of [['parcel','street',false,1152],['west-1','parked',false,1152],['gate-e-1','door',false,1152],['gate-e-1','lights',true,1152],['ruyi-basket','ride',false,390],['shop-touring','ride',false,1152]]){
     await page.setViewportSize({width,height:width===390?844:704})
     await page.evaluate(args=>window.view(...args),[id,angle,night])
-    const img=PNG.sync.read(await page.screenshot({path:`renders/deep/fleet-${id}-${angle}.png`}))
+    const img=PNG.sync.read(await page.screenshot({path:`local/renders/deep/fleet-${id}-${angle}.png`}))
     const pixels=new Set()
     for(let i=0;i<img.data.length;i+=164)pixels.add(img.data.readUInt32BE(i))
     assert(pixels.size>160,id+' blank')

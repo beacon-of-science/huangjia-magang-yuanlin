@@ -7,7 +7,7 @@ import {mkdirSync,existsSync,readdirSync} from 'node:fs'
 import {stadium,trackPoint,standApron,towerLanding,culture,entrance,gateway,flagBase,screenWall} from '../src/layout.js'
 import {accessible,routeBetween} from '../src/routes.js'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 for(const p of [flagBase,screenWall])assert(!accessible(p.x,p.z))
 for(const s of [-1,1]){
   assert(accessible(...trackPoint(stadium.radius*s,0)))
@@ -31,7 +31,7 @@ try{
   assert.equal(await p.locator('#place').innerText(),'文化广场')
   for(const key of ['lingyun','across']){
     await p.click('#directory');await p.click('#field-'+key)
-    await p.waitForTimeout(300);await p.screenshot({path:'test-output/field-'+key+'.png'})
+    await p.waitForTimeout(300);await p.screenshot({path:'local/test-output/field-'+key+'.png'})
   }
   await p.keyboard.press('b');await p.keyboard.down('Shift');await p.keyboard.down('w')
   await p.waitForFunction(()=>document.querySelector('#interact:not([hidden])')?.textContent==='进入倚水居门诊部',null,{timeout:45000})
@@ -39,7 +39,7 @@ try{
   await p.waitForSelector('#leave');assert.match(await p.locator('#place').innerText(),/门诊部.*大堂/)
   await p.click('#directory');await p.click('#room0')
   await p.waitForFunction(()=>document.querySelector('#place').textContent.includes('候诊区'))
-  await p.screenshot({path:'test-output/field-consulting.png'})
+  await p.screenshot({path:'local/test-output/field-consulting.png'})
   console.log('Tower to clinic, across the plaza and into the waiting room verified')
   await p.goto(pathToFileURL('dist/index.html').href+'#north')
   await p.locator('#load').waitFor({state:'hidden'})
@@ -53,7 +53,7 @@ try{
         resolve(new Set(new Uint32Array(data.buffer)).size)
       })))
       assert(count>130,`Blank canvas ${key} ${count}`)
-      const frame=await p.screenshot({path:`test-output/scene-${key}-${width}.png`})
+      const frame=await p.screenshot({path:`local/test-output/scene-${key}-${width}.png`})
       if(key==='courtyard'){
         const {data}=PNG.sync.read(frame),colors=new Map()
         let samples=0
@@ -74,12 +74,12 @@ try{
   const blocked=await p.evaluate(()=>Field.check())
   assert.deepEqual(blocked,[])
   console.log('Gate openings, screen, flag plinth, stadium rails, gaps and sightlines verified')
-  const withGallery=existsSync('renders/Shunde-plan.png')&&existsSync('renders/references/plan-01.jpg')
+  const withGallery=existsSync('local/renders/campus/Shunde-plan.png')&&existsSync('art/references/campus/field/plan-01.jpg')
   if(withGallery){
-    await p.goto(pathToFileURL('renders/campus.html').href)
+    await p.goto(pathToFileURL('media/campus.html').href)
     assert.equal(await p.getAttribute('#image','data-camera'),'29')
-    const images=readdirSync('renders').filter(f=>/^(Shunde|Chunfeng)-.+\.png$/.test(f)&&f!=='Chunfeng-match.png').sort()
-    const files=await p.locator('#frames button').evaluateAll(btn=>btn.map(el=>el.dataset.file).sort())
+    const images=readdirSync('local/renders/campus').filter(f=>/^(Shunde|Chunfeng)-.+\.png$/.test(f)&&f!=='Chunfeng-match.png').sort()
+    const files=await p.locator('#frames button').evaluateAll(btn=>btn.map(el=>el.dataset.file.split('/').at(-1)).sort())
     assert.deepEqual(files,images)
     assert.equal(files.length,76)
   }
@@ -105,7 +105,7 @@ try{
     assert.equal(await p.getAttribute('#image','data-camera'),'57')
     await p.click('#next');assert.equal(await p.getAttribute('#image','data-camera'),'59')
     await p.click('#prev');await p.locator('#image').evaluate(img=>img.decode())
-    await p.screenshot({path:`test-output/renders-${width}.png`})
+    await p.screenshot({path:`local/test-output/renders-${width}.png`})
   }
   assert.deepEqual(errors,[])
   console.log('47 outdoor stops verified across desktop and mobile.',withGallery?'Checked Blender/reference pairs.':'Local gallery not generated, skipping gallery checks.')

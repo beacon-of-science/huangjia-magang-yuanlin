@@ -7,7 +7,7 @@ import {PNG} from 'pngjs'
 import {shopDoor,wishPoint,entrance} from '../src/layout.js'
 import {routeBetween} from '../src/routes.js'
 
-mkdirSync('test-output',{recursive:true})
+mkdirSync('local/test-output',{recursive:true})
 const start=entrance(11),shop=[shopDoor.x,shopDoor.z]
 assert(routeBetween([start.x,start.z],shop).length>2)
 assert(routeBetween(shop,[wishPoint.x,wishPoint.z]).length>2)
@@ -25,7 +25,7 @@ try{
     const action=s=>p.waitForFunction(v=>document.querySelector('#interact:not([hidden])')?.innerText.includes(v),s)
     async function walkTo(s){await p.keyboard.down('w');try{await action(s)}finally{await p.keyboard.up('w')}}
     async function snap(name){
-      const png=PNG.sync.read(await p.screenshot({path:`test-output/life-${name}-${width}.png`}))
+      const png=PNG.sync.read(await p.screenshot({path:`local/test-output/life-${name}-${width}.png`}))
       const colors=new Set()
       for(let x=40;x<width-40;x+=6)for(let y=155;y<height-140;y+=6)colors.add(png.data.readUInt32BE(4*(x+width*y)))
       assert(colors.size>175,`Blank ${name}`)
