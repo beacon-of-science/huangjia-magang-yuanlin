@@ -2,6 +2,7 @@ import * as T from 'three'
 import {joint,part} from './avatar-mesh.js'
 import {upper,fore} from './avatar-student.js'
 import {solveLeg,soleOffset,shoeCenter,pedalX} from './cycling.js'
+import {speeds} from './motion.js'
 
 const {clamp,smoothstep,lerp}=T.MathUtils
 const sides=[-1,1],tau=Math.PI*2
@@ -125,7 +126,7 @@ function handlebar({block,line,egg,surface}){
     line(ink,[s*.071,tire,0],[s*.071,.347,.019],.031)
     line(chrome,[0,tire,0],[s*.103,tire,0],.018)
     line(chrome,[s*.11,1.099,.115],[s*.22,1.12,.191],.017)
-    line(rubber,[s*.205,1.12,.191],[s*.348,1.12,.191],.022)
+    line(rubber,[s*.205,1.12,.191],[s*.348,1.12,.191],.017)
     line(chrome,[s*.345,1.12,.191],[s*.358,1.12,.191],.023)
     line(chrome,[s*.204,1.12,.191],[s*.23,1.103,.13],.009)
     line(chrome,[s*.23,1.103,.13],[s*.326,1.1,.132],.008)
@@ -140,6 +141,11 @@ function electricScooter(root,lamps,tail){
   const scooter=joint(root,'CampusScooter'),steer=joint(scooter,'ScooterSteering',0,0,-.502)
   const front=joint(steer,'ScooterFrontWheel',0,tire),rear=joint(scooter,'ScooterRearWheel',0,tire,.535)
   const grips=sides.map(s=>joint(steer,s<0?'ScooterLeftGrip':'ScooterRightGrip',s*.277,1.12,.191))
+  part(grips[1],'moped:throttle',({line,block})=>{
+    line(0x293438,[-.057,0,0],[.058,0,0],.018,.018,20)
+    block(cream,-.047,.018,0,.012,.004,.008,.002)
+    for(let i=0;i<5;i++)line(ink,[-.025+i*.016,0,0],[-.02+i*.016,0,0],.019,.019,20)
+  }).name='TwistThrottle'
   part(front,'moped:wheel',motorWheel);part(rear,'moped:wheel',motorWheel)
   part(scooter,'moped:body',chassis);part(steer,'moped:bar',handlebar)
   part(steer,'moped:beam',({line})=>{
@@ -195,6 +201,8 @@ const acos=x=>Math.acos(clamp(x,-1,1))
 // Resolve lateral offset in the knee's bending plane, then align the sole
 // independently so the sneaker stays flat even in the sideways stance.
 function plant({leg,knee,foot},x,y,z,yaw,bend,roll=0,pitch=0){
+  const contact=foot.userData.contact??={point:new T.Vector3(),rotation:new T.Quaternion()}
+  contact.point.set(x,y,z);contact.rotation.setFromEuler(euler.set(pitch,yaw,roll,'ZYX'))
   point.set(0,soleOffset,shoeCenter).applyEuler(euler.set(pitch,yaw,roll,'ZYX'))
   foot.quaternion.setFromEuler(euler)
   point.x+=x;point.y+=y;point.z+=z
@@ -207,6 +215,9 @@ function plant({leg,knee,foot},x,y,z,yaw,bend,roll=0,pitch=0){
 
 function hold(body,{arm,elbow,hand,s},steer,grip){
   inverse.copy(body.quaternion).invert()
+  const contact=hand.userData.grip??={point:new T.Vector3(),rotation:new T.Quaternion()}
+  contact.point.copy(grip.position).applyQuaternion(steer.quaternion).add(steer.position)
+  contact.rotation.copy(steer.quaternion).multiply(grip.quaternion)
   point.copy(grip.position).applyQuaternion(steer.quaternion).add(steer.position)
     .sub(body.position).applyQuaternion(inverse).sub(arm.position).negate()
   const d=point.length()
@@ -245,9 +256,11 @@ export function boardScooter(hero){
   const signal=part(steer,'moped:signal',({egg})=>egg(gold,0,1.089,.019,.033,.023,.024),new T.MeshBasicMaterial({color:0xffae1c}))
   signal.name='ScooterIndicator';signal.visible=false
   const gear=joint(root,'RidingKit')
-  const cap=part(gear,'ride:helmet',helmet)
+  const skull=hero.avatar?.model.getObjectByName('Skull'),portrait=at('Portrait')
+  const cap=part(skull||gear,'ride:helmet',helmet)
   cap.name='RidingHelmet'
-  for(const l of limbs){
+  if(skull){cap.scale.set(1.06,1.04,1.075);cap.position.set(0,-.008,.013)}
+  if(!skull)for(const l of limbs){
     l.seam=part(gear,'ride:shoulder',({egg})=>egg(0xfffbef,0,0,0,.097,.061,.078))
     l.anchor=new T.Vector3(l.s*.15,.451,0)
     l.out=new T.Vector3(l.s,0,0)
@@ -255,7 +268,8 @@ export function boardScooter(hero){
   const joints=[frame,body,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.leg,l.knee,l.foot])]
   const saved=joints.map(node=>({node,p:new T.Vector3(),q:new T.Quaternion()}))
   const applied=new T.Quaternion()
-  let active=false,override=null,previous=-1,dive=0
+  const feedback=root.userData.rideFeedback={throttle:0,brake:0,drive:0,coasting:false}
+  let active=false,override=null,previous=-1,dive=0,priorSpeed=0
 
   function restore(){
     if(!active)return
@@ -275,19 +289,21 @@ export function boardScooter(hero){
 
   function hide(){
     restore()
-    previous=-1;dive=0;scooter.rotation.x=0
-    board.visible=scooter.visible=pool.visible=gear.visible=false
+    previous=-1;dive=priorSpeed=0;scooter.rotation.x=scooter.rotation.z=0
+    grips[1].rotation.x=feedback.throttle=feedback.brake=feedback.drive=0;feedback.coasting=false
+    board.visible=scooter.visible=pool.visible=gear.visible=cap.visible=root.userData.helmet=false
   }
   hide()
 
   function skate(t,speed,distance,turn){
     const moving=smoothstep(speed,0,1.6),bank=turn*moving
-    const phase=T.MathUtils.euclideanModulo(distance,5.2)
+    const phase=T.MathUtils.euclideanModulo(distance,speeds.board.cruise*1.33)
     const ramp=(a,b)=>smoothstep(phase,a,b)
-    const push=moving*(ramp(.08,1.18)-ramp(2.26,3.7))
-    const down=moving*(ramp(.94,1.47)-ramp(2.01,2.66))
-    const swing=moving*(ramp(1.94,2.46)-ramp(2.46,3.69))
-    const roll=.106*bank,height=.975-.036*moving-.143*down+.006*Math.sin(t*3.1)
+    const drag=feedback.brake*moving,pump=feedback.drive*moving*(1-drag)
+    const push=pump*(ramp(.08,1.18)-ramp(2.26,3.7))+drag
+    const down=pump*(ramp(.94,1.47)-ramp(2.01,2.66))+drag
+    const swing=pump*(ramp(1.94,2.46)-ramp(2.46,3.69))
+    const roll=.106*bank,height=.975-.036*moving-.143*down-.042*drag+.006*Math.sin(t*3.1)
     const x=-.035*push-bank*(.064-.045*push),z=.026+.01*push+.075*swing,yaw=-.79+.611*push
     deck.rotation.z=roll
     trucks[0].rotation.y=.178*turn;trucks[1].rotation.y=-.145*turn
@@ -304,7 +320,7 @@ export function boardScooter(hero){
       else {
         // Constant slope through the planted interval cancels forward travel.
         const ground=-.183+clamp(phase-1.47,-.05,.5)
-        const footZ=lerp(.207,ground,push)+.139*swing
+        const footZ=lerp(lerp(.207,ground,push)+.139*swing,.23,drag)
         const lift=.071*(push-down)+.078*swing
         plant(l,.25*push,deckY*(1-down)+lift,footZ,-1.235+1.24*push,-.98+.97*push,
           roll*(1-push),-.42*swing)
@@ -318,15 +334,16 @@ export function boardScooter(hero){
     steer.rotation.y=turn*(.35-.14*moving)
     front.rotation.x=rear.rotation.x=-distance/tire
     pool.rotation.y=steer.rotation.y
-    const height=seatY+.08,z=.181
+    const height=seatY+.08,z=.181+.024*feedback.throttle-.033*feedback.brake
     body.position.set(0,height-.01,z)
-    body.rotation.set(-.199-.051*moving+.008*Math.sin(2.9*t),.066*turn,0)
+    body.rotation.set(-.199-.051*moving+.008*Math.sin(2.9*t)+.05*feedback.throttle-.084*feedback.brake,.066*turn,0)
     head.rotation.set(-.82*body.rotation.x,.165*turn,-.47*bank)
     for(const [i,l] of limbs.entries()){
       l.sleeve.geometry=l.closed;l.palm.visible=true
       l.leg.position.set(pedalX*l.s,height,z)
       plant(l,.109*l.s,stepY,-.21,-l.s*.045,-l.s*.027)
       hold(body,l,steer,grips[i])
+      if(l.s>0)l.hand.rotateX(grips[i].rotation.x)
     }
   }
 
@@ -338,11 +355,18 @@ export function boardScooter(hero){
     board.visible=mode==='board';scooter.visible=!board.visible
     const light=clamp(Number(options.lights??override??night),0,1)
     const dt=previous<0?1/60:clamp(t-previous,0,.12)
-    previous=t
+    const acceleration=previous<0||dt<.0001?0:clamp((speed-priorSpeed)/(dt*speeds[mode].accel),-1,1)
+    previous=t;priorSpeed=speed
+    const power=braking?0:clamp(Math.abs(options.throttle??(acceleration<-.08?0:speed>.08?1:0)),0,1)
+    feedback.throttle=T.MathUtils.damp(feedback.throttle,power,14,dt)
+    feedback.brake=T.MathUtils.damp(feedback.brake,braking?1:0,12,dt)
+    feedback.drive=T.MathUtils.damp(feedback.drive,power,9,dt)
+    feedback.coasting=!power&&!braking&&speed>.08
+    grips[1].rotation.x=-.48*feedback.throttle
     reverse.visible=(options.signedSpeed??speed)<-.06
     signal.visible=Math.abs(turn)>.36&&t%.75<.39
     signal.position.x=turn>0?-.135:.135
-    dial.scale.x=.06+.94*clamp(speed/11.3,0,1)
+    dial.scale.x=.06+.94*clamp(speed/speeds.scooter.max,0,1)
     dial.position.x=(dial.scale.x-1)*.047
     pool.visible=scooter.visible&&light>.01
     pool.material.opacity=.68*light
@@ -352,13 +376,16 @@ export function boardScooter(hero){
     else{
       ride(t,speed,distance,turn)
       const moving=clamp(speed/3,0,1)
-      dive=T.MathUtils.damp(dive,braking?-.054*moving:0,8,dt)
+      dive=T.MathUtils.damp(dive,braking?-.054*moving:.019*acceleration,8,dt)
       const bump=.014*clamp(options.roughness??.14,0,1)*moving*Math.sin(5.6*distance)
       frame.rotation.x=scooter.rotation.x=dive+bump
       front.position.y=tire+steer.position.z*(dive+bump)
       rear.position.y=tire+rear.position.z*(dive+bump)
     }
-    gear.visible=true
+    const worn=portrait?.userData.helmet!==0
+    root.userData.helmet=cap.visible=worn
+    gear.visible=!skull
+    if(skull){applied.copy(body.quaternion);active=true;return}
     gear.position.copy(body.position).applyQuaternion(frame.quaternion)
     gear.quaternion.copy(frame.quaternion).multiply(body.quaternion)
     cap.position.copy(head.position);cap.quaternion.copy(head.quaternion)

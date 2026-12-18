@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {catsReady,felineRig} from './feline-runtime.js'
+import {wander,perform,leap} from './feline-behavior.js'
+export {prepareCats} from './feline-runtime.js'
 import {joint,part,tint} from './avatar-mesh.js'
 
 const {sin,cos,PI,abs}=Math
@@ -134,11 +137,9 @@ function contactShadow(){
   return new T.Mesh(disc,new T.MeshBasicMaterial({color:0x302431,vertexColors:true,transparent:true,depthWrite:false}))
 }
 
-function makeCat(scene,home,id){
-  const {place,x,y,z,fur,mark,band,size}=home,name=nickname(id)
-  const root=joint(scene,name,x,y,z),body=joint(root,'Body'),tail=[],legs=[]
-  root.scale.setScalar(size)
-  const face=faceOf(body,id)
+// Compatibility for synchronous scene exporters without an asset preloader.
+function legacyRig(root,body,id){
+  const {fur,mark,band}=homes[id],tail=[],legs=[],face=faceOf(body,id)
   if(id===7)face.head.scale.setScalar(1.1)
   if(!id)body.scale.x=1.13
   part(body,`cat-body-${id}`,({loft,egg,line,strand,surface})=>{
@@ -199,6 +200,14 @@ function makeCat(scene,home,id){
     })
     tail.push(link);parent=link
   }
+  return {...face,legs,tail}
+}
+
+function makeCat(scene,home,id){
+  const {place,x,y,z,size}=home,name=nickname(id)
+  const root=joint(scene,name,x,y,z),body=joint(root,'Body')
+  root.scale.setScalar(size)
+  const rig=catsReady()?felineRig(body,id):legacyRig(root,body,id)
   const shadow=contactShadow()
   shadow.scale.set(.262,1,.406);shadow.position.y=.004;root.add(shadow)
   let leaf
@@ -209,7 +218,7 @@ function makeCat(scene,home,id){
     })
     leaf.visible=false
   }
-  return {name,place,root,home,id,body,tail,legs,shadow,leaf,...face,action:null,start:0,from:root.position.clone(),
+  return {name,place,root,home,id,body,shadow,leaf,...rig,action:null,start:0,from:root.position.clone(),
     sleep:0,stretch:0,awakeUntil:-Infinity,anchor:root.position.clone(),stride:0,pace:0,heading:-home.yaw,
     behavior:'idle',lastTime:null,trust:0,followUntil:0,frightUntil:0,photoUntil:0}
 }
@@ -342,7 +351,20 @@ function animate(cat,t,state,items){
   const u=t-cat.start
   if(u>=duration[cat.action])cat.action=null
   root.visible=!focus||Math.hypot(focus.x-home.x,focus.z-home.z)<55||!!cat.action
-  if(!root.visible){cat.anchor.set(home.x,home.y,home.z);root.position.copy(cat.anchor);cat.jump=cat.pace=0;return}
+  if(!root.visible){
+    cat.anchor.set(home.x,home.y,home.z);root.position.copy(cat.anchor)
+    cat.jump=cat.flight=cat.pace=cat.nextFrame=0;cat.frameTime=null
+    return
+  }
+  if(cat.pose){
+    if(pos&&Number.isFinite(state.hour)&&!visiting&&!cat.action&&t>=cat.photoUntil){
+      wander(cat,t,state,dt)
+    }else if(cat.flight){
+      leap(cat,t,dt,cat.flight>0)
+    }
+    perform(cat,t,state,dt,items,duration,towards)
+    return
+  }
   const cycle=(t+id*11)%44,free=pos&&Number.isFinite(state.hour)&&!visiting&&!cat.action&&t>=cat.photoUntil
   if(free)roam(cat,t,state,dt,cycle)
   const {x,y,z}=cat.anchor,{yaw}=home,dx=pos?pos.x-x:0,dz=pos?pos.z-z:0,d=pos?Math.hypot(dx,dz):Infinity

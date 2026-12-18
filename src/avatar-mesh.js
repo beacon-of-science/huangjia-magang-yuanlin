@@ -138,6 +138,7 @@ function assemble(draw){
     for(const [i,y,z] of blink){offsets[i+1]=y;offsets[i+2]=z}
     geometry.morphTargetsRelative=true
     geometry.morphAttributes.position=[new T.BufferAttribute(offsets,3)]
+    geometry.morphAttributes.position[0].name='Blink'
   }
   geometry.setIndex(indices)
   return geometry

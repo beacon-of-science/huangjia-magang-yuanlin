@@ -7,7 +7,7 @@ import { garden } from '../src/garden.js'
 import { polygonShape } from '../src/blocks.js'
 import { water, waterLevel, footprints } from '../src/layout.js'
 import { rowingBoat } from '../src/boat.js'
-import { student } from '../src/people.js'
+import { student,prepareAvatar } from '../src/people.js'
 import { crankAngle,gearRatio,wheelRadius,pedalHalf,soleOffset } from '../src/cycling.js'
 
 import {bake} from '../src/static-mesh.js'
@@ -36,6 +36,7 @@ export async function rooms(){
     const model=interior(sites[site],room,floor),group=new T.Group()
     group.name=name;group.position.x=32*i;scene.add(group)
     if(model.shop){
+      await prepareAvatar()
       const keeper=shopKeeper(group)
       keeper.root.position.set(model.guidePos[0],0,model.guidePos[1]);keeper.root.rotation.y=Math.PI
       keeper.animate(.3)

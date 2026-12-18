@@ -68,8 +68,11 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
   const ui=controls(cat),visible=hero.root.visible
   const {root,anchor:home}=cat,focus=new T.Vector3(),pointer=new T.Vector2(),ray=new T.Raycaster()
   const targets=[cat.body,...cat.legs.map(l=>l.paw)]
+  const player=hero.root,startPos=player.position.clone(),startYaw=player.rotation.y
+  const posture={pose:'stroke',support:{size:root.scale.x}},canStroke=!!hero.avatar&&!!cat.pose
+  cat.playerStroke=canStroke
   let now=t,started=t,duration=0,current=-1,disposed=false,leaving=false
-  let zoom=0,forward=0,feeding=0
+  let zoom=0,forward=0,feeding=0,pendingPet=state.paused
 
   function frame(dt){
     const angle=root.rotation.y,x=Math.sin(angle),z=Math.cos(angle),size=root.scale.x
@@ -96,6 +99,16 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
     const action=actions[i],seconds=cats.interact(cat,action.key,now)
     if(!seconds)return
     started=now;duration=seconds;current=i
+    if(canStroke){
+      player.visible=action.key==='pet'
+      if(player.visible){
+        const a=root.rotation.y,c=Math.cos(a),s=Math.sin(a),x=.573,z=.185+.206*root.scale.x
+        player.position.set(home.x+x*c+z*s,home.y,home.z+z*c-x*s)
+        player.rotation.y=a+Math.PI/2
+        hero.animate(now-.54,0,0,false,0,false,false,false,null,posture)
+        for(let j=1;j<=6;j++)hero.animate(now-.54+j*.09,0,0,false,0,false,false,false,null,posture)
+      }
+    }
     ui.buttons.forEach((button,j)=>button.classList.toggle('responding',i===j))
     ui.buttons[i].style.setProperty('--remaining',1)
     ui.status.textContent=action.response
@@ -126,10 +139,12 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
   function update(t,dt){
     if(disposed||leaving||state.paused)return
     now=t
+    if(pendingPet){pendingPet=false;press()}
+    if(canStroke&&player.visible)hero.animate(t,0,0,false,0,false,false,false,null,posture)
     if(current>=0){
       const ratio=(now-started)/duration,button=ui.buttons[current]
       if(ratio>=1){
-        button.classList.remove('responding');current=-1
+        button.classList.remove('responding');current=-1;player.visible=false
         ui.status.textContent=''
       }else button.style.setProperty('--remaining',1-ratio)
     }
@@ -138,9 +153,11 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
   function dispose(){
     if(disposed)return
     disposed=true
+    cat.playerStroke=false
     window.removeEventListener('keydown',keydown,true)
     ui.panel.remove()
     hero.root.visible=visible
+    if(canStroke){player.position.copy(startPos);player.rotation.y=startYaw}
     if(cat.start===started)cats.cancel(cat)
   }
   ui.buttons.forEach((button,i)=>button.onclick=()=>act(i))
@@ -157,6 +174,6 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
     if(ray.intersectObjects(targets,true).length)press()
   }
   hero.root.visible=false
-  frame(1);press()
+  frame(1);if(!pendingPet)press()
   return {update,press,dispose}
 }

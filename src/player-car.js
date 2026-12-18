@@ -2,6 +2,7 @@ import * as T from 'three'
 import {joint,part} from './avatar-mesh.js'
 import {upper,fore} from './avatar-student.js'
 import {solveLeg} from './cycling.js'
+import {speeds} from './motion.js'
 
 const {lerp,clamp}=T.MathUtils,{sin,cos,PI}=Math
 const sides=[-1,1],radius=.296,axle=1.045,track=.704,driver=-.344
@@ -276,7 +277,6 @@ function cabin({block,line,add}){
     block(trim,x,1.272,.471,.338,.224,.155,.071)
     block(0xe6bb85,x,1.272,.433,.282,.193,.109,.051)
     for(const y of [.729,.788,.847])block(0xc79466,x,y,.359+(y-.835)*.121,.282,.006,.005)
-    block(rubber,driver+s*.115,.338,-.593,.091,.124,.024,.01,[-.27,0,0])
     for(const cx of [s*.612,s*.158]){
       line(alloy,[cx,.832,-.54],[cx,.832,-.517],.05,.05,24)
       line(ink,[cx,.832,-.517],[cx,.832,-.512],.043,.043,24)
@@ -380,6 +380,14 @@ export function playerCar(hero){
   signal.name='TurnSignal';signal.visible=false
   const steer=joint(car,'SteeringWheel',driver,.964,-.321)
   part(steer,'mini:steering',steering)
+  const normal=new T.Vector3(),point=new T.Vector3()
+  for(const limb of limbs){
+    const pedal=joint(car,limb.s>0?'Accelerator':'BrakePedal',driver+limb.s*.115,.338,-.593)
+    part(pedal,'mini:pedal',({block})=>block(rubber,0,0,0,.091,.124,.024,.01))
+    limb.pedal=pedal
+    limb.hand.userData.rim={point:new T.Vector3(),rotation:new T.Quaternion()}
+    limb.foot.userData.contact={point:new T.Vector3(),rotation:new T.Quaternion()}
+  }
   const needle=joint(car,'Speedometer',driver,.96,-.534)
   part(needle,'mini:needle',({block})=>block(gold,0,.033,0,.005,.072,.005),lamps)
   const wheels=[]
@@ -390,17 +398,26 @@ export function playerCar(hero){
     wheels.push({s,front,pivot,rim})
   }
 
-  let door=false,override=null,previous=-1,pitch=0,roll=0
+  const feedback=root.userData.carFeedback={brake:0,gas:0,reverse:0,door:0}
+  let door=false,override=null,previous=-1,pitch=0,roll=0,lastSpeed=0
+  function toSeat(p){return p.multiply(car.scale).applyQuaternion(car.quaternion).add(car.position).sub(frame.position)}
   function update(t,speed,distance,turn=0,night=0,braking=false,options={}){
+    const hasDriver=car.visible&&body.quaternion.equals(applied)
     const dt=previous<0?1/60:clamp(t-previous,0,.12),signed=options.signedSpeed??speed
-    previous=t
+    const acceleration=previous<0||dt<.0001?0:clamp((signed-lastSpeed)/(dt*speeds.car.accel),-1,1)
+    previous=t;lastSpeed=signed
     if(options.door!=null)door=options.door
     if(Math.abs(signed)>.15)door=false
-    const opening=door||car.userData.enterUntil>t&&Math.abs(signed)<.15
-    hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,opening?-1.11:0,9,dt)
+    const transit=root.userData.transit
+    const boarding=!door&&transit?.mode==='car'&&t<transit.start+transit.duration&&Math.abs(signed)<.15
+    feedback.door=boarding?transit.door:T.MathUtils.damp(feedback.door,door?1:0,10,dt)
+    hinge.rotation.y=-1.11*feedback.door
     reverse.visible=signed<-.06
+    feedback.brake=T.MathUtils.damp(feedback.brake,braking?1:0,13,dt)
+    feedback.gas=T.MathUtils.damp(feedback.gas,braking?0:clamp(Math.abs(options.throttle??acceleration),0,1),10,dt)
+    feedback.reverse=T.MathUtils.damp(feedback.reverse,reverse.visible?1:0,5,dt)
     const moving=clamp(Math.abs(speed)/4,0,1)
-    pitch=T.MathUtils.damp(pitch,braking?-.049*moving*Math.sign(signed):0,8,dt)
+    pitch=T.MathUtils.damp(pitch,braking?-.049*moving*Math.sign(signed):.022*acceleration,8,dt)
     roll=T.MathUtils.damp(roll,-.032*turn*moving,6,dt)
     car.rotation.set(pitch,0,roll)
     car.position.y=Math.sin(distance*4.3)*.012*moving*clamp(options.roughness??.13,0,1)
@@ -408,7 +425,9 @@ export function playerCar(hero){
     signal.position.x=turn>0?-.57:.57
     brake.visible=braking
     car.visible=effects.visible=true
-    for(const {node,position,quaternion} of joints){
+    // A second steering sample can arrive without a fresh actor pose.
+    // Preserve the pose captured before the first steering correction.
+    if(!hasDriver)for(const {node,position,quaternion} of joints){
       position.copy(node.position);quaternion.copy(node.quaternion)
     }
     // Positive turn is positive local yaw (left), matching the bicycle.
@@ -426,13 +445,25 @@ export function playerCar(hero){
     lamps.color.setScalar(.22+1.1*light)
     pool.material.opacity=.39*light;pool.visible=light>.01
     pool.rotation.y=.085*input
-    frame.position.set(driver,0,.112)
+    frame.position.set(driver*car.scale.x,car.position.y+.565*(car.scale.y-1),.112*car.scale.z)
     body.position.set(0,.574,0)
-    body.rotation.set(.04+.005*sin(2*t),.034*input,0)
+    body.rotation.set(.04+.005*sin(2*t)+pitch-.062*feedback.brake,.034*input-.19*feedback.reverse,roll*.63)
     applied.copy(body.quaternion)
-    head.rotation.set(-.036,.22*input+.021*sin(t),-.022*input)
+    head.rotation.set(-.036,.22*input+.021*sin(t)-.84*feedback.reverse,-.022*input)
     for(const limb of limbs){
       const {leg,knee,foot,angles}=limb
+      const {pedal,s}=limb,push=s>0?feedback.gas:feedback.brake
+      pedal.rotation.x=-.27+.075*push;pedal.position.z=-.593-.016*push
+      const rim=limb.hand.userData.rim,pad=foot.userData.contact
+      rim.point.copy(toSeat(point.set(s*gripRadius,0,0).applyQuaternion(steer.quaternion).add(steer.position)))
+      rim.rotation.copy(car.quaternion).multiply(steer.quaternion)
+      pad.point.copy(toSeat(normal.set(0,0,.012).applyQuaternion(pedal.quaternion).add(pedal.position)))
+      pad.rotation.setFromAxisAngle(normal.set(1,0,0),PI/2+pedal.rotation.x).premultiply(car.quaternion)
+      if(limb.s>0){
+        const brake=feedback.brake,gas=feedback.gas
+        solveLeg(.22+.014*brake,.572+.028*gas-.032*brake,.31+.136*gas+.055*brake,angles)
+        leg.position.x=.114-.084*brake
+      }
       leg.position.set(leg.position.x,.584,0)
       leg.rotation.x=angles.hip;knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
       grasp(limb,body,frame,steer)
@@ -441,7 +472,9 @@ export function playerCar(hero){
   function hide(){
     if(!car.visible)return
     car.visible=effects.visible=false
-    hinge.rotation.y=0;door=false;previous=-1;pitch=roll=0
+    hinge.rotation.y=0;door=false;previous=-1;pitch=roll=lastSpeed=0
+    feedback.door=feedback.brake=feedback.reverse=feedback.gas=0
+    limbs[1].leg.position.x=.114
     car.rotation.set(0,0,0);car.position.y=0
     // A newer walk, bicycle or seated animation already owns the skeleton.
     if(!body.quaternion.equals(applied))return

@@ -1,6 +1,7 @@
 """blender --background --factory-startup --python-exit-code 1 --python tools/avatar.py"""
 import json
 import subprocess
+import sys
 from math import sin, cos, pi, sqrt, acos, atan2, exp
 from pathlib import Path
 
@@ -8,7 +9,9 @@ import bpy
 from mathutils import Vector, Quaternion
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'renders/deep'
+sys.path.insert(0,str(ROOT/'tools'))
+toon='--toon' in sys.argv
+OUT = ROOT / ('renders/toon' if toon else 'renders/character')
 OUT.mkdir(exist_ok=True, parents=True)
 parts = json.loads(subprocess.check_output(['node', str(ROOT / 'tools/avatar-parts.mjs')], cwd=ROOT))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -54,6 +57,9 @@ bpy.ops.object.mode_set(mode='EDIT')
 
 def bone(name, parent, a, b):
     item = armature.edit_bones.new(name)
+    if toon:
+        def shoulder(p):return (p[0]*.91 if abs(p[0])>.19 else p[0],p[1],p[2])
+        a,b=shoulder(a),shoulder(b)
     item.head, item.tail = xyz(*a), xyz(*b)
     if parent:
         item.parent = armature.edit_bones[parent]
@@ -65,6 +71,10 @@ bone('Chest', 'Spine', (0,1.19,0), (0,1.428,0))
 bone('Neck', 'Chest', (0,1.428,0), (0,1.545,-.019))
 bone('Skull', 'Neck', (0,1.545,-.019), (0,1.737,-.019))
 bone('Hair', 'Skull', (0,1.662,.079), (0,1.49,.106))
+if toon:
+    bone('JawControl','Skull',(0,1.602,-.012),(0,1.526,-.09))
+    for side,label in [(-1,'L'),(1,'R')]:
+        bone('Eye'+label,'Skull',(side*.025,1.624,-.07),(side*.025,1.65,-.07))
 bone('Pack', 'Chest', (0,1.335,.142), (0,1.049,.166))
 bone('Hem', 'Spine', (0,1.046,0), (0,.929,0))
 SIDES = ((-1,'L'), (1,'R'))
@@ -252,27 +262,51 @@ def build(female):
     return m.finish('StudentF' if female else 'StudentM')
 
 
-male,female = build(False),build(True)
+from tailor import assemble,reference_sheets
+if toon:
+    from toon import assemble
+    if '--sculpt' in sys.argv:
+        from portrait import portrait
+        for sex in ('M','F'):portrait(globals(),sex)
+        for keys in bpy.data.shape_keys:
+            for block in keys.key_blocks[1:]:block.value=0
+        preview=ROOT/'test-output/sculpt-head.glb'
+        preview.parent.mkdir(parents=True,exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=str(preview),export_format='GLB',export_animations=False,
+            export_morph_normal=False,export_vertex_color='ACTIVE',export_try_sparse_sk=True)
+        sys.exit(0)
+male,female = [assemble(globals(),sex) for sex in ('M','F')]
+
+# Blender can initialize programmatically added keys at 1. Keep the neutral
+# mesh as the bind pose. Wardrobe, expressions and IK opt into each target.
+if toon:
+    for keys in bpy.data.shape_keys:
+        for block in keys.key_blocks[1:]:
+            block.value = 0.0
+    bpy.context.view_layer.update()
 
 # Each loop starts at right heel contact. Rotations are authored relative to
 # standing world axes, then changed into the rest basis of each edit bone.
 lengths = {'Idle':180,'Walk':30,'Jog':24,'Run':21,'Sprint':19,'Walk Start':15,'Walk Stop':17,
            'Turn':23,'Backward':34,'Strafe Left':30,'Strafe Right':30,'Jump':23,'Land':12,
            'Stairs Up':32,'Stairs Down':34,'Fall':26,'Get Up':38,'Ride':27,'Drive':90,'Swim':43,'Sit':48}
+lengths.update({'Slow Walk':39,'Fast Walk':28,'Hard Stop':18,'Turn Left':17,'Turn Right':17,'Turn Around L':26,'Turn Around R':26,
+                'Crouch':32,'Lie':58,'Tread':44,'Run Stop':15,'Mount':32,'Dismount':32})
 
 
 def pose(name, u):
     phi = 2*pi*u
     gait = {'Walk':0,'Jog':.5,'Run':.82,'Sprint':1}.get(name,0)
-    moving = name in ('Walk','Jog','Run','Sprint','Backward','Strafe Left','Strafe Right','Stairs Up','Stairs Down')
+    moving = name in ('Slow Walk','Fast Walk','Walk','Jog','Run','Sprint','Backward','Strafe Left','Strafe Right','Stairs Up','Stairs Down')
     lateral = (name=='Strafe Right')-(name=='Strafe Left')
     backward = -1 if name=='Backward' else 1
-    stride = cos(phi-.08)*backward if moving else 0
+    power={'Slow Walk':.68,'Fast Walk':1.14}.get(name,1)
+    stride = cos(phi-.08)*backward*power if moving else 0
     shift = sin(phi)*(1-.6*gait) if moving else 0
     breath = sin(2*phi) if name=='Idle' else 0
-    turn = sin(pi*u)**2 if name=='Turn' else 0
+    turn = sin(pi*u)**2*(-1 if name in ('Turn Right','Turn Around R') else 1)*(1.16 if 'Around' in name else .78) if name.startswith('Turn') else 0
     start = sin(pi*u) if name=='Walk Start' else 0
-    stop = sin(pi*u) if name=='Walk Stop' else 0
+    stop = sin(pi*u) if name=='Walk Stop' else (1.35 if name=='Run Stop' else 1.65)*sin(pi*u)**2 if name in ('Hard Stop','Run Stop') else 0
     air = sin(pi*u) if name=='Jump' else 0
     land = sin(pi*u)**2 if name=='Land' else 0
     fall = ease(u,0,.72) if name=='Fall' else 1-ease(u,.16,1) if name=='Get Up' else 0
@@ -280,38 +314,42 @@ def pose(name, u):
     sit = ease(u,0,.42)*(1-ease(u,.66,1)) if name=='Sit' else float(name=='Drive')
     ride, swim = float(name=='Ride'), float(name=='Swim')
     look = .31*sin(phi)*ease(cos(2*phi+.4),-.6,.6) if name=='Idle' else 0
-    sway = .029*shift+.016*sin(phi)*(name=='Idle')+.03*turn
-    h = .9+.003*breath-.057*start-.084*stop-.137*land-.336*sit-.68*fall-.118*push+.13*ride
+    crouch=sin(pi*u)**2 if name=='Crouch' else 0
+    lie=ease(u,0,.85) if name=='Lie' else 0
+    mount=ease(u if name=='Mount' else 1-u,.1,.88) if name in ('Mount','Dismount') else 0
+    tread=float(name=='Tread')
+    sway = .022*shift+.007*sin(phi)*(name=='Idle')-.021*turn
+    h = .905+.002*breath-.034*start-.055*stop-.108*land-.336*sit-.68*fall-.118*push+.13*ride-.43*crouch-.73*lie+.13*mount-.115*tread
     if moving:
-        h = .859-.032*cos(2*phi-.24)+gait*(-.016+.02*cos(2*phi)-.037*sin(2*phi))
+        h = .875-.022*cos(2*phi-.17)+gait*(-.008+.018*cos(2*phi)-.033*sin(2*phi))
     if swim:
         h = .79+.032*sin(2*phi)
-    pitch = -.052*moving-.221*gait-.158*start+.078*stop-.22*land-.12*air-.42*ride-.16*sit-.19*push
-    pelvis = .109*stride+.26*turn
-    shoulder = -.129*stride+.49*turn+.057*breath+.46*swim*cos(phi)
-    q = {'Pelvis':rot(-1.39*fall-1.39*swim,pelvis,.043*shift-.21*fall),
-         'Spine':rot(.43*pitch,.4*(shoulder-pelvis),-.045*shift),
-         'Chest':rot(.57*pitch+.011*breath,.6*(shoulder-pelvis),-.033*shift-.09*lateral),
+    pitch = -.035*moving-.292*gait-.158*start+.078*stop-.22*land-.12*air-.40*(ride+mount)-.16*sit-.19*push-.48*crouch
+    pelvis = .079*stride+.15*turn
+    shoulder = -.087*stride+.37*turn+.019*breath+.46*swim*cos(phi)
+    q = {'Pelvis':rot(-1.39*fall-1.39*swim+1.54*lie,pelvis,.021*shift-.21*fall),
+         'Spine':rot(.46*pitch,.4*(shoulder-pelvis),-.018*shift),
+         'Chest':rot(.54*pitch+.008*breath,.6*(shoulder-pelvis),-.012*shift-.035*lateral),
          'Neck':rot(-.42*pitch+.48*swim,-.45*shoulder),
-         'Skull':rot(-.42*pitch+.5*swim+.12*air+.016*breath,-.39*shoulder+look+.41*turn,.022*sin(phi)),
+         'Skull':rot(-.42*pitch+.5*swim+.12*air+.009*breath,-.39*shoulder+look+.38*turn,.006*sin(phi)),
          'Pack':rot((.021+.04*gait)*sin(2*phi-.72)*moving+.009*breath,.044*shift,-.025*stride),
          'Hair':rot(.025*breath+(.054+.087*gait)*sin(2*phi-1)*moving,.1*shift,-.025*stride),
          'Hem':rot(.023*stride,.052*stride,.021*shift)}
     for s,k in SIDES:
         cycle=(u+(.5 if s<0 else 0))%1
         swing=s*stride
-        reach = s*cos(phi-.19)*backward*moving
-        q[k+'Clavicle']=rot(.027*shift,-.048*stride,s*(.018*reach-.018*breath))
-        arm = -.112-.254*gait-(.39+.318*gait)*reach-.36*air*s+.69*ride+.55*sit+.39*push+.85*fall
-        bend = .217+.19*moving+.98*gait-.143*reach+.18*air+.74*sit+.39*ride+.87*push
-        flare = s*(.157+.064*gait+.08*air+.69*fall+.17*land+.07*abs(lateral))
+        reach = s*(cos(phi-.21)+.064*sin(2*phi-.3)*s)*backward*moving*power
+        q[k+'Clavicle']=rot(.01*shift,-.024*stride,s*(.008*reach-.006*breath))
+        arm = -.084-.22*gait-(.313+.485*gait)*reach-.36*air*s+.69*(ride+mount)+.55*sit+.39*push+.85*fall+.18*stop+.52*crouch
+        bend = .171+.116*moving+1.01*gait-.177*reach+.098*sin(phi-.55)*s*moving+.18*air+.74*sit+.39*ride+.87*push+.28*crouch
+        flare = s*(.082+.033*gait+.08*air+.69*fall+.17*land+.07*abs(lateral)+tread*(.91+.21*sin(phi)))
         if swim:
             arm,bend,flare = 2*pi*cycle,.66+.36*sin(phi)*s,s*.38
-        q[k+'Arm']=rot(arm,-s*(.045+.17*gait),flare)
+        q[k+'Arm']=rot(arm,-s*(.045+.09*gait),flare)
         q[k+'Forearm']=rot(bend,-s*.12,0)
         q[k+'Palm']=rot(-.06+.068*reach,0,-s*.035)
         for j in range(5):
-            q[k+'Digit'+str(j)]=rot(.02,0,-s*(.12+.28*gait+.43*ride+.24*sit+.025*reach))
+            q[k+'Digit'+str(j)]=rot(.02,0,-s*(.19+.71*gait+.55*ride+.24*sit+.025*reach))
         # Reference leg arcs for offline playback. Live terrain IK corrects the endpoints.
         stance=.532-.303*gait
         r=clamp((cycle-stance)/(1-stance))
@@ -329,8 +367,11 @@ def pose(name, u):
             distance*=.1
         down=h-.108-clearance-.16*abs(sin(foot))-.136*air-.046*s*air-.144*push
         distance+=.45*sit+.145*air*s
-        if ride:
-            down,distance=.58-.16*s*cos(phi),.118+.17*s*sin(phi)
+        if ride or mount:
+            down,distance=.557-.17*s*cos(phi),.08+.17*s*sin(phi)
+            if mount and s>0:down-=.26*sin(pi*mount)
+        if tread:down,distance=.61+.11*s*sin(phi),.23*s*cos(phi)
+        if turn:down-=.061*abs(turn)*ease(s*turn,-.3,.3)
         d=clamp(sqrt(down**2+distance**2),.032,.8009)
         hip=atan2(distance,down)+acos(clamp((d*d+.416**2-.385**2)/(.832*d),-1,1))
         knee=-acos(clamp((d*d-.416**2-.385**2)/(2*.416*.385),-1,1))
@@ -366,18 +407,49 @@ for name,length in lengths.items():
 rig.animation_data.action=bpy.data.actions['Walk']
 scene.frame_start,scene.frame_end=0,30
 scene.frame_set(0)
-bpy.ops.export_scene.gltf(filepath=str(ROOT/'src/avatar-campus.glb'),export_format='GLB',
+bpy.ops.export_scene.gltf(filepath=str(ROOT/('src/hero-toon.glb' if toon else 'src/character.glb')),export_format='GLB',
     export_animation_mode='ACTIONS',export_frame_range=False,export_frame_step=1,
     export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,
     export_morph_normal=False,export_morph_animation=False,export_vertex_color='ACTIVE',
-    export_skins=True,export_yup=True,export_texcoords=False)
+    export_skins=True,export_yup=True,export_texcoords=True,export_try_sparse_sk=True)
+# Attach the same textile maps to the editable project. The runtime shares the WebPs separately.
+for name,kind in [('Skin','skin'),('HairFiber','hair'),('Denim','denim'),('Pique','fabric'),('SportMesh','fabric'),('Canvas','fabric')]:
+    mat=bpy.data.materials[name]
+    tree=mat.node_tree;nodes=tree.nodes;shader=nodes['Principled BSDF']
+    shader.location=(480,0);nodes['Material Output'].location=(820,0)
+    vertex=next(n for n in nodes if n.type=='VERTEX_COLOR');vertex.location=(-420,410)
+    def tex(channel,y):
+        n=nodes.new('ShaderNodeTexImage');n.location=(-560,y)
+        n.image=bpy.data.images.load(str(ROOT/'src/textiles'/(kind+'-'+channel+'.webp')),check_existing=True)
+        if channel!='base':n.image.colorspace_settings.name='Non-Color'
+        if not n.image.packed_file:n.image.pack()
+        return n.outputs[0]
+    mix=nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;mix.location=(-90,330)
+    tree.links.new(vertex.outputs[0],mix.inputs[1]);tree.links.new(tex('base',140),mix.inputs[2])
+    split=nodes.new('ShaderNodeSeparateColor');split.location=(-155,-164)
+    tree.links.new(tex('orm',-180),split.inputs[0]);tree.links.new(split.outputs[1],shader.inputs['Roughness'])
+    ao=nodes.new('ShaderNodeMixRGB');ao.blend_type='MULTIPLY';ao.inputs[0].default_value=1;ao.location=(190,230)
+    tree.links.new(mix.outputs[0],ao.inputs[1]);tree.links.new(split.outputs[0],ao.inputs[2]);tree.links.new(ao.outputs[0],shader.inputs['Base Color'])
+    bump=nodes.new('ShaderNodeNormalMap');bump.location=(-100,-443);bump.inputs['Strength'].default_value=.11 if name=='Skin' else .45
+    tree.links.new(tex('normal',-512),bump.inputs['Color']);tree.links.new(bump.outputs[0],shader.inputs['Normal'])
 # Both body variants are bound to this one armature. Toggle their visibility for editing.
-female.hide_set(True)
-female.hide_render=True
+if not toon:reference_sheets(globals())
+else:
+    sheet=bpy.data.images.load(str(ROOT/'renders/character/reference/TOON.png'));sheet.pack()
+    board=bpy.data.objects.new('SHUNDE EXPLORER 03 TOON',None);scene.collection.objects.link(board)
+    board.empty_display_type='IMAGE';board.data=sheet;board.empty_display_size=1.194
+    board.rotation_euler=(pi/2,0,pi);board.location=(-.226,-.31,1.404);board.hide_render=True;board.hide_set(True)
+rig.animation_data.action=bpy.data.actions['Idle'];scene.frame_set(0)
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type=='VIEW_3D':
             area.spaces.active.region_3d.view_location=(0,0,.9)
             area.spaces.active.region_3d.view_distance=3
             area.spaces.active.shading.color_type='VERTEX'
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'avatar.blend'),compress=True)
+for sex in ['M','F']:
+    for o in scene.objects:
+        if o.type!='MESH':continue
+        names=['Face','Neckline','Brow','Gaze','Lids','Lips','Arms','Student','Jeans','Sneakers','Soles','Satchel','Zip','Watch','Cuff','Bottle']
+        hide=o.name not in [n+sex for n in names]+['Hair'+sex+'01' if toon else ('Hair00' if sex=='M' else 'Hair10')]
+        o.hide_set(hide);o.hide_render=hide
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT/('Student'+sex+'.blend')),compress=True)

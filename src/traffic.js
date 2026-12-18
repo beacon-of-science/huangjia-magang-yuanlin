@@ -3,6 +3,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {joint,part} from './avatar-mesh.js'
 import {crankAngle,crankRadius,hubHeight,legPose,hipY,hipZ,thigh,shin,wheelRadius,pedalX} from './cycling.js'
 import {pathTo,ground} from './layout.js'
+import {crowdStudent} from './avatar-runtime.js'
 
 // Map road, first/last centreline point, clearances from junctions, initial lap fraction.
 const routes=[
@@ -53,9 +54,9 @@ function rider(scene,i){
     const w=part(frame,'traffic-wheel-'+kind,draw=>wheel(draw,motor,r))
     w.position.set(0,r,side*.55);return w
   })
-  // Fixed body, helmet, backpack and vehicle share a single vertex-coloured mesh.
-  part(frame,'traffic-frame-'+kind+shirt,({line,block,egg})=>{
-    const shoulder=motor?.105:-.075,coat=motor?0x26a597:0xe5833c
+  const coat=motor?0x26a597:0xe5833c
+  const far=part(frame,'traffic-rider-'+kind+shirt,({line,block,egg})=>{
+    const shoulder=motor?.105:-.075
     line(shirt,[0,hip,z],[0,hip+.42,shoulder],.156,.134,10)
     line(skin,[0,hip+.41,shoulder],[0,hip+.51,shoulder-.03],.065)
     egg(ink,0,hip+.24,shoulder+.19,.155,.215,.105,[-.26,0,0])
@@ -77,6 +78,8 @@ function rider(scene,i){
         egg(white,side*.15,.285,-.115,.069,.055,.135)
       }
     }
+  })
+  part(frame,'traffic-frame-'+kind+shirt,({line,block,egg})=>{
     line(ink,[-.26,1.08,-.411],[.26,1.08,-.411],.024)
     line(ink,[0,r,-.55],[0,1.08,-.411],motor?.05:.022)
     line(ink,[0,r,.55],[0,.35,0],.022)
@@ -117,7 +120,18 @@ function rider(scene,i){
     foot.position.y=-shin
     return {leg,knee,foot,side,angles:{}}
   })
-  function pose(distance){
+  let riderSkin
+  const actor={id:i,style:i,look:0,carry:-1,riding:true,motor,speed:0,
+    appearance:{female:!!(i%2),hair:i>>1,layer:motor?3:4,lower:1,bag:0x244357,
+      skin:[0xe9b993,0xd8a682,0xf1c5ab][i%3],face:i,age:20+i%4,build:1,accessories:motor?['helmet']:[]}}
+  function pose(distance,t,range){
+    if(range<19&&!riderSkin){riderSkin=crowdStudent();if(riderSkin)frame.add(riderSkin.root)}
+    if(riderSkin){
+      riderSkin.root.visible=range<(riderSkin.root.visible?21:19)
+      far.visible=!riderSkin.root.visible
+      for(const l of legs)l.leg.visible=far.visible
+      if(riderSkin.root.visible){actor.range=range;actor.posePhase=crankAngle(distance);riderSkin.update(actor,t,shirt,range<8?0:1)}
+    }
     for(const w of wheels)w.rotation.x=-distance/r
     if(!crank)return
     const phase=crankAngle(distance);crank.rotation.x=-phase
@@ -155,7 +169,7 @@ export function traffic(scene,world){
     actors.length=0;nextScan=t+1;childCount=scene.children.length
     for(const obj of scene.children){
       if(obj.walkers)for(const person of obj.walkers)actors.push(person.root)
-      if(obj.children[0]?.name==='RiderFrame'||obj.name.startsWith('Parked_'))actors.push(obj)
+      if(obj.children[0]?.name==='RiderFrame'||obj.name.startsWith('Parked_')||obj.userData.namedId)actors.push(obj)
     }
   }
   // Sample the curved lane, including the turn, and retain the stop line between probes.
@@ -182,7 +196,7 @@ export function traffic(scene,world){
     const wet=weather===2||weather===4||weather===5||weather===7
     const rush=hour>=7&&hour<9||hour>=11.5&&hour<13||hour>=16.5&&hour<19
     const load=hour<6||hour>=23?.16:hour>=21?.42:rush?1:.87
-    const density=state.quiet||state.inside||!pos?0:trafficDensity*load*(wet?weather===2?.78:weather===7?.62:.47:1)
+    const density=state.quiet||state.inside||!pos||state.crowdDensity===0?0:trafficDensity*load*(wet?weather===2?.78:weather===7?.62:.47:1)
     const radius=[42,60,80,105][state.quality]??80
     if(density>0&&(t>=nextScan||childCount!==scene.children.length))scan(t)
     dt=Math.min(.1,Math.max(0,dt))
@@ -215,9 +229,7 @@ export function traffic(scene,world){
       root.position.set(s.x,ground(s.x,s.z),s.z);root.rotation.y=s.yaw
       if(entered)person.previous.copy(root.position)
       s.frame.rotation.z=T.MathUtils.damp(s.frame.rotation.z,s.toBend===0?.095*s.speed:0,7,dt)
-      if(entered||t>=s.nextPose){
-        s.pose(s.distance);s.nextPose=t+(dist2<400?0:dist2<1600?.065:.14)
-      }
+      s.pose(s.distance,t,Math.sqrt(dist2))
     }
   }
   return {people,update}

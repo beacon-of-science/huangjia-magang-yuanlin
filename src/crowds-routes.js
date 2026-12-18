@@ -2,9 +2,9 @@ import {entrance,galleryWalks,lanes,stadium,trackPoint} from './layout.js'
 
 // Activity targets for the busy 60 m catchment, excluding the original named actors.
 // Each row starts at a local campus minute. These are staging values, not attendance data.
-const periods=[[0,2],[330,8],[390,21],[450,51],[495,17],[590,41],[620,21],[700,57],
-  [780,13],[840,25],[990,56],[1110,33],[1200,19],[1290,14],[1350,5]]
-export const population=[112,224,448,896],limits=[24,49,82,144]
+const periods=[[0,1],[330,3],[390,9],[450,21],[495,8],[590,14],[620,8],[700,25],
+  [780,6],[840,10],[990,22],[1110,15],[1200,9],[1290,6],[1350,2]]
+export const population=[112,192,288,288],limits=[14,24,38,48]
 const districts=[
   ['class',[2,5,16,17,18,33,39,40]],['lab',[3,4,19,20,21,34]],['library',[1,35,36]],
   ['meal',[14,41]],['shop',[24]],['dorm',[8,9,11,12,13,15,26,27,28,29,30,31,32,43]],
@@ -40,11 +40,19 @@ export function demand(area,hour,quality,weather,density){
     case 'wetland':weight=.12;break
     case 'path':weight=.32;break
     case 'office':weight=.66;break
-    case 'lake':weight=evening?.86:.38;break
+    case 'lake':weight=evening?.48:.27;break
     case 'avenue':weight=.79;break
   }
   const rain=weather===2?.8:weather===7?.62:weather===4||weather===5?.35:1
-  return Math.min(limits[quality],Math.round(periods[i][1]*weight*rain*density*[.41,.81,1,1.87][quality]))
+  // Keep the overnight skeleton shift and meal peaks. Trim ordinary traffic
+  // by a fifth, easing into the evening decline between timetable changes.
+  let count=periods[i][1]
+  if(i>=10&&i<periods.length-1){
+    const [start,current]=periods[i],[end,next]=periods[i+1]
+    count=current+(next-current)*(m-start)/(end-start)
+  }
+  const load=i===0||i===1||i===14?1:lunch?.9:busy?.84:.8
+  return Math.max(0,Math.min(limits[quality],Math.round(count*load*weight*rain*density*[.65,.85,1,1][quality])))
 }
 
 // Split long surveyed edges so the camera only queries nearby spatial bins.

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
 import {prepareAvatar,student,gaitPhase,swimRootDepth} from '../src/people.js'
 import {wardrobe} from '../src/dorm.js'
+import {gaitSpeeds} from '../src/motion.js'
 
 const clips=await prepareAvatar()
 assert.equal(await prepareAvatar(),clips)
@@ -25,10 +27,11 @@ function fresh(){
 
 const contacts=new Map(),rates={}
 let drift=0,samples=0,penetration=0
-for(const speed of [1.7,2,4.5,6.2]){
+const {walk,brisk,jog,run,sprint}=gaitSpeeds
+for(const speed of [1.955,2.3,5.175,7.13,walk,brisk,run,sprint]){
   const cadence=60*gaitPhase(speed,speed)/Math.PI
   rates[speed]=+cadence.toFixed(2)
-  assert.ok(speed<=2?cadence>=105&&cadence<=135:speed<6?cadence>=155&&cadence<=185:cadence<210)
+  assert.ok(speed<=brisk?cadence>=105&&cadence<=140:speed<6?cadence>=155&&cadence<=180:cadence<195)
   for(const fps of [30,60,120]){
     fresh();contacts.clear()
     let n=0,flight=0
@@ -41,7 +44,7 @@ for(const speed of [1.7,2,4.5,6.2]){
       for(const f of feet){
         if(!f.planted){contacts.delete(f);continue}
         // Reconstruct the stationary contact from the actual skinned ankle transform.
-        const pivot=f.pitch>0?.088:-.198
+        const pivot=f.pitch>0?.085:-.195
         const local=new T.Vector3(0,-.108,pivot).applyQuaternion(f.restFoot.clone().invert())
         const contact=f.ankle.localToWorld(local)
         assert.ok(Math.abs(contact.y)<1e-5,'Unplanted support foot')
@@ -52,13 +55,13 @@ for(const speed of [1.7,2,4.5,6.2]){
         contacts.set(f,{contact,pivot,cycle:f.cycle})
       }
       if(fps===30){
-        const bottom=new T.Box3().setFromObject(male,true).min.y
+        const bottom=new T.Box3().setFromObject(node('SolesM'),true).min.y
         penetration=Math.max(penetration,-bottom)
         if(bottom>.005)flight++
       }
     }
     assert.ok(Math.abs(n-cadence/30)<1.1)
-    if(fps===30)assert.ok(speed>2?flight>3:flight===0)
+    if(fps===30)assert.ok(speed>brisk?flight>3:flight===0,JSON.stringify({speed,flight,penetration}))
   }
 }
 assert.ok(samples>250&&drift<.0001&&penetration<.002,JSON.stringify({samples,drift,penetration}))
@@ -84,7 +87,8 @@ for(const sex of [true,false]){
   face.userData.setGender(sex);clothes.wear(2);update(0,.1)
   assert.equal(female.visible,sex);assert.equal(male.visible,!sex)
   const colors=(sex?female:male).geometry.attributes.color,c=new T.Color()
-  assert.ok(Array.from({length:colors.count},(_,i)=>c.fromBufferAttribute(colors,i).getHex()).filter(v=>v===0xea7866).length>350)
+  const dye=(sex?female:male).material.color
+  assert.ok(Array.from({length:colors.count},(_,i)=>c.fromBufferAttribute(colors,i).multiply(dye).getHex()).filter(v=>v===0xea7866).length>350)
   root.position.y=-swimRootDepth
   for(let i=0;i<100;i++){
     update(1.4,1/60,{swim:true})
@@ -92,10 +96,41 @@ for(const sex of [true,false]){
     assert.ok(head.y>.04&&head.y<.25&&head.z<-.4)
   }
   root.position.y=0
-  update(0,.016,{forceRig:true});assert.ok(frame.visible&&!model.visible)
+  update(0,.016,{forceRig:true});assert.ok(frame.visible&&model.visible)
   update(0,.016);assert.ok(!frame.visible&&model.visible)
-  update(0,.016,{pose:'read'});assert.ok(frame.visible&&!model.visible)
-  hero.animate(t,0,6,true,0);assert.ok(frame.visible&&!model.visible)
+  update(0,.016,{pose:'read'});assert.ok(frame.visible&&model.visible)
+  hero.animate(t,0,6,true,0);assert.ok(frame.visible&&model.visible)
   assert.ok(at(root.getObjectByName('RightHand')).distanceTo(at(root.getObjectByName('RightGrip')))<1e-6)
 }
-console.log({clips:clips.length,rates,samples,drift,penetration})
+const checks=[]
+for(const clip of model.animations){
+  assert.ok(clip.validate()&&clip.duration>0)
+  const loop=['Walk','Fast Walk','Slow Walk','Idle','Jog','Run','Sprint','Ride','Swim','Stairs Up','Stairs Down','Backward','Strafe Left','Strafe Right'].includes(clip.name)
+  let error=0
+  for(const track of clip.tracks){
+    assert.ok(track.values.every(Number.isFinite))
+    if(loop){
+      const a=track.values,n=track.getValueSize(),last=a.length-n
+      const sign=n===4&&a[3]*a[last+3]<0?-1:1
+      for(let i=0;i<n;i++)error=Math.max(error,Math.abs(a[i]-sign*a[last+i]))
+    }
+  }
+  checks.push({name:clip.name,duration:clip.duration,tracks:clip.tracks.length,loop,endpointDelta:error})
+}
+for(const sex of ['M','F'])for(const a of node('Face'+sex).geometry.morphAttributes.position)assert(Math.max(...a.array.map(Math.abs))<.06)
+const measured={}
+for(const speed of [1,1.955,2.3,3.32,5.175,7.13,walk,brisk,jog,run,sprint]){
+  fresh();const events=[]
+  for(let n=0;n<60*14;n++){
+    root.position.z-=speed/60
+    update(speed,1/60,{onStep:side=>events.push({t,side})})
+  }
+  assert(events.length>16&&events.every((e,i)=>!i||events[i-1].side!==e.side))
+  const spm=60*(events.length-1)/(events.at(-1).t-events[0].t)
+  assert(Math.abs(spm-60*gaitPhase(speed,speed)/Math.PI)<1)
+  measured[speed]={spm,count:events.length}
+}
+const out=process.env.MOTION_OUT||'test-output/motion-qa'
+mkdirSync(out,{recursive:true})
+writeFileSync(out+'/gait.json',JSON.stringify({checks,rates,samples,drift,penetration,measured},null,2))
+console.log({clips:clips.length,rates,samples,drift,penetration,measured,openLoops:checks.filter(c=>c.endpointDelta>.001)})

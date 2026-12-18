@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {geometry} from './avatar-mesh.js'
 import {limits} from './crowds-routes.js'
+import {npcStudent} from './npc-motion.js'
+import {ground} from './layout.js'
 
 const white=0xffffff,ink=0x202934,hair=[0x251e27,0x362b29,0x161a25,0x4d302b]
 const skin=[0xf1bb90,0xd69364,0xffd2ad,0xe1a47a]
@@ -10,23 +12,22 @@ const bags=[0x335860,0x873939,0xedc18b,0x263452,0x5c4556,0x68754d]
 const parasols=[0xe2b760,0x1d706c,0x395897,0xa93945,0xb2cfde,0x51465b]
 const sides=[-1,1]
 function portrait(index){
+  const female=index%2,cut=index>>1
   const c=skin[index%4],h=hair[(index*3)%4]
   return ({egg,line,block})=>{
     line(c,[0,-.054,0],[0,.073,0],.054)
     egg(c,0,.129,-.009,.102+index%3*.005,.138,.11)
-    egg(h,0,.188,.014,.12,.111,.125)
+    egg(h,0,.188,.014,.12,.096+.006*(cut%4),.125)
     egg(h,0,.132,.066,.112,.116,.079)
     for(const s of sides){
       egg(c,s*.104,.121,0,.017,.03,.019)
       egg(ink,s*.04,.134,-.11,.009,.011,.006)
       if(index===2||index===5)block(ink,s*.043,.135,-.113,.077,.038,.009)
-      if(index===6)egg(ink,s*.12,.127,0,.024,.051,.049)
-      if(index===3)egg(h,s*.103,.15,.035,.046,.115,.055)
+      if(female&&cut>=3)egg(h,s*.103,.114,.035,.036,.133,.055)
     }
-    if(index===1||index===5)egg(h,0,.034,.086,.118,.191,.065)
-    if(index===2)egg(h,0,.11,.172,.055,.162,.052,[-.48,0,0])
-    if(index===4){egg(0xe9bf86,0,.232,0,.131,.077,.136);egg(0xe9bf86,0,.202,-.107,.124,.014,.099)}
-    if(index===7)block(0xc6e8ee,0,.08,-.104,.164,.083,.04,.014)
+    if(female&&cut>=3)egg(h,0,.04,.092,.119,cut===3?.145:.225,.064)
+    if(female&&cut<2)egg(h,0,cut?.025:.125,.17,.055,.16,.052,[-.42,0,0])
+    if(female&&cut===2)egg(h,0,.212,.126,.078,.078,.071)
     egg(c,0,.104,-.116,.013,.017,.014)
   }
 }
@@ -56,11 +57,57 @@ function accessory(id){
   }
 }
 
+// Never edit shared wardrobe materials during an arrival. Both colour and
+// depth use the same coverage rule as the instanced pedestrians.
+function pooledStudent(){
+  const skin=npcStudent()
+  if(!skin)return
+  const casters=[],variants=new WeakMap(),coverage={value:1}
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  function dither(shader){
+    shader.uniforms.arrival=coverage
+    shader.fragmentShader='uniform float arrival;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>=arrival) discard;`)
+  }
+  depth.onBeforeCompile=dither
+  skin.root.traverse(o=>{if(o.isSkinnedMesh||o.isMesh&&/^Features[MF]$/.test(o.name))casters.push(o)})
+  const originals=new Map()
+  function update(p,tint){
+    for(const [mesh,material] of originals){mesh.material=material;mesh.customDepthMaterial=undefined}
+    originals.clear()
+    skin.update(p,p.poseTime,tint,p.detail,skin.root,ground)
+    coverage.value=p.alpha
+    for(const mesh of casters){
+      mesh.castShadow=mesh.visible;mesh.receiveShadow=true
+      if(!mesh.visible||p.alpha===1)continue
+      const src=mesh.material
+      if(!variants.has(src)){
+        const mat=src.clone()
+        mat.customProgramCacheKey=()=>src.customProgramCacheKey()+'-arrival'
+        mat.onBeforeCompile=(shader,r)=>{src.onBeforeCompile(shader,r);dither(shader)}
+        variants.set(src,mat)
+      }
+      originals.set(mesh,src);mesh.material=variants.get(src);mesh.customDepthMaterial=depth
+    }
+  }
+  return {root:skin.root,update}
+}
+
 // One instance stream per part, with stable owner IDs for occlusion measurements.
 export function crowdModel(group){
+  const available=[],assigned=new Map()
+  const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere()
+  let hasView=false
+  // The last main view includes the actual follow-camera offset. Leave a
+  // generous margin for turns and never drop a visible actor or its shadow.
+  group.captureView=camera=>{
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    hasView=true
+  }
   const batches=[],dummy=new T.Object3D(),base=new T.Matrix4(),upper=new T.Matrix4(),limb=new T.Matrix4()
   const color=new T.Color(),material=new T.MeshLambertMaterial({vertexColors:true})
-  material.onBeforeCompile=shader=>{
+  const depth=new T.MeshDepthMaterial()
+  depth.onBeforeCompile=material.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float arrival; varying float coverage;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       coverage=arrival;`)
     shader.fragmentShader='varying float coverage;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
@@ -75,10 +122,11 @@ export function crowdModel(group){
     const mesh=new T.InstancedMesh(geo,material,capacity)
     mesh.name='Crowd_'+name;mesh.owners=new Uint16Array(capacity);mesh.count=0
     mesh.boundingSphere=new T.Sphere()
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.receiveShadow=true
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.castShadow=mesh.receiveShadow=true
+    mesh.customDepthMaterial=depth
     group.add(mesh);batches.push(mesh);return mesh
   }
-  const heads=Array.from({length:8},(_,i)=>batch('head'+i,portrait(i)))
+  const heads=Array.from({length:12},(_,i)=>batch('head'+i,portrait(i)))
   const shirt=batch('shirt',garment),bag=batch('pack',pack),umbrella=batch('umbrella',shade)
   const coat=batch('coat',({loft,block})=>{
     loft(0xf7fbff,[[-.25,.213,.157],[-.06,.181,.14],[.25,.159,.126],[.42,.19,.112]],10,.8)
@@ -92,12 +140,10 @@ export function crowdModel(group){
   const shoe=batch('shoe',({egg,block})=>{egg(white,0,-.035,-.044,.066,.056,.129);block(ink,0,-.081,-.04,.129,.021,.239)},true)
   const items=Array.from({length:4},(_,i)=>batch('carry'+i,accessory(i)))
   const distant=batch('distant',({line,egg})=>{
-    line(white,[0,.74,0],[0,1.25,0],.17,.143);egg(0xffd2af,0,1.42,0,.116,.16,.113)
-    egg(ink,0,1.49,.015,.123,.111,.126)
+    line(white,[0,.74,0],[0,1.25,0],.17,.143)
     for(const s of sides)line(white,[s*.155,1.19,0],[s*.218,.77,-.066],.035,.062)
   })
   const stride=batch('stride',({line,block})=>{line(white,[0,.026,0],[0,-.763,0],.049,.085);block(ink,0,-.787,-.046,.119,.084,.208)},true)
-  const shadow=batch('shadow',({egg})=>egg(0x313c42,0,.019,0,.266,.012,.19))
   function transform(parent,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1){
     dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'YXZ');dummy.scale.set(sx,sy,sz);dummy.updateMatrix()
     if(parent)dummy.matrix.premultiply(parent)
@@ -113,35 +159,56 @@ export function crowdModel(group){
   function draw(p,quality){
     actor=p
     const {id,root,posePhase:phase,speed,style,kind,carry,look,lean,umbrella:wet}=p
-    const {x,y,z}=root.position,scale=p.height,width=p.width
+    const {x,y,z}=root.position,scale=p.height,width=p.width,cut=style%12
     const active=Math.min(1,speed/.85),run=Math.max(0,Math.min(1,(speed-1.8)/1.15))
     const swing=Math.sin(phase)*active,clock=p.poseTime+id*5.1
     const pants=trousers[style%trousers.length],tone=skin[style%4],lab=kind==='lab'&&id%3!==0
     const tint=lab?white:tops[(style>>3)%tops.length],dress=!lab&&kind!=='sport'&&style%9===1
+    const pack=kind!=='sport'&&style%5?bags[(style>>4)%bags.length]:null
     base.copy(transform(null,x,y+.17*Math.abs(lean),z,0,root.rotation.y,lean,width,scale,width))
-    if(!p.down&&p.range<25)put(shadow,base)
     if(wet&&!p.down)put(umbrella,base,parasols[id%parasols.length])
-    if(p.range>[21,31,40,49][quality]){
+    if(p.skinned){
+      const rig=assigned.get(p)??available.pop()??pooledStudent()
+      if(rig){
+        if(!rig.root.parent)group.add(rig.root)
+        assigned.set(p,rig)
+        const model=rig.root
+        model.visible=true;model.userData.actorId=id;model.userData.coverage=p.alpha
+        model.position.copy(root.position);model.rotation.set(0,root.rotation.y,0)
+        model.scale.set(width*.97,scale*.95,width*.97)
+        p.appearance??={female:!!(cut%2),hair:cut>>1,face:style%23,skin:tone,bag:pack,
+          layer:lab?5:kind==='sport'?4:[1,2,3,6,0,0][style%6],lower:dress?3:kind==='sport'?2:style%2,
+          accessories:cut===2||cut===5?['glasses','watch']:['watch']}
+        if(!p.down&&p.alpha===1||p.range<8)p.detail=p.range<(p.detail===0?9:8)?0:1
+        rig.update(p,tint)
+        if(carry>=0&&!p.seat&&!p.down)put(items[carry],base)
+        return
+      }
+    }
+    p.distant=p.range>[21,31,40,49][quality]+(p.distant?-1:1)
+    if(p.distant&&!p.seat){
       put(distant,base,tint)
+      put(heads[cut],transform(base,0,1.31,0))
+      if(pack)put(bag,transform(base,0,.84,0),pack)
       for(const side of sides)put(stride,transform(base,side*.08,.834,0,side*swing*.4),pants)
       return
     }
-    const hip=.84-.024*active*Math.cos(phase*2)+.004*Math.sin(clock*2.6)
+    const hip=p.seat?.47/scale+.075:.84-.024*active*Math.cos(phase*2)+.004*Math.sin(clock*2.6)
     upper.copy(transform(base,0,hip,0,-.04-.16*run,-swing*.105,.036*active*Math.cos(phase)))
     put(shirt,upper,tint)
     if(lab)put(coat,upper)
     if(dress)put(skirt,upper,pants)
-    if(kind!=='sport'&&style%5)put(bag,upper,bags[(style>>4)%bags.length])
-    put(heads[style%8],transform(upper,0,.47,-.006,carry===0?-.34:.026*Math.sin(clock),look+.102*Math.sin(clock*.86)))
-    if(carry>=0)put(items[carry],base)
+    if(pack)put(bag,upper,pack)
+    put(heads[cut],transform(upper,0,.47,-.006,carry===0?-.34:.026*Math.sin(clock),look+.102*Math.sin(clock*.86)))
+    if(carry>=0&&!p.seat)put(items[carry],base)
     for(const side of sides){
       const wave=side*swing,bend=.08+Math.max(0,-side*Math.cos(phase))*active*(.62+run*.64)
-      limb.copy(transform(base,side*.082,hip,0,wave*(.395+.23*run)+bend*.38))
+      limb.copy(transform(base,side*.082,hip,0,p.seat?1.51:wave*(.395+.23*run)+bend*.38))
       put(thigh,limb,pants)
-      limb.copy(transform(limb,0,-.4,0,-bend))
+      limb.copy(transform(limb,0,-.4,0,p.seat?-1.51:-bend))
       put(shin,limb,dress||kind==='sport'?tone:pants)
       put(shoe,transform(limb,0,-.345,0,.47*bend-wave*.29),style%3?white:0x544858)
-      const holds=side===1?wet||carry===3:carry>=0
+      const holds=p.seat||(side===1?wet||carry===3:carry>=0)
       const gesture=p.chat&&!holds?Math.max(0,Math.sin(clock*1.8))*.84:0
       limb.copy(transform(upper,side*.174,.38,0,holds?.18:-wave*.41,0,side*.116))
       put(sleeve,limb,tint)
@@ -149,7 +216,20 @@ export function crowdModel(group){
       put(arm,transform(limb,0,-.245,0,angle,-side*.22),lab?tint:tone)
     }
   }
-  return function render(people,quality){
+  return function render(people,quality,freeCamera=false){
+    const range=[14,18,21,26][quality]
+    for(const p of people){
+      const near=p.root.visible&&p.range<range+(p.skinned?1.5:-.6)
+      if(near&&hasView&&!freeCamera&&!p.down&&p.range>9){
+        bounds.center.copy(p.root.position);bounds.center.y+=.91
+        bounds.radius=p.skinned?3.25:2.45
+        p.skinned=frustum.intersectsSphere(bounds)
+      }else p.skinned=near
+      if(!p.skinned&&assigned.has(p)){
+        const rig=assigned.get(p)
+        rig.root.visible=false;available.push(rig);assigned.delete(p)
+      }
+    }
     for(const mesh of batches){mesh.count=0;mesh.boundingSphere.makeEmpty()}
     for(const p of people)if(p.root.visible)draw(p,quality)
     for(const mesh of batches){

@@ -1,7 +1,25 @@
-import {MathUtils} from 'three'
+import {MathUtils,Quaternion} from 'three'
 import {part} from './avatar-mesh.js'
 
 const {sin,cos}=Math,{clamp,smoothstep}=MathUtils
+const tracks=new WeakMap(),rotation=new Quaternion()
+
+// Sample only the authored joint involved. A full mixer pass would overwrite
+// the contact solution and the handoff between the two vehicle poses.
+export function poseRotation(model,name,joint,u){
+  if(!model?.animations?.length)return null
+  let cache=tracks.get(model)
+  if(!cache){cache=new Map();tracks.set(model,cache)}
+  const key=name+'/'+joint
+  if(!cache.has(key)){
+    const clip=model.animations.find(c=>c.name===name)
+    const track=clip?.tracks.find(t=>t.name===joint+'.quaternion')
+    cache.set(key,track?{sample:track.createInterpolant(),duration:clip.duration}:null)
+  }
+  const item=cache.get(key)
+  if(!item)return null
+  return rotation.fromArray(item.sample.evaluate(item.duration*clamp(u,0,1))).normalize()
+}
 const drawings={
   Phone({block}){
     block(0x162730,0,0,0,.079,.157,.014,.006)
@@ -44,6 +62,11 @@ export function poseArms(body){
     switch(id){
       case 'sit':return wrist(.18*s,.014,-.38,false)
       case 'crouch':return wrist(.18*s,.24,-.46,false)
+      case 'stroke':
+        if(!right)return wrist(-.295,.29,-.35,false)
+        target.set(.185,.444*(support?.size??1)+.009*sin(t*5),-.525+.036*cos(t*5))
+        reach(limb,target,1.25)
+        return false
       case 'lie':arm.rotation.set(-.065,0,s*.39);elbow.rotation.x=.12;break
       case 'stretch':arm.rotation.set(.18,0,s*(2.8+.08*sin(t*2)));elbow.rotation.x=.22;break
       case 'yawn':if(right)return wrist(.028,.632,-.17);break
@@ -59,6 +82,10 @@ export function poseArms(body){
           elbow.rotation.x=1.21+.14*cos(t*5.7)
           arm.rotateY(-1.17)
         }
+        break
+      case 'chat':
+        arm.rotation.set(.12+.16*beat*s,0,s*(.17+.05*cos(t*4)))
+        elbow.rotation.x=.81+.32*sin(t*3.6+s)
         break
       case 'peace':
         if(right){

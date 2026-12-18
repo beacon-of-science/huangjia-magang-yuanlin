@@ -32,6 +32,7 @@ import {lanes,segmentDistance,gateway,ground,screenWall,onLakeSteps,entrance,wal
 import {lotCars,setParkingContacts} from './north-parking.js'
 import {fleetContacts} from './fleet-contacts.js'
 import {fleetVisuals} from './fleet-models.js'
+import {boarding,bicycleFeedback} from './vehicle-transit.js'
 
 const cells=new Map(),cell=(x,z)=>x*10000+z
 for(const lane of lanes)for(let i=1;i<lane.points.length;i++){
@@ -108,6 +109,7 @@ function readPositions(known){
 }
 
 export function parking(scene,root,world){
+  const cycling=bicycleFeedback(root)
   const parked=new Map(),fleet=new Map(),contacts=fleetContacts(world),visuals=fleetVisuals(scene,root)
   const inventory=new Map(Object.keys(labels).map(mode=>[mode,vehicle(mode,mode,{personal:true})]))
   if(world)for(const v of roadsideFleet())inventory.set(v.id,v)
@@ -137,10 +139,34 @@ export function parking(scene,root,world){
   if(world)setParkingContacts(contacts.blocked)
   visuals.update(root.position)
   globalThis.addEventListener?.('pagehide',save)
-  const bicycle=root.getObjectByName('Bicycle'),counter=new T.Vector3(),inverse=new T.Quaternion()
-  const bones=['RiderFrame','Torso','Head',...['Left','Right'].flatMap(s=>['Shoulder','Elbow','Hip','Knee','Foot'].map(n=>s+n))].map(n=>root.getObjectByName(n)).filter(Boolean)
+  const models={bike:root.getObjectByName('Bicycle'),scooter:root.getObjectByName('CampusScooter'),
+    board:root.getObjectByName('Skateboard'),car:root.getObjectByName('PlayerCar')}
+  const hinge=root.getObjectByName('DriverDoor'),up=new T.Vector3(0,1,0)
+  const helmet=root.getObjectByName('RidingHelmet'),portrait=root.getObjectByName('Portrait')
+  function fitHelmet(mode,phase){
+    if(!helmet||!helmet.parent.isBone)return
+    const worn=(mode==='board'||mode==='scooter')&&portrait.userData.helmet!==0&&phase>.045
+    root.userData.helmet=helmet.visible=worn
+    const lift=worn?1-T.MathUtils.smoothstep(phase,.045,.22):0
+    helmet.position.y=-.008+.1*lift;helmet.rotation.x=-.21*lift
+  }
+  let releasing=null
+  function cancel(){
+    if(transition){
+      const node=models[transition.mode]
+      if(node){node.position.x=node.position.z=0}
+      if(transition.mode==='car'&&hinge)hinge.rotation.y=0
+      fitHelmet(transition.to,1)
+      if(releasing){
+        models.car.visible=false;models.car.position.y=0
+        if(fleet.has(releasing.id))visuals.park(releasing)
+        releasing=null;visuals.update(root.position)
+      }
+    }
+    transition=root.userData.transit=null
+  }
   function drop(pos,yaw=heading){
-    transition=null
+    cancel();cycling.reset()
     if(!active)return true
     const v=active
     // After an impact the centre may already be inside a wall. Start at the
@@ -174,50 +200,47 @@ export function parking(scene,root,world){
     if(!id&&next&&!active&&!contacts.freeAt(pos.x,pos.z,yaw,next,next))return false
     const step=active&&contacts.exit(active,pos,yaw,next)
     if(active&&(!step||!contacts.freeAt(pos.x,pos.z,yaw,active)))return to==='walk'&&drop(pos,yaw)
-    const before=pos.clone()
+    cancel();cycling.reset()
+    const before=pos.clone(),previous=active
     if(active)park(active,pos.x,pos.z,yaw,true)
     if(step)pos.copy(step)
     if(next){
       if(id){pos.set(next.x,ground(next.x,next.z),next.z);yaw=next.yaw}
       next.mount={x:pos.x,z:pos.z,yaw};next.approach=before.clone()
       take(next);next.yaw=yaw
-      if(next.mode==='car'){
-        const car=root.getObjectByName('PlayerCar')
-        if(car)car.userData.enterUntil=id?t+.38:0
-      }
     }
     active=next;heading=yaw
-    const offset=before.sub(pos).applyAxisAngle(new T.Vector3(0,1,0),yaw)
-    transition={start:t,offset,bones:bones.map(b=>({b,p:b.position.clone(),q:b.quaternion.clone()}))}
+    const offset=before.sub(pos).applyAxisAngle(up,yaw)
+    transition=root.userData.transit=boarding(root,from,to,offset,yaw,t,next||previous,!id&&!!next)
+    // Keep collision and persistence authoritative while the detailed door is
+    // still moving. Return it to the parked batch only when the latch closes.
+    if(from==='car'&&!next&&models.car?.visible){releasing=previous;visuals.remove(previous)}
     visuals.update(pos);save();return true
   }
-  function animate(t,yaw){
+  function busy(t){return !!transition&&t<transition.start+transition.duration}
+  function animate(t,yaw,input){
     heading=yaw??-root.rotation.y
     if(active&&t-previousSave>2){previousSave=t;save()}
     visuals.update(root.position)
+    if(active?.mode==='bike')cycling.update(t,input)
     if(!transition)return
-    const mix=1-T.MathUtils.smoothstep(t-transition.start,0,.48)
-    for(const {b,p,q} of transition.bones){
-      b.position.lerp(p,mix);b.quaternion.slerp(q,mix)
-      if(b.name==='RiderFrame'){
-        b.position.addScaledVector(transition.offset,mix)
-        // The bicycle lives under the rider's frame. Keep the wheels at the
-        // rack while the rider shifts sideways into the saddle.
-        if(active?.mode==='bike'&&bicycle){
-          counter.copy(transition.offset).applyQuaternion(inverse.copy(b.quaternion).invert())
-          bicycle.position.copy(counter).multiplyScalar(-mix)
-        }
-      }
+    if(!transition.advance(t))return cancel()
+    const {mode,anchor,door,entering}=transition,node=models[mode]
+    fitHelmet(mode,transition.phase)
+    if(node&&(entering||releasing)){
+      node.position.x=anchor.x;node.position.z=anchor.z
+      if(releasing){node.visible=true;node.position.y=anchor.y}
+      if(mode==='car'&&hinge)hinge.rotation.y=-1.11*door
     }
-    if(!mix)transition=null
   }
   function dispose(){
+    cancel();cycling.reset()
     globalThis.removeEventListener?.('pagehide',save)
     contacts.dispose();visuals.dispose()
     if(world)setParkingContacts(null)
   }
-  return {parked,fleet,get active(){return active},change,animate,nearest:contacts.nearest,save,dispose,drop,
+  return {parked,fleet,get active(){return active},change,animate,busy,nearest:contacts.nearest,save,dispose,drop,
     fits:(x,z,yaw)=>contacts.freeAt(x,z,yaw,active??inventory.get('car')),
     // Older callers disperse after change. Atomic swaps already picked a clear spot.
-    disperse:()=>!!active,cancel(){transition=null}}
+    disperse:()=>!!active,cancel}
 }

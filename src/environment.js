@@ -10,6 +10,7 @@ const rates=[0,1,5,15],qualities=['低','中','高','极高']
 const channels={ambient:'环境音',footsteps:'脚步声',motor:'交通工具',rain:'雨声与雷声',music:'背景音乐',effects:'交互音效'}
 const defaults={ambient:.58,footsteps:.72,motor:.54,rain:.62,music:.24,effects:.7}
 const prefsKey='smu:environment:1'
+const densityLevels=[0,.15,.48,1,1.35,1.8]
 const unit=(value,fallback)=>Number.isFinite(value)?Math.min(1,Math.max(0,value)):fallback
 const validQuality=q=>Number.isInteger(q)&&q>=0&&q<qualities.length
 
@@ -24,15 +25,17 @@ export function initEnvironment(state,small=false){
   if(state.syncClock)advanceTime(state,0)
   if(!Number.isInteger(state.weather)||!weatherPresets[state.weather])state.weather=0
   for(const key of ['wind','rain','fog'])state[key]=unit(state[key],weatherPresets[state.weather][key])
-  for(const key of ['crowdDensity','trafficDensity'])state[key]=unit(state[key],1)
+  const crowd=state.crowdDensity??prefs?.crowdDensity
+  state.crowdDensity=Number.isFinite(crowd)?Math.max(0,Math.min(1.8,crowd)):1
+  state.trafficDensity=unit(state.trafficDensity,1)
   state.quiet=state.quiet===true
   const volumes={}
   for(const key of Object.keys(channels))volumes[key]=unit(state.volumes?.[key],unit(prefs?.volumes?.[key],defaults[key]))
   state.volumes=volumes
   return state
 }
-function save({quality,volumes}){
-  try{localStorage.setItem(prefsKey,JSON.stringify({quality,volumes}))}catch{}
+function save({quality,volumes,crowdDensity}){
+  try{localStorage.setItem(prefsKey,JSON.stringify({quality,volumes,crowdDensity}))}catch{}
 }
 export function advanceTime(state,dt){
   if(state.syncClock){
@@ -68,7 +71,8 @@ export function environmentPanel({state,panel,cmd,close,audio,onChange}){
     </section>
     <section hidden>
       ${toggle('quiet','安静校园（无人无车）')}
-      ${slider('crowdDensity','人流密度')}${slider('trafficDensity','车流密度')}
+      <label class="actorStyle">人流密度<select id="env-crowdDensity">${['无人校园','极少','较少','自然','热闹','高峰'].map((name,i)=>`<option value="${densityLevels[i]}">${name}</option>`).join('')}</select></label>
+      ${slider('trafficDensity','车流密度')}
       <h3>画质</h3>${buttons('envQuality',qualities)}
     </section>
     <section hidden>
@@ -95,7 +99,7 @@ export function environmentPanel({state,panel,cmd,close,audio,onChange}){
   tab(0)
   function changed(key){
     if(key==='hour'||key==='timeScale')state.syncClock=false
-    if(key==='quality'||key==='volumes')save(state)
+    if(key==='quality'||key==='volumes'||key==='crowdDensity')save(state)
     if(key==='weather'||key==='rain'){
       const button=document.querySelector('#weather')
       if(button){
@@ -113,6 +117,8 @@ export function environmentPanel({state,panel,cmd,close,audio,onChange}){
   const weather=choices('sky',i=>{setWeather(state,i);changed('weather');close()},weatherIcons)
   const quiet=get('env-quiet'),sound=get('env-sound'),sync=get('env-syncClock')
   const season=get('env-season')
+  const density=get('env-crowdDensity')
+  density.onchange=()=>{state.crowdDensity=Number(density.value);changed('crowdDensity')}
   season.value=state.season
   season.onchange=()=>{state.season=Number(season.value);changed('season')}
   sync.onchange=()=>{state.syncClock=sync.checked;changed('syncClock')}
@@ -137,6 +143,8 @@ export function environmentPanel({state,panel,cmd,close,audio,onChange}){
   let clockTimer
   root.closest('dialog')?.addEventListener('close',()=>clearTimeout(clockTimer),{once:true})
   function refresh(){
+    density.disabled=state.quiet
+    density.value=String(densityLevels.reduce((a,b)=>Math.abs(b-state.crowdDensity)<Math.abs(a-state.crowdDensity)?b:a))
     clearTimeout(clockTimer)
     sync.checked=state.syncClock
     if(state.syncClock){
@@ -337,7 +345,7 @@ export function soundscape(state={}){
     }
     if(state.quiet||!state.crowdDensity||night||t<nextCampus)return
     nextCampus=t+2.7+Math.random()*3.1
-    const people=state.crowdDensity
+    const people=Math.min(1,state.crowdDensity)
     const diningRoom=state.inside?.site?.type==='food'
     const hall=diningRoom?'ambient':state.inside?null:spatial('ambient',closest(p,dining,65),65)
     if(hall){

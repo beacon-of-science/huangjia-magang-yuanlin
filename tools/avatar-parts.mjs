@@ -2,6 +2,7 @@
 // Run by avatar.py over stdout, without a temporary interchange file.
 import {Group} from 'three'
 import {makeStudent} from '../src/avatar-student.js'
+import {hairStyles} from '../src/hair-styles.js'
 
 const {body,limbs,face}=makeStudent(new Group(),0xfffbef,0x22475b,true,0)
 function data({geometry:g}){
@@ -10,4 +11,4 @@ function data({geometry:g}){
 }
 const male=data(face),shirt=data(body.children.find(o=>o.isMesh))
 face.userData.setGender(true)
-process.stdout.write(JSON.stringify({male,female:data(face),shirt,shoe:data(limbs[0].foot.children[0])}))
+process.stdout.write(JSON.stringify({hairStyles,male,female:data(face),shirt,shoe:data(limbs[0].foot.children[0])}))

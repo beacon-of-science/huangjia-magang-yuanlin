@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {student} from './people.js'
+import {ambientPerson} from './named-actors.js'
+import {gaitPhase} from './avatar-gait.js'
 import {ground} from './layout.js'
 import {footprint} from './placement.js'
 
@@ -39,25 +40,31 @@ export function guardPosts(k){
 export function patrol(scene){
   const routes=patrolRoutes
   const guards=routes.map(([a,b],i)=>{
-    const guard=student(scene,0x28537b,0x172a3a,false,2)
-    guard.root.visible=false;guard.root.name='NightPatrol'+i
-    const band=new T.Mesh(new T.CylinderGeometry(.202,.193,.095,16),new T.MeshBasicMaterial({color:0xe3ed89}))
-    band.scale.z=.75;band.position.y=.24;guard.root.getObjectByName('Torso').add(band)
+    const guard=ambientPerson(scene,'NightPatrol'+i,i,0x28537b,true)
+    guard.root.visible=false;guard.floor=ground
+    const band=new T.Mesh(new T.CylinderGeometry(.066,.064,.071,16),new T.MeshStandardMaterial({color:0xe3ed89,emissive:0x393a18}))
+    band.position.y=.18;band.name='PatrolBand'
     const cone=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0xfff2ba,transparent:true,opacity:.43,depthWrite:false}))
-    cone.rotation.x=-Math.PI/2;cone.position.set(-.3,.055,-1.74);cone.scale.set(.52,1.12,1);guard.root.add(cone)
-    return {...guard,a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),cone}
+    cone.name='PatrolBeam';cone.rotation.x=-Math.PI/2;cone.position.set(-.3,.055,-1.74);cone.scale.set(.52,1.12,1);guard.root.add(cone)
+    return Object.assign(guard,{a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),cone,band})
   })
   function update(t,state){
     const night=state.hour>=19||state.hour<6
     for(const [i,g] of guards.entries()){
       const {a,b,len,root}=g,phase=(t*1.21/len+i*.53)%2,u=phase<1?phase:2-phase
       const x=night?a[0]+u*(b[0]-a[0]):posts[i]?.x,z=night?a[1]+u*(b[1]-a[1]):posts[i]?.z+1.83
-      root.visible=!state.quiet&&state.crowdDensity!==0&&!state.aerial&&(night||i<posts.length)&&Math.hypot(state.pos.x-x,state.pos.z-z)<65
+      const range=Math.hypot(state.pos.x-x,state.pos.z-z),wasVisible=root.visible
+      root.visible=!state.quiet&&state.crowdDensity!==0&&!state.aerial&&(night||i<posts.length)&&range<65
       if(!root.visible)continue
       root.position.set(x,ground(x,z),z)
-      root.rotation.y=night?Math.atan2(a[0]-b[0],a[1]-b[1])+(phase>1?Math.PI:0):Math.PI
+      const yaw=night?Math.atan2(a[0]-b[0],a[1]-b[1])+(phase>1?Math.PI:0):Math.PI
+      const dt=t-g.last,turn=yaw-root.rotation.y
+      root.rotation.y=wasVisible&&dt>0&&dt<.25?root.rotation.y+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*8):yaw
+      g.last=t
       g.cone.visible=night;g.cone.position.x=-.29+.12*Math.sin(t*2)
-      g.animate(t,t*5.59,night?1.21:0,false,0,false,state.raining)
+      g.phase=gaitPhase(t*1.21,1.21)+i*1.73;g.speed=night?1.21:0
+      g.pose(t,night?'patrol':'guard',range,state.raining)
+      if(g.model&&!g.band.parent)g.model.skin.getObjectByName('LArm').add(g.band)
     }
   }
   return {guards,update}

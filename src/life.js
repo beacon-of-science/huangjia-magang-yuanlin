@@ -69,7 +69,7 @@ export function campusLife(scene,world){
     let playerHit=null
     people.forEach((s,i)=>{
       const density=(s.riding?state.trafficDensity:state.crowdDensity)??1
-      if(state.quiet||((i*17+3)%37)/37>=density){s.root.visible=false;return}
+      if(state.quiet||state.crowdDensity===0||((i*17+3)%37)/37>=density){s.root.visible=false;return}
       if(!s.root.visible&&t<s.nextCheck)return
       if(s.reaction){
         if(s.reaction.update(t,dt)){
@@ -115,6 +115,7 @@ export function campusLife(scene,world){
         s.animate(t,phase+i,s.speed,s.riding,0,false,state.raining??[2,4,5,7].includes(state.weather))
         s.nextPose=t+(distance>40?.125:.065)
       }
+      s.detail(t,distance,false,s.riding,s.riding?phase+i:undefined)
     })
     return playerHit
   }

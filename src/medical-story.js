@@ -88,6 +88,21 @@ export function encounters({state,panel,cmd,close,start}){
   function cat(cat,pet){
     const id='care'+cat.id,stage=get(id)||0
     const choices=[['pet','陪它玩一会儿',pet]]
+    const stamp='fieldCat'+cat.id
+    const count=()=>Array.from({length:8},(_,i)=>get('fieldCat'+i)).filter(Boolean).length
+    const record=()=>{
+      const known=get(stamp),note=known?`上次在${cat.place}见过它。`:`在${cat.place}发现了${cat.name}。`
+      const options=['亲人','慢热','贪玩','安静','好奇','爱跟人','警觉','活泼'].filter(s=>s!==cat.home.trait)
+      const traits=[options[(cat.id+2)%7],options[(cat.id+5)%7]]
+      traits.splice((cat.id+1)%3,0,cat.home.trait)
+      show('校猫观察册 · '+count()+'/8',say('志愿者',note+`它是一只${cat.home.coat}。你还记得它档案里的性格吗？`),traits.map((trait,i)=>['trait'+i,trait,()=>{
+        if(trait!==cat.home.trait)return show('再观察一下',say('志愿者',`档案里写的是「${cat.home.trait}」。再试一次吧。`),[['retry','重新记录',record],['watch','陪它玩',pet]])
+        set(stamp);const n=count()
+        const next=Array.from({length:8},(_,i)=>state.fieldCats?.[(i+cat.id+1)%8]).find(other=>other&&!get('fieldCat'+other.id))
+        show(n===8?'校猫观察员 · 全部集齐':`校猫观察册 · ${n}/8`,say('志愿者',`${cat.name}的档案已确认。`+(next?`下一站去${next.place}找${next.name}，它的性格是「${next.home.trait}」。`:'八份档案都齐了，记得常回来看看。')),[['visit','陪它玩',pet],['leave','收好观察册',close]])
+      }]),'NotebookPen')
+    }
+    if(stage!==2)choices.push(['field',`观察册 ${count()}/8${get(stamp)?' · 已记录':''}`,record])
     if(stage===1)choices.push(['rescue','和志愿者一起接猫',()=>show('校猫档案 · '+cat.name,say('志愿者','这只是我们跟踪的未绝育校猫。外出箱已经放好了，它好像认得你的声音。'),[
       ['call','蹲下来轻轻叫它',()=>{set(id+'At',state.hour);set(id,2);reply('志愿者',`${cat.name}自己钻进了外出箱。合作动物医院会安排检查和绝育，等兽医确认恢复后，我们会送它回来。`)}],['wait','等它自己靠近',pet]] )])
     if(stage===2)choices.splice(0,1,['check','问问恢复情况',()=>reply('志愿者','它在医院休养。换个时段再来，我们约在原地见。')])

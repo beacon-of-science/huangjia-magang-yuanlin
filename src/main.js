@@ -1,4 +1,10 @@
 import './style.css'
+import {namedCampus} from './named-campus.js'
+import {characterShadows} from './character-shadows.js'
+import {prepareCharacterLighting} from './avatar-runtime.js'
+import {sanitize} from './character-editor.js'
+import {fields} from './character-look.js'
+import {cuts,migrateHair} from './hair-styles.js'
 import * as T from 'three'
 import { Capsule } from 'three/addons/math/Capsule.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -45,8 +51,8 @@ import { studyDesk } from './study.js'
 import {labSideDoors,deckHeight,onDeck,linksFrom} from './teaching-access.js'
 import {guideByKey} from './guide.js'
 import {blackSwans} from './black-swans.js'
-import {campusCats} from './campus-cats.js'
-import {wetlandHerd} from './wetland-herd.js'
+import {campusCats,prepareCats} from './campus-cats.js'
+import {wetlandHerd,prepareHerd} from './wetland-herd.js'
 import {memories} from './encounters.js'
 import {fitnessSession} from './fitness.js'
 import {basketballSession} from './basketball.js'
@@ -68,7 +74,7 @@ async function boot(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.075,330)
   const sky=atmosphere(scene,small),k=kit(scene)
   prepareFleet(k)
-  await Promise.all([architecture(k),prepareAvatar()])
+  await Promise.all([architecture(k),prepareAvatar(),prepareHerd(),prepareCats()])
   buildRooftops(k)
   const exercisePoint=buildExercise(k)
   const trees=garden(k),boatUpdate=rowingBoat(scene,k)
@@ -81,14 +87,33 @@ async function boot(){
   const hero=student(scene,0xfffbef,0x22475b,true)
   const car=playerCar(hero),ride=boardScooter(hero),head=hero.root.getObjectByName('Head')
   const memory=memories()
+  migrateHair(memory)
   const clothes=wardrobe(hero.root,memory),meal=dining(hero)
-  function gender(female){memory.set('female',female);hero.root.getObjectByName('Portrait').userData.setGender(female)}
+  const lookData=hero.root.getObjectByName('Portrait').userData
+  function gender(female){memory.set('female',female);lookData.setGender(female)}
   gender(!!memory.get('female'))
+  const look=()=>sanitize(lookData,!!memory.get('female'))
+  const stored=Object.fromEntries(Object.keys(fields).map(k=>[k,memory.get(k)]))
+  Object.assign(lookData,sanitize(stored,!!memory.get('female')))
+  function applyLook(next){
+    const outfit=sanitize(next,!!memory.get('female'))
+    for(const [key,value] of Object.entries(outfit)){lookData[key]=value;memory.set(key,value)}
+    clothes.wear(0)
+  }
+  function wear(index){lookData.tint=0;memory.set('tint',0);clothes.wear(index)}
+  function hair(style){
+    if(!Number.isInteger(style)||style<0||style>=cuts[+!!memory.get('female')].length)return
+    hero.root.getObjectByName('Portrait').userData.hair=style;memory.set('hair',style)
+  }
+  function dress(key,value){
+    if(!['layer','lower'].includes(key)||!Number.isInteger(value)||value<0||value>(key==='layer'?7:4))return
+    hero.root.getObjectByName('Portrait').userData[key]=value;memory.set(key,value)
+  }
   const guide=student(scene,0x74aaa6,0x335964),auntie=shopKeeper(scene)
   let host=guide
   guide.root.removeFromParent();auntie.root.removeFromParent()
   const crowd=campusLife(scene,world),security=patrol(scene),residents=indoorLife(),riders=traffic(scene,world)
-  const students=crowds(scene,world),actors=[...students.people,...riders.people]
+  const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
   const track=fieldView('track')
   const volunteers=[['dragon',41.8,-469,'龙舟队在喊你'],['race',track.x+1,track.z,'短跑检录'],['student',-2,32,'学生队招新']].map(([id,x,z,label],i)=>{
     const npc=student(scene,[0xed7446,0x52a1c7,0xf2bc49][i],0x345976,false,i+2)
@@ -100,6 +125,7 @@ async function boot(){
   const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
     hour:10.5,weather:0,night:0,boat:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
   initEnvironment(state,small)
+  state.fieldCats=cats.cats
   try{state.wish=localStorage.getItem('smu:wish')?.slice(0,40)||''}catch{state.wish=''}
   if(state.wish)setWishText(scene,state.wish)
   function hangWish(text){
@@ -108,8 +134,12 @@ async function boot(){
   }
   const capsule=new Capsule(vec(0,0,0),vec(0,0,0),.335),keys=new Set(),stick=document.querySelector('#stick')
   let pitch=0,camDist=5.5,t=0,phase=0,vertical=0,lift=0,heading=0,joyX=0,joyZ=0,dusk=0
-  let prev=performance.now(),drag,controlId,lastHud=-1,cycleDistance=0,eyeFloor=0
+  let prev=performance.now(),drag,controlId,lastHud=-1,cycleDistance=0,pedalDistance=0,eyeFloor=0
   const previousPos=vec(0,0,0)
+  const physicsStep=1/120,fromStep=vec(),simulation=vec()
+  let residue=0,stepSpeed=0,interpolate=false
+  const walkPose={onStep:()=>state.footContact=true}
+  let drawFloor=null,drawWalk=false
   const bumper=new Capsule(vec(),vec(),.91)
   let lastMoving=0,runDistance=0,session,restore
   function fitsCar(x,z,yaw){
@@ -234,6 +264,7 @@ async function boot(){
     renderer.setSize(innerWidth,innerHeight,false)
   }
   function clear(){
+    residue=stepSpeed=0;interpolate=drawWalk=false
     lastMoving=0;motion.reset();state.brake=false;state.speed=0
     keys.clear();joyX=joyZ=0;drag=controlId=null;stick.firstElementChild.style.transform='';vel.setScalar(0)
   }
@@ -384,9 +415,12 @@ async function boot(){
     clear();wheel.open()
   }
   const lens=photography({renderer,camera,scene,state,hero,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
-    npcs:()=>[students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
+    npcs:()=>[...named.people,students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
+  const named=namedCampus({scene,world,state,hero,camera,lens,clear})
+  const shadows=characterShadows({renderer,scene,state,hero,floorAt})
+  for(const person of named.people)shadows.register(person)
   const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites})
-  const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,start,rest,climb,eat,sit,wear:clothes.wear,rooftop,rooftops,freePlay,cats:cats.cats,
+  const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,cats:cats.cats,
     takeSeat(site,room,id){
       if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
       if(state.inside?.site!==site||state.inside.room!==room)enter(site,room)
@@ -482,8 +516,7 @@ async function boot(){
   stick.onpointerdown=e=>{controlId=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)}
   stick.onpointermove=moveStick
   stick.onlostpointercapture=()=>{controlId=null;joyX=joyZ=0;stick.firstElementChild.style.transform=''}
-  function walk(dt){
-    wallImpact=0
+  function walk(dt,draw=true){
     if(state.rest){
       if(joyX||joyZ)getUp()
       else{hero.animate(t,phase,0,false,0,false,false,false,null,{pose:state.pose,support:state.support});return 0}
@@ -501,9 +534,11 @@ async function boot(){
       pitch=clamp(pitch+(key('KeyS')-key('KeyW'))*dt,-.16,1.1)
       return 0
     }
-    const boost=state.run||key('ShiftLeft')||key('ShiftRight')
+    const boarding=garage.busy(t)
+    const boost=!boarding&&(state.run||key('ShiftLeft')||key('ShiftRight'))
     const driving=state.mode==='car',motor=driving||state.mode==='scooter',board=state.mode==='board'
-    const xInput=key('KeyD')-key('KeyA')+joyX,zInput=key('KeyS')-key('KeyW')+joyZ
+    const xInput=boarding?0:key('KeyD')-key('KeyA')+joyX,zInput=boarding?0:key('KeyS')-key('KeyW')+joyZ
+    const throttle=Math.min(1,motor?Math.abs(zInput):Math.hypot(xInput,zInput))
     if(xInput||zInput)state.pose=null
     state.surface=state.swim?'water':surfaceAt(state,sites)
     const strafe=state.first||state.shoulder||(!boost&&zInput>=0&&!!(xInput||zInput))
@@ -531,6 +566,7 @@ async function boot(){
       const moving=Math.hypot(pos.x-a,pos.z-b)/dt
       if(moving<speed*.2)motion.reset()
       pos.y=waterLevel+(state.swim?-swimRootDepth:.074)+.018*Math.sin(t*2.5);phase+=dt*(.56+moving*1.06)
+      if(!draw)return moving
       if(state.swim)hero.animate(t,phase,moving,false,0,false,false,false,null,{swim:true})
       else hero.animate(t,phase,moving,false,0,true)
       return moving
@@ -570,26 +606,46 @@ async function boot(){
     const moving=Math.min(speed,distance/dt)
     if(state.mode!=='walk'){
       cycleDistance+=signed<0?-distance:distance
+      if(state.bike&&throttle&&!braking)pedalDistance+=distance
       if(moving<speed*.35)motion.reset()
-    }else if(!lift)phase+=gaitPhase(moving*dt,moving,stair)
+    }else if(!lift)phase+=gaitPhase(distance,moving,stair)
     lastMoving=moving
     if(state.mode==='walk'&&!state.inside&&moving>4.6&&!memory.get('ran')){
       runDistance+=distance;if(runDistance>6)memory.set('ran')
     }
     const forward=(vel.x*Math.sin(heading)-vel.z*Math.cos(heading))/(speed||1)
     const lateral=(vel.x*Math.cos(heading)+vel.z*Math.sin(heading))/(speed||1)
-    hero.animate(t,state.bike?crankAngle(cycleDistance):phase,driving?0:moving,state.bike,lift,false,state.mode==='walk'&&!state.inside&&!state.deck?.gallery&&isRaining(state),driving,stair?floorSample:null,
-      state.mode==='walk'?{pose:state.pose,vertical,forward,lateral,forceRig:state.handsBusy||state.eating,support:state.support,onStep:()=>state.footContact=true}:null)
+    if(!draw)return moving
+    if(state.mode==='walk'){
+      drawWalk=true;drawFloor=floorSample
+      walkPose.pose=state.pose;walkPose.vertical=vertical;walkPose.forward=forward;walkPose.lateral=lateral
+      walkPose.forceRig=state.handsBusy||state.eating;walkPose.support=state.support
+    }else hero.animate(t,state.bike?crankAngle(pedalDistance):phase,driving?0:moving,state.bike,lift,false,false,driving,floorSample,null)
     if(moving>.12)state.driverDoor=false
     if(motor||board){
-      const settings={signedSpeed:Math.sign(signed)*moving,door:state.driverDoor,lights:state.headlights,roughness:state.surface==='grass'?.94:state.surface==='stone'?.35:.11}
+      const settings={throttle,signedSpeed:Math.sign(signed)*moving,door:state.driverDoor,lights:state.headlights,roughness:state.surface==='grass'?.94:state.surface==='stone'?.35:.11}
       if(driving)car.update(t,moving,cycleDistance,steering,state.night,braking,settings)
       else ride.update(state.mode,t,moving,cycleDistance,steering,state.night,braking,settings)
     }
-    garage.animate(t,heading)
+    garage.animate(t,heading,{throttle,distance:cycleDistance,speed:moving,braking})
     return moving
   }
-  let shoulderOffset=0,cameraBoost=0,orbitRange=5.5
+  // Resolve collisions on the authoritative position. Render only the last pair of samples.
+  function advance(dt){
+    wallImpact=0
+    if(state.fall||state.rest||state.seat||state.lookout){residue=0;interpolate=drawWalk=false;return walk(dt)}
+    residue=Math.min(residue+dt,physicsStep*10)
+    const count=Math.floor(residue/physicsStep)
+    for(let i=0;i<count;i++){
+      drawWalk=false
+      fromStep.copy(pos);residue-=physicsStep
+      stepSpeed=walk(physicsStep,i===count-1)
+      interpolate=true
+    }
+    return stepSpeed
+  }
+  let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
+  const lag=vec()
   function follow(dt){
     const driving=state.mode==='car'
     head.visible=!(driving&&state.first)
@@ -628,7 +684,8 @@ async function boot(){
     cameraBoost=T.MathUtils.damp(cameraBoost,state.cameraMotion?T.MathUtils.smoothstep(state.speed||0,2.4,driving?16:8):0,4,dt)
     const shoulder=state.shoulder&&!side&&!state.first&&state.mode==='walk'&&!state.swim&&!state.boat
     shoulderOffset=T.MathUtils.damp(shoulderOffset,shoulder?.46:0,8,dt)
-    const distance=side?clamp(camDist*.65,2.7,6)*Math.max(1,1.06/camera.aspect):camDist*(shoulder?.69:1)+(driving?2:state.bike?.8:0)+cameraBoost*(driving?1.35:.33)
+    vehicleOffset=T.MathUtils.damp(vehicleOffset,driving?2:state.bike?.8:0,7,dt)
+    const distance=side?clamp(camDist*.65,2.7,6)*Math.max(1,1.06/camera.aspect):camDist*(shoulder?.69:1)+vehicleOffset+cameraBoost*(driving?1.35:.33)
     const fov=state.lookout?clamp(camDist*13,30,78):side?38:(camera.aspect<.83?68:state.first||state.inside?64:54)+cameraBoost*(driving?9:4)
     if(fov!==camera.fov){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.rotation.set(-tilt,-yaw,0,'YXZ')
@@ -642,6 +699,8 @@ async function boot(){
       return
     }
     ray.origin.set(pos.x,eyeFloor+lift*.34+(side?.92:1.49),pos.z)
+    lag.lerp(vel,1-Math.exp(-dt*9))
+    if(!side&&state.cameraMotion)ray.origin.addScaledVector(lag,driving?-.013:-.025)
     if(shoulderOffset>.01){
       ray.direction.set(Math.cos(yaw),0,Math.sin(yaw))
       const wall=(state.inside?.world||world).rayIntersect(ray)
@@ -651,12 +710,12 @@ async function boot(){
     if(state.inside&&ray.direction.y>0){ray.direction.y=Math.min(ray.direction.y,.54);ray.direction.normalize()}
     const hit=(state.inside?.world||world).rayIntersect(ray)
     let d=hit?Math.min(distance,Math.max(.15,hit.distance-.2)):distance
-    if(state.inside){
-      // Keep the near plane away from door jambs when orbiting round a corner.
+    if(state.inside||hit||orbitRange<distance-.05){
+      // Check the edges of the near plane around door jambs and outside corners.
       const dx=.12*Math.cos(yaw),dz=.12*Math.sin(yaw),x=ray.origin.x,z=ray.origin.z
       for(const s of [-1,1]){
         ray.origin.x=x+s*dx;ray.origin.z=z+s*dz
-        const edge=state.inside.world.rayIntersect(ray)
+        const edge=(state.inside?.world||world).rayIntersect(ray)
         if(edge)d=Math.min(d,Math.max(.15,edge.distance-.18))
       }
       ray.origin.x=x;ray.origin.z=z
@@ -690,6 +749,7 @@ async function boot(){
       if(d<radius&&d<nearest){nearest=d;state.near={label,act}}
     }
     const h=state.inside,story=ui.story
+    named.offer(offer)
     if(state.deck){
       for(const exit of state.deck.gallery.exits){
         const site=sites[exit.site]
@@ -812,6 +872,7 @@ async function boot(){
     plants(t,dt,state)
     if(!state.inside)nature(t,dt,state)
     state.crowdFocus=lens.active||aerial.active?camera.position:null
+    shadows.update(t,camera)
     if(aerial.active){
       const solar=12-Math.abs(state.hour-12)
       dusk=clamp((8-solar)/1.55,0,1);state.night=clamp((6.1-solar)/1.3,0,1)
@@ -830,8 +891,14 @@ async function boot(){
     }
     previousPos.copy(pos)
     state.footContact??=false
-    const speed=state.speed=walk(dt)
+    const speed=state.speed=advance(dt)
     clothes.update()
+    if(drawWalk&&state.mode==='walk'&&!state.fall&&!state.boat&&!state.swim){
+      simulation.copy(pos)
+      if(interpolate)pos.lerpVectors(fromStep,simulation,residue/physicsStep)
+      hero.animate(t,phase,speed,false,lift,false,!state.inside&&!state.deck?.gallery&&state.raining,false,drawFloor,walkPose)
+      pos.copy(simulation)
+    }
     ui.commerce.tick(t,dt,hero)
     if(state.eating&&(t>=state.finishMeal||speed>.1))clearMeal()
     meal.update(t,state)
@@ -854,7 +921,7 @@ async function boot(){
       for(const npc of volunteers){
         const p=npc.root.position
         npc.root.visible=!state.quiet&&state.crowdDensity>0&&!state.boat&&p.distanceToSquared(pos)<1600&&(ui.story.eligible(npc.id)||npc.id==='student'&&ui.story.eligible('patrol'))
-        if(npc.root.visible){npc.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z);npc.animate(t,0,0,false,0)}
+        if(npc.root.visible){npc.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z);npc.animate(t,0,0,false,0);npc.detail(t,p.distanceTo(pos))}
       }
     }
     if(!state.inside){swans.update(t,state);cats.update(t,state);herd.update(t,state);security.update(t,state)}
@@ -879,11 +946,20 @@ async function boot(){
       state.inside.tick(t,dt,state)
       residents.update(t,state)
     }else{sky(t,lens.active?camera.position:pos,dusk,state,heading);boatUpdate(state,heading,t,phase)}
+    named.update(t,dt,host)
     if(lens.active){ui.audio.step(t,0);lens.render(dt);return}
+    const blend=interpolate&&!state.fall&&fromStep.distanceToSquared(pos)<.09
+    if(blend){simulation.copy(pos);pos.lerpVectors(fromStep,simulation,residue/physicsStep)}
     follow(dt)
     if(t-lastHud>.047){proximity();ui.update(t,speed);lastHud=t}
     renderer.render(state.inside?.scene||scene,camera)
+    if(blend)pos.copy(simulation)
     if(!load.hidden)load.hidden=true
+  }
+  if(!state.inside){
+    sky(t,pos,dusk,state,heading)
+    await prepareCharacterLighting(renderer,camera,scene,hero)
+    prev=performance.now()
   }
   renderer.setAnimationLoop(frame)
 }

@@ -1,0 +1,197 @@
+import * as T from 'three'
+
+import {hairId,cuts} from './hair-styles.js'
+export {cuts}
+export const extras=['Glasses','Watch','Buds','Cap','Mask','Card','Badge','Scope','Book']
+export const fields={hair:0,hairTint:0,layer:0,outer:0,lower:0,shoe:0,bag:0,access:2,tint:0,pantsTint:0,helmet:1}
+export const colors=[0xfffbef,0x97d5ea,0xea7866,0x66ae94,0xffd575,0xaab39b,0x254942,0x635477,0x343d4b,0xc6b7a7,0xe7ebf1,0x26242b]
+export const backNames=['模板原配','深蓝双肩包','米色帆布包','斜挎包','无背包']
+export const layerNames=['模板原配','宽松 T 恤','白衬衫','连帽卫衣','速干运动衫','白大褂','Polo 衫','针织衫']
+export const lowerNames=['直筒牛仔裤','休闲长裤','短裤','长裙','运动长裤']
+export const jackets=['无外套','运动外套','牛仔外套','防晒衣','白大褂','学士服']
+export const shoes=['低帮运动鞋','帆布鞋','休闲鞋','跑鞋']
+export const hairColors=[0x211f22,0x382a23,0x603f30]
+const bottoms=['Jeans','Casual','Shorts','Pleats','Sport'],kicks=['Sneakers','CanvasShoe','Court','Runner']
+const outerLayers=[0,7,8,9,5,10],clothCache=new WeakMap()
+export const bodyScale=female=>female?.938:.999
+
+// Quantize only direct irradiance. Three still handles light colour, PCF, AO, fog and exposure.
+const sculpt=T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',`
+  float lightRamp = .11 + .25*smoothstep(.01,.24,dotNL) + .33*smoothstep(.29,.53,dotNL) + .29*smoothstep(.61,.92,dotNL);
+  vec3 irradiance = mix(dotNL, lightRamp, .73)*directLight.color;`)
+
+export function toonMaterial(mat){
+  if(mat.userData.styled)return mat
+  mat.userData.styled=true
+  const hair=mat.name==='HairFiber',skin=mat.name==='Skin',ink=mat.name.startsWith('Portrait')
+  mat.roughness=mat.name==='Cornea'?.26:hair?.69:ink?.81:skin?.79:.87
+  if(hair||skin){mat.normalMap=null;mat.roughnessMap=null;mat.aoMapIntensity=.22}
+  mat.customProgramCacheKey=()=>`sd-toon-${hair}-${skin}-${ink?mat.name:''}`
+  mat.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>',sculpt)
+      .replace('#include <opaque_fragment>',`
+        float rim = pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+        float lum = clamp(dot(outgoingLight, vec3(.2126,.7152,.0722)),0.,1.);
+        outgoingLight += diffuseColor.rgb*rim*${hair?'.55':skin?'.14':'.11'}*(.35+lum);
+        ${hair?`
+          float comb = 6.2831853 * (vMapUv.x + .016*sin(5.*vMapUv.y));
+          float filaments = .43*sin(33.*comb) + .29*sin(51.*comb) + .28*sin(84.*comb);
+          float gloss = exp(-pow(abs(vMapUv.y-.59-.07*cos(2.*comb))*6.,2.));
+          float lightness = smoothstep(-.2,.85,normal.y);
+          outgoingLight *= 1.+.084*filaments;
+          outgoingLight += vec3(.071,.046,.040)*(.14+.86*lightness)*(.24+gloss)*(.82+.40*filaments)*(1.-rim)*clamp(lum*17.,.13,1.);
+        `:''}
+        ${ink?'outgoingLight = mix(outgoingLight, diffuseColor.rgb * clamp(.53 + .55 * dot(irradiance,vec3(.105)),.35,1.07),.49);':''}
+        #include <opaque_fragment>`)
+  }
+  return mat
+}
+
+// Cache material variants by the original material. Geometry and textures are never cloned for dye changes.
+function paint(o,hex,base=0xffffff){
+  o.userData.stock??=o.material.uuid
+  const src=o.stockMaterial??=o.material
+  let choices=clothCache.get(src)
+  if(!choices){choices=new Map();clothCache.set(src,choices)}
+  const key=hex+base*16777216
+  if(!choices.has(key)){
+    const mat=src.clone(),b=new T.Color(base)
+    if(src.userData.styled){mat.userData.styled=false;toonMaterial(mat)}
+    mat.color.setHex(hex);mat.color.r/=b.r;mat.color.g/=b.g;mat.color.b/=b.b
+    choices.set(key,mat)
+  }
+  o.material=choices.get(key)
+}
+
+export function outfit(model,npc=false){
+  const meshes=new Map(),active=[]
+  model.traverse(o=>{if(o.isSkinnedMesh){meshes.set(o.name,o);o.visible=false}})
+  let previous='',top,activeFace,details,hair,pack
+  const pivots=['JawControl','EyeL','EyeR'].map(n=>model.getObjectByName(n))
+  const rest=pivots.map(b=>b.quaternion.clone())
+  const [jaw,left,right]=pivots
+  function apply(a,female,hidden,lying,helmet,shirt){
+    const sex=female?'F':'M',cut=hairId(a.hair,female)
+    const layer=outerLayers[a.outer]||a.layer||0,bag=lying?4:a.bag??0,access=a.access??2
+    const key=[sex,cut,layer,bag,access,hidden,helmet,shirt,a.hairTint,a.lower,a.shoe,a.tint,a.pantsTint,a.outer].join(':')
+    if(!npc&&key===previous)return
+    previous=key
+    for(const o of active)o.visible=false
+    active.length=0
+    function show(name){
+      const o=meshes.get(name.startsWith('Hair')?(npc?'Cut'+name.slice(4):name):name+sex)
+      if(!o)throw Error('Missing wardrobe mesh '+name+sex)
+      o.visible=true;o.castShadow=true;o.receiveShadow=true;active.push(o);return o
+    }
+    if(!hidden){
+      activeFace=show('Face');show('Neckline')
+      details=[show('Lids'),show('Brow'),show('Lips'),show('Gaze')]
+      const covered=!!(access&8)||!!helmet
+      hair=show('Hair'+cut)
+      hair.morphTargetInfluences[hair.morphTargetDictionary.UnderCap]=Number(covered)
+      paint(hair,hairColors[a.hairTint]||hairColors[0],hairColors[0])
+    }else activeFace=hair=null
+    pack=bag<3
+    const isBase=layer===0||layer===(female?6:1)
+    top=show(isBase?'Student':'Layer'+layer)
+    const long=![0,1,4,6].includes(layer)
+    show(long?'Hands':'Arms');show('Cuff');show('Soles');show(kicks[a.shoe]||kicks[0])
+    const tone=layer===5?0xfafafa:layer===10?0x222736:a.tint||((female&&isBase&&shirt===0xfffbef)?0xb1b69e:shirt)
+    paint(top,tone,0xfffbef)
+    const bottom=show(bottoms[a.lower]||bottoms[0])
+    if(![2,3].includes(a.lower))paint(bottom,a.pantsTint||(female?0x42444b:0x252c3d),female?0x42444b:0x252c3d)
+    if(bag<3){
+      const base=female?0xd6c3a7:0x29334a
+      for(const n of ['Satchel','Zip'])paint(show(n),[base,0x29334a,0xd6c3a7][bag],base)
+      show('Bottle')
+    }else if(bag===3)show('Sling')
+    for(let j=0;j<extras.length;j++)if(access&(1<<j)){
+      if(hidden&&[0,2,3,4].includes(j)||j===3&&helmet||j===8&&lying)continue
+      show(extras[j])
+    }
+    top.morphTargetInfluences[top.morphTargetDictionary.Harness]=bag<3?1:0
+  }
+  const arms=['L','R'].map(k=>model.getObjectByName(k+'Arm'))
+  const neutral=arms.map(b=>b.quaternion.clone())
+  const thighs=['L','R'].map(k=>model.getObjectByName(k+'Thigh')),hips=thighs.map(b=>b.quaternion.clone())
+  const tail=model.getObjectByName('Hair'),tailRest=tail.quaternion.clone()
+  let time=0,focus=0,effort=0,avoidance=0,last=-1,action='',swing=0
+  function animate(t,gaze,speed,pose){time=t;focus=gaze;effort=speed;action=pose}
+  function correct(){
+    if(!top)return
+    const w=top.morphTargetInfluences,keys=top.morphTargetDictionary,s=T.MathUtils.smoothstep
+    w[keys.HipFlex]=s(Math.max(thighs[0].quaternion.angleTo(hips[0]),thighs[1].quaternion.angleTo(hips[1])),.45,1.42)
+    w[keys.ReachL]=s(arms[0].quaternion.angleTo(neutral[0]),.42,1.8)
+    w[keys.ReachR]=s(arms[1].quaternion.angleTo(neutral[1]),.42,1.8)
+    if(!activeFace)return
+    const weights=activeFace.morphTargetInfluences,dict=activeFace.morphTargetDictionary
+    const blink=weights[dict.Blink],down=weights[dict.Down]
+    for(const part of details)for(const name in part.morphTargetDictionary){
+      const i=part.morphTargetDictionary[name]
+      const v=weights[dict[name]]??0
+      part.morphTargetInfluences[i]=part===details[0]&&name!=='Blink'?v*(1-blink):part===details[3]?s(blink,.34,.98):v
+    }
+    const opening=Math.max(.082*weights[dict.Open],.066*weights[dict.Talk],.147*weights[dict.Yawn],.035*weights[dict.Pant],.058*weights[dict.Startle])
+    jaw.quaternion.copy(rest[0]);jaw.rotateX(-opening)
+    const yaw=T.MathUtils.clamp(focus,-.095,.095),pitch=-.127*down+.01*Math.sin(time*.94)
+    left.quaternion.copy(rest[1]);left.rotateY(yaw);left.rotateX(pitch)
+    right.quaternion.copy(rest[2]);right.rotateY(yaw);right.rotateX(pitch)
+    const clear=hair.morphTargetDictionary.ClearPack
+    if(clear!==undefined){
+      const target=pack?.9+.1*s(effort,1,5):.17*s(effort,1,5)
+      const dt=last<0||last>time||time-last>.24?1:time-last
+      avoidance=T.MathUtils.damp(avoidance,target,16,dt)
+      const lift=pack&&hair.name.endsWith('F01')?(action==='ride'?.46:action==='crouch'?.27:0):0
+      if(time===0)swing=0
+      swing=T.MathUtils.damp(swing,Math.sin(time*6)*(.018+.05*s(effort,0,5)),10,dt)
+      tail.quaternion.copy(tailRest);tail.rotateX(swing-lift);tail.rotateZ(.052*Math.sin(time*4.2)*s(effort,0,5))
+      last=time;hair.morphTargetInfluences[clear]=avoidance
+    }
+  }
+  return {apply,correct,animate}
+}
+
+export function npcLook(p,style,detail,pieces,material,wardrobe){
+  const a=p.appearance,female=a?.female??!!(style%2),sex=female?'F':'M'
+  const hair=(a?.hair??Math.floor(style/2))%cuts[+female].length
+  for(const o of pieces.values())o.visible=false
+  function show(name){
+    const o=pieces.get(name.startsWith('Cut')?name:name+sex)
+    if(o){o.visible=true;o.castShadow=true;o.receiveShadow=true}
+    return o
+  }
+  const face=pieces.get('Face'+sex)
+  const id=a?.face??style
+  const aged=(a?.age||20)>37
+  const skin=a?.skin??[0xeab291,0xe5ac86,0xd7a17e,0xf3bfa4][style%4]
+  const pack=a?!!a.bag:style%4!==0&&!p.riding
+  const layer=a?.layer??(p.kind==='lab'?5:p.kind==='sport'?4:[1,2,3,6,0,0][style%6])
+  const lower=a?.lower??(p.kind==='sport'?2:style%9===1?3:style%2)
+  if(!detail){
+    const access=a?.accessories?.reduce((bits,n)=>{
+      const i=extras.indexOf(n==='headphones'?'Buds':n[0].toUpperCase()+n.slice(1))
+      return i<0?bits:bits|(1<<i)
+    },0)??(style%7===2?3:2)
+    wardrobe.apply({hair,hairTint:id%3,layer,lower,bag:pack?0:4,access,shoe:style%4,tint:material.userData.tint},female,false,false,false,material.userData.tint)
+    const d=face.morphTargetDictionary,v=face.morphTargetInfluences
+    v.fill(0);v[d.Cheeks]=aged?.68:(id%5)*.12
+    v[d.Jaw]=aged?.9:((id*7)%9)*.085
+    v[d.Smile]=((id*3)%11)*.055
+    for(const n of ['Face','Lids','Neckline','Arms','Hands'])paint(pieces.get(n+sex),skin,0xeab291)
+  }else{
+    show('CampusLOD1').material=material
+    const cut=show('Cut'+hairId(hair,female))
+    paint(cut,hairColors[id%3],hairColors[0])
+    const cap=a?.accessories?.includes('cap')
+    cut.morphTargetInfluences[cut.morphTargetDictionary.UnderCap]=cap?1:0
+    if(cap)show('Cap')
+    if(cut.morphTargetDictionary.ClearPack!==undefined)cut.morphTargetInfluences[cut.morphTargetDictionary.ClearPack]=pack?1:0
+    show('Features')
+    paint(show('Profile'),skin,0xeab291)
+  }
+  if(pack){
+    const bag=show('Satchel'),base=female?0xd6c3a7:0x29334a
+    paint(bag,a?.bag||base,base)
+  }
+  return face
+}

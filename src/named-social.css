@@ -1,0 +1,18 @@
+#overlay.named-dialog{width:min(424px,92vw)}
+.named-dialog .head{margin-bottom:4px}
+.named-dialog .named-role{font-size:14px;color:#47695e;line-height:1.55}
+.named-dialog .speech{margin:16px 0;min-height:5.4em}
+.named-place{display:grid;gap:6px;color:#47695e;font-size:13px;line-height:1.5;border-top:1px solid #d1e1d9;padding:14px 0}
+.named-place span{display:flex;gap:9px;align-items:center}
+.named-place svg{width:16px;height:16px}
+.named-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#overlay .named-actions .cmd{margin:0;padding:10px 5px;min-height:46px}
+#named-companion{position:absolute;left:50%;translate:-50% 0;top:calc(var(--edge) + 49px);width:max-content;height:38px;padding:0 13px;font-size:14px}
+#named-companion svg{width:17px;height:17px}
+#named-companion svg:first-child{color:var(--gold)}
+body:is(.photographing,.aerial) #named-companion{display:none}
+@media(max-width:800px),(max-height:540px){
+  #named-companion{top:auto;bottom:36%;height:34px;font-size:13px}
+  .named-dialog #modal{padding:17px}
+  .named-dialog .speech{font-size:15px}
+}

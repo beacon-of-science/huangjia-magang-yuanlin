@@ -1,6 +1,5 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import {npcStudent,expression} from './npc-motion.js'
 import { paint } from './draw.js'
 import { buildingPalette } from './building-palette.js'
 import { reflectedTrees } from './photo-surfaces.js'
@@ -284,196 +283,49 @@ export function shopInterior(k,{box,wall,sign,solid,plant}){
 }
 
 export function shopKeeper(scene){
-  const skin=0xeab18c,hair=0x39282a,pants=0x30373d,trim=0x005840,gold=0xf8be57,wine=0xb63234
-  const fabric=new T.MeshStandardMaterial({vertexColors:true,roughness:.82})
-  // Merge each rigid part independently. No scenery batches belong to the character.
-  function joint(parent,name,x,y,z){
-    const group=new T.Group()
-    group.position.set(x,y,z);group.name=name;parent.add(group)
-    return group
-  }
-  function part(parent,draw){
-    const pieces=[],color=new T.Color()
-    function add(g,c,x=0,y=0,z=0){
-      // Only rounded boxes arrive without indices. Keep shared vertices on curved surfaces.
-      if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
-      g.deleteAttribute('uv');g.translate(x,y,z);color.set(c)
-      const rgb=new Float32Array(g.attributes.position.count*3)
-      for(let i=0;i<rgb.length;i+=3)color.toArray(rgb,i)
-      g.setAttribute('color',new T.BufferAttribute(rgb,3));pieces.push(g)
-    }
-    const oval=(c,x,y,z,w,h,d,tilt=0,yaw=0)=>add(new T.SphereGeometry(1,16,10).scale(w,h,d).rotateZ(tilt).rotateY(yaw),c,x,y,z)
-    const box=(c,x,y,z,w,h,d,r=.014,tilt=0)=>add(new RoundedBoxGeometry(w,h,d,1,r).rotateZ(tilt),c,x,y,z)
-    const profile=(c,depth,rows,z=0,steps=20)=>add(new T.LatheGeometry(rows.map(([y,r])=>new T.Vector2(r,y)),steps).scale(1,1,depth),c,0,0,z)
-    const line=(c,r,points)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),points.length*3,r,6),c)
-    // The curved bib and shoulder straps use horizontal rows from one edge of the cloth to the other.
-    function panel(c,rows){
-      const g=new T.PlaneGeometry(1,1,12,rows.length-1),p=g.attributes.position
-      for(let i=0;i<p.count;i++){
-        const [y,x,w,z,bend=0,slope=0]=rows[Math.floor(i/13)],u=-2*p.getX(i)
-        p.setXYZ(i,x+w*u,y,z+bend*u*u+slope*u)
-      }
-      g.computeVertexNormals();add(g,c)
-    }
-    draw({oval,box,add,profile,line,panel})
-    const mesh=new T.Mesh(mergeGeometries(pieces),fabric)
-    mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh)
-  }
-  const root=joint(scene,'Shopkeeper',0,0,0),body=joint(root,'Apron',0,.86,0)
-  const head=joint(body,'Head',0,.565,-.009),eyes=joint(head,'Eyes',0,.128,-.136)
-  part(root,({box})=>{
-    for(const s of [-1,1]){
-      box(pants,s*.109,.465,0,.195,.842,.219,.08)
-      box(0x252d30,s*.109,.076,-.045,.183,.134,.29,.058)
-      box(0xe5d9cd,s*.109,.021,-.045,.19,.042,.297)
-    }
-  })
-  part(body,({oval,box,profile,panel,line})=>{
-    profile(cream,.73,[[0,.212],[.17,.2],[.31,.231],[.394,.225],[.45,.207],[.477,.166],[.506,.075],[.506,0]])
-    profile(skin,.95,[[.48,.089],[.526,.065],[.59,.061],[.645,.083]])
-    profile(green,.76,[[-.196,0],[-.196,.256],[-.172,.259],[.021,.236],[.153,.209],[.159,0]])
-    profile(trim,.76,[[-.19,.258],[-.174,.261]])
-    profile(trim,.77,[[.106,.222],[.15,.214]])
-    panel(green,[[.378,0,.153,-.175,.038],[.311,0,.16,-.18,.041],[.217,0,.166,-.172,.046],[.142,0,.177,-.16,.051]])
-    panel(trim,[[.379,0,.154,-.177,.038],[.36,0,.156,-.179,.039]])
-    panel(trim,[[.085,0,.14,-.18,.025],[-.037,0,.14,-.197,.029],[-.069,0,.115,-.199,.019]])
-    panel(orange,[[.092,0,.142,-.182,.025],[.08,0,.142,-.184,.026]])
-    for(const s of [-1,1]){
-      // Straps pass over the shoulder and under the bib fasteners.
-      const strap=[[.5,s*.122,.022,0],[.484,s*.122,.022,-.073,0,s*.021],[.46,s*.122,.022,-.118,0,s*.014],
-        [.411,s*.124,.022,-.143,0,s*.011],[.356,s*.126,.022,-.154,0,s*.01]]
-      panel(green,strap)
-      const back=strap.map(([y,x,w,z,b,slope=0])=>[y,x,w,-z,b,-slope]).reverse()
-      panel(green,[[.13,s*.127,.022,.134],[.31,s*.126,.022,.157,0,-s*.01],...back])
-      oval(gold,s*.125,.366,-.158,.01,.01,.005)
-      panel(0xf1dfc5,[[.519,s*.068,.016,-.061],[.472,s*.072,.044,-.136],[.412,s*.065,.002,-.168]])
-      line(wine,.014,[[s*.077,.519,.004],[s*.064,.502,-.078],[s*.033,.475,-.132],[0,.457,-.159]])
-    }
-    box(wine,-.016,.422,-.17,.031,.082,.017,.008,-.38)
-    box(red,.021,.432,-.17,.029,.068,.018,.007,.52)
-    oval(red,0,.457,-.163,.026,.021,.021)
-    box(trim,.046,.302,-.179,.18,.071,.017,.007)
-    box(0x244b54,-.108,.29,-.164,.013,.112,.014,.006,-.08)
-    box(gold,-.112,.331,-.173,.013,.021,.009,.004,-.08)
-    panel(0x09684f,[[.303,-.105,.034,-.17,.003],[.222,-.105,.034,-.161,.003]])
-  })
+  const skin=npcStudent()
+  if(!skin)throw Error('Call prepareAvatar() before creating a shopkeeper')
+  const root=new T.Group(),model=skin.root,at=name=>model.getObjectByName(name)
+  root.name='Shopkeeper';scene.add(root);root.add(model)
+  model.scale.set(1.018,.973,1.018)
+  const actor={id:'host-auntie',style:35,posePhase:0,look:0,carry:-1,range:0,speed:0,
+    appearance:{female:true,age:48,face:17,hair:2,layer:6,lower:1,bag:null,skin:0xe4b394,accessories:['watch']}}
+  const chest=at('Chest'),head=at('Skull'),face=at('FaceF')
+  const arm=at('RArm'),elbow=at('RForearm'),wrist=at('RPalm'),left=at('LForearm')
   const badge=paint(256,96,(c,w,h)=>{
     c.fillStyle='#fff8ec';c.fillRect(0,0,w,h)
     c.fillStyle='#d73224';c.fillRect(0,0,18,h)
     c.fillStyle='#184838';c.font='bold 65px Microsoft YaHei, sans-serif';c.textAlign='center';c.textBaseline='middle'
     c.fillText('红阿姨',136,50,208)
   })
-  const tag=new T.Mesh(new T.PlaneGeometry(.168,.063).rotateY(Math.PI),new T.MeshStandardMaterial({map:badge}))
-  tag.name='NameBadge';tag.position.set(.046,.302,-.188);body.add(tag)
-  part(head,({oval,profile,line})=>{
-    profile(skin,.97,[[0,0],[.004,.052],[.03,.099],[.078,.139],[.124,.148],[.18,.147],[.23,.126],[.272,.068],[.28,0]],-.008,36)
-    // Side part, swept fringe and a low bun gathered with the neckerchief colour.
-    oval(hair,0,.162,.043,.163,.155,.144)
-    oval(wine,0,.119,.164,.091,.081,.03)
-    oval(hair,0,.118,.203,.095,.084,.075)
-    oval(0x493032,.05,.24,-.088,.12,.061,.079,-.38)
-    oval(hair,-.099,.224,-.071,.064,.05,.072,.68)
-    line(0x674340,.003,[[-.046,.253,-.146],[.023,.243,-.165],[.088,.218,-.158],[.141,.175,-.097]])
-    for(const s of [-1,1]){
-      oval(skin,s*.145,.104,.003,.023,.04,.026)
-      oval(0xd78c72,s*.151,.106,-.013,.012,.024,.011)
-      oval(gold,s*.151,.076,-.019,.01,.011,.009)
-      oval(hair,s*.139,.169,-.036,.029,.075,.057,-s*.12)
-      oval(0xe4987d,s*.088,.087,-.116,.025,.011,.005,0,-s*.66)
-      line(hair,.0046,[[s*.029,.161,-.149],[s*.056,.171,-.142],[s*.076,.17,-.132],[s*.092,.163,-.12]])
-    }
-    oval(skin,0,.104,-.149,.013,.028,.013)
-    oval(0xe6a17d,0,.09,-.155,.017,.01,.011)
-    line(0xaf534c,.006,[[-.032,.059,-.125],[0,.051,-.123],[.032,.059,-.125]])
-    line(0x783a37,.0035,[[-.043,.069,-.13],[-.026,.06,-.129],[0,.056,-.128],[.026,.06,-.129],[.043,.069,-.13]])
-  })
-  // Put the lids and pupils on concentric spheres before flattening the whole socket.
-  // The lids then sweep over the iris without shrinking it during a blink.
-  const sockets=[-1,1].map(s=>{
-    const socket=joint(eyes,'EyeSocket',s*.057,0,0)
-    socket.rotation.y=-s*.38;socket.scale.set(.028,.021,.011)
-    const gaze=joint(socket,'Gaze',0,0,0),lid=joint(socket,'UpperLid',0,0,0)
-    const cap=(r,angle)=>new T.SphereGeometry(r,24,8,0,Math.PI*2,0,angle)
-    part(socket,({add})=>{
-      add(new T.SphereGeometry(1,24,14),0xfff6e9)
-      add(cap(1.07,Math.PI/2).rotateX(Math.PI-.43),skin)
-    })
-    part(gaze,({add,oval})=>{
-      add(cap(1.015,.56).rotateX(-Math.PI/2),0x623928)
-      add(cap(1.023,.39).rotateX(-Math.PI/2),0x251e23)
-      oval(0xffffff,.128,.191,-1,.11,.14,.032)
-    })
-    part(lid,({add})=>{
-      add(cap(1.09,Math.PI/2),skin)
-      add(new T.TorusGeometry(1.088,.067,6,24,Math.PI).rotateX(-Math.PI/2),hair)
-    })
-    return {gaze,lid,s}
-  })
-  const arms=[-1,1].map(s=>{
-    const arm=joint(body,s<0?'LeftArm':'RightArm',s*.215,.42,0)
-    const elbow=joint(arm,'Elbow',0,-.27,0),wrist=joint(elbow,'Wrist',0,-.232,0)
-    const fingers=joint(wrist,'Fingers',0,-.075,0)
-    part(arm,({profile,oval})=>{
-      profile(cream,1.1,[[-.165,.074],[-.111,.08],[-.025,.086],[.019,.083],[.052,.066],[.073,.039],[.08,0]])
-      profile(green,1.1,[[-.185,0],[-.185,.076],[-.18,.079],[-.152,.079],[-.152,.073]])
-      profile(orange,1.1,[[-.146,.079],[-.136,.08]])
-      profile(skin,1.04,[[-.27,.051],[-.221,.055],[-.163,.064]])
-      oval(skin,0,-.268,0,.052,.052,.053)
-    })
-    part(elbow,({profile,oval})=>{
-      profile(skin,.96,[[-.233,.032],[-.199,.033],[-.12,.045],[-.066,.052],[-.029,.053],[0,.05]])
-      oval(skin,0,-.229,0,.032,.033,.03)
-    })
-    function digit(add,a,b,r){
-      const mid=a.clone().lerp(b,.5),axis=b.clone().sub(a)
-      const g=new T.CapsuleGeometry(r,axis.length(),3,8)
-      g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()))
-      add(g,skin,mid.x,mid.y,mid.z)
-    }
-    part(wrist,({add,oval,box})=>{
-      box(skin,0,-.045,0,.092,.092,.046,.022)
-      oval(skin,-s*.026,-.045,.011,.026,.04,.018,-s*.33)
-      const thumb=new T.Vector3(-s*.055,-.064,.02)
-      digit(add,new T.Vector3(-s*.029,-.034,.011),thumb,.016)
-      digit(add,thumb,new T.Vector3(-s*.066,-.091,.029),.013)
-    })
-    part(fingers,({add})=>{
-      for(const [i,length] of [.075,.084,.077,.061].entries()){
-        const x=s*(i-1.5)*.022,r=.011-i*.0005
-        const base=new T.Vector3(x,0,0),bend=new T.Vector3(x*1.13,-length*.56,.002)
-        digit(add,base,bend,r)
-        digit(add,bend,new T.Vector3(x*1.29,-length,.009+i*.001),r*.9)
-      }
-    })
-    return {arm,elbow,wrist,fingers,s}
-  })
+  const tag=new T.Mesh(new T.PlaneGeometry(.135,.051).rotateY(Math.PI),new T.MeshStandardMaterial({map:badge}))
+  tag.name='NameBadge';tag.position.set(.058,.09,-.143);tag.rotation.y=-.23
+  tag.castShadow=tag.receiveShadow=true;chest.add(tag)
   root.traverse(o=>{o.userData.zone='Shopkeeper'})
+  const rotation=new T.Quaternion(),euler=new T.Euler()
   function animate(t=0){
-    // Absolute time also gives the room exporter a reproducible open-eyed wave at t=.3.
-    const phase=T.MathUtils.euclideanModulo(t+1,7.6)-1,breath=Math.sin(t*2.17)
+    const phase=T.MathUtils.euclideanModulo(t+1,7.6)-1
     const ease=(a,b)=>T.MathUtils.smoothstep(phase,a,b)
-    const lift=ease(-.64,-.04)-ease(1.36,2.05),bend=ease(-.54,.08)-ease(1.24,1.92)
-    const wave=ease(-.07,.21)-ease(1.03,1.37),beat=(phase-.12)*8.9
-    const nod=ease(-.24,.1)-ease(.1,.52),glance=ease(3.53,3.74)-ease(4.4,4.67)
+    const lift=ease(-.64,-.04)-ease(1.36,2.05),wave=ease(-.07,.21)-ease(1.03,1.37)
+    const beat=(phase-.12)*8.9,nod=ease(-.24,.1)-ease(.1,.52),glance=ease(3.53,3.74)-ease(4.4,4.67)
     const blink=at=>ease(at-.078,at)-ease(at+.018,at+.152)
-    const closed=blink(1.92)+blink(5.27)
-    body.position.y=.86+.0035*breath
-    body.rotation.set(-.024*lift,.017*Math.sin(t*1.14),.016*lift)
-    head.rotation.set(.03-.105*nod-.072*glance+.01*breath,.062*Math.sin(t*.89)+.074*glance,-.049*lift+.017*Math.sin(t*1.39))
-    for(const {gaze,lid,s} of sockets){
-      lid.rotation.x=.55-.047*lift-1.04*closed
-      gaze.rotation.set(.04-head.rotation.x-.19*glance,.095*s-head.rotation.y+.18*glance,0)
-    }
-    for(const {arm,elbow,wrist,fingers,s} of arms){
-      const up=s>0?lift:0,flex=s>0?bend:0,swing=s>0?wave:0
-      const idle=.018*Math.sin(2.17*t+s)*(1-up)
-      arm.position.y=.42+.016*up
-      arm.rotation.set(.39+.61*up+idle,0,s*(.135+.4*up))
-      elbow.rotation.set(1.38+.59*flex-idle,s*.405*(1-flex),-.535*flex-.17*swing*Math.sin(beat),'ZYX')
-      wrist.rotation.set(-.065+.18*flex,-s*.09,s*.045+.31*swing*Math.sin(beat-.53),'ZYX')
-      fingers.rotation.x=-.22+.19*flex+.047*swing*Math.sin(beat-.92)
-    }
+    actor.look=.13*glance
+    skin.update(actor,t,green,0)
+    head.rotateX(-.09*nod-.072*glance);head.rotateZ(-.045*lift)
+    expression(face,'Blink',blink(1.92)+blink(5.27));expression(face,'Smile',.27+.47*lift)
+    expression(face,'Talk',.27*wave*(1+Math.sin(beat)))
+    left.rotateX(1.73+.04*Math.sin(2.17*t))
+    // Aim from the clavicle in chest coordinates so a turn toward the customer
+    // carries the whole greeting. Sweep the palm outside the face silhouette.
+    const sweep=wave*Math.sin(beat)
+    rotation.setFromEuler(euler.set(Math.PI+.29+.62*lift,0,.15+.59*lift,'ZXY'))
+    arm.quaternion.copy(arm.parent.quaternion).invert().multiply(rotation)
+    rotation.invert().multiply(rotationTarget.setFromEuler(euler.set(-1.27+.99*lift,0,-.09+.045*lift+.19*sweep,'ZXY')))
+    elbow.quaternion.copy(rotation)
+    wrist.rotation.set(.04,.07+lift*1.4,.23*wave*Math.sin(beat-.53),'ZXY')
+    model.userData.correctClothing?.()
   }
+  const rotationTarget=new T.Quaternion()
   animate(0)
   return {root,animate}
 }

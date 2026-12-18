@@ -4,6 +4,7 @@ import { rand,vec } from './draw.js'
 import {water,waterLevel,gateway,contains,wet,onLakeSteps} from './layout.js'
 import {galleries} from './teaching-access.js'
 import {polygonShape} from './blocks.js'
+import {shadowFrame,shadowResolution,softenEdge} from './character-shadows.js'
 
 // Keep indices 0..5 compatible with the original shortcuts and encounters.
 export const weatherPresets=[
@@ -149,6 +150,10 @@ void main(){
   gl_FragColor=vec4(sky,1.);
 }`
 const waterFragment=`
+#include <common>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
 uniform float clock, drift, dusk, night, wind, rainLevel, cover, flash, wakePower;
 uniform vec3 sunDir;
 uniform vec2 hull, bow;
@@ -199,6 +204,7 @@ void main(){
   col+=vec3(1.,.72,.36)*night*smoothstep(.42,.95,reflection.r)*(.22+.29*f);
   float clarity=(1.-smoothstep(5.,23.,length(cameraPosition-vPos)))*smoothstep(.06,.6,viewDir.y);
   float transmission=clarity*(.33+.24*shallow)*(1.-night*.78)*(1.-rainLevel*.65);
+  col*=mix(.71+.19*night,1.,getShadowMask());
   gl_FragColor=vec4(mix(col,vec3(.86,.99,1.),wake*.43)+flash*.12,1.-transmission);
 }`
 
@@ -250,6 +256,7 @@ function weatherMaterials(scene,u){
         totalEmissiveRadiance*=smoothstep(threshold-.1,threshold+.1,occupancy);
       #endif`)
   }
+  for(const m of scene.children)if(m.receiveShadow)softenEdge(m.material)
   return {windows,seasons}
 }
 
@@ -262,30 +269,33 @@ export function atmosphere(scene,small){
   const lakeGeo=new T.ShapeGeometry(water.map(polygonShape))
   const lake=new Reflector(lakeGeo,{
     textureWidth:small?256:640,textureHeight:small?192:384,multisample:0,clipBias:.001,
-    shader:{uniforms:{...Reflector.ReflectorShader.uniforms,...uniforms,hull:{value:new T.Vector2()},bow:{value:new T.Vector2()}},fragmentShader:waterFragment,
-      vertexShader:`uniform mat4 textureMatrix;
+    shader:{uniforms:{...T.UniformsLib.lights,...Reflector.ReflectorShader.uniforms,...uniforms,hull:{value:new T.Vector2()},bow:{value:new T.Vector2()}},fragmentShader:waterFragment,
+      vertexShader:`
+        #include <common>
+        #include <shadowmap_pars_vertex>
+        uniform mat4 textureMatrix;
         varying vec4 mirror;
         varying vec3 vPos;
         void main(){
           mirror=textureMatrix*vec4(position,1.);
-          vPos=(modelMatrix*vec4(position,1.)).xyz;
+          vec4 worldPosition=modelMatrix*vec4(position,1.);
+          vec3 transformedNormal=normalMatrix*normal;
+          #include <shadowmap_vertex>
+          vPos=worldPosition.xyz;
           gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
         }`}
   })
   // Reflector clones shader uniforms, so bind its weather inputs to the live sky.
   Object.assign(lake.material.uniforms,uniforms)
   lake.material.uniforms.shore={value:shoreline()}
-  lake.material.transparent=true
+  lake.material.transparent=lake.material.lights=lake.receiveShadow=true
   const {rocks,grass}=margins(scene)
   lake.rotation.x=-Math.PI/2
   lake.position.set(0,waterLevel,0)
   const distantWater=new T.Mesh(lakeGeo,new T.MeshLambertMaterial({color:0x39786c}))
   distantWater.rotation.x=-Math.PI/2;distantWater.position.y=waterLevel;scene.add(distantWater)
   const ambient=new T.HemisphereLight(0xfffcfa,0xc6bfc4,2.02), sun=new T.DirectionalLight(0xffedcf,2.45)
-  sun.castShadow=true
-  sun.shadow.mapSize.setScalar(small?1024:2048)
-  Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,near:.8,far:152})
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.033;sun.shadow.bias=-.0003;sun.shadow.radius=2
+  sun.name='CampusSun';sun.castShadow=true
   scene.fog=new T.FogExp2(0xcfe7f4,.0096)
   scene.add(ambient,sun,sun.target,sky,lake)
   const petals=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshLambertMaterial({color:0xffa8b4}),86)
@@ -305,13 +315,44 @@ export function atmosphere(scene,small){
   rain.frustumCulled=false;scene.add(rain)
   const cold=new T.Color(0x6684c8),midnight=new T.Color(0x253758),mist=new T.Color(0xc4d3d9)
   const lampBulbs=new T.InstancedMesh(new T.SphereGeometry(.32,8,6),new T.MeshBasicMaterial({color:0xffdc91}),60)
-  let bulbs=0
-  for(const s of [-1,1]){
-    for(const z of [21,35])lampBulbs.setMatrixAt(bulbs++,new T.Matrix4().makeTranslation(gateway.x+s*26,5.23,z))
-    for(let j=-54;j>-232;j-=30)lampBulbs.setMatrixAt(bulbs++,new T.Matrix4().makeTranslation(s*16,5.23,j))
+  const lamps=[],bulbMatrix=new T.Matrix4()
+  function bulb(x,z,y=5.23,strip=false){
+    bulbMatrix.makeScale(strip?3.54:1,strip?.106:1,strip?.107:1).setPosition(x,y,z)
+    lampBulbs.setMatrixAt(lamps.length,bulbMatrix)
+    const point=vec(x,y,z)
+    if(strip){point.x-=1.12;point.z+=.2;point.strip=true}
+    lamps.push(point)
   }
-  lampBulbs.count=bulbs;scene.add(lampBulbs)
-  const lamp=new T.PointLight(0xffce83,0,15,1.4);scene.add(lamp)
+  // Locate the front light strip of each built guard booth in world space.
+  // Reading the placed instances also handles the second post's ground level.
+  function postLights(){
+    const pose=new T.Matrix4(),front=new Map()
+    for(const m of scene.children)if(m.isInstancedMesh&&m.userData.zone==='GuardPost'){
+      for(let i=0;i<m.count;i++){
+        m.getMatrixAt(i,pose)
+        const e=pose.elements
+        if(Math.abs(e[0]-2.34)<.001&&Math.abs(e[5]-.07)<.001){
+          if(!front.has(e[12])||e[14]>front.get(e[12]).z)front.set(e[12],vec(e[12],e[13],e[14]))
+        }
+      }
+    }
+    for(const p of front.values())bulb(p.x,p.z+.045,p.y,true)
+    lampBulbs.count=lamps.length;lampBulbs.instanceMatrix.needsUpdate=true;lampBulbs.boundingSphere=null
+  }
+  for(const s of [-1,1]){
+    for(const z of [21,35])bulb(gateway.x+s*26,z)
+    for(let j=-54;j>-232;j-=30)bulb(s*16,j)
+  }
+  for(const x of [316.5,345.8])bulb(x,-531)
+  lampBulbs.count=lamps.length;scene.add(lampBulbs)
+  // One downward cone at the actual nearest fixture. The near plane excludes
+  // the diffuser and ferrule so the lamp never shadows itself.
+  const lamp=new T.SpotLight(0xffd59b,0,16,1.18,.42,1.7)
+  lamp.name='LocalStreetLamp';lamp.shadow.camera.near=.55;lamp.shadow.camera.up.set(0,0,-1)
+  lamp.shadow.camera.layers.enable(30);lamp.shadow.bias=-.00036;lamp.shadow.normalBias=.013
+  scene.add(lamp,lamp.target)
+  const moon=vec(.48,.39,-1).normalize(),aerialOrigin=vec(170,0,-440),aerialSun=vec(-1080,1230,830)
+  let activeLamp=null,brightness=0
   const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const emitters={cats:[],bikes:[],motors:[]}
   let wide=false,materials,previous,quality,fall=0,lastWeather,children=-1
@@ -320,7 +361,7 @@ export function atmosphere(scene,small){
     const preset=weatherPresets[weather]||weatherPresets[0]
     const wind=state.wind??preset.wind,fog=state.fog??preset.fog,amount=rainAmount(state)
     const dt=Math.max(0,t-(previous??t));previous=t
-    if(!materials)materials=weatherMaterials(scene,uniforms)
+    if(!materials){materials=weatherMaterials(scene,uniforms);postLights()}
     for(const season of materials.seasons)season.value=state.season??1
     if(children!==scene.children.length){
       children=scene.children.length
@@ -335,6 +376,8 @@ export function atmosphere(scene,small){
     const level=budgets[state.quality]?state.quality:small?1:2
     if(quality!==level){
       quality=level;lake.getRenderTarget().setSize(...reflectionSizes[level])
+      shadowResolution(sun,level,small?2048:4096)
+      shadowResolution(lamp,level,small?512:1024)
       petals.count=[22,48,72,86][level]
     }
     const phase=stormPhase(t)
@@ -351,7 +394,28 @@ export function atmosphere(scene,small){
     for(const mat of materials.windows)mat.emissiveIntensity=(night*.78+dusk*.13)
     uniforms.night.value=night;uniforms.cover.value=cover
     lampBulbs.visible=night>.05;lampBulbs.material.color.set(0xffdc91).multiplyScalar(.23+.77*night)
-    lamp.intensity=7*night;lamp.position.set(p.x+1.5,p.y+4,p.z+1.5)
+    let nearest=null,best=Infinity
+    if(!aerial&&night>.01&&p.y<5)for(const point of lamps){
+      if(point.strip&&p.z<point.z-1)continue
+      const d=(p.x-point.x)**2+(p.z-point.z)**2
+      if(d<best){best=d;nearest=point}
+    }
+    if(activeLamp&&best<196&&nearest!==activeLamp){
+      const old=(p.x-activeLamp.x)**2+(p.z-activeLamp.z)**2
+      if(old<best+8){nearest=activeLamp;best=old}
+    }
+    if(best>=196)nearest=null
+    if(!nearest||!activeLamp||activeLamp.distanceToSquared(p)>400){activeLamp=nearest;brightness=0}
+    const gain=nearest===activeLamp?night*(1-T.MathUtils.smoothstep(Math.sqrt(best),7.5,14)):0
+    brightness=T.MathUtils.damp(brightness,gain,nearest===activeLamp?12:25,dt)
+    if(brightness<.025)activeLamp=nearest
+    lamp.visible=!!activeLamp&&brightness>.002
+    if(lamp.visible){
+      const {x,z,strip}=activeLamp
+      lamp.position.copy(activeLamp);lamp.target.position.set(x-(strip?3.4:0),0,z+(strip?1.72:0))
+      lamp.intensity=brightness*((strip?19:37)-6*amount);lamp.shadow.radius=(strip?1.14:1.52)+cover*.87
+      lamp.shadow.intensity=.89-.24*amount
+    }
     const noon=1-T.MathUtils.smoothstep(Math.abs(hour-12.6),0,4)
     sun.intensity=(2.45+noon*(state.season===1?.44:.23))*(1-cover*.84)*(1-night*.8)+flash*1.7
     rain.visible=amount>0&&!aerial&&!state.inside
@@ -380,21 +444,19 @@ export function atmosphere(scene,small){
     rocks.visible=grass.visible=lake.visible&&p.z< -210&&p.z> -725&&p.x> -265&&p.x<385
     distantWater.visible=!lake.visible
     sky.visible=!aerial
-    if(wide!==aerial){
-      wide=aerial
-      const radius=aerial?860:37
-      Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,far:aerial?3500:152})
-      sun.shadow.camera.updateProjectionMatrix();sun.shadow.autoUpdate=!aerial;sun.shadow.needsUpdate=true
-      sun.shadow.normalBias=aerial?.18:.033;sun.shadow.bias=aerial?-.00012:-.0003
-    }
+    if(wide!==aerial){wide=aerial;sun.shadow.needsUpdate=true}
     sky.position.copy(p)
-    sun.target.position.set(Math.round(p.x/6)*6,0,Math.round(p.z/6)*6)
     const solar=(hour-12)*Math.PI/12
-    offset.set(Math.sin(solar)*58,7+Math.max(0,Math.cos(solar))*60,-28)
-    uniforms.sunDir.value.copy(offset).normalize()
-    offset.y+=Math.max(0,-Math.cos(solar))*45
-    sun.position.copy(sun.target.position).add(offset)
-    if(aerial){sun.target.position.set(170,0,-440);sun.position.set(-910,1230,390)}
+    offset.set(Math.sin(solar),.078+Math.max(0,Math.cos(solar)), -.26).normalize()
+    uniforms.sunDir.value.copy(offset)
+    offset.lerp(moon,night).normalize()
+    if(aerial)shadowFrame(sun,aerialOrigin,aerialSun,860,1810)
+    else shadowFrame(sun,p,offset,[16,16,23,32][level],99)
+    const texel=2*sun.shadow.camera.right/sun.shadow.mapSize.x
+    sun.shadow.normalBias=aerial?.18:texel*.46;sun.shadow.bias=aerial?-.00012:-.000049
+    sun.shadow.radius=aerial?1:(1.12+.64*dusk+1.25*cover)*Math.max(1,.022/texel)
+    sun.shadow.intensity=aerial?.92:(1-.48*cover-.23*amount)*(1-night*.54)*(1-brightness)
+    sun.shadow.autoUpdate=!aerial&&sun.shadow.intensity>.002
     sun.color.lerpColors(daySun,lateSun,dusk).lerp(cold,night);ambient.color.lerpColors(dayLight,lateLight,dusk).lerp(cold,night)
     ambient.intensity=(2.02-.78*dusk-.53*night)*(1-.2*amount)+flash
     scene.fog.color.lerpColors(dayFog,lateFog,dusk).lerp(mist,cover).lerp(midnight,night).multiplyScalar(1-.34*amount+flash)

@@ -3,6 +3,18 @@ export const wheelRadius=.356,gearRatio=3.5,crankRadius=.17,hubHeight=.35
 export const thigh=.416,shin=.385,hipY=1.033,hipZ=.135,soleOffset=.108,pedalHalf=.018
 export const shoeCenter=.055,pedalX=.114
 export const crankAngle=distance=>distance/(gearRatio*wheelRadius)
+export function roadPitch(root,floor,half=.56){
+  if(!floor)return 0
+  const {x,z}=root.position,a=root.rotation.y,dx=Math.sin(a)*half,dz=Math.cos(a)*half
+  const rise=floor(x-dx,z-dz)-floor(x+dx,z+dz)
+  return Math.atan2(Math.max(-half*.64,Math.min(half*.64,rise)),2*half)
+}
+
+// Both the rendered oar and the wrist solve use the same shaft space.
+export function oarTransform(side,phase,position,rotation){
+  position.set(side*.65,.63,-.15)
+  rotation.set(0,side*.54*Math.sin(phase),-side*(.32+.136*Math.cos(phase)),'XYZ')
+}
 const acos=x=>Math.acos(Math.max(-1,Math.min(1,x)))
 
 // Sagittal two-link IK shared by pedalling, foot placement and seated poses.

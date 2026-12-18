@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {paint} from './draw.js'
-import {student} from './people.js'
+import {ambientPerson} from './named-actors.js'
 import {bank,market,available,sections} from './commerce-catalog.js'
 
 const ink=0x233848,white=0xfffcf2,steel=0x88999d,red=0xa21e32,teal=0x126c68
@@ -200,13 +200,15 @@ export function commerceRoom(k,ctx){
   }
   essentials(k,ctx)
   const shoppers=(ctx.room===market?[[4.32,1.02],[-4.26,-3.72]]:[[-2.86,1.8],[5.24,-3.91]]).map(([x,z],i)=>{
-    const actor=student(ctx.scene,i?0xe9ad67:0x8bb6c6,0x394452,false,i+1)
-    actor.root.name='Ruyi shopper';actor.root.position.set(x,0,z)
+    const actor=ambientPerson(ctx.scene,'Ruyi shopper',i+9,i?0xe9ad67:0x8bb6c6)
+    actor.root.position.set(x,0,z)
     actor.root.rotation.y=Math.sign(x)*Math.PI/2
     ctx.updates.push((t,dt,state)=>{
       actor.root.visible=!state.quiet&&(state.crowdDensity??1)>(i?.65:.14)&&
         (!state.pos||Math.hypot(state.pos.x-x,state.pos.z-z)>.86)
-      if(actor.root.visible)actor.animate(t+i*1.4,0,0,false,0)
+      if(actor.root.visible){
+        actor.pose(t,i?'watch':'check',state.pos?actor.root.position.distanceTo(state.pos):0)
+      }
     })
     return actor
   })

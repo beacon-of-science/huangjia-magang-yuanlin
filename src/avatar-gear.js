@@ -77,10 +77,10 @@ export function bicycle(parent){
   part(steer,'fork',({line})=>{
     const {y,z}=grips[0].position
     line(frame,[0,-.036,0],[0,y,z],.03)
-    line(rim,[-.31,y,z],[.31,y,z],.019)
+    line(rim,[-.31,y,z],[.31,y,z],.015)
     for(const s of sides){
       line(frame,[s*.065,front.position.y,front.position.z],[0,.033,0],.021)
-      line(tire,[s*.207,y,z],[s*.342,y,z],.024)
+      line(tire,[s*.207,y,z],[s*.342,y,z],.017)
       line(rim,[s*.199,y,z],[s*.242,y-.034,z-.057],.008)
       line(rim,[s*.242,y-.034,z-.057],[s*.298,y-.03,z-.057],.008)
     }

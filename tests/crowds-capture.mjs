@@ -9,11 +9,11 @@ const probe={name:'crowd-capture',enforce:'pre',transform(code,id){
   if(!id.endsWith('/src/main.js'))return
   return code.replace('renderer.setAnimationLoop(frame)',`
     const {setWeather:weatherForCapture}=await import('./environment.js')
-    window.probe={T,extras:students,renderer,camera,scene,world,hero,state,sky,security,crowd,riders,volunteers,weatherForCapture}
+    window.probe={T,Capsule,extras:students,renderer,camera,scene,world,hero,state,sky,security,crowd,riders,volunteers,weatherForCapture,named,shadows}
     load.hidden=true;document.body.classList.add('playing')`)
 }}
 const dev=await createServer({configFile:false,logLevel:'error',server:{host:'127.0.0.1',port:0,forwardConsole:false,watch:null},plugins:[probe]})
-const folder='renders/deep'
+const folder='renders/toon/crowd'
 mkdirSync(folder,{recursive:true})
 let browser
 try{
@@ -44,6 +44,15 @@ try{
       mask.clear()
       for(const part of extras.group.children){
         if(!part.visible||part.name==='Crowd_shadow')continue
+        if(!part.isInstancedMesh){
+          part.traverseVisible(o=>{
+            if(!o.isSkinnedMesh)return
+            let m=plain.get(o)
+            if(!m){m=o.clone();m.material=new T.MeshBasicMaterial({side:T.DoubleSide});m.matrixAutoUpdate=false;plain.set(o,m)}
+            m.matrix.copy(o.matrixWorld);m.material.color.copy(encode(1+part.userData.actorId));mask.add(m)
+          })
+          continue
+        }
         let proxy=parts.get(part)
         if(!proxy){proxy=new T.InstancedMesh(part.geometry,instanceMat,part.owners.length);proxy.frustumCulled=false;parts.set(part,proxy)}
         proxy.instanceMatrix=part.instanceMatrix;proxy.count=part.count
@@ -52,9 +61,9 @@ try{
       }
       others.forEach(({root},i)=>{
         root.traverseVisible(o=>{
-          if(!o.isMesh||o.material.transparent)return
+          if(!o.isMesh||o.material.transparent||!o.layers.test(camera.layers))return
           let m=plain.get(o)
-          if(!m){m=new T.Mesh(o.geometry,new T.MeshBasicMaterial());m.matrixAutoUpdate=false;plain.set(o,m)}
+          if(!m){m=o.isSkinnedMesh?o.clone(false):new T.Mesh(o.geometry);m.material=new T.MeshBasicMaterial({side:o.material.side});m.matrixAutoUpdate=false;plain.set(o,m)}
           m.matrix.copy(o.matrixWorld);m.material.color.copy(encode(1024+i));mask.add(m)
         })
       })
@@ -71,28 +80,29 @@ try{
       resolution:[1280,720],quality:2,density:1,method:'60 m horizontal distance. On-screen counts require 12 or more unoccluded actor pixels, excluding shadows. CPU timings are for crowd update only.'}
   })
   const captures=[]
-  for(const [label,hour,weather] of [['08',8,0],['12',12,0],['17',17,0],['21',21,0],['02',2,0],['rain',8,4]]){
+  for(const [label,hour,weather] of [['08',8,0],['10',10,0],['12',12,0],['17',17,0],['21',21,0],['02',2,0],['rain',8,4]]){
     const result=await page.evaluate(({hour,weather,index})=>{
       const {T,extras,renderer,camera,scene,world,state,sky,security,crowd,riders,volunteers,weatherForCapture}=probe
       const dt=.05,solar=12-Math.abs(hour-12),dusk=T.MathUtils.clamp((8-solar)/1.55,0,1)
       state.hour=hour;state.night=T.MathUtils.clamp((6.1-solar)/1.3,0,1);weatherForCapture(state,weather);state.raining=!!state.rain
-      const actors=[...crowd.people,...riders.people,...security.guards,...volunteers]
+      const actors=[...crowd.people,...riders.people,...security.guards,...volunteers,...probe.named.people]
       let t=index*6,elapsed=0
       for(let i=0;i<120;i++){
         t+=dt
         const start=performance.now();extras.update(t,dt,state);elapsed+=performance.now()-start
-        riders.update(t,dt,state);crowd.update(t,state,null,dt);security.update(t,state)
+        riders.update(t,dt,state);crowd.update(t,state,null,dt);security.update(t,state);probe.named.update(t,dt);probe.shadows.update(t,camera)
       }
       const nearby=actors.filter(a=>a.root.visible&&a.root.position.distanceTo(state.pos)<=60).length
       const active=extras.people.filter(p=>p.root.visible)
+      const within=r=>[...actors,...active].filter(a=>a.root.visible&&Math.hypot(a.root.position.x-state.pos.x,a.root.position.z-state.pos.z)<=r).length
       const hits=active.filter(p=>{
         const {x,y,z}=p.root.position
-        return !!world.capsuleIntersect({start:new T.Vector3(x,y+.36,z),end:new T.Vector3(x,y+1.39,z),radius:.31})
+        return !p.seat&&!!world.capsuleIntersect(new probe.Capsule(new T.Vector3(x,y+.36,z),new T.Vector3(x,y+1.39,z),.31))
       }).length
       sky(t,state.pos,dusk,state);renderer.render(scene,camera)
       const counts=window.countVisible(actors)
       renderer.render(scene,camera)
-      return {hour,weather,...extras.stats,nearbyOther:nearby,totalWithin60m:nearby+extras.stats.nearby,...counts,obstacleHits:hits,
+      return {hour,weather,...extras.stats,nearbyOther:nearby,totalWithin60m:within(60),within10:within(10),within5:within(5),...counts,obstacleHits:hits,
         crowdDrawCalls:extras.group.children.filter(m=>m.visible).length,cpuMsPerStep:+(elapsed/120).toFixed(3)}
     },{hour,weather,index:captures.length})
     assert.deepEqual(errors,[])
@@ -113,7 +123,7 @@ try{
         Object.assign(state,{quality,hour,quiet:false,raining:false});weatherForCapture(state,0);state.pos.set(x,0,z)
         for(let i=0;i<70;i++)extras.update(t+=.05,.05,state)
         const active=extras.people.filter(p=>p.root.visible)
-        const hits=active.filter(({root:{position:p}})=>world.capsuleIntersect({start:new T.Vector3(p.x,p.y+.36,p.z),end:new T.Vector3(p.x,p.y+1.39,p.z),radius:.31})).length
+        const hits=active.filter(({root:{position:p},seat})=>!seat&&world.capsuleIntersect(new probe.Capsule(new T.Vector3(p.x,p.y+.36,p.z),new T.Vector3(p.x,p.y+1.39,p.z),.31))).length
         samples.push({place,x,z,hour,quality,...extras.stats,obstacleHits:hits})
       }
     }
@@ -121,7 +131,7 @@ try{
   })
   assert(samples.every(s=>s.obstacleHits===0&&s.nearby>0))
   writeFileSync(`${folder}/crowd-metrics.json`,JSON.stringify({...config,boot:'main.js',captures,samples},null,2)+'\n')
-  const [morning,lunch,afternoon,night,late,rain]=captures
+  const [morning,,lunch,afternoon,night,late,rain]=captures
   for(const day of [morning,lunch,afternoon])assert(day.onScreen>night.onScreen&&day.totalWithin60m>night.totalWithin60m)
   assert(night.onScreen>late.onScreen&&rain.umbrellas>0&&rain.totalWithin60m<morning.totalWithin60m)
 }finally{await browser?.close();await dev.close()}

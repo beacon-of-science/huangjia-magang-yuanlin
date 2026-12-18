@@ -1,17 +1,28 @@
 import {MathUtils,Vector3} from 'three'
 
-// Metres, seconds, radians. Radius is the minimum turn radius.
-export const speeds={
-  walk:{cruise:1.7,max:2,accel:7.9,brake:10,turn:9},
-  run:{cruise:4.5,max:6.2,accel:8,brake:12,turn:7.5},
-  board:{cruise:3.4,max:6.8,accel:2.8,coast:.72,brake:4.5,radius:1.75,turn:2.3},
-  bike:{cruise:5.1,max:9,accel:3.3,coast:.65,brake:5.9,radius:2.1,turn:2},
-  scooter:{cruise:6.8,max:11.3,accel:3.75,coast:1.25,brake:7,radius:2.6,turn:1.85,reverse:1.6},
-  car:{cruise:9,max:16,accel:4.2,coast:1.1,brake:8.6,radius:4.6,turn:1.38,reverse:3.2},
-  boat:{cruise:2,max:4,accel:1.35,coast:.45,brake:1.65,radius:2.8,turn:1.05},
-  swim:{cruise:1.24,max:2.1,accel:1.54,coast:.97,brake:2,radius:.55,turn:2.3}
+// Scale linear rates together so time to cruise is unchanged. Preserve the
+// minimum turning circle and tune the yaw limit by the same factor once.
+const pace=1.04
+const baseline={
+  walk:{cruise:1.955,max:2.30,accel:10.2,brake:14,turn:10.5},
+  run:{cruise:5.175,max:7.13,accel:9.5,brake:15.4,turn:8.4},
+  board:{cruise:3.91,max:7.82,accel:3.18,coast:.72,brake:5.3,radius:1.75,turn:2.3},
+  bike:{cruise:5.865,max:10.35,accel:3.76,coast:.65,brake:7.1,radius:2.1,turn:2},
+  scooter:{cruise:7.82,max:12.995,accel:4.21,coast:1.25,brake:8.3,radius:2.6,turn:1.85,reverse:1.6},
+  car:{cruise:10.35,max:18.4,accel:4.9,coast:1.1,brake:10.4,radius:4.6,turn:1.38,reverse:3.2},
+  boat:{cruise:2.30,max:4.60,accel:1.52,coast:.45,brake:1.92,radius:2.8,turn:1.05},
+  swim:{cruise:1.426,max:2.415,accel:1.77,coast:.97,brake:2.3,radius:.55,turn:2.3}
 }
 const {clamp,damp,smoothstep}=MathUtils,up=new Vector3(0,1,0)
+export const speeds=Object.fromEntries(Object.entries(baseline).map(([mode,settings])=>[mode,
+  Object.fromEntries(Object.entries(settings).map(([key,value])=>[key,key==='radius'?value:+(value*pace).toFixed(6)]))]))
+export const gaitSpeeds=Object.freeze({walk:speeds.walk.cruise,brisk:speeds.walk.max,jog:3.32*pace,
+  run:speeds.run.cruise,sprint:speeds.run.max})
+export function gaitBlend(speed){
+  const {walk,brisk,jog,run,sprint}=gaitSpeeds
+  return {slow:1-smoothstep(speed,pace,1.55*pace),fast:smoothstep(speed,walk,brisk),
+    jog:smoothstep(speed,brisk,jog),run:smoothstep(speed,jog,run),sprint:smoothstep(speed,run,sprint)}
+}
 const approach=(a,b,rate)=>a+clamp(b-a,-rate,rate)
 const delta=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function controller(velocity){
@@ -31,11 +42,14 @@ export function controller(velocity){
     if(foot){
       goal.set(x,0,z).clampLength(0,1).applyAxisAngle(up,-yaw).multiplyScalar(top)
       const decel=velocity.dot(goal)<0||velocity.lengthSq()>goal.lengthSq()
-      goal.sub(velocity).clampLength(0,(decel?p.brake:p.accel)*dt*(air?.32:1))
+      const traction=(wet?.91:1)*(surface==='grass'?.89:1)
+      goal.sub(velocity).clampLength(0,(decel?p.brake:p.accel)*dt*(air?.32:traction))
       velocity.add(goal);speed=velocity.length()
       if(speed>.06||strafe){
         const angle=delta((strafe?yaw:Math.atan2(velocity.x,-velocity.z))-heading)
-        rotation=clamp(angle*(1-Math.exp(-18*dt)),-p.turn*dt,p.turn*dt)
+        // A planted pivot takes time. Limit lateral acceleration at a sprint.
+        const rate=Math.min(p.turn,4.9+6*smoothstep(speed,.1,1.8),22/Math.max(1,speed))
+        rotation=clamp(angle*(1-Math.exp(-22*dt)),-rate*dt,rate*dt)
       }
     }else{
       // Motor vehicles use throttle and steering. Other rides aim toward camera-relative input.
@@ -52,7 +66,7 @@ export function controller(velocity){
       }else{
         const limit=(speed<1.2?(water?1.1:3.9):Math.min(p.turn,speed/p.radius))*grip
         rotation=input?clamp(angle,-limit*dt,limit*dt):0
-        turn=damp(turn,rotation/(dt*limit),10,dt)
+        turn=damp(turn,dt?rotation/(dt*limit):0,10,dt)
       }
       const next=heading+rotation
       velocity.set(Math.sin(next)*speed,0,-Math.cos(next)*speed)

@@ -54,11 +54,11 @@ function dancer(student,side){
   const restore=[]
   function save(node){
     const p=node.position.clone(),rotation=node.rotation.clone(),scale=node.scale.clone()
-    const shown=node.visible,geometry=node.geometry,blink=node.morphTargetInfluences?.[0]
+    const shown=node.visible,geometry=node.geometry,lid=node.morphTargetDictionary?.Blink,blink=node.morphTargetInfluences?.[lid]
     restore.push(()=>{
       node.position.copy(p);node.rotation.copy(rotation);node.scale.copy(scale);node.visible=shown
       if(geometry)node.geometry=geometry
-      if(blink!=null)node.morphTargetInfluences[0]=blink
+      if(blink!=null)node.morphTargetInfluences[lid]=blink
     })
   }
   save(root);frame.traverse(save)

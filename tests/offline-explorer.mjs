@@ -16,7 +16,7 @@ try{
     p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
     const click=pressHud(p,mobile)
     const tick=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    const go=async key=>{await p.goto(new URL('../Shunde-Explorer.html#'+key,import.meta.url).href);await tick()}
+    const go=async key=>{await p.goto(new URL('../Shunde-Explorer-Character-Remastered.html#'+key,import.meta.url).href);await tick()}
     const at=label=>p.waitForFunction(s=>document.querySelector('#place').textContent.includes(s),label)
     const snap=async name=>{
       await tick()

@@ -410,3 +410,5 @@ dialog::backdrop{background:#0d232c75;backdrop-filter:blur(7px)}
 @media(max-width:450px){.aerial #directory{top:var(--edge);right:calc(var(--edge) + 123px);width:35px;height:35px}}
 @media(max-width:370px){.aerial #directory{right:calc(var(--edge) + 105px);width:31px;height:31px}.aerial .loc{max-width:149px}}
 @media(max-height:520px) and (min-width:581px){#planControls{top:70px;left:12px;translate:0;width:270px}#survey.aligned #north{bottom:58px}#survey.aligned #scale{bottom:22px}}
+.actorStyle{display:flex;gap:12px;align-items:center;justify-content:center;margin:9px 0}
+.actorStyle select{font:inherit;color:inherit;padding:6px 12px;background:transparent;border:1px solid #95aaa5;border-radius:6px}

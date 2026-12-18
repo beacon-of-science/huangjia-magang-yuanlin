@@ -6,6 +6,8 @@ import { places,fieldViews,fieldView,danceRoom,teachingFloor } from './places.js
 import {Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit} from 'lucide'
 import {openClassroom} from './classroom.js'
 import {outfits} from './dorm.js'
+import {editAppearance} from './character-editor.js'
+import {cuts as styles,layerNames,lowerNames} from './character-look.js'
 import {openAlbum} from './album.js'
 import {createCommerce} from './commerce.js'
 import {hud} from './hud.js'
@@ -72,8 +74,21 @@ export function interfaceFor(trees,state,api){
   studentCard()
   function college(){
     panel('college','GraduationCap','我的学生证',`<div class="grid schools" id="gender">${['男生','女生'].map((name,i)=>cmd('gender'+i,null,name)).join('')}</div><div class="grid schools">${colleges.map((name,i)=>cmd('school'+i,null,name)).join('')}</div><div class="foot">${cmd('later','Check','完成',true)}</div>`)
+    $('#gender').insertAdjacentHTML('afterend','<label class="actorStyle">发型<select id="hairStyle"></select></label>')
+    const hair=$('#hairStyle')
+    for(const [id,label,items] of [['layer','上衣',layerNames],['lower','下装',lowerNames]]){
+      hair.parentElement.insertAdjacentHTML('afterend',`<label class="actorStyle">${label}<select id="style-${id}"></select></label>`)
+      const select=$('#style-'+id)
+      select.replaceChildren(...items.map((name,i)=>new Option(name,String(i))))
+      select.value=String(state.memory.get(id)??0)
+      select.onchange=()=>api.dress(id,Number(select.value))
+    }
+    hair.onchange=()=>api.hair(Number(hair.value))
     function refresh(){
       studentCard()
+      const cuts=styles[Number(!!state.memory.get('female'))]
+      hair.replaceChildren(...cuts.map((name,i)=>new Option(name,String(i))))
+      hair.value=String(state.memory.get('hair')??0)
       for(const [prefix,count,value] of [['school',colleges.length,state.memory.get('school')],['gender',2,Number(!!state.memory.get('female'))]]){
         for(let i=0;i<count;i++){
           const b=$('#'+prefix+i);b.classList.toggle('primary',value===i);b.setAttribute('aria-pressed',value===i)
@@ -89,6 +104,11 @@ export function interfaceFor(trees,state,api){
     for(let i=0;i<2;i++)$('#gender'+i).onclick=()=>{api.gender(!!i);refresh()}
     colleges.forEach((_,i)=>$('#school'+i).onclick=()=>{state.memory.set('school',i);refresh()})
     $('#later').onclick=close
+    appearanceButton($('#later'),'beforebegin',college)
+  }
+  function appearanceButton(el,where,back){
+    el.insertAdjacentHTML(where,cmd('characterLook','PersonStanding','角色外观'))
+    $('#characterLook').onclick=()=>editAppearance({state,api,panel,close,back});decorate()
   }
   const modes=[['walk','Footprints','步行'],['board','Zap','滑板'],['bike','Bike','自行车'],['scooter','Scooter','小电驴'],['car','CarFront','小汽车']]
   function transport(){
@@ -109,6 +129,8 @@ export function interfaceFor(trees,state,api){
     entry('cup','院际五球赛',`这次上场，我投进了 ${m.get('cup')} 球。`)
     entry('trained','健身房','练完一组弯举，拧水瓶盖都觉得费劲。')
     entry('duty','路口的臂章','我在学生队值过一班岗。')
+    const recorded=api.cats.filter(c=>m.get('fieldCat'+c.id)),nextCat=api.cats.find(c=>!m.get('fieldCat'+c.id))
+    if(recorded.length)entries.push([`校猫观察册 · ${recorded.length}/8`,recorded.map(c=>c.name).join('、')+(nextCat?`。下一站去${nextCat.place}找${nextCat.name}。`:'。八份档案已集齐。')])
     for(const [i,cat] of api.cats.entries()){
       const stage=m.get('care'+i)
       if(stage)entries.push([cat.name,['','它愿意让我靠近了。','志愿者送它去了动物医院。','它已经回到原来晒太阳的地方了。'][stage]])
@@ -182,6 +204,7 @@ export function interfaceFor(trees,state,api){
   function goToGuide(p){api.travel(p);cameraLabel();close()}
   function pause(){
     panel('pause','Pause','漫游暂停',cmd('resume','Play','继续漫游',true)+cmd('atlasBtn','Map','校园地图')+cmd('home','RotateCcw','返回北门')+(document.fullscreenEnabled?cmd('full',document.fullscreenElement?'Shrink':'Expand',document.fullscreenElement?'退出全屏':'全屏'):''))
+    appearanceButton($('#resume'),'afterend',pause)
     $('#resume').onclick=close;$('#home').onclick=()=>{api.travel();close()};$('#atlasBtn').onclick=campus
     if($('#full'))$('#full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();close()}
   }
@@ -362,6 +385,7 @@ export function interfaceFor(trees,state,api){
         <div class="grid">${slots.map((s,i)=>`<label>${s.label}<select id="decor${i}">${styles.map((name,n)=>`<option value="${n}">${name}</option>`).join('')}</select></label>`).join('')}</div>
         <div class="grid">${menu.filter(p=>p.kind==='desk').map((p,i)=>cmd('pc'+i,'BookOpen',`${i+1} 号电脑自习`)).join('')}</div></details>`)
       const swatches=document.querySelectorAll('[data-shirt]')
+      appearanceButton($('.arrange summary'),'afterend',roomTools)
       const select=i=>swatches.forEach((b,n)=>b.setAttribute('aria-pressed',i===n))
       select(state.memory.get('shirt')||0)
       swatches.forEach((b,i)=>b.onclick=()=>{api.wear(i);select(i)})

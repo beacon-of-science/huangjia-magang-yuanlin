@@ -2,10 +2,12 @@ import * as T from 'three'
 import {joint} from './avatar-mesh.js'
 import {makeStudent,upper,fore} from './avatar-student.js'
 import {accessories,bicycle} from './avatar-gear.js'
-import {gearRatio,hipY,hipZ,legPose,solveLeg,soleOffset} from './cycling.js'
+import {gearRatio,hipY,hipZ,legPose,solveLeg,soleOffset,roadPitch,oarTransform} from './cycling.js'
 import {playerMotion} from './avatar-motion.js'
-import {animatedStudent,avatarReady} from './avatar-runtime.js'
-import {gaitPhase} from './avatar-gait.js'
+import {animatedStudent,avatarReady,crowdStudent} from './avatar-runtime.js'
+import {footwork,gaitPhase} from './avatar-gait.js'
+import {gaitSpeeds,stepSurface} from './motion.js'
+import {contactSolver} from './avatar-contacts.js'
 export {gaitPhase}
 export {prepareAvatar,swimRootDepth} from './avatar-runtime.js'
 
@@ -48,6 +50,11 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
   const cycle=hero||rider?bicycle(frame):null
   const {umbrella,shade}=accessories(root,hero,variant)
   const avatar=hero?animatedStudent(root,frame,rig,shirt):null
+  const heroContacts=avatar&&contactSolver(avatar.model,rig,cycle)
+  if(avatar)rig.afterPose=heroContacts.solve
+  if(avatar)for(const joint of [body,...limbs.map(l=>l.leg)])joint.traverse(o=>{
+    if(o.isMesh){o.layers.disableAll();o.castShadow=false}
+  })
   const pedestrian=!hero&&avatarReady()
   const motion=hero||pedestrian?playerMotion(root,rig,umbrella,shade,(limb,target,pitch)=>{
     aim.copy(target);orientation.setFromEuler(euler.set(0,0,Math.PI/2))
@@ -55,10 +62,68 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
   }):null
   let lastTime=-Infinity,lastYaw=0,turn=0,wasRowing=false,npcTime=-Infinity,npcPhase=variant
   const npcOptions={}
+  const state={style:variant,id:variant,look:0,carry:-1,posePhase:variant,speed:0}
+  let nearby,showing=false,close=false,falling=false,nearFeet,contacts,lastDetail=-Infinity,npcFloor=null,impactStart=0
+  const lastPos=new T.Vector3()
+  function detail(t,range,seat=false,riding=false,phase=npcPhase){
+    const show=pedestrian&&range<(showing?21:19)
+    if(show&&!nearby){
+      nearby=crowdStudent()
+      const model=nearby.root,matrices=model.updateMatrixWorld
+      model.name='CampusAvatar'
+      nearFeet=footwork(root,n=>model.getObjectByName(n))
+      contacts=contactSolver(model,rig,cycle)
+      // Cannon writes joint rotations after fall(). Keep the same nearby GLB
+      // attached while those last physics corrections and boarding IK run.
+      model.updateMatrixWorld=function(force){
+        if(!this.visible||this.parent?.visible===false)return
+        if(falling)contacts.npcFall(frame)
+        else if(state.riding&&cycle)contacts.npcRide()
+        root.userData.transit?.apply(model)
+        if(close)model.userData.correctClothing?.()
+        matrices.call(this,force)
+      }
+      root.add(model)
+    }
+    if(show!==showing){
+      for(const joint of [body,...limbs.map(l=>l.leg)])joint.traverse(o=>{
+        if(o.isMesh&&o!==umbrella){o.layers.mask=show?0:1;o.castShadow=!show}
+      })
+      showing=show;nearby.root.visible=show;nearFeet.reset()
+    }
+    close=show&&range<(close?9:8)
+    if(show){
+      state.range=range;state.seat=seat;state.riding=riding;state.posePhase=phase;state.umbrella=umbrella.visible
+      nearby.root.position.setScalar(0);nearby.root.quaternion.copy(frame.quaternion)
+      nearby.update(state,t,shirt,close?0:1)
+      const dt=t-lastDetail
+      if(dt<0||dt>.25||riding||seat||!close)nearFeet.reset()
+      if(!riding||!cycle){
+        contacts.curl(false)
+        if(!seat&&close){
+          const stairs=npcFloor&&stepSurface(npcFloor,root.position.x,root.position.z,-root.rotation.y)
+          nearFeet.update(phase,state.speed,root.scale.y,smoothstep(state.speed,.03,.65),npcFloor,stairs,
+            npcOptions.forward??1,npcOptions.lateral??0,clamp(dt,0,.1),0)
+        }
+      }
+      lastDetail=t
+    }
+  }
 
   function animate(t,phase,v,riding,jump,rowing=false,raining=false,seated=false,stairFloor=null,walking=null){
+    state.speed=v;falling=false
+    if(pedestrian){
+      npcFloor=stairFloor;npcOptions.forward=walking?.forward;npcOptions.lateral=walking?.lateral
+      const elapsed=t-npcTime,distance=Math.hypot(root.position.x-lastPos.x,root.position.z-lastPos.z)
+      if(riding||elapsed<0||elapsed>.3||distance>1.5)npcPhase=phase
+      else if(v>0&&!jump){
+        const stairs=npcFloor&&stepSurface(npcFloor,root.position.x,root.position.z,-root.rotation.y)
+        npcPhase+=gaitPhase(distance,v,stairs)
+      }
+      lastPos.copy(root.position);npcTime=t
+    }
     const sin=Math.sin(phase),cos=Math.cos(phase),idle=Math.sin(t*2.7)
-    const amp=smoothstep(v,0,1.45),run=smoothstep(v,3.25,6.55)
+    const amp=smoothstep(v,0,1.45),run=smoothstep(v,gaitSpeeds.brisk,gaitSpeeds.run)
     const stride=sin*amp,swing=cos*amp,air=clamp(jump,0,1)
     const dt=t-lastTime,yaw=root.rotation.y-lastYaw
     if(!riding||dt<0||dt>.24||v<.15)turn=0
@@ -68,7 +133,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     }
     lastTime=riding?t:-Infinity;lastYaw=root.rotation.y
     frame.position.set(0,0,0)
-    frame.rotation.set(0,0,turn*.164)
+    frame.rotation.set(riding?roadPitch(root,stairFloor):0,0,turn*.164)
     if(cycle){
       cycle.bike.position.set(0,0,0);cycle.bike.rotation.set(0,0,0)
       cycle.bike.visible=!!riding
@@ -83,20 +148,21 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     shade.position.set(0,.032-jump,0);shade.scale.setScalar(1+jump*.27)
     umbrella.visible=raining&&!riding&&!rowing&&!seated
     const blink=(t+variant*1.71)%blinkPeriod
-    face.morphTargetInfluences[0]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
+    face.morphTargetInfluences[face.morphTargetDictionary.Blink]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
+    if(avatar&&walking&&!riding&&!rowing&&!seated&&!walking.forceRig&&!walking.pose&&!motion.posing&&!umbrella.visible){
+      motion.reset();avatar.update(t,phase,v,jump,stairFloor,walking);return
+    }
     if(motion&&(walking||pedestrian&&v>0)&&!riding&&!rowing&&!seated){
       if(pedestrian&&!walking){
-        const dt=t-npcTime
-        if(dt>0&&dt<.3)npcPhase+=gaitPhase(v*dt/root.scale.x,v)
-        else npcPhase=phase
-        npcTime=t;phase=npcPhase
+        phase=npcPhase
+        if(showing)return
       }
       if(walking?.swim&&avatar&&!walking.forceRig){
         motion.reset();umbrella.visible=false;shade.visible=false
       }else motion.update(t,phase,v,jump,stairFloor,walking||npcOptions)
       if(avatar){
-        if(!walking.forceRig&&(walking.swim||!motion.posing&&!umbrella.visible))avatar.update(t,phase,v,jump,stairFloor,walking)
-        else avatar.reset()
+        if(!walking.forceRig&&(walking.swim||!walking.pose&&!motion.posing&&!umbrella.visible))avatar.update(t,phase,v,jump,stairFloor,walking)
+        else avatar.control(t,walking.pose,v)
       }
       return
     }
@@ -107,14 +173,14 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     if(rowing){
       // Match the boat's local pitch and roll after the caller's heading.
       frame.rotation.set(.018*Math.cos(t*1.9),0,.029*Math.sin(t*1.53),'YXZ')
-      height=.535;z=.038
+      height=.535;z=.038;rig.strokePhase=phase
       body.rotation.set(-.096+.21*sin,0,0)
     }else if(seated){
       height=.569;z=-.083
       body.rotation.set(-.214+.012*idle,0,0)
     }else if(riding){
       height=hipY;z=hipZ
-      body.rotation.set(-.49+.012*Math.sin(phase*2),0,0)
+      body.rotation.set(-.49+.012*Math.sin(phase*2)-.29*frame.rotation.x,0,0)
     }else{
       reachZ=stride*(stairFloor?.19:.321+.102*run)
       flight=.084*run*smoothstep(Math.abs(stride),.68,1)
@@ -143,9 +209,8 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       if(rowing){
         solveLeg(height-.259-soleOffset,.708,0,angles)
         // Oarlock and shaft in boat.js, 5 cm in from the inboard end.
-        orientation.setFromEuler(euler.set(0,s*.54*sin,-s*(.32+.136*cos)))
-        aim.set(-s*.30,0,0).applyQuaternion(orientation)
-        aim.x+=s*.65;aim.y+=.63;aim.z-=.15
+        oarTransform(s,phase,aim,euler);orientation.setFromEuler(euler)
+        aim.add(x.set(-s*.30,0,0).applyQuaternion(orientation))
         reach(body,limb,1.32)
       }else if(seated){
         solveLeg(height-soleOffset,.443,0,angles)
@@ -174,9 +239,20 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       }
       leg.rotation.set(angles.hip,0,0);knee.rotation.x=angles.knee;foot.rotation.x=angles.ankle
     }
+    avatar?.control(t,riding?'ride':seated?'sit':rowing?'row':'activity',v)
   }
   function fall(t,elapsed,side,riding){
+    // The physics driver requests its recovery key from the first frame. Ease
+    // into it while the incoming impulse takes control of the skeleton.
+    if(!falling){
+      impactStart=t
+      if(elapsed>=1)(heroContacts||contacts)?.beginImpact()
+    }
+    rig.impactWeight=smoothstep(t-impactStart,0,.13)
+    if(elapsed>=1&&t-impactStart<.075)elapsed=0
     animate(t,0,0,false,0)
+    falling=true
+    if(showing){nearFeet.reset();contacts.curl(false)}
     const bend=smoothstep(elapsed,0,.22),drop=smoothstep(elapsed,.065,.54)
     const brace=smoothstep(elapsed,.88,1.49),rise=smoothstep(elapsed,1.4,fallDuration)
     const low=drop*(1-rise),reach=bend*(1-rise)
@@ -189,7 +265,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     body.rotation.set(-.26*reach+.197*low-.32*brace*(1-rise),side*.16*low,0)
     head.rotation.set(-.11*reach,side*.17*low,side*.095*low)
     shade.position.z=.277*low;shade.scale.set(1+.18*low,1,1+1.37*low)
-    face.morphTargetInfluences[0]=smoothstep(elapsed,.29,.47)*(1-smoothstep(elapsed,.84,1.14))
+    face.morphTargetInfluences[face.morphTargetDictionary.Blink]=smoothstep(elapsed,.29,.47)*(1-smoothstep(elapsed,.84,1.14))
     for(const limb of limbs){
       const {arm,elbow,leg,knee,foot,side:s}=limb
       const fold=(s===side?.55:.29)*low+brace*(1-rise)*.69
@@ -204,7 +280,8 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
       cycle.bike.quaternion.copy(frame.quaternion).invert().multiply(orientation.setFromEuler(euler.set(0,0,side*1.42*reach)))
       cycle.bike.position.set(-side*.59*reach,.226*reach,-.47*reach).sub(frame.position).applyQuaternion(inverse.copy(frame.quaternion).invert())
     }
+    avatar?.control(t,'fall',0)
   }
   animate(0,0,0,false,0)
-  return {root,animate,fall,avatar}
+  return {root,animate,fall,avatar,detail,get feet(){return avatar?.feet??nearFeet?.feet}}
 }

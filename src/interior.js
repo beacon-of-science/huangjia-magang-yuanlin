@@ -13,6 +13,7 @@ import {arenaInterior} from './sports.js'
 import {shell,switchable} from './room-shell.js'
 import {diningRoom,publicRoom,foyerDetails,sportRoom} from './room-public.js'
 import {readingRoom,bookcase} from './room-reading.js'
+import {roomShadows} from './character-shadows.js'
 
 const wood=0xa56b44,oak=0xe3b582,steel=0x40545b,light=0xfff7e9,teal=0x276561
 const colors=[0x478fa4,0xd9875d,0x8b9f52,0x7c7db2,0xb65c6d,0x5d92cb]
@@ -349,7 +350,8 @@ export function interior(site,room='',floor=1){
     orb(0xb24947,2.45,1.37,3.98,.19,.25,.16,[0,0,.44]);orb(0x6b819b,2.35,1.45,4.04,.115,.13,.1)
     for(const s of [-1,1])cyl(s<0?0x608499:0xb03135,2.45+s*.089,1.61,3.96,.046,.22,[0,0,-s*.28])
   }
-  const world=k.finish(),tick=finish()
+  const world=k.finish(),animate=finish(),shadows=roomShadows(ctx,key)
+  function tick(t,dt,state={}){animate(t,dt,state);shadows(state)}
   function dispose(){
     ctx.detachShoppers?.()
     const materials=new Set(),geometries=new Set()
