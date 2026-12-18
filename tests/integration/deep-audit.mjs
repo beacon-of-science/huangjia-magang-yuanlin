@@ -29,7 +29,7 @@ for(const [id,tune] of Object.entries(speeds)){
   spec[id]=samples
 }
 const probe={name:'audit',enforce:'pre',transform(code,id){
-  if(id.endsWith('/src/core/main.js'))return `import {survey,standable} from './placement.js';import {patrolRoutes} from './patrol.js';\n`+code.replace('openStop(firstStop)',`window.app={world,k,standable,survey,patrolRoutes,trees,sites,posts,security,garage,renderer,camera,state,scene,travel,hero,openStop,follow,walk,keys,fallOver,impact,students,ui,crowd,actors,changeMode,exercisePoint};openStop(firstStop)`)
+  if(id.endsWith('/src/core/main.js'))return `import {survey,standable} from '../shared/utils/placement.js';import {patrolRoutes} from '../actors/npc/patrol.js';\n`+code.replace('openStop(firstStop)',`window.app={world,k,standable,survey,patrolRoutes,trees,sites,posts,security,garage,renderer,camera,state,scene,travel,hero,openStop,follow,walk,keys,fallOver,impact,students,ui,crowd,actors,changeMode,exercisePoint};openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,logLevel:'error',plugins:[probe,viteSingleFile()],build:{write:false}})
 const html=output.find(f=>f.fileName==='index.html').source
