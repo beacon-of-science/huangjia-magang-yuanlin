@@ -1,0 +1,73 @@
+"""Edit original upper-body keys on a copy of the existing rig. No geometry generation."""
+from math import radians
+from pathlib import Path
+
+import bpy
+from mathutils import Quaternion
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / 'local/exports/student-actions'
+
+# Right heel strike, loading, passing, release, left heel strike and return.
+# Keys in degrees: upper arm pitch, elbow flexion, wrist pitch, arm clearance, finger curl.
+KEYS = {
+    'Idle': [(-6, 13, -3, 5, 18), (-5, 14, -4, 5, 16), (-6, 12, -3, 5, 18), (-7, 14, -2, 5, 20),
+             (-6, 13, -3, 5, 18), (-6, 12, -4, 5, 17), (-5, 13, -3, 5, 16), (-6, 15, -2, 5, 18)],
+    'Walk': [(-24, 11, -1, 6, 20), (-21, 10, 2, 6, 18), (-10, 14, 0, 7, 17), (3, 22, -5, 6, 21),
+             (10, 28, -8, 6, 23), (7, 25, -7, 6, 22), (-4, 20, -5, 7, 21), (-17, 15, -3, 6, 20)],
+    'Run': [(-60, 63, -4, 10, 54), (-54, 59, -3, 9, 51), (-29, 66, -2, 9, 50), (2, 80, -5, 8, 54),
+            (19, 88, -7, 7, 57), (11, 85, -9, 7, 56), (-15, 80, -6, 9, 54), (-43, 72, -5, 10, 55)]
+}
+
+
+def key_arms(rig):
+    for name, keys in KEYS.items():
+        action = bpy.data.actions[name]
+        rig.animation_data.action = action
+        channels = action.layers[0].strips[0].channelbags[0].fcurves
+        length = int(action.frame_range[1])
+        for side, prefix in [(-1, 'L'), (1, 'R')]:
+            joints = {prefix + n for n in ['Arm', 'Forearm', 'Palm', *('Digit%d' % i for i in range(5))]}
+            for curve in list(channels):
+                if any(curve.data_path == f'pose.bones["{n}"].rotation_quaternion' for n in joints):
+                    channels.remove(curve)
+            prev = {}
+            for i in range(9):
+                pitch, bend, wrist, flare, curl = keys[(i + (4 if side < 0 else 0)) % 8]
+                rotations = {'Arm': (pitch, -side * (8 if name == 'Run' else 3), side * flare),
+                             'Forearm': (bend, -side * 7, 0), 'Palm': (wrist, 0, -side * 2)}
+                for j, factor in enumerate([.8, .98, 1.08, 1.16, .56]):
+                    rotations[f'Digit{j}'] = (1, 0, -side * curl * factor)
+                for joint, (x, y, z) in rotations.items():
+                    b = rig.pose.bones[prefix + joint]
+                    basis = b.bone.matrix_local.to_quaternion()
+                    q = (basis.inverted() @ Quaternion((1, 0, 0), radians(x))
+                         @ Quaternion((0, 0, 1), radians(y)) @ Quaternion((0, -1, 0), radians(z)) @ basis)
+                    if joint in prev and prev[joint].dot(q) < 0:
+                        q.negate()
+                    prev[joint] = q
+                    b.rotation_quaternion = q
+                    b.keyframe_insert('rotation_quaternion', frame=i * length / 8, group=b.name)
+        for curve in channels:
+            if any(f'"{p}{j}' in curve.data_path for p in 'LR' for j in ('Arm', 'Forearm', 'Palm', 'Digit')):
+                curve.auto_smoothing = 'CONT_ACCEL'
+                curve.update()
+    rig.animation_data.action = bpy.data.actions['Idle']
+    bpy.context.scene.frame_set(0)
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    for sex in 'MF':
+        src = ROOT / f'art/characters/blender/Student{sex}.blend'
+        bpy.ops.wm.open_mainfile(filepath=str(src), load_ui=False, use_scripts=False)
+        rig = bpy.data.objects['ShundeStudent']
+        key_arms(rig)
+        bpy.ops.wm.save_as_mainfile(filepath=str(OUT / src.name), compress=True, copy=True)
+        if sex == 'M':
+            bpy.ops.object.select_all(action='DESELECT')
+            rig.select_set(True)
+            bpy.context.view_layer.objects.active = rig
+            bpy.ops.export_scene.gltf(filepath=str(OUT / 'actions.glb'), use_selection=True,
+                                      export_format='GLB', export_animation_mode='ACTIONS',
+                                      export_frame_range=False, export_frame_step=1, export_yup=True)

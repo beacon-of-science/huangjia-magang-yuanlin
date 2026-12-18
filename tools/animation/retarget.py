@@ -1,0 +1,248 @@
+'''Bake a local FBX action onto the current Student rig, without editing either asset.'''
+import argparse
+import math
+from pathlib import Path
+import re
+import sys
+
+import bpy
+from mathutils import Quaternion, Vector
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from animation_glb import encode
+from student import LOCAL, HERO, TO_GLTF, CLIPS, student, target, report, digest, action
+
+
+def imported(path):
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.fbx(filepath=str(path), anim_offset=0, use_image_search=False,
+                             automatic_bone_orientation=False, use_custom_props=False)
+    objects = set(bpy.context.scene.objects) - before
+    rig, = [o for o in objects if o.type == 'ARMATURE']
+    if rig.name.startswith('OwnedTest') and path.parent.name != 'non-mixamo':
+        raise ValueError('Fixture FBX is restricted to --fixture')
+    for obj in objects:
+        obj.hide_render = True
+    table,missing = bone_map(rig)
+    if missing:
+        raise ValueError(f'{path.name} missing {missing}')
+    return rig,table
+
+
+def bone_map(rig):
+    lookup = {}
+    for b in rig.pose.bones:
+        key = re.sub(r'^mixamorig\d*[:_]?','',b.name.split('|')[-1],flags=re.I).lower()
+        if key in lookup:
+            raise ValueError('Ambiguous source joint '+key)
+        lookup[key] = b
+    table = dict(Pelvis='Hips', Spine='Spine', Chest='Spine2' if 'spine2' in lookup else 'Spine1',
+                 Neck='Neck', Skull='Head')
+    for side in ('Left','Right'):
+        for src,dst in [('Shoulder','Clavicle'),('Arm','Arm'),('ForeArm','Forearm'),('Hand','Palm'),
+                        ('UpLeg','Thigh'),('Leg','Shin'),('Foot','Ankle'),('ToeBase','Toe')]:
+            table[side[0]+dst] = side+src
+    missing = [label for label in table.values() if label.lower() not in lookup]
+    return {k:lookup[label.lower()] for k,label in table.items() if label.lower() in lookup}, missing
+
+
+def pose(rig, mapping):
+    return {k:rig.matrix_world @ b.matrix for k,b in mapping.items()}
+
+
+def calibration(bind, bones):
+    def span(a,b):
+        return bind[b].translation - bind[a].translation
+
+    axis = span('LThigh','RThigh')
+    align = Quaternion((0,0,1), -math.atan2(axis.y,axis.x))
+    if span('Pelvis','Skull').z <= 0 or axis.length < 1e-6:
+        raise ValueError('Source must be upright')
+    correction = {k:Quaternion() for k in bind}
+    ratios = []
+    for s in 'LR':
+        upper = align @ span(s+'Arm',s+'Forearm').normalized()
+        if upper.x * (-1 if s=='L' else 1) < .65:
+            raise ValueError('Check the matching T pose in local/mixamo/characters/TPose.fbx')
+        for a,b in [('Arm','Forearm'),('Forearm','Palm'),('Thigh','Shin'),('Shin','Ankle')]:
+            segment = span(s+a,s+b)
+            if segment.length < 1e-6:
+                raise ValueError('Degenerate source bone '+s+a)
+            dest = bones[s+b].head_local-bones[s+a].head_local
+            correction[s+a] = dest.rotation_difference(align @ segment)
+        correction[s+'Palm'] = correction[s+'Forearm']
+        length = sum(span(s+a,s+b).length for a,b in [('Thigh','Shin'),('Shin','Ankle')])
+        ratios.append((bones[s+'Thigh'].length+bones[s+'Shin'].length)/length)
+    return align, correction, sum(ratios)/2
+
+
+def local_rotation(b):
+    return (b.parent.matrix.inverted() @ b.matrix if b.parent else TO_GLTF @ b.matrix).to_quaternion()
+
+
+def sample(target_rig, source, mapping, bind, clip, fixture):
+    scene = bpy.context.scene
+    src = source.animation_data.action if source.animation_data else None
+    if not src:
+        raise ValueError('FBX contains no active armature action')
+    start, end = src.frame_range
+    fps = scene.render.fps / scene.render.fps_base
+    if end <= start or not 0 < fps <= 240:
+        raise ValueError('Invalid action range or FPS')
+    frames = round((end-start)*30/fps)
+    if not 3 <= frames <= 3600:
+        raise ValueError('Expected a single cycle, sampled at 30 fps')
+    bones = target_rig.data.bones
+    align, correction, scale = calibration(bind, bones)
+    basis = {k:m.to_quaternion().inverted() @ align.inverted() @ correction[k]
+             @ bones[k].matrix_local.to_quaternion() for k,m in bind.items()}
+    owned = action(target_rig,clip)
+    samples = []
+    max_rotation_error = max_position_error = 0
+    for i in range(frames+1):
+        f = start+(end-start)*i/frames
+        scene.frame_set(math.floor(f),subframe=f-math.floor(f))
+        current = pose(source,mapping)
+        global_q = {k:align @ m.to_quaternion() @ basis[k] for k,m in current.items()}
+        pelvis = bones['Pelvis'].head_local + scale*(align @ (current['Pelvis'].translation-bind['Pelvis'].translation))
+        position = TO_GLTF @ pelvis
+        # Keep original secondary motion (cloth, pack, hair and single-segment fingers).
+        t = owned.frame_range[0] + (owned.frame_range[1]-owned.frame_range[0])*i/frames
+        scene.frame_set(math.floor(t), subframe=t-math.floor(t))
+        local = {b.name:local_rotation(b) for b in target_rig.pose.bones}
+        for k,value in global_q.items():
+            parent = bones[k].parent
+            q = (global_q[parent.name].inverted() if parent else TO_GLTF.to_quaternion()) @ value
+            q.normalize()
+            if fixture:
+                delta = local[k].rotation_difference(q)
+                angle = 2*math.atan2(math.hypot(delta.x,delta.y,delta.z),abs(delta.w))
+                max_rotation_error = max(max_rotation_error,angle)
+            local[k] = q
+        if fixture:
+            max_position_error = max(max_position_error,(pelvis-target_rig.pose.bones['Pelvis'].head).length)
+        samples.append((position,local))
+    stats = dict(fps=fps, sourceFrames=[start,end], unitScale=scale,
+                 yawDegrees=math.degrees(align.to_euler().z),
+                 mapping={b.name:k for k,b in mapping.items()},
+                 secondary=sorted(set(bones.keys())-set(mapping)))
+    if fixture:
+        stats.update(maxRotationErrorRad=max_rotation_error,maxPositionErrorM=max_position_error)
+        print('FBX round trip',clip,max_rotation_error,max_position_error,flush=True)
+        if max_rotation_error > 1e-4 or max_position_error > 1e-5:
+            raise ValueError('Self-test failed to recover the owned action')
+    return samples, (end-start)/fps, stats
+
+
+def close_loop(samples):
+    p0, q0 = samples[0]
+    p1, q1 = samples[-1]
+    delta = p1-p0
+    corrections = {k:q1[k].rotation_difference(q0[k]) for k in q0}
+    angle = max(2*math.atan2(math.hypot(q.x,q.y,q.z),abs(q.w)) for q in corrections.values())
+    if angle > math.radians(35) or abs(delta.y) > .15:
+        raise ValueError('Select one complete cyclic take before retargeting')
+    for i,(p,rotations) in enumerate(samples):
+        t = i/(len(samples)-1)
+        p -= delta*t
+        for n,q in rotations.items():
+            rotations[n] = (q @ Quaternion().slerp(corrections[n],t*t*(3-2*t))).normalized()
+            if i and samples[i-1][1][n].dot(rotations[n]) < 0:
+                rotations[n].negate()
+    if any(abs(q1[n].dot(q0[n]))<.999999 for n in q0):
+        raise ValueError('Failed to close the rotation loop')
+    for k in (0,2):
+        centre = sum(p[k] for p,_ in samples[:-1])/(len(samples)-1)
+        for p,_ in samples:
+            p[k] -= centre
+    return dict(originalTravel=list(delta),originalSeamDegrees=math.degrees(angle))
+
+
+def contacts(rig, samples, clip):
+    # SolesM/F are rigidly weighted to the ankles. Sample the real tread vertices in ankle space.
+    bones = rig.data.bones
+    shoes = bpy.data.objects['SolesM']
+    tread = {'LAnkle':[],'RAnkle':[]}
+    for v in shoes.data.vertices:
+        weight, = v.groups
+        name = shoes.vertex_groups[weight.group].name
+        if abs(weight.weight-1)>1e-5:
+            raise ValueError('Soles need a skinned contact solver')
+        tread[name].append(bones[name].matrix_local.inverted() @ shoes.matrix_world @ v.co)
+    offsets = {b.name:b.parent.matrix_local.inverted() @ b.head_local for b in bones if b.parent}
+    floor, lead = [], []
+    for pos,rot in samples[:-1]:
+        ys = []
+        contact = math.inf
+        for s in 'LR':
+            point = TO_GLTF.inverted() @ pos
+            q = TO_GLTF.to_quaternion().inverted() @ rot['Pelvis']
+            for part in ('Thigh','Shin','Ankle'):
+                point += q @ offsets[s+part]
+                q = q @ rot[s+part]
+            contact = min(contact,point.z+min((q @ v).z for v in tread[s+'Ankle']))
+            ys.append(point.y)
+        lead.append(ys[1]-ys[0])
+        floor.append(contact)
+    count = len(lead)
+    # Omit the closing key when changing phase. Phase 0 is the right landing in avatar-gait.js.
+    start = 0
+    if clip != 'Idle':
+        if min(lead)>-.10 or max(lead)<.10:
+            raise ValueError('Left/right leg swing not found')
+        start = max(range(count), key=lambda i:lead[i]-2*max(0,floor[i]))
+        if lead[0] > .95*max(lead) and floor[0]<.01:
+            start = 0
+        if lead[(start+round(count/2))%count] >= -.10:
+            raise ValueError('Trim the FBX to one full stride')
+    # Walk/idle stay in contact. Run retains the measured flight above its stance baseline.
+    ground = max(0,sorted(floor)[count//4]) if clip=='Run' else 0
+    for (pos,_),height in zip(samples,floor):
+        pos.y -= min(height,ground) if clip=='Run' else height
+    cycle = samples[start:-1]+samples[:start]
+    samples[:] = cycle + [(cycle[0][0].copy(),cycle[0][1].copy())]
+    for i,(_,qs) in enumerate(samples[1:]):
+        for k,q in qs.items():
+            if samples[i][1][k].dot(q)<0:
+                qs[k] = -q
+    return dict(preGroundRange=[min(floor),max(floor)],phaseOffsetFrames=start)
+
+
+def convert(name, fixture):
+    home = LOCAL / 'mixamo'
+    path = home / ('non-mixamo' if fixture else 'animations') / (name+'.fbx')
+    reference = home / ('non-mixamo' if fixture else 'characters') / 'TPose.fbx'
+    out = home / 'converted' / ('non-mixamo' if fixture else '')
+    missing = [str(p) for p in (reference,path) if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(', '.join(missing))
+    rig = student('M')
+    doc,joints,error = target(rig)
+    ref,ref_map = imported(reference)
+    if ref.animation_data and ref.animation_data.action:
+        bpy.context.scene.frame_set(round(ref.animation_data.action.frame_range[0]))
+    bind = pose(ref,ref_map)
+    source,mapping = imported(path)
+    samples,seconds,stats = sample(rig,source,mapping,bind,name,fixture)
+    stats.update(close_loop(samples))
+    stats.update(contacts(rig,samples,name))
+    provenance = dict(origin='NON-MIXAMO: StudentM exercise' if fixture else 'User-supplied FBX',
+                      sourceSha256=digest(path),targetSha256=digest(HERO),
+                      referenceSha256=digest(reference))
+    data = encode(doc,joints,name,samples,seconds,provenance)
+    out.mkdir(parents=True,exist_ok=True)
+    glb = out / (name+'.glb')
+    glb.write_bytes(data)
+    report(out / (name+'.json'), dict(clip=name, **provenance, **stats, bindError=error,
+                                      duration=seconds, keys=len(samples), bytes=len(data), sha256=digest(glb)))
+    print(glb,seconds,len(data))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--fixture',action='store_true')
+    parser.add_argument('--clip',choices=CLIPS,nargs='+',default=CLIPS)
+    opts = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+    for name in opts.clip:
+        convert(name,opts.fixture)

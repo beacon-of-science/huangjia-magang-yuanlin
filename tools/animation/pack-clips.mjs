@@ -1,0 +1,147 @@
+// Rebuild only the animation section of the Blender-exported student GLB.
+import assert from 'node:assert/strict'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {createHash} from 'node:crypto'
+import {Matrix4,Vector3,Quaternion} from 'three'
+
+const sha=b=>createHash('sha256').update(b).digest('hex')
+function load(file){
+  const b=readFileSync(file),n=b.readUInt32LE(12),offset=28+n
+  assert(b.toString('ascii',0,4)==='glTF'&&b.readUInt32LE(4)===2&&b.readUInt32LE(8)===b.length)
+  assert(b.toString('ascii',16,20)==='JSON'&&b.toString('ascii',24+n,28+n)==='BIN\0')
+  assert.equal(b.readUInt32LE(20+n),b.length-offset)
+  const json=JSON.parse(b.toString('utf8',20,20+n)),bin=b.subarray(offset)
+  assert(json.buffers.length===1&&!json.buffers[0].uri&&json.buffers[0].byteLength<=bin.length)
+  return {json,bin,sha256:sha(b)}
+}
+function encode(json,bin){
+  json.buffers[0].byteLength=bin.length
+  const data=Buffer.from(JSON.stringify(json)),n=Math.ceil(data.length/4)*4
+  const b=Buffer.alloc(28+n+bin.length,32)
+  b.write('glTF');b.writeUInt32LE(2,4);b.writeUInt32LE(b.length,8)
+  b.writeUInt32LE(n,12);b.write('JSON',16);data.copy(b,20)
+  b.writeUInt32LE(bin.length,20+n);b.write('BIN\0',24+n);bin.copy(b,28+n)
+  return b
+}
+function readTrack(src,i,type){
+  const a=src.json.accessors[i],v=src.json.bufferViews[a.bufferView],width={VEC3:3,VEC4:4,SCALAR:1}[type]
+  assert(a.componentType===5126&&a.type===type&&!a.sparse&&!v.byteStride&&!v.buffer&&a.count>0)
+  const start=(v.byteOffset??0)+(a.byteOffset??0),size=a.count*width*4
+  assert(start+size<=(v.byteOffset??0)+v.byteLength&&start+size<=src.bin.length)
+  return new Float32Array(src.bin.buffer,src.bin.byteOffset+start,width*a.count)
+}
+function bind(n){
+  return new Matrix4().compose(new Vector3(...(n.translation??[0,0,0])),new Quaternion(...(n.rotation??[0,0,0,1])),new Vector3(...(n.scale??[1,1,1])))
+}
+function checkRig(src,dst){
+  const parent=(g,i)=>g.nodes.find(n=>n.children?.includes(i))?.name
+  for(const i of dst.skins[0].joints){
+    const node=dst.nodes[i],j=src.nodes.findIndex(n=>n.name===node.name)
+    assert(j>=0&&src.nodes.filter(n=>n.name===node.name).length===1,'Missing or ambiguous '+node.name)
+    if(node.name!=='Pelvis')assert.equal(parent(src,j),parent(dst,i),node.name)
+    const a=bind(node),b=bind(src.nodes[j])
+    assert(!src.nodes[j].matrix&&a.elements.every((x,k)=>Math.abs(x-b.elements[k])<1e-5),'Bind mismatch '+node.name)
+  }
+}
+
+const originals=process.argv.includes('--student'),fixture=process.argv.includes('--fixture')
+assert(!(originals&&fixture),'Choose either the editable student or the FBX fixture')
+assert(process.argv.slice(2).every(a=>['--student','--fixture'].includes(a)),'Unexpected option')
+const folder=originals?'local/exports/student-actions':fixture?'local/mixamo/converted/non-mixamo':'local/mixamo/converted'
+const register=originals||fixture?null:JSON.parse(readFileSync('local/mixamo/source-register.json','utf8'))
+let character
+function verifyInput(relative,hash){
+  assert.equal(sha(readFileSync(join('local/mixamo',relative))),hash,'Input changed: '+relative)
+  if(!register)return
+  const record=register.assets[hash]
+  assert(record?.binaryFBX&&record.review==='confirmed'&&record.paths.includes(relative)&&record.character,'Review the source register: '+relative)
+  character??=record.character
+  assert.equal(record.character,character,'Use one source skeleton')
+}
+const base=load('src/actors/assets/hero-toon.glb'),g=structuredClone(base.json)
+const names=['Idle','Walk','Run'],changes=[],seen=new Map()
+const authored=originals?load(join(folder,'actions.glb')):null
+const required=/^(Pelvis|Spine|Chest|Neck|Skull|[LR](Clavicle|Arm|Forearm|Palm|Thigh|Shin|Ankle|Toe))$/
+const arms=/^[LR](Arm|Forearm|Palm|Digit[0-4])$/
+
+// Blender stores the mesh, skin, morph and texture payloads before the first time stream.
+const first=Math.min(...g.animations.flatMap(a=>a.samplers.flatMap(s=>[s.input,s.output])))
+const view=g.accessors[first].bufferView,boundary=g.bufferViews[view].byteOffset
+const attributeRefs=g.meshes.flatMap(m=>m.primitives.flatMap(p=>[p.indices,...Object.values(p.attributes),...(p.targets??[]).flatMap(t=>Object.values(t))]))
+assert([...attributeRefs,...g.skins.map(s=>s.inverseBindMatrices)].every(i=>i==null||i<first))
+assert(g.images.every(i=>i.bufferView<view)&&g.bufferViews.slice(0,view).every(v=>(v.byteOffset??0)+v.byteLength<=boundary))
+assert(g.accessors.slice(0,first).every(a=>[a,a.sparse?.indices,a.sparse?.values].every(v=>v?.bufferView==null||v.bufferView<view)))
+g.accessors.length=first;g.bufferViews.length=view
+const chunks=[base.bin.subarray(0,boundary)]
+let length=boundary
+function insert(values,type){
+  const b=Buffer.from(values.buffer,values.byteOffset,values.byteLength),key=type+sha(b)
+  if(seen.has(key))return seen.get(key)
+  const bufferView=g.bufferViews.push({buffer:0,byteOffset:length,byteLength:b.length})-1
+  const a={bufferView,componentType:5126,type,count:values.length/({SCALAR:1,VEC3:3,VEC4:4}[type])}
+  if(type==='SCALAR'){a.min=[values[0]];a.max=[values.at(-1)]}
+  chunks.push(b);length+=b.length
+  const id=g.accessors.push(a)-1;seen.set(key,id);return id
+}
+for(const clip of g.animations){
+  const replace=names.includes(clip.name),src=replace?(authored??load(join(folder,clip.name+'.glb'))):base
+  const match=src.json.animations.filter(a=>a.name===clip.name)
+  assert.equal(match.length,1,'Expected exactly one '+clip.name)
+  const incoming=match[0],old=base.json.animations.find(c=>c.name===clip.name)
+  if(replace){
+    checkRig(src.json,g)
+    if(!originals){
+      assert.equal(incoming.extras?.targetSha256,base.sha256,'Re-bake for the current rig')
+      assert.equal(incoming.extras.origin.startsWith('NON-MIXAMO'),fixture,'Wrong source category')
+      verifyInput(`${fixture?'non-mixamo':'animations'}/${clip.name}.fbx`,incoming.extras.sourceSha256)
+      verifyInput(`${fixture?'non-mixamo':'characters'}/TPose.fbx`,incoming.extras.referenceSha256)
+      const record=JSON.parse(readFileSync(join(folder,clip.name+'.json')))
+      assert.equal(record.sha256,src.sha256,'Unverified bake '+clip.name)
+    }
+  }
+  const tracks=new Map()
+  for(const {target,sampler} of incoming.channels){
+    const key=src.json.nodes[target.node].name+'.'+target.path
+    assert(!tracks.has(key),'Repeated channel '+key);tracks.set(key,incoming.samplers[sampler])
+  }
+  const originalDuration=Math.max(...old.samplers.map(s=>readTrack(base,s.input,'SCALAR').at(-1)))
+  const duration=Math.max(...incoming.samplers.map(s=>readTrack(src,s.input,'SCALAR').at(-1)))
+  assert(duration>0&&duration<60)
+  let changed=0
+  for(const ch of clip.channels){
+    const {node,path}=ch.target,name=g.nodes[node].name,key=name+'.'+path
+    const use=replace&&(originals?arms:required).test(name)
+    const data=use?src:base,s=use?tracks.get(key):old.samplers[ch.sampler]
+    assert(s,'Missing baked '+clip.name+' '+key)
+    const type=path==='rotation'?'VEC4':'VEC3'
+    assert(path==='rotation'||name==='Pelvis'&&path==='translation')
+    const t=readTrack(data,s.input,'SCALAR').slice(),v=readTrack(data,s.output,type)
+    assert(['LINEAR','STEP'].includes(s.interpolation??'LINEAR')&&v.every(Number.isFinite))
+    const width=type==='VEC4'?4:3
+    assert(t.length*width===v.length&&t.every((x,i)=>Number.isFinite(x)&&x>=0&&(!i||x>t[i-1])))
+    if(replace&&!use)for(let i=0;i<t.length;i++)t[i]*=duration/originalDuration
+    if(use){
+      changed++
+      assert(t[0]===0&&Math.abs(t.at(-1)-duration)<.0001,'Incomplete track '+key)
+      for(let i=0;i<v.length;i+=width){
+        if(width===4)assert(Math.abs(Math.hypot(...v.subarray(i,i+4))-1)<.001,'Not a unit rotation '+key)
+        else assert(Math.abs(v[i])<.15&&Math.abs(v[i+2])<.15&&v[i+1]>.55&&v[i+1]<1.2,'Unexpected locomotion root')
+      }
+      const sign=width===4&&v.slice(0,4).reduce((sum,x,i)=>sum+x*v[v.length-4+i],0)<0?-1:1
+      for(let i=0;i<width;i++)assert(Math.abs(v[i]-sign*v[v.length-width+i])<.001,'Open loop '+key)
+    }
+    clip.samplers[ch.sampler]={input:insert(t,'SCALAR'),output:insert(v,type),interpolation:s.interpolation??'LINEAR'}
+  }
+  if(replace){
+    assert.equal(changed,originals?16:22)
+    changes.push({name:clip.name,changed,duration,source:src.sha256})
+  }
+}
+assert.equal(changes.length,3)
+const result=encode(g,Buffer.concat(chunks)),out=folder
+mkdirSync(out,{recursive:true})
+const report={source:originals?'student-actions':fixture?'NON-MIXAMO fixture':'retargeted FBX',changes,base:base.sha256,bytes:result.length,sha256:sha(result)}
+writeFileSync(join(out,'hero-toon.glb'),result)
+writeFileSync(join(out,'packing.json'),JSON.stringify(report,null,2)+'\n')
+console.log(report)

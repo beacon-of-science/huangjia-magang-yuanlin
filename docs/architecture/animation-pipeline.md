@@ -4,9 +4,24 @@
 
 目前男女模板見 [StudentM](../../art/characters/blender/StudentM.blend) 和 [StudentF](../../art/characters/blender/StudentF.blend)。先核對場景比例、綁定姿勢、骨名和衣櫃，再從副本製作候選。保留原始工程、手工修正和[角色製作說明](../characters/Character-build.md)。
 
-Mixamo 的取得、授權、轉換和實測紀錄位置為 `docs/characters/Mixamo.md`。相關工具位於 `tools/animation/`。這兩處由動畫製作流程維護。只以實際取得並驗收的檔案判定接入狀態。
+Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../characters/Mixamo.md)。相關工具位於 `tools/animation/`。只以實際取得並驗收的檔案判定接入狀態。
 
 `local/mixamo/` 是本機工作區。`characters/` 與 `animations/` 分開保存原始角色和片段，`previews/` 保存比較畫面，`converted/` 保存轉換候選，`license/` 和 `manifests/` 保存授權記錄與來源、設定、雜湊清單。禁止公開原始 FBX、未加工動畫、下載快取或帳號資料。
+
+## 動作封裝
+
+目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。`student-actions.py` 在兩份 Student 工程副本上改幀，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
+
+```powershell
+& 'E:\tools\blender\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py
+node tools/animation/pack-clips.mjs --student
+```
+
+`pack-clips.mjs` 保留原 GLB 的幾何、蒙皮、貼圖與非目標動作，按骨名取代所需軌道並重建動畫緩衝區。`--student` 輸出至 `local/exports/student-actions/`。自有 FBX 往返測試完成後可用 `--fixture`，輸出只到 `local/mixamo/converted/non-mixamo/`。兩種輸入都不含 Adobe 下載資料。
+
+實際 FBX 經來源登記、Blender 重定向、Three.js 回讀和兩套衣櫃驗收後，執行 `python tools/animation/source_register.py --check` 與 `node tools/animation/pack-clips.mjs`。程式比對來源、校準檔與目標雜湊，再建立 `local/mixamo/converted/hero-toon.glb` 和 `packing.json`。任何候選都不會自動取代正式人物。請在隔離副本更換 `src/actors/assets/hero-toon.glb` 試玩，發布前另核對散布條件。
+
+[片段播放器](../../src/actors/animation/clip-player.js)為每人建立獨立混合器。待機採用片段實際秒數，移動以走過的距離和步幅換算週期。NPC 的步頻、呼吸和眨眼跟隨身份。地面接觸、車輛握把及跌倒由既有接觸與物理系統接手。
 
 ## 運行與驗收
 
@@ -18,6 +33,9 @@ Mixamo 的取得、授權、轉換和實測紀錄位置為 `docs/characters/Mixa
 node tests/actors/toon-rig.mjs
 node tests/actors/avatar-motion.mjs
 node tests/actors/crowds.mjs
+node tests/actors/clip-player.mjs
+node tests/actors/motion-clips.mjs
+node tests/actors/motion-regression.mjs
 node tests/vehicles/vehicle-motion.mjs
 node tests/physics/impact-physics.mjs
 npm run build:offline
@@ -26,3 +44,5 @@ npm run test:offline
 ```
 
 換裝另看[服飾檢查](../../tests/actors/garment-fit.mjs)。建置時 [offline-game](../../tools/build/offline-game.mjs) 核對內嵌位元組和來源雜湊，交付依[發布步驟](release.md)進行。
+
+要重錄校園實機影片，將 `BEFORE_HTML` 指向改動前留存的實際離線頁，執行 `node tests/integration/campus-reel.mjs --before`。建置新版後執行 `node tests/integration/campus-reel.mjs`。輸出在 `local/renders/phase2/`。並排片左側是快照，右側是候選，另有騎車、換裝和碰撞。測試只在記憶體中的頁面加入固定時鐘與鏡頭。
