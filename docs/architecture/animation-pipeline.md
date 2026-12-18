@@ -10,7 +10,7 @@ Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../char
 
 ## 動作封裝
 
-目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。`student-actions.py` 在兩份 Student 工程副本上改幀，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
+目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。Sprint 只調整兩條上臂旋轉軌。待機和衝刺分別增加 1.4 度和 2.5 度外展，保留步幅與移動速度。`student-actions.py` 在記憶體中編輯現有工程，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
 
 ```powershell
 & 'E:\tools\blender\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py
