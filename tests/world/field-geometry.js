@@ -5,7 +5,7 @@ import {architecture} from '../../src/world/buildings/architecture.js'
 import {garden} from '../../src/world/vegetation/garden.js'
 import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint,shopDoor,entryCrossing,hong,spans} from '../../src/world/map/layout.js'
 import {zijing,hallAxes,residenceLinks} from '../../src/world/map/official-plan.js'
-import {roads,bridges,streetEntrances,lakeSteps,scenicPoints,yiCourt,waterLevel,screenBeds,gatePosts,deyue,ruyiPassage} from '../../src/world/map/layout.js'
+import {roads,bridges,streetEntrances,segmentDistance,lakeSteps,scenicPoints,yiCourt,waterLevel,screenBeds,gatePosts,deyue,ruyiPassage} from '../../src/world/map/layout.js'
 import {guide} from '../../src/world/map/guide.js'
 import {deckHeight,galleries,labSideDoors,onDeck} from '../../src/world/interiors/teaching-access.js'
 import {gateway,flagBase,screenWall,stadium,trackPoint,trackGaps,trackEdge,standApron,towerWalk,mixPoint,clinicDoor,tower,terraces,chunfengSites,entrance,ground,stands,libraryArcade} from '../../src/world/map/layout.js'
@@ -100,8 +100,20 @@ export async function check(){
     expect('plinth clearance',[p.x,p.z+s*(p.depth+.49)],false)
   }
   for(const id of [23,40]){
-    const site=entrance(id)
-    for(let d=.92;d<23;d+=.14)expect('faculty entrance '+id,[site.point[0]-Math.sin(site.yaw)*d,site.point[1]+Math.cos(site.yaw)*d],false)
+    // The walk ends at the road centre. Follow both road directions beyond that junction.
+    const {point}=entrance(id),junction=streetEntrances.find(l=>l.id==='east-walk-'+id).points.at(-1)
+    const road=roads.find(r=>r.id===441600904).points
+    const i=road.findIndex((p,i)=>i>0&&segmentDistance(...junction,road[i-1],p)<.01)
+    if(i<1)throw Error('Detached faculty entrance '+id)
+    const length=Math.hypot(junction[0]-point[0],junction[1]-point[1])
+    for(let d=.92;d<23;d+=.14){
+      if(d<=length)expect('faculty entrance '+id,mixPoint(point,junction,d/length),false)
+      else for(const end of [road[i-1],road[i]]){
+        const distance=Math.hypot(end[0]-junction[0],end[1]-junction[1])
+        if(d-length>distance)throw Error('Faculty crossing extends past road segment '+id)
+        expect('faculty crossing '+id,mixPoint(junction,end,(d-length)/distance),false)
+      }
+    }
   }
   for(const id of [...springWings,...autumnWings,33,34]){
     const {point:[x,z],yaw}=entrance(id)
