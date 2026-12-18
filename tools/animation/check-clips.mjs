@@ -18,6 +18,10 @@ const results=[]
 for(const name of ['Idle','Walk','Run']){
   const data=readFileSync(`${dir}/${name}.glb`),asset=await load(data),json=asset.parser.json
   const record=JSON.parse(readFileSync(`${dir}/${name}.json`,'utf8'))
+  assert.equal(record.blenderAction.file,`${name}.blend`)
+  assert.equal(record.blenderAction.sha256,hash(readFileSync(`${dir}/${name}.blend`)))
+  assert.equal(record.blenderAction.frames,record.keys)
+  assert(record.blenderAction.maxPositionErrorM<1e-5&&record.blenderAction.maxRotationErrorRad<1e-4)
   assert.equal(record.sha256,hash(data))
   assert.equal(record.targetSha256,hash(bytes))
   assert.equal(json.animations[0].extras.origin.startsWith('NON-MIXAMO'),fixture)

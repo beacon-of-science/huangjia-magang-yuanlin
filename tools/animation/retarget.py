@@ -209,6 +209,56 @@ def contacts(rig, samples, clip):
     return dict(preGroundRange=[min(floor),max(floor)],phaseOffsetFrames=start)
 
 
+def bake_action(rig, name, samples, out, provenance):
+    # Convert local glTF curves into editable pose-bone deltas on the production rest rig.
+    clip = bpy.data.actions.new('Student.'+name)
+    clip.use_fake_user = True
+    for key,value in provenance.items():
+        clip[key] = value
+    rig.animation_data.action = clip
+    root = rig.pose.bones['Pelvis']
+    controls = {'EyeL','EyeR','JawControl'}
+    bones = [b for b in rig.pose.bones if b.name not in controls]
+    rest = {b.name:((b.parent.bone.matrix_local.inverted() if b.parent else TO_GLTF)
+                    @ b.bone.matrix_local).to_quaternion().inverted() for b in bones}
+    root_inv = (TO_GLTF @ root.bone.matrix_local).inverted()
+    for i,(pos,rotations) in enumerate(samples):
+        root.location = root_inv @ pos
+        root.keyframe_insert('location',frame=i,group='Pelvis')
+        for bone in bones:
+            bone.rotation_mode = 'QUATERNION'
+            bone.rotation_quaternion = (rest[bone.name] @ rotations[bone.name]).normalized()
+            bone.keyframe_insert('rotation_quaternion',frame=i,group=bone.name)
+    for curve in clip.layers[0].strips[0].channelbags[0].fcurves:
+        for key in curve.keyframe_points:
+            key.interpolation = 'LINEAR'
+    library = out / (name+'.blend')
+    bpy.data.libraries.write(str(library),{clip},fake_user=True,compress=True)
+    # A single action library should be appendable on either Student, including in a fresh session.
+    worst_angle = worst_position = 0.
+    for sex in 'MF':
+        rig = student(sex)
+        with bpy.data.libraries.load(str(library),link=False) as (src,dst):
+            if src.actions != ['Student.'+name] or src.objects or src.meshes:
+                raise ValueError('Unexpected content in action library')
+            dst.actions = list(src.actions)
+        take = dst.actions[0]
+        rig.animation_data.action = take
+        rig.animation_data.action_slot = take.slots[0]
+        for i,(pos,rotations) in enumerate(samples):
+            bpy.context.scene.frame_set(i)
+            worst_position = max(worst_position,(TO_GLTF @ rig.pose.bones['Pelvis'].head-pos).length)
+            for bone in rig.pose.bones:
+                if bone.name in controls:
+                    continue
+                q = local_rotation(bone).rotation_difference(rotations[bone.name])
+                worst_angle = max(worst_angle,2*math.atan2(math.hypot(q.x,q.y,q.z),abs(q.w)))
+    if worst_position > .00001 or worst_angle > .0001:
+        raise ValueError(f'Blender action differs from bake: {worst_position} m, {worst_angle} rad')
+    return dict(file=library.name,sha256=digest(library),frames=len(samples),
+                maxPositionErrorM=worst_position,maxRotationErrorRad=worst_angle)
+
+
 def convert(name, fixture):
     home = LOCAL / 'mixamo'
     path = home / ('non-mixamo' if fixture else 'animations') / (name+'.fbx')
@@ -232,6 +282,7 @@ def convert(name, fixture):
                       referenceSha256=digest(reference))
     data = encode(doc,joints,name,samples,seconds,provenance)
     out.mkdir(parents=True,exist_ok=True)
+    stats['blenderAction'] = bake_action(rig,name,samples,out,provenance)
     glb = out / (name+'.glb')
     glb.write_bytes(data)
     report(out / (name+'.json'), dict(clip=name, **provenance, **stats, bindError=error,
