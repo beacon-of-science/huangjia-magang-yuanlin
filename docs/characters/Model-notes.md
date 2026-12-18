@@ -176,7 +176,7 @@ npm.cmd run model
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen (29..56)
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen (57..76)
-& $blender --background Shunde-Campus.blend --python-exit-code 1 --python tests/blender-framing.py
+& $blender --background art/blender/campus/Shunde-Campus.blend --python-exit-code 1 --python tests/blender-framing.py
 node tools/gallery-previews.mjs
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender_scene.py -- reopen motion
 npm.cmd run cycling:video

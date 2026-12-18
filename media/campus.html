@@ -91,7 +91,7 @@ figcaption strong{font-size:15px;font-weight:600;color:var(--amber)}
 </style>
 <header><div class="wrap">
   <h1>南方医科大学 · 顺德校区</h1><span>实景对照图库</span>
-  <a href="../Shunde-Explorer.html#plan">校图叠加</a>
+  <a href="../Shunde-Explorer.html#map">校园地图</a>
   <a href="index.html">春风园与单车</a>
   <a href="../docs/architecture/assets.md">美術工程說明</a>
 </div></header>
@@ -302,8 +302,8 @@ const groups=[
     [56,'faculty-aerial','医工楼与康复楼鸟瞰','bme','map','inferred','康复楼位于医工楼南侧。校图作为区域参照，医工楼外轮廓、两楼中心距与中庭尺寸仍为估计。']
   ]],
   ['campus','总图与中轴',[
-    [25,'plan','全校正投影','plan','master','map','校方总图以北为上。模型按建筑中心配准，正投影保留整幅画面。游戏中的校图叠加可调整底图透明度。'],
-    [6,'campus','顺德校区全景','plan','overview','photo','从高处对照中轴、景湖和两侧楼群。校方全景与模型视角不同，绿地和远处天际线为近似表现。'],
+    [25,'plan','全校正投影','map','master','map','校方总图以北为上。模型按建筑中心配准，正投影保留整幅画面。'],
+    [6,'campus','顺德校区全景','map','overview','photo','从高处对照中轴、景湖和两侧楼群。校方全景与模型视角不同，绿地和远处天际线为近似表现。'],
     [27,'avenue','南方大道中轴','avenue','master','map','绿地、两侧道路与横向步道向南延伸至教学区。绿化品种和种植间距为近似值。']
   ]]
 ]
@@ -389,7 +389,7 @@ function select(shot,group=filter==='all'?'all':shot.group){
     $('record').href=records[record][1]
   }
   $('go').href='../Shunde-Explorer.html#'+destination
-  $('action').textContent=destination==='plan'?'校图叠加':'进入游戏'
+  $('action').textContent=destination==='map'?'校园地图':'进入游戏'
   if(location.hash!=='#'+key)location.hash=key
 }
 
