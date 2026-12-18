@@ -41,7 +41,7 @@ python tools/animation/source_register.py --check
 
 `candidates.py` 在 Blender 分別載入當前 Student 工程和候選 FBX，渲染靜止綁定姿勢。每個候選按性別及雜湊前 12 位建立獨立報告。`local/test-output/animation/candidates/fbx/` 的 JSON 有頂點、三角面、UV、形態鍵、材質、貼圖解碼與來源、權重、父子骨架、主要骨骼映射和尺寸。`rgba8Bytes` 為未壓縮 RGBA8 的估算，不含 mipmap。`staticGlb.bytes` 是暫時導出單個候選所測得的位元組數，包含蒙皮及可導出的貼圖，不含動作，不能當成最後離線頁的大小。驗收後不保留此暫存 GLB。
 
-`local/renders/animation/candidates/fbx/` 的 `student/` 與 `candidate/` 各有正、左、背、右四張。環境有 FFmpeg 時同時產生 `comparison.png`，上排是 Student、下排是候選。鏡頭依身形取景，量測尺寸以報告為準。若材質未使用頂點色，可加 `--vertex-colors` 另產生 `-colors` 預覽，只在未接線的 Base Color 上插入頂點色。主骨映射成功仍需檢查骨序、綁定變換、臉部形態鍵、手指及背包，勿直接替換遊戲蒙皮。
+`local/renders/animation/candidates/fbx/` 下每個候選的 `student/` 與 `candidate/` 各有正面、45 度、左面、背面、右面五張。環境有 FFmpeg 時同時產生 `comparison.png`，上排是 Student、下排是候選。鏡頭依身形取景，量測尺寸以報告為準。若材質未使用頂點色，可加 `--vertex-colors` 另產生 `-colors` 預覽，只在未接線的 Base Color 上插入頂點色。主骨映射成功仍需檢查骨序、綁定變換、臉部形態鍵、手指及背包，勿直接替換遊戲蒙皮。
 
 自有帶皮 FBX 測試只讀原工程，將可見網格、改名骨架及封裝貼圖輸出至 `local/mixamo/non-mixamo/characters/`，對照結果在 `candidates/non-mixamo/`。此模式為自有 FBX 還原頂點色材質連線。
 
