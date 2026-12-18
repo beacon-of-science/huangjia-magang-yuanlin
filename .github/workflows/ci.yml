@@ -1,0 +1,32 @@
+name: Repository checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:repo
+      - run: npm run build
+      - name: Repository tool tests
+        run: node --test tests/repo-tools.mjs
+      - name: Core simulation tests
+        run: |
+          node tests/geography.mjs
+          node tests/toon-rig.mjs
+          node tests/avatar-motion.mjs
+          node tests/vehicle-motion.mjs
+          node tests/impact-physics.mjs
+          node tests/crowds.mjs

@@ -1,0 +1,241 @@
+import {spawnSync} from 'node:child_process'
+import {closeSync,existsSync,openSync,readFileSync,readSync,readdirSync,statSync} from 'node:fs'
+import {join,posix,resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {parseAst} from 'vite'
+import {gameName as html,archiveName as zip,htmlLimit as limit,sha256 as sha} from './offline-game.mjs'
+import {readGameFromZip} from './offline-zip.mjs'
+
+const script=fileURLToPath(import.meta.url)
+const rootFiles=['.gitignore','.gitattributes','AGENTS.md','README.md','CHANGELOG.md','package.json',
+  'package-lock.json','vite.config.js','index.html',html,zip,'sources.json']
+const projectDirs=['src','tools','tests','art','data','docs','media','.github']
+const privateDirs=['dist','local','node_modules','.git']
+const required=[...rootFiles,'src/main.js',
+  ...['hero-toon','herd','felines','residence-night'].map(name=>`src/${name}.glb`),
+  ...['M','F'].map(sex=>`art/blender/characters/Student${sex}.blend`),
+  ...['TOON','A','B','01-Face-Sculpt','02-Head-Modules','Wardrobe','Movement'].map(name=>`art/references/characters/${name}.png`)]
+const markdown=/\.(?:md|markdown|mdx)$/i
+
+function gitPaths(root,args,input){
+  const result=spawnSync('git',['--no-optional-locks',...args],{cwd:root,input,encoding:'utf8',maxBuffer:32*1024*1024})
+  if(result.error)throw result.error
+  if(result.status!==0&&!(args[0]==='check-ignore'&&result.status===1))throw Error(result.stderr.trim()||`git ${args[0]} failed`)
+  return new Set(result.stdout.split('\0').filter(Boolean))
+}
+
+// Mask examples while retaining line numbers for diagnostics. Handle inline
+// links, images, reference definitions and embedded HTML used in the guides.
+function scanMarkdown(text,link,fail){
+  const definitions=new Set(),uses=[]
+  const key=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+  let fence=''
+  const lines=text.split(/\r?\n/).map(line=>{
+    if(fence){
+      if(line.trim().startsWith(fence)&&!line.trim().replaceAll(fence[0],''))fence=''
+      return ''
+    }
+    const open=line.match(/^ {0,3}(`{3,}|~{3,})/)
+    if(open){fence=open[1];return ''}
+    return line
+  }).join('\n').replace(/<!--[\s\S]*?-->/g,m=>m.replace(/[^\n]/g,' ')).split('\n')
+  for(const [i,raw] of lines.entries()){
+    const line=raw.replace(/(`+)(?!`)[^`]*?\1(?!`)/g,' ')
+    const def=line.match(/^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))/)
+    if(def){definitions.add(key(def[1]));link(def[2]??def[3],i+1);continue}
+    for(const m of line.matchAll(/(?<!\\)\]\(\s*/g)){
+      const start=m.index+m[0].length
+      let end=start,depth=1
+      for(;end<line.length;end++){
+        if(line[end]==='\\'){end++;continue}
+        if(line[end]==='(')depth++
+        if(line[end]===')'&&!--depth)break
+      }
+      if(depth)continue
+      const value=line.slice(start,end).trim().replace(/\s+(?:"[^"]*"|'[^']*'|\([^()]*\))$/,'')
+      link(value.replace(/^<([^>]*)>$/,'$1').replace(/\\([() ])/g,'$1'),i+1)
+    }
+    for(const m of line.matchAll(/(?<!\\)\[([^\]]+)\]\[([^\]]*)\]/g))uses.push([key(m[2]||m[1]),i+1])
+  }
+  htmlReferences(lines.map(line=>line.replace(/(`+)(?!`)[^`]*?\1(?!`)/g,' ')).join('\n'),link)
+  for(const [label,line] of uses)if(!definitions.has(label))fail(`undefined Markdown reference [${label}]`,line)
+  return lines
+}
+
+function htmlReferences(source,link){
+  for(const tag of source.matchAll(/<(?:a|link|img|script|video|source|audio)\b[^>]*>/gi)){
+    for(const attr of tag[0].matchAll(/\s(?:href|src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)){
+      link(attr[1]??attr[2]??attr[3],source.slice(0,tag.index+attr.index).split('\n').length)
+    }
+  }
+}
+
+function anchors(lines){
+  const ids=new Set()
+  for(const [i,line] of lines.entries()){
+    for(const m of line.matchAll(/\b(?:name|id)=["']([^"']+)["']/g))ids.add(m[1])
+    const title=line.match(/^ {0,3}#{1,6}\s+(.+)/)?.[1]??(/^ {0,3}(?:=+|-+)\s*$/.test(lines[i+1])?line:'')
+    if(!title)continue
+    const base=title.replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/<[^>]*>/g,'').replace(/\s+#+\s*$/,'').trim().toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}_ -]/gu,'').replaceAll(' ','-')
+    let id=base,n=0
+    while(ids.has(id))id=base+'-'+(++n)
+    ids.add(id)
+  }
+  return ids
+}
+
+function expand(pattern){
+  const group=pattern.match(/\{([^{}]+)\}/)
+  return group?group[1].split(',').flatMap(s=>expand(pattern.replace(group[0],s))):[pattern]
+}
+
+// Parse source without evaluating any of the game or starting a Vite server.
+function runtimeReferences(source,link,fail){
+  function visit(node){
+    if(!node?.type)return
+    const at=()=>source.slice(0,node.start).split('\n').length
+    const spec=node.source?.value
+    if(typeof spec==='string'&&/^(?:\.{1,2}\/|\/)/.test(spec))link(spec,at())
+    if(node.type==='NewExpression'&&node.callee.name==='URL'&&node.arguments[1]?.object?.type==='MetaProperty'){
+      const value=node.arguments[0]
+      if(typeof value.value==='string')link(value.value,at())
+      else if(value.type==='TemplateLiteral'){
+        const pattern=value.quasis.map(q=>q.value.cooked).join('*')
+        if(pattern==='./textiles/*-*.webp')link('./textiles/{skin,hair,fabric,denim}-{base,normal,orm}.webp',at(),true)
+        else link(pattern,at(),true)
+      }else fail('unresolved runtime URL',at())
+    }
+    if(node.type==='CallExpression'&&node.callee.object?.type==='MetaProperty'&&node.callee.property?.name==='glob'){
+      const arg=node.arguments[0]
+      for(const item of arg?.elements??[arg]){
+        if(typeof item?.value!=='string')fail('unresolved import.meta.glob',at())
+        else if(!item.value.startsWith('!'))link(item.value,at(),true)
+      }
+    }
+    for(const child of Object.values(node)){
+      if(Array.isArray(child))child.forEach(visit)
+      else if(child&&typeof child==='object')visit(child)
+    }
+  }
+  visit(parseAst(source))
+}
+
+function checkModel(path,size){
+  const fd=openSync(path,'r'),head=Buffer.alloc(64)
+  try{readSync(fd,head,0,head.length,0)}finally{closeSync(fd)}
+  if(head.toString('ascii').startsWith('version https://git-lfs'))return 'Git LFS pointer instead of model'
+  if(path.endsWith('.glb')&&(head.toString('ascii',0,4)!=='glTF'||head.readUInt32LE(4)!==2||head.readUInt32LE(8)!==size))return 'invalid or truncated GLB'
+}
+
+export function checkRepository(root){
+  const errors=[],files=new Map(),dirs=new Set(['.']),docs=new Map(),fragments=[]
+  const tracked=existsSync(join(root,'.git'))?gitPaths(root,['ls-files','--cached','-z']):null
+  const important=new Set(required)
+  const trackedDocs=new Set()
+  for(const file of tracked??[]){
+    if(!markdown.test(file))continue
+    for(let p=file;p!=='.';p=posix.dirname(p))trackedDocs.add(p)
+  }
+  function walk(dir){
+    for(const entry of readdirSync(join(root,dir),{withFileTypes:true})){
+      const file=posix.join(dir,entry.name)
+      if(dir==='.'){
+        if(privateDirs.includes(file)&&(entry.isDirectory()||file==='.git'&&entry.isFile())){
+          if(trackedDocs.has(file))errors.push(`tracked Markdown in generated or private directory: ${file}`)
+          else continue
+        }
+        if(!(entry.isDirectory()?projectDirs:rootFiles).includes(file)){
+          errors.push(`unexpected root entry: ${file}`)
+          if(entry.isDirectory()&&!trackedDocs.has(file))continue
+        }
+      }
+      if(dir!=='.'&&!projectDirs.includes(file.split('/')[0])&&!trackedDocs.has(file))continue
+      if(entry.isDirectory()){
+        if(!trackedDocs.has(file)&&['.vite','.cache','__pycache__','node_modules'].includes(entry.name))continue
+        dirs.add(file);walk(file)
+      }else if(entry.isFile()){
+        files.set(file,statSync(join(root,file)).size)
+        if(/^(?:src|tools|tests|\.github)\/.*\.(?:[cm]?js|css|py|ya?ml)$/.test(file))important.add(file)
+      }
+      else errors.push(`unsupported link or special file: ${file}`)
+    }
+  }
+  walk('.')
+  const ignored=tracked?gitPaths(root,['check-ignore','--no-index','-z','--stdin'],[...new Set([...files.keys(),...dirs,...required])].join('\0')+'\0'):new Set()
+  const text=file=>readFileSync(join(root,file),'utf8')
+  for(const file of required){
+    if(!files.get(file)){errors.push(`missing or empty required file: ${file}`);continue}
+    if(/\.(glb|blend)$/.test(file)){
+      const reason=checkModel(join(root,file),files.get(file))
+      if(reason)errors.push(`${reason}: ${file}`)
+    }
+  }
+  for(const [file,size] of files){
+    if(ignored.has(file)&&!tracked?.has(file)&&!important.has(file))continue
+    if(size>=limit)errors.push(`oversized file (${size} bytes): ${file}`)
+    if(file!==html&&file!==zip&&(/^(?:shunde-explorer.*\.html?|shunde-campus-life.*\.zip)$/i.test(posix.basename(file))||
+      [html,zip].some(f=>size>0&&size===files.get(f)&&size<limit&&readFileSync(join(root,file)).equals(readFileSync(join(root,f)))))){
+      errors.push(`duplicate release: ${file}`)
+    }
+    const doc=markdown.test(file),runtime=file==='index.html'||file.startsWith('src/')&&/\.(?:[cm]?js|css|html)$/i.test(file)
+    if(!doc&&!runtime||size>=limit)continue
+    if(runtime||doc)important.add(file)
+    const source=text(file),fail=(msg,line=1)=>errors.push(`${file}:${line}: ${msg}`)
+    function link(value,line=1,glob=false){
+      const raw=value.trim()
+      if(!raw||/^(?:https?:|mailto:|tel:|data:|blob:|\/\/)/i.test(raw))return
+      if(/^(?:[a-z][\w+.-]*:|\\\\)/i.test(raw)){fail(`nonportable link: ${raw}`,line);return}
+      let path,fragment
+      try{
+        path=decodeURIComponent(raw.split(/[?#]/)[0]).replaceAll('\\','/')
+        fragment=decodeURIComponent(raw.split('#')[1]??'')
+      }catch{fail(`invalid URL encoding: ${raw}`,line);return}
+      const target=path?posix.normalize(path.startsWith('/')?path.slice(1):posix.join(posix.dirname(file),path)).replace(/\/$/,'')||'.':file
+      for(const name of glob?expand(target):[target]){
+        if(glob&&name.includes('*')){
+          const hits=[...files.keys()].filter(f=>posix.matchesGlob(f,name))
+          if(!hits.length)fail(`no runtime assets match ${name}`,line)
+          for(const hit of hits)important.add(hit)
+        }else if(files.has(name)){
+          important.add(name)
+          if(doc&&fragment&&markdown.test(name))fragments.push({file,line,name,fragment})
+        }else if(!doc||!dirs.has(name)||ignored.has(name))fail(`missing ${doc?'local link':'runtime asset'}: ${name}`,line)
+      }
+    }
+    try{
+      if(doc)docs.set(file,anchors(scanMarkdown(source,link,fail)))
+      else if(file.endsWith('.css')){
+        for(const m of source.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/(?:url\(\s*|@import\s+)(?:"([^"]+)"|'([^']+)'|([^\s)]+))/gi))link(m[1]??m[2]??m[3])
+      }else if(file.endsWith('.html'))htmlReferences(source,link)
+      else runtimeReferences(source,link,fail)
+    }catch(error){fail(error.message)}
+  }
+  for(const {file,line,name,fragment} of fragments){
+    if(!docs.get(name)?.has(fragment))errors.push(`${file}:${line}: missing anchor: ${name}#${fragment}`)
+  }
+  if(tracked){
+    for(const name of important)if(ignored.has(name))errors.push(`important file ignored by Git: ${name}`)
+    for(const name of tracked)if(markdown.test(name)&&files.has(name)&&!docs.has(name))errors.push(`unverified tracked Markdown: ${name}`)
+  }
+  let releaseHash
+  if([html,zip].every(f=>files.get(f)>0&&files.get(f)<limit)){
+    try{
+      const game=readFileSync(join(root,html))
+      if(!/<(?:!doctype\s+html|html)\b/i.test(game.toString('utf8',0,1024))||!game.includes('<script'))errors.push(`invalid game HTML: ${html}`)
+      const archived=readGameFromZip(join(root,zip))
+      releaseHash=sha(game)
+      if(!game.equals(archived))errors.push(`release mismatch: ${html} SHA-256 ${releaseHash}, ZIP entry ${sha(archived)}`)
+    }catch(error){errors.push(`cannot verify ${zip}: ${error.message}`)}
+  }
+  return {errors,releaseHash,markdown:docs.size,git:!!tracked,files:files.size}
+}
+
+if(process.argv[1]&&resolve(process.argv[1])===script){
+  const report=checkRepository(fileURLToPath(new URL('../',import.meta.url)))
+  if(!report.git)console.warn('No Git metadata. Git ignore checks skipped.')
+  if(report.errors.length){
+    for(const issue of report.errors)console.error(issue)
+    console.error(`Repository check failed with ${report.errors.length} issue(s)`);process.exitCode=1
+  }else console.log(`Repository OK: ${report.files} files, ${report.markdown} Markdown documents, release SHA-256 ${report.releaseHash}`)
+}
