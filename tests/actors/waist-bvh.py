@@ -169,7 +169,12 @@ def main():
         for sex,inputs in walk.items():render(sex,*inputs,clip='walk-rear')
         for (sex,clip),(_,_,_,p,ix,center) in worst.items():render(sex,None,p,ix,clip,center)
     assert all(v['current']['waist']==0 for v in summary.values()), 'Waist overlap in sampled poses'
-    assert all(not any(v['current'].values()) for k,v in summary.items() if k.endswith(('-walk','-run'))), 'Arm contact during steady walk or run'
+    # The reference bind pose has straight arms. Every animated frame must clear both garments.
+    for r in records:
+        if r['clip']=='capture' and r['frame']==0:
+            continue
+        assert not (r['current']['armsTop'] or r['current']['armsJeans']), (
+            'Arm contact',r['sex'],r['clip'],r['frame'],r['current'])
     if meta.get('before'):
         assert all(summary[s+'-run']['previous']['waist']>0 for s in 'MF'), 'Missing baseline overlap'
 

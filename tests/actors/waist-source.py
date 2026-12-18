@@ -90,7 +90,7 @@ for sex in 'MF':
     doc,joints,error=target(rig)
     entry=dict(sha256=digest(blend_path(sex)),bindError=error,bones=len(joints),
                skin={part:compare_skin(doc,part+sex) for part in ('Student','Jeans')},
-               arms={clip:compare_animation(doc,rig,clip) for clip in ('Idle','Walk','Run')})
+               arms={clip:compare_animation(doc,rig,clip) for clip in ('Idle','Walk','Run','Sprint')})
     result['templates'][sex]=entry
     print(sex,entry,flush=True)
 report(LOCAL/'test-output/phase2/waist/source.json',result)

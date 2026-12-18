@@ -3,7 +3,7 @@ from math import radians
 from pathlib import Path
 
 import bpy
-from mathutils import Quaternion
+from mathutils import Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'local/exports/student-actions'
@@ -11,8 +11,8 @@ OUT = ROOT / 'local/exports/student-actions'
 # Right heel strike, loading, passing, release, left heel strike and return.
 # Keys in degrees: upper arm pitch, elbow flexion, wrist pitch, arm clearance, finger curl.
 KEYS = {
-    'Idle': [(-6, 13, -3, 5, 18), (-5, 14, -4, 5, 16), (-6, 12, -3, 5, 18), (-7, 14, -2, 5, 20),
-             (-6, 13, -3, 5, 18), (-6, 12, -4, 5, 17), (-5, 13, -3, 5, 16), (-6, 15, -2, 5, 18)],
+    'Idle': [(-6, 13, -3, 6.4, 18), (-5, 14, -4, 6.4, 16), (-6, 12, -3, 6.4, 18), (-7, 14, -2, 6.4, 20),
+             (-6, 13, -3, 6.4, 18), (-6, 12, -4, 6.4, 17), (-5, 13, -3, 6.4, 16), (-6, 15, -2, 6.4, 18)],
     'Walk': [(-24, 11, -1, 6, 20), (-21, 10, 2, 6, 18), (-10, 14, 0, 7, 17), (3, 22, -5, 6, 21),
              (10, 28, -8, 6, 23), (7, 25, -7, 6, 22), (-4, 20, -5, 7, 21), (-17, 15, -3, 6, 20)],
     'Run': [(-60, 63, -4, 10, 54), (-54, 59, -3, 9, 51), (-29, 66, -2, 9, 50), (2, 80, -5, 8, 54),
@@ -20,7 +20,35 @@ KEYS = {
 }
 
 
+def sprint_clearance(rig, degrees=2.5):
+    # Bake the existing sprint once in its local bone axes. Re-exporting must not add another offset.
+    action = bpy.data.actions['Sprint']
+    delta = degrees - action.get('arm_clearance_deg', 0.)
+    if abs(delta) < 1e-6:
+        return
+    rig.animation_data.action = action
+    rig.animation_data.action_slot = action.slots[0]
+    curves = action.layers[0].strips[0].channelbags[0].fcurves
+    for side,prefix in [(-1,'L'),(1,'R')]:
+        bone = rig.pose.bones[prefix+'Arm']
+        axis = bone.bone.matrix_local.to_quaternion().inverted() @ Vector((0,-side,0))
+        offset = Quaternion(axis,radians(delta))
+        channel = sorted((c for c in curves if c.data_path == bone.path_from_id('rotation_quaternion')),
+                         key=lambda c:c.array_index)
+        if len(channel) != 4:
+            raise ValueError('Missing Sprint upper arm keys')
+        frames = range(int(action.frame_range[0]),int(action.frame_range[1])+1)
+        values = [Quaternion(tuple(c.evaluate(i) for c in channel)).normalized() @ offset for i in frames]
+        for curve in channel:
+            curves.remove(curve)
+        for i,q in zip(frames,values):
+            bone.rotation_quaternion = q
+            bone.keyframe_insert('rotation_quaternion',frame=i,group=bone.name)
+    action['arm_clearance_deg'] = degrees
+
+
 def key_arms(rig):
+    sprint_clearance(rig)
     for name, keys in KEYS.items():
         action = bpy.data.actions[name]
         rig.animation_data.action = action
