@@ -27,6 +27,7 @@ try{
       assert(colors.size>160,`${name} blank`)
     }
     try{
+      await go('map');await p.waitForSelector('#bigmap canvas');await snap('map');await click('#close')
       await go('room303');await at('303 宿舍');assert.equal(await p.evaluate(()=>navigator.onLine),false)
       await click('#roomTools');await click('.arrange summary');await click('[data-shirt="2"]');await p.selectOption('#decor0','4')
       await click('#pc0');await p.waitForSelector('#study');await click('#pomodoro');await p.waitForFunction(()=>document.querySelector('#pomodoro').textContent.includes('24:'))

@@ -477,6 +477,9 @@ async function boot(){
       follow(.016);renderer.render(scene,camera);load.hidden=true;ui.campus()
     }
   }
+  // A direct #map visit frames the world synchronously, before the first loop.
+  let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
+  const lag=vec()
   openStop(firstStop)
   addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
   addEventListener('resize',resize);addEventListener('blur',clear)
@@ -676,8 +679,6 @@ async function boot(){
     }
     return stepSpeed
   }
-  let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
-  const lag=vec()
   function follow(dt){
     const driving=state.mode==='car'
     head.visible=!(driving&&state.first)
