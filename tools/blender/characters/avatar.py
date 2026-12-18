@@ -404,6 +404,13 @@ for name,length in lengths.items():
             b.rotation_quaternion=q
             b.keyframe_insert('rotation_quaternion',frame=frame,group=n)
 
+if toon:
+    import runpy
+    from waist_fix import PARTS, apply_blender
+    for part in PARTS:
+        apply_blender(bpy.data.objects[part])
+    runpy.run_path(str(ROOT/'tools/animation/student-actions.py'))['key_arms'](rig)
+
 rig.animation_data.action=bpy.data.actions['Walk']
 scene.frame_start,scene.frame_end=0,30
 scene.frame_set(0)
