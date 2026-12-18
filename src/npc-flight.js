@@ -110,7 +110,7 @@ export function npcFlight(root,world,hit){
         const bones=model.getObjectByName('FaceM').skeleton.bones
         for(let i=0;i<bones.length;i++)bones[i].quaternion.slerp(incoming.rotations[i],blend)
       }
-      if(rig||stage==='stumble')clearContacts(model,air)
+      clearContacts(model,air)
     },
     // Retrace the unobstructed horizontal impulse path without teleporting.
     returnToStart(dt,pace=1.65){

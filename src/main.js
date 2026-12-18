@@ -112,7 +112,7 @@ async function boot(){
   const guide=student(scene,0x74aaa6,0x335964),auntie=shopKeeper(scene)
   let host=guide
   guide.root.removeFromParent();auntie.root.removeFromParent()
-  const crowd=campusLife(scene,world),security=patrol(scene),residents=indoorLife(),riders=traffic(scene,world)
+  const crowd=campusLife(scene,world),security=patrol(scene,world),residents=indoorLife(),riders=traffic(scene,world)
   const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
   world.impactObstacles=[...riders.people,...crowd.people.filter(p=>p.riding)]
   const track=fieldView('track')
