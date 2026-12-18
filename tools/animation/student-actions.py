@@ -63,7 +63,15 @@ if __name__ == '__main__':
         bpy.ops.wm.open_mainfile(filepath=str(src), load_ui=False, use_scripts=False)
         rig = bpy.data.objects['ShundeStudent']
         key_arms(rig)
-        bpy.ops.wm.save_as_mainfile(filepath=str(OUT / src.name), compress=True, copy=True)
+        # Both the delivery folder and the candidate folder sit three levels below ROOT.
+        for image in bpy.data.images:
+            if image.source != 'FILE' or not image.packed_file:
+                continue
+            folder = 'art/characters/references' if image.name == 'TOON.png' else 'src/actors/assets/textiles'
+            target = ROOT / folder / image.name
+            if target.is_file() and image.packed_file.data == target.read_bytes():
+                image.filepath_raw = bpy.path.relpath(str(target), start=str(src.parent))
+        bpy.ops.wm.save_as_mainfile(filepath=str(OUT / src.name), compress=True, copy=True, relative_remap=False)
         if sex == 'M':
             bpy.ops.object.select_all(action='DESELECT')
             rig.select_set(True)

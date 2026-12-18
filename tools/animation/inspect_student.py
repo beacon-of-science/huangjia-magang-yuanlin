@@ -102,6 +102,18 @@ def main():
     action(rig, 'Idle')
     inspect(rig, opts.sex)
     if opts.render:
+        # Match the game's default sage dye. The editable mesh keeps its neutral vertex colours.
+        if opts.sex == 'F':
+            top = bpy.data.objects['StudentF']
+            mat = top.active_material = top.active_material.copy()
+            tree = mat.node_tree
+            base = tree.nodes['Principled BSDF'].inputs['Base Color']
+            dye = tree.nodes.new('ShaderNodeMixRGB')
+            dye.blend_type = 'MULTIPLY'
+            dye.inputs[0].default_value = 1
+            dye.inputs[2].default_value = tuple(((c+14.025)/(b+14.025))**2.4 for c,b in zip((177,182,158),(255,251,239)))+(1,)
+            tree.links.new(base.links[0].from_socket,dye.inputs[1])
+            tree.links.new(dye.outputs[0],base)
         cam = studio(opts.height, opts.samples)
         out = LOCAL / 'renders/animation' / ('Student'+opts.sex)
         for name, degrees in [('front',0), ('left',-90), ('back',180), ('right',90), ('three-quarter',45)]:

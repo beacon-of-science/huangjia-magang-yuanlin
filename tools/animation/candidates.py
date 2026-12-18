@@ -17,7 +17,7 @@ from inspect_student import studio, render
 from retarget import bone_map
 from source_register import HOME, fingerprint, read_register
 
-VIEWS = [('front',0),('left',-90),('back',180),('right',90)]
+VIEWS = [('front',0),('three-quarter',45),('left',-90),('back',180),('right',90)]
 
 
 def geometry(o):
@@ -130,8 +130,8 @@ def montage(folder):
         return False
     inputs = [arg for group in ('student','candidate') for view,_ in VIEWS
               for arg in ('-i',str(folder/group/(view+'.png')))]
-    layout = ('[0:v][1:v][2:v][3:v]hstack=inputs=4[a];[4:v][5:v][6:v][7:v]hstack=inputs=4[b];'
-              '[a][b]vstack=inputs=2,scale=1920:960')
+    layout = ('[0:v][1:v][2:v][3:v][4:v]hstack=inputs=5[a];[5:v][6:v][7:v][8:v][9:v]hstack=inputs=5[b];'
+              '[a][b]vstack=inputs=2,scale=2400:960')
     subprocess.run([ffmpeg,'-v','error','-y',*inputs,'-filter_complex',layout,'-frames:v','1',
                     str(folder/'comparison.png')],check=True,cwd=ROOT)
     return True
