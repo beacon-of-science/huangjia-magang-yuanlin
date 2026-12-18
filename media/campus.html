@@ -93,7 +93,7 @@ figcaption strong{font-size:15px;font-weight:600;color:var(--amber)}
   <h1>南方医科大学 · 顺德校区</h1><span>实景对照图库</span>
   <a href="../Shunde-Explorer.html#plan">校图叠加</a>
   <a href="index.html">春风园与单车</a>
-  <a href="../Shunde-Campus.blend">Blender 工程</a>
+  <a href="../docs/architecture/assets.md">美術工程說明</a>
 </div></header>
 <main>
   <nav id="tabs" aria-label="校园分区"></nav>
@@ -309,7 +309,7 @@ const groups=[
 ]
 const shots=groups.flatMap(([group,,rows])=>rows.map(([number,key,title,destination,ref,kind,note,record])=>({
   group,number,key,title,destination,ref,kind,note,record,
-  camera:String(number).padStart(2,'0'),file:(number<=12?'Chunfeng-':'Shunde-')+key+'.png',
+  camera:String(number).padStart(2,'0'),file:'../local/renders/campus/'+(number<=12?'Chunfeng-':'Shunde-')+key+'.png',
   preview:'previews/'+(number<=12?'Chunfeng-':'Shunde-')+key+'.webp'
 })))
 const byNumber=[...shots].sort((a,b)=>a.number-b.number)

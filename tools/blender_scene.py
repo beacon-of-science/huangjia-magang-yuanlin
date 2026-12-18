@@ -10,13 +10,14 @@ import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'renders'
-OUT.mkdir(exist_ok=True)
-(ROOT / 'test-output').mkdir(exist_ok=True)
+OUT = ROOT / 'local/renders/campus'
+(ROOT/'art/blender/campus').mkdir(parents=True,exist_ok=True)
+OUT.mkdir(exist_ok=True,parents=True)
+(ROOT / 'local/test-output').mkdir(exist_ok=True,parents=True)
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 preview = 'preview' in ARGS
 reopen = 'reopen' in ARGS
-blend = ROOT / 'Shunde-Campus.blend'
+blend = ROOT / 'art/blender/campus/Shunde-Campus.blend'
 registration=json.loads((ROOT/'src/plan.json').read_text(encoding='utf8'))
 teaching_views={
     '61':('Chunhua 4102',(-1.03,-11.05,2.47),(1.71,5.82,1.4),20),
@@ -184,7 +185,7 @@ def bake_shadows(scene):
 
 def rider(group, cameras):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'Rider.glb'), import_pack_images=True)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'local/exports/campus/Rider.glb'), import_pack_images=True)
     for obj in set(bpy.data.objects) - before:
         move_to(obj, group)
     student = bpy.data.objects['Student']
@@ -238,8 +239,8 @@ def interiors():
     use_cycles(rooms)
     rooms.cycles.max_bounces=7
     rooms.cycles.diffuse_bounces=5
-    rooms.render.filepath='//renders/Chunfeng-dorm303.png'
-    bpy.ops.import_scene.gltf(filepath=str(ROOT/'Chunfeng-Rooms.glb'),import_pack_images=True)
+    rooms.render.filepath='//../../../local/renders/campus/Chunfeng-dorm303.png'
+    bpy.ops.import_scene.gltf(filepath=str(ROOT/'local/exports/campus/Chunfeng-Rooms.glb'),import_pack_images=True)
     cameras=collection(rooms,'13 Interior views')
     lamp_counts={}
     for group in [o for o in rooms.objects if o.parent is None and o.type=='EMPTY']:
@@ -383,7 +384,7 @@ def build():
     scene['official_plan'] = registration['page']
     scene['mapping'] = 'OpenStreetMap contributors, ODbL. 1 unit = 1 metre. +X west / +Y south / +Z up.'
     use_cycles(scene)
-    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'Shunde-Campus.glb'), import_pack_images=True)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT / 'local/exports/campus/Shunde-Campus.glb'), import_pack_images=True)
     groups = {str(id):collection(scene, name) for id,name in [(1347352441,'01 Chunfeng - North'),(1347352442,'02 Chunfeng - Middle'),(1347352444,'03 Chunfeng - South')]}
     campus=collection(scene,'04 Campus context')
     vegetation=collection(scene,'05 Garden canopy')
@@ -569,7 +570,7 @@ def build():
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.preferences.filepaths.file_preview_type='NONE'
     bpy.ops.file.pack_all()
-    scene.render.filepath='//renders/Shunde-gate.png'
+    scene.render.filepath='//../../../local/renders/campus/Shunde-gate.png'
     scene.render.image_settings.color_mode='RGB'
     scene.render.use_file_extension=True
     scene.render.use_overwrite=True
@@ -616,7 +617,7 @@ for code in (s for s in ARGS if s in views):
     target.render.resolution_y=1480 if code=='25' else 1080
     target.cycles.samples=5 if preview else 48
     prefix='Shunde-' if int(code)>12 else 'Chunfeng-'
-    target.render.filepath=str((ROOT / 'test-output' if preview else OUT)/(prefix+views[code]+'.png'))
+    target.render.filepath=str((ROOT / 'local/test-output' if preview else OUT)/(prefix+views[code]+'.png'))
     print('RENDERING',target.render.filepath,flush=True)
     bpy.ops.render.render(write_still=True,scene=target.name)
 if 'motion' in ARGS:
@@ -626,6 +627,6 @@ if 'motion' in ARGS:
     scene.cycles.samples=12
     for code in ['05','07','08']:
         scene.camera=next(o for o in scene.objects if o.type=='CAMERA' and o.name.startswith(code+' -'))
-        scene.render.filepath=str(ROOT/'test-output'/('ride-'+code+'-'))
+        scene.render.filepath=str(ROOT/'local/test-output'/('ride-'+code+'-'))
         print('RENDERING',scene.camera.name,flush=True)
         bpy.ops.render.render(animation=True)

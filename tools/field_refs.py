@@ -6,7 +6,10 @@ import subprocess
 from bs4 import BeautifulSoup
 from PIL import Image
 
-folder = Path(__file__).resolve().parents[1] / 'test-output'
+folder = Path(__file__).resolve().parents[1] / 'data/surveys'
+folder.mkdir(parents=True,exist_ok=True)
+manifests=folder.parent/'manifests'
+manifests.mkdir(exist_ok=True)
 pages = {
     'project': ('https://portal.smu.edu.cn/hqbzb/info/1731/16971.htm', range(30)),
     'flag': ('https://news.smu.edu.cn/info/1012/132966.htm', [0, 1, 2, 3]),
@@ -66,7 +69,7 @@ def collect():
                 refs[key] = dict(file=path.name, source=url, image=ref, size=size)
                 print(key,size,flush=True)
                 break
-        (folder/'field-references.json').write_text(json.dumps(refs,indent=2), encoding='utf8')
+        (manifests/'field-references.json').write_text(json.dumps(refs,indent=2), encoding='utf8')
 
 
 if __name__ == '__main__':

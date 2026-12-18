@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 root=Path(__file__).resolve().parents[1]
-source=root/'test-output/master-full.jpg'
+source=root/'data/maps/master-full.jpg'
 image=Image.open(source).convert('RGB')
 assert image.size==(9627,6996)
 campus=json.loads((root/'src/campus.json').read_text(encoding='utf8'))

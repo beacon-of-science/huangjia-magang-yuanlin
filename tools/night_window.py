@@ -71,5 +71,6 @@ for i in range(8):
 for i in range(10):
     box('Paving',(0,2.1-i*.61,-.052),(8,.605,.1),floor)
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Residence-Night.blend'),compress=True)
+(root/'art/blender/campus').mkdir(parents=True,exist_ok=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'art/blender/campus/Residence-Night.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'src'/'residence-night.glb'), export_format='GLB',export_apply=True)

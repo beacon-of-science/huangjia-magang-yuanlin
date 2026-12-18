@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter,distance_transform_edt,map_coordinates
 root=Path(__file__).resolve().parents[1]
-board=Image.open(root/'renders/character/reference/TOON.png').convert('RGB')
+board=Image.open(root/'art/references/characters/TOON.png').convert('RGB')
 assert board.size==(1536,1024)
 def ramp(x,a,b):
     v=np.clip((x-a)/(b-a),0,1);return v*v*(3-2*v)

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const {elements}=JSON.parse(readFileSync(process.argv[2]||'test-output/shunde-osm.json','utf8'))
+const {elements}=JSON.parse(readFileSync(process.argv[2]||'data/maps/shunde-osm.json','utf8'))
 const byType=type=>new Map(elements.filter(e=>e.type===type).map(e=>[e.id,e]))
 const nodes=byType('node'),ways=byType('way'),relations=byType('relation')
 const origin=[113.2237155,22.793]

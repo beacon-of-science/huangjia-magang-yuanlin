@@ -44,7 +44,7 @@ video{background:#000;width:min(100%,1280px);max-height:calc(100dvh - 173px)}
   <section id="match">
     <figure>
       <div class="compare">
-        <img src="Chunfeng-match.png" alt="Blender 渲染的春风园入口">
+        <img src="../local/renders/campus/Chunfeng-match.png" alt="Blender 渲染的春风园入口">
         <img id="photo" src="../src/photos/chunfeng.jpg" alt="校方拍摄的春风园入口">
         <span class="divider"></span><span id="original" class="tag">校方实景</span><span id="model" class="tag">Blender Cycles</span>
         <input id="amount" type="range" min="0" max="100" value="50" aria-label="校方照片显示比例">
@@ -54,12 +54,12 @@ video{background:#000;width:min(100%,1280px);max-height:calc(100dvh - 173px)}
     </figure>
   </section>
   <section id="gallery" hidden>
-    <a id="open" href="Chunfeng-front.png" target="_blank"><img id="stage" src="Chunfeng-front.png" alt="春风园正立面"></a>
+    <a id="open" href="../local/renders/campus/Chunfeng-front.png" target="_blank"><img id="stage" src="../local/renders/campus/Chunfeng-front.png" alt="春风园正立面"></a>
     <div id="picks"></div>
     <p>Blender Cycles · 1920 × 1080 · 宿舍座别、室内格局与房号为游戏设置。</p>
   </section>
   <section id="bike" hidden>
-    <video src="Cycling.mp4" poster="Chunfeng-bicycle.png" controls playsinline loop preload="metadata"></video>
+    <video src="../local/renders/campus/Cycling.mp4" poster="../local/renders/campus/Chunfeng-bicycle.png" controls playsinline loop preload="metadata"></video>
     <p>侧面跟拍 · 踏板特写（半速） · 前侧跟拍</p>
   </section>
 </main>
@@ -86,7 +86,7 @@ for(const [key,name] of Object.entries(shots)){
   const choice=document.createElement('button');choice.textContent=name;choice.setAttribute('aria-pressed',key==='front')
   choice.onclick=()=>{
     for(const el of $('picks').children)el.setAttribute('aria-pressed',el===choice)
-    $('stage').src=$('open').href='Chunfeng-'+key+'.png';$('stage').alt=name
+    $('stage').src=$('open').href='../local/renders/campus/Chunfeng-'+key+'.png';$('stage').alt=name
   }
   $('picks').append(choice)
 }

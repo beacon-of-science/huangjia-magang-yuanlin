@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 
-const out=fileURLToPath(new URL('../renders/toon/',import.meta.url))
+const out=fileURLToPath(new URL('../local/renders/toon/',import.meta.url))
 await mkdir(out,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{

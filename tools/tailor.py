@@ -9,7 +9,7 @@ def reference_sheets(g):
     pages=bpy.data.collections.new('Design sheets - toggle to compare')
     g['scene'].collection.children.link(pages)
     for n in ['A','B','Wardrobe','Movement']:
-        img=bpy.data.images.load(str(g['OUT']/'reference'/(n+'.png')));img.pack()
+        img=bpy.data.images.load(str(g['ROOT']/'art/references/characters'/(n+'.png')));img.pack()
         ref=bpy.data.objects.new('Board '+n,None);pages.objects.link(ref)
         ref.empty_display_type='IMAGE';ref.data=img;ref.empty_display_size=3.16
         ref.rotation_euler=(pi/2,0,pi);ref.location=(-1.093,-.38,.849)

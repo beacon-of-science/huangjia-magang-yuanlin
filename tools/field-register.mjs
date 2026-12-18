@@ -5,22 +5,22 @@ import {footprints,tower,towerLanding,culture,clinicDoor,points,entrance,heading
 import {plan} from '../src/official-plan.js'
 import {buildingPalette} from '../src/building-palette.js'
 
-const refs=JSON.parse(readFileSync('test-output/field-references.json','utf8'))
-const folder='renders/references'
+const refs=JSON.parse(readFileSync('data/manifests/field-references.json','utf8'))
+const folder='art/references/campus/field'
 mkdirSync(folder,{recursive:true})
 for(const [key,r] of Object.entries(refs)){
   const file=key+extname(r.file)
-  copyFileSync('test-output/'+r.file,folder+'/'+file)
+  copyFileSync('data/surveys/'+r.file,folder+'/'+file)
   r.file=file
 }
-writeFileSync(folder+'/index.json',JSON.stringify(refs,null,2)+'\n')
+writeFileSync('data/manifests/campus-references.json',JSON.stringify(refs,null,2)+'\n')
 const links=keys=>keys.map(key=>`[${archive[key][0]}](${archive[key][1]})`).join('、')
-const shot=key=>`[${key}](renders/references/${refs[key].file})`
+const shot=key=>`[${key}](../../data/manifests/campus-references.json)`
 const labels={2:'一栋',3:'一栋',4:'二栋',5:'二栋',9:'北座',16:'三栋',17:'四栋',18:'五栋',19:'三栋',20:'四栋',21:'五栋',26:' A',27:' B',28:' C',29:'中座',30:' E',31:'南座',32:' G'}
 const rows=footprints.slice().sort((a,b)=>(a.site<0?90:a.site)-(b.site<0?90:b.site)).map(b=>{
   const s=buildingRecord(b)
   const text=b.ring.map(([x,z],j)=>{const end=b.ring[(j+1)%b.ring.length];return Math.hypot(end[0]-x,end[1]-z)})
-  const source=(b.planBox?'[总图](src/plan.json)、':'')+links(s.refs)+(s.design===null?'':'、'+shot('design-'+String(s.design).padStart(2,'0')))
+  const source=(b.planBox?'[总图](../../src/plan.json)、':'')+links(s.refs)+(s.design===null?'':'、'+shot('design-'+String(s.design).padStart(2,'0')))
   const id=String(b.id).length<9?'relation':'way'
   const levels=b.estimated||[25,33,34,35,37,38,39,6,23].includes(b.site)||b.link?'推估':b.site===24?'地图':'类型或地图'
   const link=b.estimated?'独立估算':`[${b.id}](https://www.openstreetmap.org/${id}/${b.id})`
@@ -55,7 +55,7 @@ const bearings=Array.from({length:45},(_,id)=>{
 })
 const summary=`# 顺德校区建筑定位与实景依据
 
-[取景对照](renders/campus.html) · [北大门](Shunde-Explorer.html#north) · [塔前广场](Shunde-Explorer.html#lingyun) · [Blender](Shunde-Campus.blend)
+[取景对照](../../media/campus.html) · [北大门](../../Shunde-Explorer.html#north) · [塔前广场](../../Shunde-Explorer.html#lingyun) · Blender（本機 art/blender/campus/Shunde-Campus.blend）
 
 ## 塔、广场与医务室
 
@@ -91,7 +91,7 @@ ${rows.join('\n')}
 
 ## 素材索引
 
-共 ${Object.keys(refs).length} 个校方数据附件，其中包括设计图、工程相册、示意图与校园活动报道，并非同样数量的独立立面实拍。详见 [原始页面与图片地址](renders/references/index.json)。原始图像由校方及拍摄者保留权利，仅作本地取景参考。地图数据来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，使用 ODbL 1.0。
+共 ${Object.keys(refs).length} 个校方数据附件，其中包括设计图、工程相册、示意图与校园活动报道，并非同样数量的独立立面实拍。详见 [原始页面与图片地址](../../data/manifests/campus-references.json)。原始图像由校方及拍摄者保留权利，仅作本地取景参考。地图数据来自 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，使用 ODbL 1.0。
 `
-writeFileSync('Campus-evidence.md',summary)
+writeFileSync('docs/campus/Campus-evidence.md',summary)
 console.log('Register',rows.length,'footprints and',Object.keys(refs).length,'public attachments')

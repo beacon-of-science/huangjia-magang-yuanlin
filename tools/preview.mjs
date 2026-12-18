@@ -2,10 +2,11 @@ import {chromium} from 'playwright'
 import {pathToFileURL} from 'node:url'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {renameSync} from 'node:fs'
+import {renameSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
 // Take the actual WebGL output before HUD composition. No source photos or video are spliced in.
+for(const path of ['local/renders/videos','local/test-output'])mkdirSync(path,{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1600,height:900},acceptDownloads:true})
 page.setDefaultTimeout(16000)
@@ -26,7 +27,7 @@ async function view(i){
   await click('#photoClose');await delay(240)
 }
 async function clip(label,duration,buttons=[]){
-  await page.screenshot({path:`test-output/view-${label}.png`})
+  await page.screenshot({path:`local/test-output/view-${label}.png`})
   await page.evaluate(()=>window.cameraRoll.state==='inactive'?window.cameraRoll.start():window.cameraRoll.resume())
   await keys(true,buttons);await delay(duration);await keys(false,buttons)
   await page.evaluate(()=>window.cameraRoll.pause())
@@ -75,9 +76,9 @@ try{
   await click('#interact');await click('#leave');await page.keyboard.press('t');await view(3);await delay(1120);await clip('night',2250,['d'])
   const ready=page.waitForEvent('download')
   await page.evaluate(()=>window.cameraRoll.stop())
-  await (await ready).saveAs('test-output/walk.webm')
+  await (await ready).saveAs('local/test-output/walk.webm')
   assert.deepEqual(problems,[])
 }finally{await browser.close()}
-const encode=spawn('ffmpeg.exe',['-loglevel','error','-y','-i','test-output/walk.webm','-ss','1.78','-an','-vf','fps=30','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-preset','fast','-movflags','+faststart','test-output/Shunde-Walk.mp4'],{windowsHide:true,stdio:'inherit'})
+const encode=spawn('ffmpeg.exe',['-loglevel','error','-y','-i','local/test-output/walk.webm','-ss','1.78','-an','-vf','fps=30','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-preset','fast','-movflags','+faststart','local/test-output/Shunde-Walk.mp4'],{windowsHide:true,stdio:'inherit'})
 const [code]=await once(encode,'close');assert.equal(code,0)
-renameSync('test-output/Shunde-Walk.mp4','Shunde-Walk.mp4')
+renameSync('local/test-output/Shunde-Walk.mp4','local/renders/videos/Shunde-Walk.mp4')

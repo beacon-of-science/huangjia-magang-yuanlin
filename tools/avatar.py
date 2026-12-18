@@ -11,7 +11,7 @@ from mathutils import Vector, Quaternion
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 toon='--toon' in sys.argv
-OUT = ROOT / ('renders/toon' if toon else 'renders/character')
+OUT = ROOT / ('art/blender/characters' if toon else 'local/exports/legacy-characters')
 OUT.mkdir(exist_ok=True, parents=True)
 parts = json.loads(subprocess.check_output(['node', str(ROOT / 'tools/avatar-parts.mjs')], cwd=ROOT))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -270,7 +270,7 @@ if toon:
         for sex in ('M','F'):portrait(globals(),sex)
         for keys in bpy.data.shape_keys:
             for block in keys.key_blocks[1:]:block.value=0
-        preview=ROOT/'test-output/sculpt-head.glb'
+        preview=ROOT/'local/test-output/sculpt-head.glb'
         preview.parent.mkdir(parents=True,exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(preview),export_format='GLB',export_animations=False,
             export_morph_normal=False,export_vertex_color='ACTIVE',export_try_sparse_sk=True)
@@ -407,7 +407,7 @@ for name,length in lengths.items():
 rig.animation_data.action=bpy.data.actions['Walk']
 scene.frame_start,scene.frame_end=0,30
 scene.frame_set(0)
-bpy.ops.export_scene.gltf(filepath=str(ROOT/('src/hero-toon.glb' if toon else 'src/character.glb')),export_format='GLB',
+bpy.ops.export_scene.gltf(filepath=str(ROOT/('src/hero-toon.glb' if toon else 'local/exports/legacy-characters/character.glb')),export_format='GLB',
     export_animation_mode='ACTIONS',export_frame_range=False,export_frame_step=1,
     export_optimize_animation_size=True,export_optimize_animation_keep_anim_armature=False,
     export_morph_normal=False,export_morph_animation=False,export_vertex_color='ACTIVE',
@@ -435,7 +435,7 @@ for name,kind in [('Skin','skin'),('HairFiber','hair'),('Denim','denim'),('Pique
 # Both body variants are bound to this one armature. Toggle their visibility for editing.
 if not toon:reference_sheets(globals())
 else:
-    sheet=bpy.data.images.load(str(ROOT/'renders/character/reference/TOON.png'));sheet.pack()
+    sheet=bpy.data.images.load(str(ROOT/'art/references/characters/TOON.png'));sheet.pack()
     board=bpy.data.objects.new('SHUNDE EXPLORER 03 TOON',None);scene.collection.objects.link(board)
     board.empty_display_type='IMAGE';board.data=sheet;board.empty_display_size=1.194
     board.rotation_euler=(pi/2,0,pi);board.location=(-.226,-.31,1.404);board.hide_render=True;board.hide_set(True)

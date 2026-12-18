@@ -22,13 +22,13 @@ node tests/named-flight.mjs
 node tests/impact-video.mjs --final
 ```
 
-前兩項包含速度及方向矩陣、主迴圈車撞人與玩家受撞案例。第三項檢查具名人物、保安、店員、室內接觸和場景切換。影片另存於 `renders/sculpt/impact`，不嵌入離線遊戲。錄影片段在固定的驗收場地重演，校園截圖另由主迴圈擷取。
+前兩項包含速度及方向矩陣、主迴圈車撞人與玩家受撞案例。第三項檢查具名人物、保安、店員、室內接觸和場景切換。影片另存於 `local/renders/sculpt/impact`，不嵌入離線遊戲。錄影片段在固定的驗收場地重演，校園截圖另由主迴圈擷取。
 
-`Shunde-Explorer-Character-Remastered.html` 可直接離線開啟。新版驗收圖與影片放在 `renders/sculpt/`。`Shunde-Character-Validation.html` 為歷史記錄。舊頁與新模型的對照以解碼後 GLB 的 SHA-256 為準。
+`Shunde-Explorer.html` 可直接離線開啟。新版驗收圖與影片放在 `local/renders/sculpt/`。`local/archive/2026-12-18/html/Shunde-Character-Validation.html` 為歷史記錄。舊頁與新模型的對照以解碼後 GLB 的 SHA-256 為準。
 
 ## 人物來源
 
-`renders/character/reference/TOON.png` 是委託人提供的 1536 × 1024 設計圖。`tools/portrait-atlas.py` 保留膚色及鼻部細節，移除眉眼和唇線，再轉成兩張 512 × 712 的面部貼圖。`tools/portrait.py` 依額頭、眼窩、顴骨、鼻樑、唇峰、下頜及後腦的剖面建模。`tools/auricle.py` 製作耳廓、耳甲腔與耳垂。`tools/toon.py` 生成髮底、髮束、髮尾權重和手部抓握形態。
+`art/references/characters/TOON.png` 是委託人提供的 1536 × 1024 設計圖。`tools/portrait-atlas.py` 保留膚色及鼻部細節，移除眉眼和唇線，再轉成兩張 512 × 712 的面部貼圖。`tools/portrait.py` 依額頭、眼窩、顴骨、鼻樑、唇峰、下頜及後腦的剖面建模。`tools/auricle.py` 製作耳廓、耳甲腔與耳垂。`tools/toon.py` 生成髮底、髮束、髮尾權重和手部抓握形態。
 
 `tools/features.py` 建立虹膜、眼白、瞳孔、高光、眼瞼、眉與唇部。眼球用球面片，`EyeL` 與 `EyeR` 轉動虹膜。`JawControl` 帶動下唇與下巴，`Jaw` 調整臉寬。`src/hair-styles.js` 是 M01 至 M06、F01 至 F06 共用對照，生成器經 `tools/avatar-parts.mjs` 讀取。`UnderCap` 和 `ClearPack` 分別處理帽內收束和背包避讓。舊收藏未記錄性別時按首次載入時的模板遷移，並保留原收藏欄位。原稿未提供相機參數或深度，三維輪廓為多視角推算。
 
@@ -49,7 +49,9 @@ npm.cmd run build
 
 ## 驗證與錄影
 
-歷史對照需將原始 `Shunde-Explorer.html` 放在測試副本，與本次新頁分開。`tests/sculpt-stage.mjs` 另從 `BEFORE_GLB` 或 `test-output/sculpt-original/src/hero-toon.glb` 讀取修改前人模。`tests/garment-fit.mjs` 使用 `BLENDER` 或本機建模路徑執行 BVH 檢查。相交三角形數包含正常接觸與隱藏重疊，需配合各姿勢的近景圖判讀。測量效能期間應讓其他錄影程序先結束。
+以下命令包含歷史錄影工具，部分僅在原開發機提供。`npm run build` 只建立候選頁，`npm run release:offline` 通過離線測試後才更新正式頁和 ZIP。使用 `node tests/character-delivery.mjs --published` 可額外核對發布產物。
+
+歷史對照需將原始 `Shunde-Explorer.html` 放在測試副本，與本次新頁分開。`tests/sculpt-stage.mjs` 另從 `BEFORE_GLB` 或 `local/test-output/sculpt-original/src/hero-toon.glb` 讀取修改前人模。`tests/garment-fit.mjs` 使用 `BLENDER` 或本機建模路徑執行 BVH 檢查。相交三角形數包含正常接觸與隱藏重疊，需配合各姿勢的近景圖判讀。測量效能期間應讓其他錄影程序先結束。
 
 ```powershell
 node tests/geography.mjs
