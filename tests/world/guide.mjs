@@ -1,10 +1,12 @@
 import {chromium} from 'playwright'
-import {mkdirSync,readdirSync} from 'node:fs'
+import {readdirSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {guide} from '../../src/world/map/guide.js'
+import {pressHud,revealHud} from '../presentation/hud-helper.mjs'
+import {fromSource,legacySurvey,navigationOutput,navigationPage} from './navigation-page.mjs'
 
-mkdirSync('local/test-output',{recursive:true})
-assert.deepEqual(readdirSync('dist').filter(f=>f.endsWith('.html')),['index.html'])
+if(!fromSource&&!process.env.OFFLINE_HTML)assert.deepEqual(readdirSync('dist').filter(f=>f.endsWith('.html')),['index.html'])
+const serve=await navigationPage({offline:process.env.OFFLINE_HTML||'dist/index.html'})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 try{
@@ -13,16 +15,22 @@ try{
     const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,offline:true})
     page.setDefaultTimeout(14000)
     page.on('pageerror',e=>errors.push(e.message))
-    page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
+    const entry=await serve(page)
+    page.on('request',r=>{if(/^https?:/.test(r.url())&&r.url()!==entry)errors.push(r.url())})
     page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
-    const click=q=>mobile?page.tap(q):page.click(q)
+    const click=pressHud(page,mobile)
+    async function checkMapAccess(){
+      await revealHud(page,'#map')
+      assert(await page.isEnabled('#map'))
+      if(await page.isVisible('#hudPopup'))await click('#hudMenu')
+    }
     const at=text=>page.waitForFunction(v=>document.querySelector('#place').textContent===v,text)
     const open=async key=>{
-      await page.goto(new URL('../../dist/index.html#'+key,import.meta.url).href)
-      await page.waitForSelector('#load[hidden]',{state:'attached'})
+      await page.goto(entry+'#'+key)
+      await page.waitForSelector('#load[hidden]',{state:'attached',timeout:90000})
     }
     async function snap(name){
-      await page.screenshot({path:`local/test-output/guide-${name}-${width}.png`})
+      await page.screenshot({path:`${navigationOutput}/guide-${name}-${width}.png`})
     }
     await open('map');await page.waitForSelector('#bigmap')
     assert.equal(await page.locator('.guideRow').count(),46)
@@ -39,22 +47,40 @@ try{
     await snap('map')
     await page.fill('#guideSearch','16');assert.equal(await page.locator('.poi:visible').count(),2)
     await page.fill('#guideSearch','许愿树');assert.equal(await page.locator('.poi:visible').getAttribute('data-key'),'16w')
-    await click('[data-key="16w"] .guideRoute');await page.waitForSelector('#marker');assert.match(await page.innerText('#marker'),/湿地公园/)
-    await click('#map');await click('#original')
-    const markers=await page.evaluate(async()=>{
-      const image=document.querySelector('#atlas');await image.decode()
-      const bounds=image.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d')
-      ctx.canvas.width=2048;ctx.canvas.height=1533;ctx.drawImage(image,0,0,2048,1533)
-      return Array.from(document.querySelectorAll('.atlasPin'),pin=>{
-        const box=pin.getBoundingClientRect(),u=(box.left+box.width/2-bounds.left)/bounds.width*2048,v=(box.top+box.height/2-bounds.top)/bounds.height*1533
-        const rgb=ctx.getImageData(u-12,v-12,24,24).data
-        let red=0;for(let i=0;i<rgb.length;i+=4)if(rgb[i]-rgb[i+1]>75&&rgb[i]>155)red++
-        return [pin.dataset.key,red]
+    if(legacySurvey){
+      await click('[data-key="16w"] .guideRoute');await page.waitForSelector('#marker');assert.match(await page.innerText('#marker'),/湿地公园/)
+      await click('#map');await click('#original')
+      const markers=await page.evaluate(async()=>{
+        const image=document.querySelector('#atlas');await image.decode()
+        const bounds=image.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d')
+        ctx.canvas.width=2048;ctx.canvas.height=1533;ctx.drawImage(image,0,0,2048,1533)
+        return Array.from(document.querySelectorAll('.atlasPin'),pin=>{
+          const box=pin.getBoundingClientRect(),u=(box.left+box.width/2-bounds.left)/bounds.width*2048,v=(box.top+box.height/2-bounds.top)/bounds.height*1533
+          const rgb=ctx.getImageData(u-12,v-12,24,24).data
+          let red=0;for(let i=0;i<rgb.length;i+=4)if(rgb[i]-rgb[i+1]>75&&rgb[i]>155)red++
+          return [pin.dataset.key,red]
+        })
       })
-    })
-    assert.equal(markers.length,46);assert.deepEqual(markers.filter(([,red])=>red<270),[],'Red number is not under the interactive target')
-    await snap('original')
-    await click('.atlasPin[data-key="24"]');await at('春霖园（尚进书院）')
+      assert.equal(markers.length,46);assert.deepEqual(markers.filter(([,red])=>red<270),[],'Red number is not under the interactive target')
+      await snap('original')
+      await click('.atlasPin[data-key="24"]');await at('春霖园（尚进书院）')
+    }else{
+      // The current UI navigates directly. Still check all source markers against the red numerals.
+      const image=readFileSync(new URL('../../src/world/map/guide-original.jpg',import.meta.url))
+      const missing=await page.evaluate(async({src,points})=>{
+        const atlas=new Image();atlas.src=src;await atlas.decode()
+        const ctx=document.createElement('canvas').getContext('2d')
+        ctx.canvas.width=2048;ctx.canvas.height=1533;ctx.drawImage(atlas,0,0,2048,1533)
+        return points.filter(({u,v})=>{
+          const rgb=ctx.getImageData(u-12,v-12,24,24).data
+          let red=0;for(let i=0;i<rgb.length;i+=4)if(rgb[i]-rgb[i+1]>75&&rgb[i]>155)red++
+          return red<270
+        }).map(p=>p.key)
+      },{src:'data:image/jpeg;base64,'+image.toString('base64'),points:guide.map(({key,u,v})=>({key,u,v}))})
+      assert.deepEqual(missing,[],'Guide points must coincide with the red numbers')
+      await click('.guideRow[data-key="16w"] .guideGo');await at('湿地公园 · 西区')
+      await click('#map');await click('.poi[data-key="24"]');await at('春霖园（尚进书院）')
+    }
     await click('#interact');await at('春霖园 · 1 楼大堂');await click('#leave')
     for(const p of guide.filter(point=>!mobile||[13,14,16,21,24,26,28,29,35,36,40,43].includes(point.number))){
       await click('#map');await click(`.poi[data-key="${p.key}"]`);await at(p.name)
@@ -65,7 +91,7 @@ try{
           await click('#directory');await click('#room0');await at('学术厅 · 学术报告厅');await snap('hall');await click('#leave')
           await at('学术厅 · 1 楼大堂')
         }
-        await click('#leave');await page.waitForSelector('#map')
+        await click('#leave');await checkMapAccess()
       }
     }
     // Cross the outer wall into the open-air yard before taking the indoor door.
@@ -78,11 +104,15 @@ try{
         await page.waitForFunction(s=>document.querySelector('#interact:not([hidden])')?.innerText==='进入'+s,site)
       }finally{await page.keyboard.up('w')}
       await snap(key+'-court');await click('#interact');await at(site+' · 1 楼大堂')
-      await click('#leave');await page.waitForSelector('#map')
+      await click('#leave');await checkMapAccess()
     }
-    await open('plan');await page.waitForSelector('#alignment[data-ready=true]')
-    assert.equal(await page.locator('#planFocus optgroup option').count(),46)
-    await page.selectOption('#planFocus','guide-26');await click('.pin3d[data-key="26"]');await at('陶然轩')
+    if(legacySurvey){
+      await open('plan');await page.waitForSelector('#alignment[data-ready=true]')
+      assert.equal(await page.locator('#planFocus optgroup option').count(),46)
+      await page.selectOption('#planFocus','guide-26');await click('.pin3d[data-key="26"]');await at('陶然轩')
+    }else{
+      await open('map');await click('.guideRow[data-key="26"] .guideGo');await at('陶然轩')
+    }
     await open('13');await at('图书馆')
     await open('16w');await at('湿地公园 · 西区')
     console.log(width,'guide marker overlay, navigation, room entrances and hash travel passed')

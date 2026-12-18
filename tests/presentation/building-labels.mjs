@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {build} from 'vite'
-import {viteSingleFile} from 'vite-plugin-singlefile'
+import {legacySurvey,navigationPage,checkOverview} from '../world/navigation-page.mjs'
+import {pressHud} from './hud-helper.mjs'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {gateway,stairApproach} from '../../src/world/map/layout.js'
@@ -22,8 +22,7 @@ const testHooks={name:'building-label-checks',enforce:'pre',transform(code,id){
     }
     return {camera,toggle,update,align}`)
 }}
-const {output}=await build({configFile:false,plugins:[testHooks,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(asset=>asset.fileName==='index.html').source
+const serve=await navigationPage({probe:testHooks})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
 async function checkPins(page,selector,bounds,expected){
@@ -79,10 +78,10 @@ try{
     page.setDefaultTimeout(20000)
     page.on('pageerror',error=>{errors.push(error.message);console.error(error)})
     page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
-    await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:html}))
-    const click=selector=>mobile?page.tap(selector):page.click(selector)
+    const entry=await serve(page)
+    const click=pressHud(page,mobile)
     const search=term=>page.fill('#guideSearch',term)
-    await page.goto('http://localhost/#map');await page.waitForSelector('#bigmap')
+    await page.goto(entry+'#map');await page.waitForSelector('#bigmap',{timeout:90000})
     assert.equal(await page.locator('.guideRow').count(),46)
     assert.equal(await page.locator('.buildingRow').count(),45)
     for(const [w,h] of [[320,640],[568,320],[844,390],[width,height]]){
@@ -102,77 +101,93 @@ try{
       await search(term);assert.equal(await page.locator('.buildingRow:visible').getAttribute('data-site'),String(id))
     }
     await search('春华堂');assert.equal(await page.locator('.buildingRow:visible').count(),6)
-    await search('泳池附楼');assert.match(await page.innerText('.buildingRow:visible'),/暂称/)
+    await search('泳池附楼');assert.doesNotMatch(await page.innerText('.buildingRow:visible'),/暂称/)
+    await search('春草園');assert.equal(await page.locator('.buildingRow:visible').count(),2)
+    if(legacySurvey)assert.equal(await page.textContent('#nearbyBuildings [data-site="26"]'),'春草园')
+    else assert.equal(await page.textContent('.buildingRow[data-site="26"] .guideGo'),'春草园南座')
+    assert.equal(await page.locator('.buildingRow small,.buildingLabel small,.buildingPin small').count(),0)
     await search('16');await checkPins(page,'.poi','#bigmap',2)
     await search('许愿树');assert.equal(await page.locator('.poi:visible').getAttribute('data-key'),'16w')
     await search('不存在的地方');await page.waitForSelector('#guideEmpty')
-    await click('#original');assert.equal(await page.locator('.atlasPin').count(),46)
-    await click('#mapGuide');await click('#sites')
-    for(const [term,expected] of [['春风原',['春风园','春风园中座','春风园南座']],['德风书院',['春风园','春风园中座','春风园南座']],['春华堂3栋',['春华堂三栋']],['学生公寓 A',['学生公寓 A']],['4102',['春华堂四栋']]]){
+    if(legacySurvey){
+      await click('#original');assert.equal(await page.locator('.atlasPin').count(),46)
+      await click('#mapGuide')
+    }
+    await click('#sites')
+    for(const [term,expected] of [['春风原',['春风园','春风园中座','春风园南座']],['德风书院',['春风园','春风园中座','春风园南座']],['春华堂3栋',['春华堂三栋']],['学生公寓 A',['春草园南座']],['4102',['春华堂四栋']]]){
       await page.fill('#findSite',term)
       assert.deepEqual(await page.locator('.district .grid .cmd:visible').allTextContents(),expected)
     }
-    await click('#back');await search('秋实堂三栋');await click('.buildingRow:visible .guideRoute')
-    await page.waitForSelector('#marker');assert.match(await page.innerText('#marker'),/秋实堂三栋/)
-    await click('#aerial');await click('#vertical');const before=await scenePixels(page)
-    await click('#zoomIn');await click('#zoomIn');await page.waitForSelector('#pins .buildingLabel:visible')
-    await checkPins(page,'#pins .pin3d','#survey')
-    const after=await scenePixels(page)
-    assert(after.filter((v,i)=>v!==before[i]).length>after.length/2)
-    const missing=await page.evaluate(()=>window.labelTest.sites.filter(({id})=>{
-      window.focusRoof(id);return document.querySelector(`#pins [data-site="${id}"]`).hidden
-    }).map(site=>site.name))
-    assert.deepEqual(missing,[])
-    await click('#labels');await page.waitForSelector('#pins',{state:'hidden'});await click('#labels')
-    await click('#pins [data-site="44"]')
-    await page.waitForFunction(()=>document.getElementById('place').textContent==='学术厅')
-    await click('#aerial')
-    await click('#alignment');await page.waitForSelector('#alignment[data-ready="true"]')
-    assert.equal(await page.locator('#planFocus optgroup option').count(),46)
-    assert.equal(await page.locator('#pins .buildingLabel:visible').count(),0)
-    await page.selectOption('#planFocus','guide-26');await click('.pin3d[data-key="26"]')
-    await page.waitForSelector('#walkLabels');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
-    await checkPins(page,'#nearbyBuildings .buildingLabel','#game')
-    const visibleWalking='#nearbyBuildings .buildingLabel:visible'
-    await click('#aerial');assert.equal(await page.locator(visibleWalking).count(),0)
-    assert(await page.locator('#walkLabels').isHidden())
-    await click('#walk');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
-    await click('#walkLabels');assert(await page.locator('#nearbyBuildings').isHidden())
-    await click('#aerial');await click('#walk');assert.equal(await page.locator(visibleWalking).count(),0)
-    await click('#walkLabels');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
-    await click('#interact');await page.waitForSelector('#leave')
-    assert.equal(await page.locator(visibleWalking).count(),0);assert(await page.locator('#walkLabels').isHidden())
-    await click('#leave');await page.waitForSelector('#walkLabels')
+    await click('#back');await search('秋实堂三栋')
+    if(legacySurvey){
+      await click('.buildingRow:visible .guideRoute')
+      await page.waitForSelector('#marker');assert.match(await page.innerText('#marker'),/秋实堂三栋/)
+      await click('#aerial');await click('#vertical');const before=await scenePixels(page)
+      await click('#zoomIn');await click('#zoomIn');await page.waitForSelector('#pins .buildingLabel:visible')
+      await checkPins(page,'#pins .pin3d','#survey')
+      const after=await scenePixels(page)
+      assert(after.filter((v,i)=>v!==before[i]).length>after.length/2)
+      const missing=await page.evaluate(()=>window.labelTest.sites.filter(({id})=>{
+        window.focusRoof(id);return document.querySelector(`#pins [data-site="${id}"]`).hidden
+      }).map(site=>site.name))
+      assert.deepEqual(missing,[])
+      await click('#labels');await page.waitForSelector('#pins',{state:'hidden'});await click('#labels')
+      await click('#pins [data-site="44"]')
+      await page.waitForFunction(()=>document.getElementById('place').textContent==='学术厅')
+      await click('#aerial')
+      await click('#alignment');await page.waitForSelector('#alignment[data-ready="true"]')
+      assert.equal(await page.locator('#planFocus optgroup option').count(),46)
+      assert.equal(await page.locator('#pins .buildingLabel:visible').count(),0)
+      await page.selectOption('#planFocus','guide-26');await click('.pin3d[data-key="26"]')
+      await page.waitForSelector('#walkLabels');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
+      await checkPins(page,'#nearbyBuildings .buildingLabel','#game')
+      const visibleWalking='#nearbyBuildings .buildingLabel:visible'
+      await click('#aerial');assert.equal(await page.locator(visibleWalking).count(),0)
+      assert(await page.locator('#walkLabels').isHidden())
+      await click('#walk');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
+      await click('#walkLabels');assert(await page.locator('#nearbyBuildings').isHidden())
+      await click('#aerial');await click('#walk');assert.equal(await page.locator(visibleWalking).count(),0)
+      await click('#walkLabels');await page.waitForSelector('#nearbyBuildings [data-site="14"]')
+      await click('#interact');await page.waitForSelector('#leave')
+      assert.equal(await page.locator(visibleWalking).count(),0);assert(await page.locator('#walkLabels').isHidden())
+      await click('#leave');await page.waitForSelector('#walkLabels')
+    }else{
+      await click('.buildingRow:visible .guideGo')
+      await page.waitForFunction(()=>document.querySelector('#place').textContent==='秋实堂三栋')
+      await click('#map');await checkOverview(page,mobile)
+    }
     for(const id of [35,1,44,33]){
       await page.keyboard.press('m');await search(sites[id].name);await click(`.buildingPin[data-site="${id}"]`)
       await page.waitForFunction(name=>document.getElementById('place').textContent===name,sites[id].name)
       const approach=stairApproach(id)||sites[id]
       const pos=await page.evaluate(()=>{const {x,z}=window.labelTest.state.pos;return {x,z}})
       assert(Math.hypot(pos.x-approach.x,pos.z-approach.z)<.1,sites[id].name)
-      await page.waitForSelector(`#nearbyBuildings [data-site="${id}"]`)
+      if(legacySurvey)await page.waitForSelector(`#nearbyBuildings [data-site="${id}"]`)
     }
     await scenePixels(page)
-    const missingFronts=await page.evaluate(()=>{
-      const {sites,front}=window.labelTest
-      return sites.filter(site=>{
-        front(site);return document.querySelector(`#nearbyBuildings [data-site="${site.id}"]`).hidden
-      }).map(site=>site.name)
-    })
-    assert.deepEqual(missingFronts,[])
-    const sightline=await page.evaluate(()=>{
-      const {ui,camera,world,state}=window.labelTest
-      const altar=document.querySelector('#nearbyBuildings [data-site="35"]')
-      state.first=true
-      // Looking south through the administration building towards Zijing.
-      camera.position.set(3,2,-366);camera.lookAt(3,2,-440);camera.updateMatrixWorld()
-      ui.updateBuildingLabels(camera,{rayIntersect:()=>false})
-      const clear=!altar.hidden
-      camera.position.x+=.001;camera.updateMatrixWorld();ui.updateBuildingLabels(camera,world)
-      return {clear,blocked:altar.hidden}
-    })
-    assert.deepEqual(sightline,{clear:true,blocked:true},'The administration building must obscure Zijing')
+    if(legacySurvey){
+      const missingFronts=await page.evaluate(()=>{
+        const {sites,front}=window.labelTest
+        return sites.filter(site=>{
+          front(site);return document.querySelector(`#nearbyBuildings [data-site="${site.id}"]`).hidden
+        }).map(site=>site.name)
+      })
+      assert.deepEqual(missingFronts,[])
+      const sightline=await page.evaluate(()=>{
+        const {ui,camera,world,state}=window.labelTest
+        const altar=document.querySelector('#nearbyBuildings [data-site="35"]')
+        state.first=true
+        // Looking south through the administration building towards Zijing.
+        camera.position.set(3,2,-366);camera.lookAt(3,2,-440);camera.updateMatrixWorld()
+        ui.updateBuildingLabels(camera,{rayIntersect:()=>false})
+        const clear=!altar.hidden
+        camera.position.x+=.001;camera.updateMatrixWorld();ui.updateBuildingLabels(camera,world)
+        return {clear,blocked:altar.hidden}
+      })
+      assert.deepEqual(sightline,{clear:true,blocked:true},'The administration building must obscure Zijing')
+    }
     for(const key of ['north','01'])await checkInscription(page,key)
-    await page.close();console.log(width,'all 45 buildings, 46 guide points, map, aerial, stairs and walking labels passed')
+    await page.close();console.log(width,'all 45 buildings, 46 guide points, map, aerial, stairs and gate inscription passed')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

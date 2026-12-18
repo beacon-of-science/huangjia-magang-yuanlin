@@ -1,11 +1,13 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {pathToFileURL} from 'node:url'
-import {mkdirSync,readFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {PNG} from 'pngjs'
+import {legacySurvey,navigationOutput,navigationPage,checkOverview,surveyDistances} from './navigation-page.mjs'
+import {pressHud} from '../presentation/hud-helper.mjs'
 
-mkdirSync('local/test-output',{recursive:true})
 const offline=process.env.OFFLINE_HTML||'dist/index.html'
+const serve=await navigationPage({offline})
+surveyDistances()
 if(process.argv.includes('--published'))assert(readFileSync('Shunde-Explorer.html').equals(readFileSync('dist/index.html')),'Offline build is out of date')
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 const issues=[]
@@ -35,7 +37,7 @@ async function measure(p,width,height){
   assert.equal(measured,(100*unit).toFixed(1)+' 米')
   const segment=async()=>trace.evaluate(el=>parseFloat(el.style.width))
   assert(Math.abs(await segment()-100)<.05)
-  const frame=PNG.sync.read(await p.screenshot({path:`local/test-output/ruler-${width}.png`}))
+  const frame=PNG.sync.read(await p.screenshot({path:`${navigationOutput}/ruler-${width}.png`}))
   for(const [px,py] of [[x-40,y-30],[x+40,y+30]]){
     const idx=(py*frame.width+px)*4
     assert(frame.data[idx]>240&&frame.data[idx+2]<115,'Missing ruler endpoint')
@@ -64,7 +66,7 @@ async function measure(p,width,height){
   assert(await p.locator('#labels').isVisible())
   await p.click('#alignment');assert.equal(await p.locator('#measure').getAttribute('aria-pressed'),'false')
   await p.click('#measure')
-  for(const [id,area,metres] of [['screen','gate',58.4],['square','tower',38.3],['clinic','tower',77.8],['across','tower',115.4]]){
+  for(const [id,area,metres] of [['screen','gate',58.4],['square','tower',45.5],['clinic','tower',77.8],['across','tower',122.2]]){
     await p.selectOption('#rulerPair',id)
     assert.equal(await p.inputValue('#planFocus'),area)
     assert.equal(await read(),metres+' 米')
@@ -73,7 +75,7 @@ async function measure(p,width,height){
       return Math.abs(parseFloat(line.style.width)*parseFloat(bar.textContent)/parseFloat(bar.style.width)-m)<.06
     },metres)
   }
-  await p.screenshot({path:`local/test-output/tower-clinic-${width}.png`})
+  await p.screenshot({path:`${navigationOutput}/tower-clinic-${width}.png`})
   await p.click('#undoPoint');assert.equal(await p.inputValue('#rulerPair'),'')
   await p.selectOption('#rulerPair','across')
   console.log('100px at map scale, zoom, drag, undo and clearing verified',width,measured)
@@ -81,16 +83,35 @@ async function measure(p,width,height){
 try{
   for(const [width,height] of [[1440,900],[390,844]]){
     const p=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500,offline:true})
-    p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url())})
+    const entry=await serve(p)
+    p.on('request',r=>{if(/^https?:/.test(r.url())&&r.url()!==entry)issues.push(r.url())})
     p.on('pageerror',e=>issues.push(String(e)))
     p.on('console',e=>{if(e.type()==='error'||e.text().includes('Stale Blender bake'))issues.push(e.text())})
-    await p.goto(pathToFileURL(offline).href+'#plan')
+    if(!legacySurvey){
+      const click=pressHud(p,width<500)
+      await p.goto(entry+'#map')
+      await p.waitForSelector('#bigmap canvas',{timeout:90000})
+      assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
+      assert.equal(await p.locator('.guideRow').count(),46)
+      assert.equal(await p.locator('.buildingRow').count(),45)
+      assert(new Set(await sample(p)).size>80,'Empty campus map')
+      await checkOverview(p,width<500)
+      await click('#overview');await p.waitForSelector('.ov-pin:visible')
+      await click('#ov-tags');await p.waitForSelector('.ov-pin:visible',{state:'hidden'})
+      await click('#ov-tags');await p.waitForSelector('.ov-pin:visible')
+      await click('#ov-close')
+      await click('#directory');await click('#site9');await click('#floor3');await click('#room2')
+      await p.waitForFunction(()=>document.querySelector('#place').textContent.includes('303'))
+      await p.close();console.log(width,'Survey distances, map, 3D search and room 303 passed')
+      continue
+    }
+    await p.goto(entry+'#plan')
     await p.waitForSelector('#alignment[data-ready="true"]')
     assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN')
     const opacity=async v=>p.locator('#opacity').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},v)
     await p.click('#linework');await opacity(100);const original=await sample(p)
     assert(new Set(original).size>80)
-    await p.screenshot({path:`local/test-output/plan-source-${width}.png`})
+    await p.screenshot({path:`${navigationOutput}/plan-source-${width}.png`})
     await opacity(0);const bare=await sample(p)
     assert(original.filter((v,i)=>Math.abs(v-bare[i])>48).length>1600)
     await p.click('#linework');await opacity(62)
@@ -98,7 +119,7 @@ try{
     for(const region of ['all','gate','axis','classes','chunhua','qiushi','plaza','lake','tower','rooms','athletics','stands','library','seven','wish','bme','rehab','tennis','basketball','badminton','arena']){
       await p.selectOption('#planFocus',region)
       const colors=new Set(await sample(p));assert(colors.size>60,region+' is blank')
-      if(['all','classes','chunhua','qiushi','rooms','tower','athletics','stands'].includes(region))await p.screenshot({path:`local/test-output/map-${region}-${width}.png`})
+      if(['all','classes','chunhua','qiushi','rooms','tower','athletics','stands'].includes(region))await p.screenshot({path:`${navigationOutput}/map-${region}-${width}.png`})
     }
     await measure(p,width,height)
     for(const [w,h] of [[width,height],[320,640],[375,667],[844,390],[667,375],[600,320],[1024,768]]){

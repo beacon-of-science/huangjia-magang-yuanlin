@@ -10,6 +10,7 @@ import {PNG} from 'pngjs'
 import {pressHud} from '../presentation/hud-helper.mjs'
 import {bank} from '../../src/gameplay/shopping/commerce-catalog.js'
 import {saveKey} from '../../src/gameplay/economy/commerce-wallet.js'
+import {demand,district} from '../../src/actors/npc/crowds-routes.js'
 
 const file=process.env.NPC_HTML||'dist/index.html'
 const scratch='local/test-output/npc-qa',out=process.env.NPC_OUTPUT||`${scratch}/offline`
@@ -92,11 +93,14 @@ async function run(width,height){
     await press('#close');await closed()
     await go(60,-239,8)
     for(const hour of [8,21,2]){
+      // A clock change and the next crowd update occur on different frames.
+      const expected=demand(district(60,-239),hour,2,0,1)
       await page.evaluate(hour=>qa.state.hour=hour,hour)
-      await page.waitForFunction(hour=>qa.state.hour===hour&&qa.students.stats.target===qa.students.stats.visible&&
-        qa.students.people.every(p=>!p.root.visible||!p.leaving&&p.alpha===1),hour)
+      await page.waitForFunction(({hour,expected})=>qa.state.hour===hour&&qa.students.stats.target===expected&&
+        qa.students.stats.visible===expected&&qa.students.people.every(p=>!p.root.visible||!p.leaving&&p.alpha===1),{hour,expected})
       const data=await page.evaluate(()=>({hour:qa.state.hour,...qa.students.stats,shadows:{...qa.shadows.stats},
         camera:qa.camera.position.toArray(),position:qa.state.pos.toArray()}))
+      assert.equal(data.visible,expected)
       result.density.push(data);await shot('hour-'+hour)
       assert(data.shadows.players>0&&data.shadows.skins>0)
     }
