@@ -1,5 +1,6 @@
 '''Check garment weights and authored arm motion in both editable files against the runtime GLB.'''
 import math
+import json
 from pathlib import Path
 import struct
 import sys
@@ -85,16 +86,20 @@ def compare_animation(doc,rig,name):
 
 
 result=dict(hero=digest(HERO),blender=bpy.app.version_string,templates={})
+semester='--semester' in sys.argv
+clips=['Idle','Walk','Run','Sprint','Slow Walk','Walk Start','Fast Walk','Jog','Hard Stop']
+if semester:
+    takes=json.loads((Path(__file__).resolve().parents[2]/'tools/animation/semester-takes.json').read_bytes())
+    clips+=['Wave','Tread',*(name for name in takes if name not in clips)]
 for sex in 'MF':
     rig=student(sex)
     doc,joints,error=target(rig)
     entry=dict(sha256=digest(blend_path(sex)),bindError=error,bones=len(joints),
                skin={part:compare_skin(doc,part+sex) for part in ('Student','Jeans')},
-               arms={clip:compare_animation(doc,rig,clip) for clip in
-                     ('Idle','Walk','Run','Sprint','Slow Walk','Walk Start','Fast Walk','Jog','Hard Stop')})
+               arms={clip:compare_animation(doc,rig,clip) for clip in clips})
     result['templates'][sex]=entry
     print(sex,entry,flush=True)
-report(LOCAL/'test-output/phase2/waist/source.json',result)
+report(LOCAL/'test-output'/('semester/arms.json' if semester else 'phase2/waist/source.json'),result)
 for e in result['templates'].values():
     assert all(v['maxWeightError']<1e-4 for v in e['skin'].values())
     assert all(v['maxAngularErrorDegrees']<.01 for v in e['arms'].values())

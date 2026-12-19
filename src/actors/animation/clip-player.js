@@ -4,7 +4,8 @@ const states={
   'Slow Walk':'Walk','Fast Walk':'FastWalk','Walk Start':'Walk','Walk Stop':'Stop',
   'Run Stop':'Stop','Hard Stop':'Stop','Strafe Left':'Strafe','Strafe Right':'Strafe',
   'Turn Left':'Turn','Turn Right':'Turn','Turn Around L':'Turn','Turn Around R':'Turn',
-  'Get Up':'GetUp','Stairs Up':'StairsUp','Stairs Down':'StairsDown',Tread:'Swim'
+  'Get Up':'GetUp','Stairs Up':'StairsUp','Stairs Run':'StairsUp','Stairs Down':'StairsDown',Tread:'Swim',
+  'Seated Idle':'Sit','Seated Talk':'Sit',Talk:'Interaction'
 }
 
 // The distance integrator supplies the gait phase. The mixer must never advance
@@ -31,10 +32,11 @@ export function clipPlayer(model,library){
     active.push(action)
     if(w>weight){weight=w;clipName=name;state=states[name]??name}
   }
-  function idle(time,w,offset=0){
-    const length=actions.get('Idle').getClip().duration
-    sample('Idle',w,MathUtils.euclideanModulo(time/length+offset,1))
+  function loop(name,time,w,offset=0){
+    const length=actions.get(name).getClip().duration
+    sample(name,w,MathUtils.euclideanModulo(time/length+offset,1))
   }
+  const idle=(time,w,offset)=>loop('Idle',time,w,offset)
   function drive(action,vehicle){
     begin()
     if(vehicle==='car')state='Drive'
@@ -45,7 +47,7 @@ export function clipPlayer(model,library){
     else if(action==='standUp')state='StandUp'
     else state='Interaction'
   }
-  return {mixer,begin,sample,idle,drive,get state(){return state},get clip(){return clipName}}
+  return {mixer,begin,sample,loop,idle,drive,get state(){return state},get clip(){return clipName}}
 }
 
 // Bind timing to the identity, not the renderer slot which may be reused by a different NPC.

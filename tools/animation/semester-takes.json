@@ -1,0 +1,21 @@
+{
+  "Impact Air": {"file":"Flying Back Death", "base":"Fall", "mode":"impact", "range":[0,40]},
+  "Impact Side": {"file":"Knocked Down", "base":"Fall", "mode":"impact", "range":[4,54]},
+  "Impact Front": {"file":"Fall Flat", "base":"Fall", "mode":"impact", "range":[10,49]},
+  "Fall": {"file":"Falling Back Death", "base":"Fall", "mode":"impact", "range":[0,52]},
+  "Get Up": {"file":"Getting Up", "base":"Get Up", "mode":"recovery", "range":[0,59]},
+  "Rise Prone": {"file":"Getting Up (1)", "base":"Get Up", "mode":"recovery", "range":[58,196]},
+  "Jump": {"file":"Jumping", "base":"Jump", "mode":"jump", "range":[12,35]},
+  "Land": {"file":"Landing", "base":"Land", "mode":"landing", "range":[11,35]},
+  "Run Stop": {"file":"Run To Stop", "base":"Run Stop", "mode":"stop"},
+  "Jog": {"file":"Jogging", "base":"Jog", "mode":"gait", "range":[15,41]},
+  "Sprint": {"file":"Fast Run", "base":"Sprint", "mode":"gait"},
+  "Backward": {"file":"Walking Backwards", "base":"Backward", "mode":"gait"},
+  "Strafe Left": {"file":"Left Strafe", "base":"Strafe Left", "mode":"gait"},
+  "Strafe Right": {"file":"Right Strafe", "base":"Strafe Right", "mode":"gait"},
+  "Stairs Up": {"file":"Walking Up The Stairs", "base":"Stairs Up", "mode":"gait"},
+  "Stairs Run": {"file":"Running Up Stairs", "base":"Stairs Up", "mode":"gait"},
+  "Seated Idle": {"file":"Sitting Idle", "base":"Sit", "mode":"seated"},
+  "Seated Talk": {"file":"Sitting Talking", "base":"Sit", "mode":"seated", "range":[0,210]},
+  "Talk": {"file":"Talking", "base":"Idle", "mode":"talk"}
+}

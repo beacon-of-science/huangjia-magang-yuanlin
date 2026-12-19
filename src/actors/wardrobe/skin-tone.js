@@ -3,9 +3,10 @@ import {Color} from 'three'
 // sRGB references measured on the student GLB. Face includes the portrait
 // atlas, neck and ear are the medians of the two painted Neckline regions.
 const tones={
-  M:{target:0xe5ac89,face:0xf5b18c,neck:0xeead87,ear:0xe09d7a,arm:0xe6ae8d,leg:0xe5af92},
-  F:{target:0xecb794,face:0xfbba99,neck:0xf7bd97,ear:0xe9ac89,arm:0xf1bfa4,leg:0xefbd9f}
+  M:{target:0xe5ac89,face:0xf5b18c,lid:0xf6b58d,neck:0xeead87,ear:0xe09d7a,arm:0xe6ae8d,leg:0xe5af92},
+  F:{target:0xecb794,face:0xfbba99,lid:0xffc299,neck:0xf7bd97,ear:0xe9ac89,arm:0xf1bfa4,leg:0xefbd9f}
 }
+export const skinBase=(sex,lids=false)=>lids?tones[sex].lid:tones[sex].target
 const calibrated=new WeakSet()
 
 // The runtime binds skin-base and fabric-base after loading. Account for

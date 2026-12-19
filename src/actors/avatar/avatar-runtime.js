@@ -157,13 +157,15 @@ function npcFabric(tint){
 }
 
 // Instances own only joint transforms. Geometry, clip data and materials stay in the library.
-const crowdClips=new Set(['Idle','Walk','Jog','Sit','Ride','Run','Slow Walk','Fall','Get Up'])
+const crowdClips=new Set(['Idle','Walk','Jog','Sit','Ride','Run','Slow Walk','Fall','Get Up','Wave','Talk','Seated Idle','Seated Talk'])
+const waveWeight=u=>smoothstep(u,0,.13)*(1-smoothstep(u,.83,1))
 export function crowdStudent(){
   if(!source)return null
   const root=character(true),at=n=>root.getObjectByName(n),bones=[],pieces=new Map()
+  root.animations=source.animations
   const wardrobe=outfit(root,true)
   const fingers=fingerPose(root)
-  root.userData.correctClothing=wardrobe.correct
+  root.userData.correctClothing=()=>{wardrobe.correct();fingers()}
   const pelvis=at('Pelvis'),head=at('Skull'),arm=at('LArm'),elbow=at('LForearm'),right=at('RForearm')
   const player=clipPlayer(root,source.animations.filter(c=>crowdClips.has(c.name)))
   const {mixer,sample}=player
@@ -176,7 +178,7 @@ export function crowdStudent(){
     if(o.isSkinnedMesh||o.name.startsWith('Features')){pieces.set(o.name,o);o.visible=false}
     if(o.isBone)bones.push([o,o.quaternion.clone(),o.quaternion.clone()])
   })
-  let timing
+  let timing,chat=0
   function update(p,t,tint,detail){
     const fresh=!timing||person!==p.id||style!==p.style||t<last||t-last>.25
     if(fresh)timing=actorTiming(p.id,p.style)
@@ -184,19 +186,33 @@ export function crowdStudent(){
       person=p.id;style=p.style;level=detail;next=0
       face=npcLook(p,style,detail,pieces,npcFabric(tint),wardrobe)
     }
+    const talking=p.chat&&!p.down&&!p.umbrella&&!(p.carry>=0)&&p.wave==null?1:0
+    chat=fresh?talking:damp(chat,talking,13,t-last)
     last=t
     if(t>=next){
       interval=p.range<10?0:p.range<25?1/30:1/18;next=t+interval
-      for(const [b,a,z] of bones){a.copy(b.quaternion);b.quaternion.copy(z)}
-      before.copy(pelvis.position);pelvis.position.copy(after)
+      // Interpolate between the two unmodified mixer samples. The rendered pose
+      // also contains IK and social gestures, which must never feed back into it.
+      for(const [b,a,z] of bones){a.copy(z);b.quaternion.copy(z)}
+      before.copy(after);pelvis.position.copy(after)
       const activeFall=p.down&&!p.flight,fallen=activeFall?Math.max(0,t-(p.fell??t)):0,free=!activeFall&&!p.seat&&!p.riding
       const walk=free?smoothstep(p.speed,.05,.78):0,run=walk*smoothstep(p.speed,1.96,2.87),u=euclideanModulo(p.posePhase/(2*Math.PI),1)
       const slow=walk*(1-smoothstep(p.speed,.74,1.32)),fast=run*smoothstep(p.speed,3.3,5.4)
       player.begin()
-      player.idle(t*timing.breath,free?1-walk:0,timing.offset)
+      const wave=free&&p.wave!=null?(1-walk)*waveWeight(p.wave):0
+      const sitting=p.seat&&!p.down?p.sitting??1:0
+      const still=free?1-walk-wave:p.seat&&!p.down?1-sitting:0
+      player.idle(t*timing.breath,still*(1-chat),timing.offset)
+      if(still*chat>.00001)player.loop('Talk',t,still*chat,timing.offset)
+      if(wave)sample('Wave',wave,p.wave)
       sample('Slow Walk',slow,u);sample('Walk',walk-run-slow,u)
       sample('Jog',run-fast,u);sample('Run',fast,u)
-      sample('Sit',p.seat&&!p.down?1:0,.52);sample('Ride',p.riding&&!p.down?1:0,p.motor?0:u)
+      if(p.seat&&!p.down){
+        sample('Sit',.12*sitting,.52)
+        player.loop('Seated Idle',t*timing.breath,.88*(1-chat)*sitting,timing.offset)
+        player.loop('Seated Talk',t,.88*chat*sitting,timing.offset)
+      }
+      sample('Ride',p.riding&&!p.down?1:0,p.motor?0:u)
       sample('Fall',activeFall&&fallen<1.2?1:0,Math.min(.999,fallen/.83))
       sample('Get Up',activeFall&&fallen>=1.2?1:0,Math.min(.999,(fallen-1.2)/1.52))
       mixer.update(0)
@@ -218,7 +234,6 @@ export function crowdStudent(){
     head.rotateY((p.look||0)+.07*Math.sin(t+style));head.rotateX(p.carry===0?-.36:p.carry===1?-.14:0)
     if(p.carry>=0){arm.rotateX(.16);elbow.rotateX(p.carry===0?1.4:1.07)}
     if(p.umbrella||p.carry===3)right.rotateX(1.05)
-    else if(p.chat)right.rotateX(.6+.45*Math.sin(t*3.2+style))
     if(!level){
       const d=face.morphTargetDictionary,v=face.morphTargetInfluences
       const blink=euclideanModulo(t+timing.offset*timing.blink,timing.blink)
@@ -226,8 +241,7 @@ export function crowdStudent(){
       v[d.Talk]=p.chat?.35+.35*Math.sin(9*t+style):0
       v[d.Down]=p.carry===0?.72:0
       wardrobe.animate(t,.38*(p.look||0)+.038*Math.sin(t+style),p.speed,p.riding?'ride':'')
-      wardrobe.correct()
-      fingers()
+      if(!p.flight)root.userData.correctClothing()
     }
   }
   return {root,update,player}
@@ -257,6 +271,7 @@ export function animatedStudent(root,frame,rig,shirt){
   const sleeves=['ArmsM','ArmsF','HandsM','HandsF'].map(at)
   const wardrobe=outfit(model)
   const fingers=fingerPose(model)
+  model.userData.correctClothing=()=>{wardrobe.correct();fingers()}
   let pose='',clock=0,pace=0,driven=false,hard=false,peak=0,expressionTime=-1
   function appearance(){
     const hex=index<colors.count?color.fromBufferAttribute(colors,index).getHex():shirt
@@ -272,7 +287,7 @@ export function animatedStudent(root,frame,rig,shirt){
     w[d.Blink]=blink;w[d.Down]+=((pose==='phone'||pose==='read'?.6:0)-w[d.Down])*ease
     w[d.Squint]=.29*smoothstep(pace,3,6)*(1-blink)
     w[d.Smile]+=((pose==='smile'||pose==='peace'||pose==='photo'?.94:0)-w[d.Smile])*ease
-    w[d.Open]=pose==='drink'?.22:0;w[d.Talk]=pose==='call'?.7*breath:0
+    w[d.Open]=pose==='drink'?.22:0;w[d.Talk]=pose==='chat'?.35+.35*Math.sin(clock*9):pose==='call'?.7*breath:0
     w[d.Brow]=pose==='peace'?.61:.06*breath
     w[d.Yawn]=yawn;w[d.Startle]=startle
     w[d.Pant]=smoothstep(pace,2.6,6)*(.43+.45*breath)
@@ -421,6 +436,8 @@ export function animatedStudent(root,frame,rig,shirt){
   let last=null,speedBefore=0,yaw=0,turn=0,move=0,stepTime=0,direction=1,side=0
   let turnProgress=1,turnSign=0,sweep=0,turnQuiet=1,collect=0,stopPhase=0
   let airTime=0,landTime=1,wasAir=false,drive=0,swimming=false,swimClock=0
+  let waveStart=null
+  const waveDuration=source.animations.find(c=>c.name==='Wave')?.duration
   function reset(){
     if(last===null)return
     last=null;turnProgress=1;turnSign=0;turnQuiet=1;sweep=0;collect=0;foot.reset()
@@ -464,11 +481,13 @@ export function animatedStudent(root,frame,rig,shirt){
     player.begin()
     const u=euclideanModulo(phase/(2*Math.PI),1)
     let stairs=false,air=0
+    if(pose!=='wave'||swim||speed>.12||lift||!waveDuration)waveStart=null
+    else waveStart??=t
     if(swim){
       swimClock+=dt*(.46+.22*speed)
       const stroke=smoothstep(speed,.02,.64)
       sample('Swim',stroke,swimClock%1);sample('Tread',1-stroke,swimClock%1)
-      model.position.y=swimRootDepth-.803*scale
+      model.position.y=swimRootDepth-(.803+.33*(1-stroke))*scale
     }else{
       model.position.y=0
       if(lift>0){airTime+=dt;landTime=1}
@@ -485,13 +504,21 @@ export function animatedStudent(root,frame,rig,shirt){
       const around=smoothstep(sweep,1.57,2.01)
       sample(turnSign>0?'Turn Left':'Turn Right',base*(1-start)*bend*(1-around),turnProgress)
       sample(turnSign>0?'Turn Around L':'Turn Around R',base*(1-start)*bend*around,turnProgress)
-      player.idle(t,gait*(1-move))
+      const wavePhase=waveStart===null?0:euclideanModulo(t-waveStart,waveDuration+.32)/waveDuration
+      const wave=gait*(1-move)*waveWeight(wavePhase)
+      const still=gait*(1-move)-wave
+      if(pose==='chat')player.loop('Talk',t,still)
+      else player.idle(t,still)
+      if(wave)sample('Wave',wave,wavePhase)
       const walk=gait*move
       const p=root.position,s=(Math.sin(yaw)*direction-Math.cos(yaw)*side)*.39
       const c=(Math.cos(yaw)*direction+Math.sin(yaw)*side)*.39
       const rise=floor?floor(p.x-s,p.z-c)-floor(p.x+s,p.z+c):0
       stairs=!!floor&&Math.abs(rise)>.045&&stepSurface(floor,p.x,p.z,Math.atan2(-s,c))
-      if(stairs)sample(rise>0?'Stairs Up':'Stairs Down',walk,u)
+      if(stairs&&rise>0){
+        const running=smoothstep(speed,2.4,3.6)
+        sample('Stairs Up',walk*(1-running),u);sample('Stairs Run',walk*running,u)
+      }else if(stairs)sample('Stairs Down',walk,u)
       else if(Math.abs(side)>.68)sample(side<0?'Strafe Left':'Strafe Right',walk,u)
       else if(direction<-.35)sample('Backward',walk,u)
       else{

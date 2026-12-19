@@ -54,7 +54,10 @@ export function modelFor(person){
     if(person.greet){greeting=t;person.greet=false}
     if(person.talking){talking=t;person.talking=false}
     actor.speed=speed;actor.range=range;actor.posePhase=person.phase;actor.seat=!!person.seated
+    actor.sitting=person.sitting
     actor.umbrella=wet;actor.chat=t-talking<2&&!wet&&activity!=='portrait'&&t-greeting>=1.6
+    const elapsed=t-greeting<1.6?t-greeting:activity==='welcome'?k%8:Infinity
+    actor.wave=!wet&&!actor.down&&!actor.seat&&activity!=='portrait'&&elapsed>=0&&elapsed<1.6?elapsed/1.6:null
     actor.look=activity==='portrait'?0:range<2.75?.035*pulse:(activity==='guard'||activity==='patrol'?.39:.17)*sin(k*.91)
     const prop=actor.seat?null:held[activity]
     actor.carry=prop&&prop!=='dribble'?1:-1
@@ -102,6 +105,7 @@ export function modelFor(person){
     else if(activity==='listen'){head.rotateZ(.06);head.rotateX(.09*Math.max(0,beat))}
     else if(activity==='timer'||activity==='repair'){left.rotateX(.59+.08*beat);head.rotateX(-.17)}
     if(wet||activity==='portrait')return
+    if(actor.wave!=null||actor.chat&&actor.carry<0)return
     if(t-greeting<1.6||activity==='welcome'&&k%8<1.6){
       const u=t-greeting<1.6?t-greeting:k%8,up=Math.min(1,u*3,(1.6-u)*3)
       upper.rotateZ(-up*.67);upper.rotateX(up*.75);right.rotateX(up*1.58);right.rotateZ(up*.17*sin(11*u))

@@ -149,7 +149,7 @@ export function student(scene,shirt=0xfff9ea,bag=0x244357,hero=false,variant=0,r
     umbrella.visible=raining&&!riding&&!rowing&&!seated
     const blink=(t+variant*1.71)%blinkPeriod
     face.morphTargetInfluences[face.morphTargetDictionary.Blink]=smoothstep(blink,2.52,2.6)*(1-smoothstep(blink,2.62,2.75))
-    if(avatar&&walking&&!riding&&!rowing&&!seated&&!walking.forceRig&&!walking.pose&&!motion.posing&&!umbrella.visible){
+    if(avatar&&walking&&!riding&&!rowing&&!seated&&!walking.forceRig&&(!walking.pose||walking.pose==='wave'||walking.pose==='chat')&&!motion.posing&&!umbrella.visible){
       motion.reset();avatar.update(t,phase,v,jump,stairFloor,walking);return
     }
     if(motion&&(walking||pedestrian&&v>0)&&!riding&&!rowing&&!seated){

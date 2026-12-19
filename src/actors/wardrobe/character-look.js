@@ -1,6 +1,7 @@
 import * as T from 'three'
 
 import {hairId,cuts} from './hair-styles.js'
+import {skinBase} from './skin-tone.js'
 export {cuts}
 export const extras=['Glasses','Watch','Buds','Cap','Mask','Card','Badge','Scope','Book']
 export const fields={hair:0,hairTint:0,layer:0,outer:0,lower:0,shoe:0,bag:0,access:2,tint:0,pantsTint:0,helmet:1}
@@ -16,23 +17,29 @@ const outerLayers=[0,7,8,9,5,10],clothCache=new WeakMap()
 export const bodyScale=female=>female?.938:.999
 
 // Quantize only direct irradiance. Three still handles light colour, PCF, AO, fog and exposure.
-const sculpt=T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',`
-  float lightRamp = .11 + .25*smoothstep(.01,.24,dotNL) + .33*smoothstep(.29,.53,dotNL) + .29*smoothstep(.61,.92,dotNL);
-  vec3 irradiance = mix(dotNL, lightRamp, .73)*directLight.color;`)
+function sculpt(chunk,weight){
+  return chunk.replace('vec3 irradiance = dotNL * directLight.color;',`
+    float lightRamp = .11 + .25*smoothstep(.01,.24,dotNL) + .33*smoothstep(.29,.53,dotNL) + .29*smoothstep(.61,.92,dotNL);
+    vec3 irradiance = mix(dotNL, lightRamp, .73*${weight})*directLight.color;`)
+}
+const physical=sculpt(T.ShaderChunk.lights_physical_pars_fragment,'1.')
+const lambert=sculpt(T.ShaderChunk.lights_lambert_pars_fragment,'vBare')
+const skinRim='outgoingLight += diffuseColor.rgb * rim * .14 * lum;'
+const clothRim='outgoingLight += diffuseColor.rgb * rim * .11 * (.35+lum);'
 
 export function toonMaterial(mat){
   if(mat.userData.styled)return mat
   mat.userData.styled=true
-  const hair=mat.name==='HairFiber',skin=mat.name==='Skin',ink=mat.name.startsWith('Portrait')
-  mat.roughness=mat.name==='Cornea'?.26:hair?.69:ink?.81:skin?.79:.87
-  if(hair||skin){mat.normalMap=null;mat.roughnessMap=null;mat.aoMapIntensity=.22}
-  mat.customProgramCacheKey=()=>`sd-toon-${hair}-${skin}-${ink?mat.name:''}`
+  const hair=mat.name==='HairFiber',skin=mat.name==='Skin'||mat.name==='LidSkin'||mat.name.startsWith('Portrait')
+  mat.roughness=mat.name==='Cornea'?.26:hair?.69:skin?.79:.87
+  if(hair||skin){mat.normalMap=null;mat.roughnessMap=null;mat.aoMapIntensity=hair?.22:0}
+  mat.customProgramCacheKey=()=>`sd-toon-${hair}-${skin}`
   mat.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>',sculpt)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>',physical)
       .replace('#include <opaque_fragment>',`
         float rim = pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
         float lum = clamp(dot(outgoingLight, vec3(.2126,.7152,.0722)),0.,1.);
-        outgoingLight += diffuseColor.rgb*rim*${hair?'.55':skin?'.14':'.11'}*(.35+lum);
+        ${skin?skinRim:hair?'outgoingLight += diffuseColor.rgb * rim * .55 * (.35+lum);':clothRim}
         ${hair?`
           float comb = 6.2831853 * (vMapUv.x + .016*sin(5.*vMapUv.y));
           float filaments = .43*sin(33.*comb) + .29*sin(51.*comb) + .28*sin(84.*comb);
@@ -41,10 +48,54 @@ export function toonMaterial(mat){
           outgoingLight *= 1.+.084*filaments;
           outgoingLight += vec3(.071,.046,.040)*(.14+.86*lightness)*(.24+gloss)*(.82+.40*filaments)*(1.-rim)*clamp(lum*17.,.13,1.);
         `:''}
-        ${ink?'outgoingLight = mix(outgoingLight, diffuseColor.rgb * clamp(.53 + .55 * dot(irradiance,vec3(.105)),.35,1.07),.49);':''}
         #include <opaque_fragment>`)
   }
   return mat
+}
+
+// Apply a per-person multiplier to the original skin vertices. Evaluate before
+// interpolation and use the raw colour, so even a skin-coloured shirt stays cloth.
+const skinCache=new WeakMap()
+function mixedSkin(mesh,sex,hex,{source,lidRange}={}){
+  source??=mesh.stockMaterial??=mesh.material
+  let variants=skinCache.get(source)
+  if(!variants){variants=new Map();skinCache.set(source,variants)}
+  const key=[sex,hex,lidRange].join(':')
+  if(!variants.has(key)){
+    const mat=source.clone(),gain=new T.Color(hex),base=new T.Color(skinBase(sex,!!lidRange))
+    gain.setRGB(gain.r/base.r,gain.g/base.g,gain.b/base.b)
+    const lod=source.isMeshLambertMaterial
+    const mask=lidRange?`gl_VertexID>=${lidRange[0]} && gl_VertexID<${lidRange[1]} && color.r>.75 && color.g>.35`:
+      'color.r>1.3*color.g && color.g>1.2*color.b'
+    mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-skin-'+mask
+    mat.onBeforeCompile=(shader,renderer)=>{
+      source.onBeforeCompile(shader,renderer)
+      if(!shader.vertexShader)return
+      shader.uniforms.skinGain={value:gain}
+      shader.vertexShader='uniform vec3 skinGain;\nvarying float vBare;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+        vBare=(${mask})?1.:0.;
+        vColor.rgb*=mix(vec3(1.),skinGain,vBare);`)
+      if(lidRange)return
+      shader.fragmentShader='varying float vBare;\n'+shader.fragmentShader
+      if(lod){
+        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',lambert)
+      }else{
+        // Bare legs share Pique with the skirt/shorts. Keep the calibrated base
+        // texture but remove woven normals, roughness and occlusion on skin.
+        shader.fragmentShader=shader.fragmentShader
+          .replace('#include <normal_fragment_maps>',`vec3 bareNormal=normal;
+            #include <normal_fragment_maps>
+            normal=normalize(mix(normal,bareNormal,vBare));
+            roughnessFactor=mix(roughnessFactor,.79,vBare);`)
+          .replace('#include <aomap_fragment>',`if(vBare<.5){
+            #include <aomap_fragment>
+          }`)
+          .replace(clothRim,`if(vBare>.5){${skinRim}}else{${clothRim}}`)
+      }
+    }
+    variants.set(key,mat)
+  }
+  mesh.material=variants.get(key)
 }
 
 // Cache material variants by the original material. Geometry and textures are never cloned for dye changes.
@@ -63,9 +114,61 @@ function paint(o,hex,base=0xffffff){
   o.material=choices.get(key)
 }
 
+// Keep the imported geometry and bind positions intact. Every copy of a
+// garment shares its fitted buffers, but owns its own morph influences.
+const waistFits=new WeakMap()
+function fitWaist(mesh){
+  const src=mesh.geometry
+  if(src.morphAttributes.position)return
+  let fit=waistFits.get(src)
+  if(!fit){
+    const {position:p,skinIndex,skinWeight}=src.attributes
+    const jeans=mesh.name.startsWith('Jeans'),bare=/^(Shorts|Pleats)/.test(mesh.name)
+    const bones=mesh.skeleton.bones,pelvis=bones.findIndex(b=>b.name==='Pelvis')
+    const index=jeans?skinIndex:skinIndex.clone(),weights=jeans?skinWeight:skinWeight.clone()
+    const s=T.MathUtils.smoothstep
+    const delta=new T.Float32BufferAttribute(new Float32Array(p.count*3),3)
+    delta.name='WaistFit'
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+      if(y<.56)continue
+      // Dimensions in the student bind pose (metres). Leave room on the
+      // outside of the jeans for the palms during the sprint transition.
+      const band=bare?s(y,.68,.84):s(y,.73,.88),side=s(Math.abs(x),.08,.17)
+      const taper=jeans?.12*s(y,.56,.69)*side:band*(bare?.105:.075)
+      delta.setXYZ(i,-x*taper,0,-z*band*(bare?.235:.14))
+      // Stop the thigh swing at the waistband rather than pulling a whole
+      // panel through the hem. The pleated skirt contains a second inner short.
+      if(jeans||y<=.74)continue
+      for(let k=0;k<4;k++){
+        if(!/^[LR]Thigh$/.test(bones[index.getComponent(i,k)].name))continue
+        const take=weights.getComponent(i,k)*s(y,.74,.89)*.86
+        if(!take)continue
+        for(let j=0;j<4;j++)if(index.getComponent(i,j)===pelvis||weights.getComponent(i,j)===0){
+          index.setComponent(i,j,pelvis)
+          weights.setComponent(i,j,weights.getComponent(i,j)+take)
+          weights.setComponent(i,k,weights.getComponent(i,k)-take)
+          break
+        }
+      }
+    }
+    fit=new T.BufferGeometry()
+    fit.name=src.name;fit.setIndex(src.index)
+    for(const [key,attr] of Object.entries(src.attributes))fit.setAttribute(key,attr)
+    if(!jeans){fit.setAttribute('skinIndex',index);fit.setAttribute('skinWeight',weights)}
+    fit.morphTargetsRelative=true;fit.morphAttributes.position=[delta]
+    waistFits.set(src,fit)
+  }
+  mesh.geometry=fit;mesh.updateMorphTargets();mesh.morphTargetInfluences[0]=1
+}
+
 export function outfit(model,npc=false){
   const meshes=new Map(),active=[]
   model.traverse(o=>{if(o.isSkinnedMesh){meshes.set(o.name,o);o.visible=false}})
+  for(const name of bottoms)for(const sex of ['M','F']){
+    const part=meshes.get(name+sex)
+    if(part)fitWaist(part)
+  }
   let previous='',top,activeFace,details,hair,pack
   const pivots=['JawControl','EyeL','EyeR'].map(n=>model.getObjectByName(n))
   const rest=pivots.map(b=>b.quaternion.clone())
@@ -73,7 +176,8 @@ export function outfit(model,npc=false){
   function apply(a,female,hidden,lying,helmet,shirt){
     const sex=female?'F':'M',cut=hairId(a.hair,female)
     const layer=outerLayers[a.outer]||a.layer||0,bag=lying?4:a.bag??0,access=a.access??2
-    const key=[sex,cut,layer,bag,access,hidden,helmet,shirt,a.hairTint,a.lower,a.shoe,a.tint,a.pantsTint,a.outer].join(':')
+    const key=[sex,cut,layer,bag,access,hidden,helmet,shirt,a.hairTint,a.lower,a.shoe,a.tint,a.pantsTint,a.outer,a.skin].join(':')
+    const baseSkin=skinBase(sex),skin=a.skin??baseSkin
     if(!npc&&key===previous)return
     previous=key
     for(const o of active)o.visible=false
@@ -84,8 +188,11 @@ export function outfit(model,npc=false){
       o.visible=true;o.castShadow=true;o.receiveShadow=true;active.push(o);return o
     }
     if(!hidden){
-      activeFace=show('Face');show('Neckline')
+      activeFace=show('Face')
+      paint(activeFace,skin,baseSkin)
+      paint(show('Neckline'),skin,baseSkin)
       details=[show('Lids'),show('Brow'),show('Lips'),show('Gaze')]
+      mixedSkin(details[0],sex,skin,{lidRange:[0,details[0].geometry.attributes.color.count]})
       const covered=!!(access&8)||!!helmet
       hair=show('Hair'+cut)
       hair.morphTargetInfluences[hair.morphTargetDictionary.UnderCap]=Number(covered)
@@ -95,11 +202,13 @@ export function outfit(model,npc=false){
     const isBase=layer===0||layer===(female?6:1)
     top=show(isBase?'Student':'Layer'+layer)
     const long=![0,1,4,6].includes(layer)
-    show(long?'Hands':'Arms');show('Cuff');show('Soles');show(kicks[a.shoe]||kicks[0])
+    paint(show(long?'Hands':'Arms'),skin,baseSkin)
+    show('Cuff');show('Soles');show(kicks[a.shoe]||kicks[0])
     const tone=layer===5?0xfafafa:layer===10?0x222736:a.tint||((female&&isBase&&shirt===0xfffbef)?0xb1b69e:shirt)
     paint(top,tone,0xfffbef)
     const bottom=show(bottoms[a.lower]||bottoms[0])
-    if(![2,3].includes(a.lower))paint(bottom,a.pantsTint||(female?0x42444b:0x252c3d),female?0x42444b:0x252c3d)
+    if([2,3].includes(a.lower))mixedSkin(bottom,sex,skin)
+    else paint(bottom,a.pantsTint||(female?0x42444b:0x252c3d),female?0x42444b:0x252c3d)
     if(bag<3){
       const base=female?0xd6c3a7:0x29334a
       for(const n of ['Satchel','Zip'])paint(show(n),[base,0x29334a,0xd6c3a7][bag],base)
@@ -172,22 +281,23 @@ export function npcLook(p,style,detail,pieces,material,wardrobe){
       const i=extras.indexOf(n==='headphones'?'Buds':n[0].toUpperCase()+n.slice(1))
       return i<0?bits:bits|(1<<i)
     },0)??(style%7===2?3:2)
-    wardrobe.apply({hair,hairTint:id%3,layer,lower,bag:pack?0:4,access,shoe:style%4,tint:material.userData.tint},female,false,false,false,material.userData.tint)
+    wardrobe.apply({hair,hairTint:id%3,layer,lower,skin,bag:pack?0:4,access,shoe:style%4,tint:material.userData.tint},female,false,false,false,material.userData.tint)
     const d=face.morphTargetDictionary,v=face.morphTargetInfluences
     v.fill(0);v[d.Cheeks]=aged?.68:(id%5)*.12
     v[d.Jaw]=aged?.9:((id*7)%9)*.085
     v[d.Smile]=((id*3)%11)*.055
-    for(const n of ['Face','Lids','Neckline','Arms','Hands'])paint(pieces.get(n+sex),skin,0xeab291)
   }else{
-    show('CampusLOD1').material=material
+    mixedSkin(show('CampusLOD1'),sex,skin,{source:material})
     const cut=show('Cut'+hairId(hair,female))
     paint(cut,hairColors[id%3],hairColors[0])
     const cap=a?.accessories?.includes('cap')
     cut.morphTargetInfluences[cut.morphTargetDictionary.UnderCap]=cap?1:0
     if(cap)show('Cap')
     if(cut.morphTargetDictionary.ClearPack!==undefined)cut.morphTargetInfluences[cut.morphTargetDictionary.ClearPack]=pack?1:0
-    show('Features')
-    paint(show('Profile'),skin,0xeab291)
+    // Features is merged in Gaze, Lids, Brow, Lips order by the NPC template.
+    const first=pieces.get('Gaze'+sex).geometry.attributes.color.count
+    mixedSkin(show('Features'),sex,skin,{lidRange:[first,first+pieces.get('Lids'+sex).geometry.attributes.color.count]})
+    paint(show('Profile'),skin,skinBase(sex))
   }
   if(pack){
     const bag=show('Satchel'),base=female?0xd6c3a7:0x29334a

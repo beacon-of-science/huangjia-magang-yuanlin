@@ -26,5 +26,6 @@ export function knockdown(person,world,direction,force,side=1,hit={}){
     return done
   }
   return {duration:reaction.duration,stage:reaction.stage,update,parts:reaction.parts,
+    impactClip:reaction.impactClip,get recoveryClip(){return reaction.recoveryClip},
     get peak(){return reaction.peak},get air(){return reaction.air},get travel(){return reaction.travel},get faceUp(){return reaction.faceUp}}
 }

@@ -46,10 +46,11 @@ function checkRig(src,dst){
   }
 }
 
-const originals=process.argv.includes('--student'),fixture=process.argv.includes('--fixture')
-assert(!(originals&&fixture),'Choose either the editable student or the FBX fixture')
-assert(process.argv.slice(2).every(a=>['--student','--fixture'].includes(a)),'Unexpected option')
-const folder=originals?'local/exports/student-actions':fixture?'local/mixamo/converted/non-mixamo':'local/mixamo/converted'
+const originals=process.argv.includes('--student'),fixture=process.argv.includes('--fixture'),campus=process.argv.includes('--campus')
+assert(process.argv.length<=3&&process.argv.slice(2).every(a=>['--student','--fixture','--campus','--semester'].includes(a)),'Choose one animation source')
+const semester=process.argv.includes('--semester')
+const takes=semester?JSON.parse(readFileSync(new URL('semester-takes.json',import.meta.url))):{}
+const folder=semester?'local/mixamo/converted/semester':originals?'local/exports/student-actions':fixture?'local/mixamo/converted/non-mixamo':campus?'local/mixamo/converted/campus':'local/mixamo/converted'
 const register=originals||fixture?null:JSON.parse(readFileSync('local/mixamo/source-register.json','utf8'))
 const inventory=[]
 function verifyInput(relative,hash){
@@ -58,7 +59,13 @@ function verifyInput(relative,hash){
 }
 const base=load('src/actors/assets/hero-toon.glb'),g=structuredClone(base.json)
 const clearance=new Set(['Sprint','Slow Walk','Walk Start','Fast Walk','Jog','Hard Stop'])
-const names=originals?['Idle','Walk','Run',...clearance]:['Idle','Walk','Run'],changes=[],seen=new Map()
+const names=semester?Object.keys(takes):campus?['Tread','Wave']:originals?['Idle','Walk','Run',...clearance]:['Idle','Walk','Run'],changes=[],seen=new Map()
+for(const name of names)if(!g.animations.some(a=>a.name===name)){
+  const template=takes[name]?.base??(name==='Wave'?'Idle':null)
+  const clip=structuredClone(g.animations.find(a=>a.name===template))
+  assert(clip,'Missing template for '+name)
+  clip.name=name;g.animations.push(clip)
+}
 const authored=originals?load(join(folder,'actions.glb')):null
 const required=/^(Pelvis|Spine|Chest|Neck|Skull|[LR](Clavicle|Arm|Forearm|Palm|Thigh|Shin|Ankle|Toe))$/
 const arms=/^[LR](Arm|Forearm|Palm|Digit[0-4])$/
@@ -86,7 +93,8 @@ for(const clip of g.animations){
   const replace=names.includes(clip.name),src=replace?(authored??load(join(folder,clip.name+'.glb'))):base
   const match=src.json.animations.filter(a=>a.name===clip.name)
   assert.equal(match.length,1,'Expected exactly one '+clip.name)
-  const incoming=match[0],old=base.json.animations.find(c=>c.name===clip.name)
+  const take=takes[clip.name],loop=!take||['gait','seated','talk'].includes(take.mode)
+  const incoming=match[0],old=base.json.animations.find(c=>c.name===clip.name)??base.json.animations.find(c=>c.name===(take?.base??'Idle'))
   const fingers=replace&&!originals&&!fixture&&incoming.extras?.fingerChains===10
   const duration=Math.max(...incoming.samplers.map(s=>readTrack(src,s.input,'SCALAR').at(-1)))
   assert(duration>0&&duration<60)
@@ -95,9 +103,15 @@ for(const clip of g.animations){
     if(!originals){
       assert.equal(incoming.extras?.targetSha256,base.sha256,'Re-bake for the current rig')
       assert.equal(incoming.extras.origin.startsWith('NON-MIXAMO'),fixture,'Wrong source category')
-      const source=verifyInput(`${fixture?'non-mixamo':'animations'}/${clip.name}.fbx`,incoming.extras.sourceSha256)
-      const reference=verifyInput(`${fixture?'non-mixamo':'characters'}/TPose.fbx`,incoming.extras.referenceSha256)
+      const file=campus?{Tread:'Treading Water',Wave:'Waving Gesture'}[clip.name]:take?.file??clip.name
+      const source=verifyInput(`${fixture?'non-mixamo':'animations'}/${file}.fbx`,incoming.extras.sourceSha256)
+      const reference=verifyInput(`${fixture?'non-mixamo':'characters'}/${campus?'Megan':'TPose'}.fbx`,incoming.extras.referenceSha256)
       const record=JSON.parse(readFileSync(join(folder,clip.name+'.json')))
+      if(take){
+        assert.equal(record.loop,loop);assert.equal(record.mode,take.mode)
+        if(take.range)assert.deepEqual(record.sourceFrames,take.range)
+        assert.equal(record.blenderAction.sha256,sha(readFileSync(join(folder,clip.name+'.blend'))))
+      }
       assert.equal(record.sha256,src.sha256,'Unverified bake '+clip.name)
       assert(!inventory.some(entry=>entry.source.sha256===incoming.extras.sourceSha256),'Duplicate FBX for '+clip.name)
       inventory.push(clipInventory(clip.name,incoming.extras,record,duration,source,reference))
@@ -112,7 +126,7 @@ for(const clip of g.animations){
   let changed=0
   for(const ch of clip.channels){
     const {node,path}=ch.target,name=g.nodes[node].name,key=name+'.'+path
-    const use=replace&&((clearance.has(clip.name)?/^[LR]Arm$/:originals?arms:required).test(name)||fingers&&/^[LR]Digit[0-4]$/.test(name))
+    const use=replace&&((originals&&clearance.has(clip.name)?/^[LR]Arm$/:originals?arms:required).test(name)||fingers&&/^[LR]Digit[0-4]$/.test(name))
     const data=use?src:base,s=use?tracks.get(key):old.samplers[ch.sampler]
     assert(s,'Missing baked '+clip.name+' '+key)
     const type=path==='rotation'?'VEC4':'VEC3'
@@ -127,15 +141,15 @@ for(const clip of g.animations){
       assert(t[0]===0&&Math.abs(t.at(-1)-duration)<.0001,'Incomplete track '+key)
       for(let i=0;i<v.length;i+=width){
         if(width===4)assert(Math.abs(Math.hypot(...v.subarray(i,i+4))-1)<.001,'Not a unit rotation '+key)
-        else assert(Math.abs(v[i])<.15&&Math.abs(v[i+2])<.15&&v[i+1]>.55&&v[i+1]<1.2,'Unexpected locomotion root')
+        else assert(Math.abs(v[i])<.15&&Math.abs(v[i+2])<.15&&v[i+1]>(['impact','recovery'].includes(take?.mode)?.13:.55)&&v[i+1]<1.2,'Unexpected root in '+clip.name)
       }
       const sign=width===4&&v.slice(0,4).reduce((sum,x,i)=>sum+x*v[v.length-4+i],0)<0?-1:1
-      for(let i=0;i<width;i++)assert(Math.abs(v[i]-sign*v[v.length-width+i])<.001,'Open loop '+key)
+      if(loop)for(let i=0;i<width;i++)assert(Math.abs(v[i]-sign*v[v.length-width+i])<.001,'Open loop '+clip.name+' '+key)
     }
     clip.samplers[ch.sampler]={input:insert(t,'SCALAR'),output:insert(v,type),interpolation:s.interpolation??'LINEAR'}
   }
   if(replace){
-    assert.equal(changed,clearance.has(clip.name)?2:originals?16:fingers?32:22)
+    assert.equal(changed,originals&&clearance.has(clip.name)?2:originals?16:fingers?32:22)
     changes.push({name:clip.name,changed,duration,source:src.sha256})
   }
 }

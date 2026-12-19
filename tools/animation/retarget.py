@@ -1,5 +1,6 @@
 '''Bake a local FBX action onto the current Student rig, without editing either asset.'''
 import argparse
+import json
 import math
 from pathlib import Path
 import re
@@ -112,12 +113,16 @@ def local_rotation(b):
     return (b.parent.matrix.inverted() @ b.matrix if b.parent else TO_GLTF @ b.matrix).to_quaternion()
 
 
-def sample(target_rig, source, mapping, bind, clip, fixture):
+def sample(target_rig, source, mapping, bind, clip, fixture, window=None):
     scene = bpy.context.scene
     src = source.animation_data.action if source.animation_data else None
     if not src:
         raise ValueError('FBX contains no active armature action')
     start, end = src.frame_range
+    if window:
+        if not start <= window[0] < window[1] <= end:
+            raise ValueError(f'Trim {window} outside {src.frame_range}')
+        start,end = window
     fps = scene.render.fps / scene.render.fps_base
     if end <= start or not 0 < fps <= 240:
         raise ValueError('Invalid action range or FPS')
@@ -336,6 +341,155 @@ def bake_action(rig, name, samples, out, provenance):
                 maxPositionErrorM=worst_position,maxRotationErrorRad=worst_angle)
 
 
+def campus_take(name):
+    # The second batch was exported on Megan. Its bone axes differ from X Bot.
+    home = LOCAL / 'mixamo'
+    title = {'Tread':'Treading Water', 'Wave':'Waving Gesture'}[name]
+    path, reference = home/'animations'/(title+'.fbx'), home/'characters/Megan.fbx'
+    register = json.loads((home/'source-register.json').read_bytes())['assets']
+    for file in (path,reference):
+        entry = register[digest(file)]
+        if entry['character']!='Megan' or entry['review']!='confirmed' or file.relative_to(home).as_posix() not in entry['paths']:
+            raise ValueError('Unconfirmed Megan source '+file.name)
+    rig = student('M')
+    doc,joints,error = target(rig)
+    ref,_ = imported(reference)
+    source,mapping = imported(path)
+    # Skin and motion exports store different rest poses. Compare segment lengths
+    # in metres, then use the animation armature's own T pose for local axes.
+    def lengths(rig):
+        return {b.name.split(':')[-1]:(rig.matrix_world.to_3x3() @ (b.head_local-b.parent.head_local)).length
+                for b in rig.data.bones if b.parent}
+    expected,actual = lengths(ref),lengths(source)
+    if len(expected)!=64 or actual.keys()!=expected.keys() or any(abs(actual[k]-v)>.00001 for k,v in expected.items()):
+        raise ValueError('Mismatched Megan skeleton '+path.name)
+    bind = {k:source.matrix_world @ b.bone.matrix_local for k,b in mapping.items()}
+    base = 'Idle' if name=='Wave' else 'Tread'
+    samples,seconds,stats = sample(rig,source,mapping,bind,base,False)
+    if len(stats['fingerMapping'])!=10 or abs(stats['fps']-30)>.001:
+        raise ValueError('Expected two complete hands sampled at 30 fps')
+    stats.update(close_loop(samples))
+    # The lake solver owns the waterline. Keep the gentle vertical oscillation.
+    height = sum(p.y for p,_ in samples[:-1])/(len(samples)-1)
+    idle = authored_action(rig,base)
+    for i,(p,rots) in enumerate(samples):
+        f = idle.frame_range[0]+(idle.frame_range[1]-idle.frame_range[0])*i/(len(samples)-1)
+        bpy.context.scene.frame_set(math.floor(f),subframe=f-math.floor(f))
+        if name=='Tread':
+            p.y = .79+p.y-height
+            for k in ('Spine','Chest','Neck','Skull'):
+                rots[k] = local_rotation(rig.pose.bones[k]).slerp(rots[k],.76).normalized()
+        else:
+            # Keep standing foot contacts. The player and residents sample only upper-body channels.
+            p[:] = TO_GLTF @ rig.pose.bones['Pelvis'].head
+            for k in rots:
+                if k=='Pelvis' or k[1:] in ('Thigh','Shin','Ankle','Toe'):
+                    rots[k] = local_rotation(rig.pose.bones[k])
+                elif k in ('Spine','Chest','Neck','Skull'):
+                    rots[k] = local_rotation(rig.pose.bones[k]).slerp(rots[k],.48).normalized()
+        for k,q in rots.items():
+            if i and samples[i-1][1][k].dot(q)<0:q.negate()
+    if name=='Wave' and not any(a['name']==name for a in doc['animations']):
+        template = next(a for a in doc['animations'] if a['name']=='Idle')
+        doc['animations'].append({**template,'name':name})
+    out = home/'converted/campus'
+    out.mkdir(parents=True,exist_ok=True)
+    provenance = dict(origin='User-supplied FBX',sourceSha256=digest(path),targetSha256=digest(HERO),
+                      referenceSha256=digest(reference),fingerChains=10)
+    data = encode(doc,joints,name,samples,seconds,provenance)
+    stats['blenderAction'] = bake_action(rig,name,samples,out,provenance)
+    glb = out/(name+'.glb')
+    glb.write_bytes(data)
+    report(out/(name+'.json'),dict(clip=name,**provenance,**stats,bindError=error,duration=seconds,
+           keys=len(samples),bytes=len(data),sha256=digest(glb)))
+    print(name,len(samples),seconds,stats['originalSeamDegrees'],digest(glb),flush=True)
+
+
+def semester_take(name, spec):
+    home = LOCAL/'mixamo'
+    path = home/'animations'/(spec['file']+'.fbx')
+    reference = home/'characters/TPose.fbx'
+    assets = json.loads((home/'source-register.json').read_bytes())['assets']
+    for file in (path, reference):
+        entry = assets[digest(file)]
+        if entry['character']!='X Bot' or entry['review']!='confirmed' or file.relative_to(home).as_posix() not in entry['paths']:
+            raise ValueError('Unconfirmed X Bot source '+file.name)
+    rig = student('M')
+    doc,joints,error = target(rig)
+    ref,ref_map = imported(reference)
+    if ref.animation_data and ref.animation_data.action:
+        bpy.context.scene.frame_set(round(ref.animation_data.action.frame_range[0]))
+    bind = pose(ref,ref_map)
+    source,mapping = imported(path)
+    base,mode = spec['base'],spec['mode']
+    samples,seconds,stats = sample(rig, source, mapping, bind, base, False, spec.get('range'))
+    if len(stats['fingerMapping'])!=10 or abs(stats['fps']-30)>.001:
+        raise ValueError('Expected two complete hands sampled at 30 fps')
+    loop = mode in ('gait','talk','seated')
+    stats.update(loop=loop, originalTravel=list(samples[-1][0]-samples[0][0]), mode=mode)
+    count = len(samples)-1
+    owned = authored_action(rig,base)
+    def original(u):
+        if mode=='seated':u=.52
+        f = owned.frame_range[0]+u*(owned.frame_range[1]-owned.frame_range[0])
+        bpy.context.scene.frame_set(math.floor(f),subframe=f-math.floor(f))
+        return TO_GLTF @ rig.pose.bones['Pelvis'].head, {b.name:local_rotation(b) for b in rig.pose.bones}
+    reference_samples = [original(i/count) for i in range(count+1)]
+    if mode=='gait':
+        # Align the support phase with the existing distance-driven foot solver.
+        def difference(offset):
+            return sum(1-abs(reference_samples[i][1][bone].dot(samples[(i+offset)%count][1][bone]))
+                       for i in range(count) for bone in ('LThigh','RThigh','LShin','RShin'))
+        shift = min(range(count),key=difference)
+        stats['phaseOffsetFrames']=shift
+        cycle = samples[shift:count]+samples[:shift]
+        samples = cycle+[(cycle[0][0].copy(),cycle[0][1].copy())]
+    for i,((p,rots),(origin,neutral)) in enumerate(zip(samples,reference_samples)):
+        u=i/count
+        # World travel, seat height and ballistic lift are already applied by the game.
+        if mode in ('impact','recovery'):
+            p.x=p.z=0
+            p.y=max(.14,min(.97,p.y))
+        else:
+            p[:]=origin
+        for bone,q in rots.items():
+            part = bone[1:] if bone[0] in 'LR' else bone
+            if bone in stats['secondary']:
+                w=0
+            elif mode in ('impact','recovery'):
+                w=1
+            elif part in ('Thigh','Shin','Ankle','Toe') or bone=='Pelvis':
+                w=.72 if mode=='jump' and bone!='Pelvis' else .24 if mode=='gait' and bone!='Pelvis' else 0
+            elif part in ('Spine','Chest','Neck','Skull','Clavicle'):
+                w=.42
+            elif part.startswith('Digit'):
+                w=.9
+            else:
+                w=.66 if mode in ('gait','landing','stop') else .82
+            if name=='Seated Talk':
+                # Fade the cropped gesture back to the same seated rest at both ends.
+                w*=min(1.,min(i,count-i)/15.)
+            rot=neutral[bone].slerp(q,w).normalized()
+            if i and rot.dot(samples[i-1][1][bone])<0:rot.negate()
+            rots[bone]=rot
+    if loop:
+        stats['originalSeamDegrees']=close_loop(samples)['originalSeamDegrees']
+    if not any(a['name']==name for a in doc['animations']):
+        template=next(a for a in doc['animations'] if a['name']==base)
+        doc['animations'].append({**template,'name':name})
+    out=home/'converted/semester'
+    out.mkdir(parents=True,exist_ok=True)
+    provenance=dict(origin='User-supplied FBX',sourceSha256=digest(path),targetSha256=digest(HERO),
+                    referenceSha256=digest(reference),fingerChains=10)
+    data=encode(doc,joints,name,samples,seconds,provenance)
+    stats['blenderAction']=bake_action(rig,name,samples,out,provenance)
+    glb=out/(name+'.glb')
+    glb.write_bytes(data)
+    report(out/(name+'.json'),dict(clip=name,**provenance,**stats,bindError=error,duration=seconds,
+           keys=len(samples),bytes=len(data),sha256=digest(glb)))
+    print(name,len(samples),seconds,digest(glb),flush=True)
+
+
 def convert(name, fixture):
     home = LOCAL / 'mixamo'
     path = home / ('non-mixamo' if fixture else 'animations') / (name+'.fbx')
@@ -375,7 +529,18 @@ def convert(name, fixture):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--fixture',action='store_true')
-    parser.add_argument('--clip',choices=CLIPS,nargs='+',default=CLIPS)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--clip',choices=CLIPS,nargs='+')
+    group.add_argument('--campus',action='store_true')
+    group.add_argument('--semester',nargs='*')
     opts = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-    for name in opts.clip:
-        convert(name,opts.fixture)
+    if opts.semester is not None:
+        if opts.fixture:parser.error('Select a separate fixture batch')
+        takes=json.loads(Path(__file__).with_name('semester-takes.json').read_bytes())
+        for name in opts.semester or takes:semester_take(name,takes[name])
+    elif opts.campus:
+        if opts.fixture:parser.error('The Megan batch cannot use fixture inputs')
+        for name in ('Tread','Wave'):campus_take(name)
+    else:
+        for name in opts.clip or CLIPS:
+            convert(name,opts.fixture)

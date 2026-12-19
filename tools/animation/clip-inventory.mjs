@@ -29,5 +29,5 @@ export function clipInventory(name,extras,record,duration,source,reference){
   assert(Number.isFinite(record.duration)&&Math.abs(record.duration-duration)<1e-5&&Math.abs(record.keys-1-record.duration*30)<=.50001,'Stale bake duration')
   assert(Array.isArray(originalTravel)&&originalTravel.length===3&&originalTravel.every(Number.isFinite))
   return {name,origin:extras.origin,source:source??{sha256:extras.sourceSha256},reference:reference??{sha256:extras.referenceSha256},
-    sourceFrames,fps,duration:record.duration,loop:true,rootMotion:'in-place',originalTravelMeters:originalTravel,clipSha256:record.sha256}
+    sourceFrames,fps,duration:record.duration,loop:record.loop??true,rootMotion:'in-place',originalTravelMeters:originalTravel,clipSha256:record.sha256}
 }

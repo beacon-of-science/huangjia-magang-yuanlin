@@ -6,6 +6,7 @@ import {PNG} from 'pngjs'
 import {Color,DataTexture,SRGBColorSpace,Triangle} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {matchSkinTone} from '../../src/actors/wardrobe/skin-tone.js'
+import {prepareAvatar,crowdStudent} from '../../src/actors/avatar/avatar-runtime.js'
 
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const bytes=readFileSync('src/actors/assets/hero-toon.glb')
@@ -100,6 +101,10 @@ for(const {mesh,before,material,map} of parts){
     // An independent sRGB mask on the original mixed meshes excludes all
     // cloth, trims, shoes and socks, including decimated colour transitions.
     const exposed=(legs||lod)&&(old.r-old.g)*255>35&&(old.g-old.b)*255>10
+    if(legs||lod){
+      const r=color.getX(i),g=color.getY(i),b=color.getZ(i)
+      assert.equal(r>1.3*g&&g>1.2*b,exposed,`${mesh.name} mixed skin mask ${i}`)
+    }
     const eligible=portrait||['Neckline','Arms','Hands'].includes(name)||exposed
     const same=before.getX(i)===color.getX(i)&&before.getY(i)===color.getY(i)&&before.getZ(i)===color.getZ(i)
     assert.equal(color.getW(i),before.getW(i),mesh.name+' alpha')
@@ -160,4 +165,54 @@ const once=versions()
 matchSkinTone(scene)
 matchSkinTone(scene.clone())
 assert.deepEqual(versions(),once,'Recolouring shared templates must be idempotent')
-console.log(JSON.stringify({sampling,changed,protectedVertices,report},null,2))
+
+// Two pooled NPCs share the same vertex buffers and shirt, but their material
+// variants must survive alternating IDs, short/long sleeves and detail changes.
+await prepareAvatar()
+const dark=crowdStudent(),light=crowdStudent(),dyes=[0xb97950,0xffd2ad]
+const at=(actor,key)=>actor.root.getObjectByName(key)
+const shared=new Map()
+dark.root.traverse(o=>{
+  if(!o.isMesh)return
+  assert.equal(o.geometry,at(light,o.name).geometry,o.name+' must share geometry')
+  const attr=o.geometry.getAttribute('color')
+  shared.set(o.name,{geometry:o.geometry,attr,digest:hash(attr.array),version:attr.version})
+})
+const mixedGain=mesh=>{
+  const shader={vertexShader:'#include <color_vertex>',fragmentShader:'#include <opaque_fragment>',uniforms:{}}
+  mesh.material.onBeforeCompile(shader)
+  assert.match(shader.vertexShader,/skinGain/)
+  if(mesh.name.startsWith('CampusLOD')){
+    assert.equal(shader.uniforms.campusTint.value.getHex(),0x529ed4)
+    assert.match(shader.vertexShader,/campusTint/)
+  }
+  return shader.uniforms.skinGain.value
+}
+for(const [female,sex,base,lid] of [[false,'M',0xe5ac89,0xf6b58d],[true,'F',0xecb794,0xffc299]]){
+  for(const [detail,layer,lower] of [[0,1,2],[1,1,2],[0,2,3],[1,2,3],[0,1,2]]){
+    const names=detail?['Profile','Features','CampusLOD1']:['Face','Lids','Neckline',layer===1?'Arms':'Hands',lower===2?'Shorts':'Pleats']
+    const set=(actor,skin,id)=>actor.update({id,style:+female,speed:0,posePhase:0,range:detail?10:3,carry:-1,
+      appearance:{female,skin,layer,lower,face:2,accessories:[]}},1.2,0x529ed4,detail)
+    set(dark,dyes[0],1);set(light,dyes[1],2)
+    const stock=names.map(part=>at(dark,part+sex).material)
+    for(const [i,actor] of [dark,light].entries())for(const part of names){
+      const mesh=at(actor,part+sex)
+      assert(mesh.visible,mesh.name)
+      const lids=part==='Lids'||part==='Features'
+      const gain=lids||['Shorts','Pleats','CampusLOD1'].includes(part)?mixedGain(mesh):mesh.material.color
+      assert.equal(new Color(lids?lid:base).multiply(gain).getHex(),dyes[i],mesh.name)
+    }
+    if(!detail)for(const part of ['Gaze','Lips','Brow'])assert.equal(at(dark,part+sex).material,at(light,part+sex).material)
+    set(dark,dyes[1],3)
+    for(const name of names)assert.equal(at(dark,name+sex).material,at(light,name+sex).material,name+' shared tint variant')
+    set(dark,dyes[0],4)
+    names.forEach((part,i)=>assert.equal(at(dark,part+sex).material,stock[i],part+' pooled material restore'))
+  }
+}
+for(const [name,{geometry,attr,digest,version}] of shared){
+  for(const actor of [dark,light])assert.equal(at(actor,name).geometry,geometry,name)
+  assert.equal(geometry.getAttribute('color'),attr,name)
+  assert.equal(hash(attr.array),digest,name)
+  assert.equal(attr.version,version,name)
+}
+console.log(JSON.stringify({sampling,changed,protectedVertices,sharedMeshes:shared.size,report},null,2))

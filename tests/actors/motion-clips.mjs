@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto'
 import {prepareAvatar,student,gaitPhase,swimRootDepth} from '../../src/actors/player/people.js'
 import {crowdStudent} from '../../src/actors/avatar/avatar-runtime.js'
 import {gaitSpeeds} from '../../src/physics/movement/motion.js'
+import {knockdown} from '../../src/physics/impact/knockdown.js'
 import {playerCar} from '../../src/vehicles/car/player-car.js'
 import {performer,takes} from './motion-scenes.mjs'
 
@@ -75,6 +76,23 @@ for(const id of ['A','B']){
   }
   scenario='water'
   for(let i=0;i<135;i++)tick(i<65?1.3:0,{swim:true})
+  scenario='run upstairs'
+  const steps=(x,z)=>.144*Math.floor(.5-z/.38)
+  root.rotation.y=0
+  for(let i=0;i<60;i++){
+    root.position.z-=4/60;root.position.y=steps(0,root.position.z)
+    hero.animate(t+=1/60,phase+=.15,4,false,0,false,false,false,steps,{})
+  }
+  for(const [x,z,speed,name] of [[0,1,13,'Impact Air'],[0,-1,13,'Impact Front'],[1,0,10,'Impact Side'],[0,1,5,'Fall']]){
+    scenario='hit '+name;root.position.set(0,0,0)
+    const hit=knockdown(hero,null,{x,z},speed,1,{floor:()=>0})
+    assert.equal(hit.impactClip,name)
+    for(let n=0;n<320;n++)if(hit.update(t+=1/60,1/60))break
+    assert.equal(hit.recoveryClip,hit.faceUp?'Get Up':'Rise Prone')
+    assert(coverage[name][scenario]>10&&coverage[hit.recoveryClip][scenario]>10)
+    root.updateMatrixWorld(true)
+    assert(at('Skull').matrixWorld.elements[13]>1.25)
+  }
   scenario='driver'
   for(let i=0;i<60;i++){
     t+=1/60;hero.animate(t,0,0,false,0,false,false,true)
@@ -86,8 +104,16 @@ for(const name of ['seat','riding','down']){
   scenario='crowd '+name
   for(let i=0;i<155;i++)resident.update({...state,[name]:true,fell:0,posePhase:i*.1},i/60,0xffffff,0)
 }
+for(const seat of [true,false]){
+  scenario=seat?'seated chat':'standing chat'
+  for(let i=0;i<120;i++)resident.update({...state,seat,chat:true},i/60,0xffffff,0)
+  assert.equal(resident.player.clip,seat?'Seated Talk':'Talk')
+}
 const unused=names.filter(n=>!Object.keys(coverage[n]).length)
 mkdirSync(out,{recursive:true})
 writeFileSync(out+'/clips.json',JSON.stringify({sha256,coverage,poses,unused},null,2))
 console.log({sha256,total:names.length,unused,poses:poses.length})
-assert.equal(names.length,34);assert.deepEqual(unused,[])
+assert.equal(names.length,43);assert.deepEqual(unused,[])
+assert(coverage.Wave.wave>0&&coverage.Tread.water>0)
+assert(coverage.Talk.chat>0&&coverage.Talk['standing chat']>0&&coverage['Seated Talk']['seated chat']>0)
+assert(coverage['Stairs Run']['run upstairs']>0&&coverage['Seated Idle']['crowd seat']>0)

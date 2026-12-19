@@ -46,7 +46,8 @@ for(const [mode,[cruise,max]] of Object.entries(previous)){
   }
 }
 assert.equal(gaitBlend(gaitSpeeds.walk).fast,0);assert.equal(gaitBlend(gaitSpeeds.run).run,1)
-assert.equal(report.clips.length,34)
+assert.equal(report.clips.length,43)
+assert(report.clips.includes('Wave')&&report.clips.includes('Tread'))
 const extra=['backward','strafe','brisk','jog','run','sprint'].map(key=>[key,1.8])
 for(const id of ['A','B','NPC']){
   const actor=performer(id)

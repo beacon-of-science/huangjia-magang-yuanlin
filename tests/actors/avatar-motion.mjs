@@ -90,12 +90,25 @@ for(const sex of [true,false]){
   const dye=(sex?female:male).material.color
   assert.ok(Array.from({length:colors.count},(_,i)=>c.fromBufferAttribute(colors,i).multiply(dye).getHex()).filter(v=>v===0xea7866).length>350)
   root.position.y=-swimRootDepth
+  for(let i=0;i<=180;i++){
+    update(0,1/60,{swim:true})
+    const head=at(node('Skull')),hand=at(node('RPalm'))
+    assert(head.y>.075&&head.y<.26,'Head above the waterline while treading')
+    assert(hand.y<.12&&hand.y>-.35,'Treading near the water surface')
+    assert(active('Tread').enabled)
+  }
   for(let i=0;i<100;i++){
     update(1.4,1/60,{swim:true})
     const head=at(node('Skull'))
     assert.ok(head.y>.04&&head.y<.25&&head.z<-.4)
   }
   root.position.y=0
+  let palmHeight=0
+  for(let i=0;i<100;i++){
+    update(0,1/60,{pose:'wave'})
+    if(active('Wave').enabled)palmHeight=Math.max(palmHeight,at(node('RPalm')).y)
+  }
+  assert(palmHeight>1.3,'Greeting raises hand to face level')
   update(0,.016,{forceRig:true});assert.ok(frame.visible&&model.visible)
   update(0,.016);assert.ok(!frame.visible&&model.visible)
   update(0,.016,{pose:'read'});assert.ok(frame.visible&&model.visible)
@@ -105,7 +118,7 @@ for(const sex of [true,false]){
 const checks=[]
 for(const clip of model.animations){
   assert.ok(clip.validate()&&clip.duration>0)
-  const loop=['Walk','Fast Walk','Slow Walk','Idle','Jog','Run','Sprint','Ride','Swim','Stairs Up','Stairs Down','Backward','Strafe Left','Strafe Right'].includes(clip.name)
+  const loop=['Walk','Fast Walk','Slow Walk','Idle','Jog','Run','Sprint','Ride','Swim','Tread','Wave','Stairs Up','Stairs Down','Backward','Strafe Left','Strafe Right'].includes(clip.name)
   let error=0
   for(const track of clip.tracks){
     assert.ok(track.values.every(Number.isFinite))

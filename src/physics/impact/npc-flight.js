@@ -2,7 +2,7 @@ import {Body,World,Vec3} from 'cannon-es'
 import {Vector3,MathUtils} from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
 import {canStep,ground} from '../../world/map/layout.js'
-import {activeRagdoll,clearContacts} from '../ragdoll/impact-rig.js'
+import {activeRagdoll,clearContacts,sampleImpact} from '../ragdoll/impact-rig.js'
 
 const {clamp,lerp,smoothstep}=MathUtils
 export const launchSpeed=6.5
@@ -41,8 +41,12 @@ export function npcFlight(root,world,hit){
   const right=Math.cos(root.rotation.y)*launch.nx-Math.sin(root.rotation.y)*launch.nz
   const forward=Math.sin(root.rotation.y)*launch.nx+Math.cos(root.rotation.y)*launch.nz
   const rig=fallen&&(hit.range??0)<18?activeRagdoll(root,world,launch,hit):null
+  const impactClip=!fallen?null:Math.abs(right)>.7?'Impact Side':forward<0?'Impact Front':launch.vertical?'Impact Air':'Fall'
+  const riseAt=duration-Math.min(1.31,duration*.41)
+  const faceUp=()=>rig?.faceUp??(fallen&&forward>=0)
+  const recoveryClip=()=>!fallen?null:faceUp()?'Get Up':'Rise Prone'
   body.applyImpulse(new Vec3(launch.nx*launch.horizontal,launch.vertical,launch.nz*launch.horizontal).scale(body.mass))
-  let elapsed=0,remaining=0,grounded=!launch.vertical,air=0,landed=grounded?0:null,peak=0,incoming
+  let elapsed=0,remaining=0,grounded=!launch.vertical,air=0,landed=grounded?0:null,peak=0,incoming,previous
   const obstacles=hit.obstacles??world?.impactObstacles
   function blocked(x,z,y){
     if(!obstacles)return false
@@ -71,11 +75,12 @@ export function npcFlight(root,world,hit){
       v.x*=friction;v.z*=friction
     }
     pos.set(next.x,next.y,next.z);air=Math.max(0,pos.y-y);peak=Math.max(peak,air)
-    if(rig&&elapsed<duration-Math.min(1.31,duration*.41))rig.step(h,y)
+    if(rig&&elapsed<riseAt)rig.step(h,y)
   }
   return {
     stage,fallen,duration,impactSpeed:speed,parts:rig?.parts??[body],
-    get faceUp(){return rig?.faceUp??false},get peak(){return peak},get landed(){return landed},
+    impactClip,riseAt,get recoveryClip(){return recoveryClip()},
+    get faceUp(){return faceUp()},get peak(){return peak},get landed(){return landed},
     get travel(){return Math.hypot(pos.x-start.x,pos.z-start.z)},
     get air(){return air},get grounded(){return grounded},get elapsed(){return elapsed},
     update(dt){
@@ -90,8 +95,17 @@ export function npcFlight(root,world,hit){
     },
     apply(model){
       if(!model)return
-      if(rig)rig.pose(model,elapsed,duration)
-      else{
+      if(fallen){
+        // The solver freezes its landing orientation before choosing a recovery take.
+        const rise=grounded?clamp((elapsed-riseAt)/(duration-riseAt),0,1):0
+        const settle=grounded?smoothstep(elapsed,Math.max(landed,.38),Math.min(riseAt,Math.max(landed+.56,.92))):0
+        const blend=smoothstep(rise,0,.26)
+        const recorded=settle<1&&sampleImpact(model,impactClip,elapsed/Math.min(riseAt,1.55),smoothstep(elapsed,0,.14))
+        if(rig&&settle<1)rig.pose(model,elapsed,duration,recorded)
+        // Let the legs drop after the bounce, before the arms start pushing up.
+        if(settle&&blend<1)sampleImpact(model,faceUp()?'Fall':'Rise Prone',faceUp()?1:0,settle)
+        if(blend)sampleImpact(model,recoveryClip(),rise,blend*(1-smoothstep(rise,.81,1)))
+      }else{
         const u=clamp(elapsed/duration,0,1),amount=tilt*Math.sin(Math.PI*u)
         const chest=model.getObjectByName('Chest')
         chest.rotateZ(-right*amount);chest.rotateX(forward*amount);chest.rotateY(side*.35*amount)
@@ -110,7 +124,21 @@ export function npcFlight(root,world,hit){
         const bones=model.getObjectByName('FaceM').skeleton.bones
         for(let i=0;i<bones.length;i++)bones[i].quaternion.slerp(incoming.rotations[i],blend)
       }
-      clearContacts(model,air)
+      if(fallen){
+        // A side roll can cross the quaternion shortest-arc boundary. Limit the
+        // joint speed against the last displayed frame, including across LOD swaps.
+        const bones=model.getObjectByName('FaceM').skeleton.bones
+        if(!previous)previous={time:elapsed,rotations:bones.map(b=>b.quaternion.clone())}
+        const limit=(elapsed-previous.time)*12
+        for(let i=0;i<bones.length;i++){
+          const q=bones[i].quaternion,last=previous.rotations[i]
+          q.copy(last.rotateTowards(q,limit))
+        }
+        previous.time=elapsed
+      }
+      if(fallen)model.userData.correctClothing?.()
+      const contact=!fallen?0:launch.vertical?smoothstep(elapsed,launch.vertical/9.81,1.86*launch.vertical/9.81):smoothstep(elapsed,.04,.21)
+      clearContacts(model,air,contact*(1-smoothstep(elapsed,riseAt,duration)))
     },
     // Retrace the unobstructed horizontal impulse path without teleporting.
     returnToStart(dt,pace=1.65){

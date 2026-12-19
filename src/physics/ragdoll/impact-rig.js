@@ -5,7 +5,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 const {clamp,smoothstep}=MathUtils
 const v=(x=0,y=0,z=0)=>new Vec3(x,y,z)
 const axisX=new Vector3(1,0,0),identity=new Quaternion()
-const bindings=new WeakMap()
+const bindings=new WeakMap(),takes=new WeakMap(),rotation=new Quaternion()
 
 // Cache the local rest basis from the inverse binds, not the pose at impact.
 function bind(model){
@@ -19,34 +19,69 @@ function bind(model){
   bindings.set(model,links);return links
 }
 
-// Test the active shoes and arms in model space, including toe and wrist flexion.
-// This runs only while a character is reacting to a hit.
-export function clearContacts(model,air){
-  const sole=model.getObjectByName('SolesM').visible?model.getObjectByName('SolesM'):model.getObjectByName('SolesF')
-  const links=bind(model),sex=sole.name.at(-1),arms=model.getObjectByName('Arms'+sex)
-  const {bones,boneInverses}=sole.skeleton
+// Only rotations and local hip height belong to the take. The impulse owns world travel.
+export function sampleImpact(model,name,time,weight){
+  if(!weight)return false
+  const clip=model.animations.find(c=>c.name===name)
+  if(!clip)return false
+  const links=bind(model)
+  if(!takes.has(clip)){
+    const channels=[]
+    for(const track of clip.tracks){
+      const [bone,property]=track.name.split('.')
+      if(links[bone]&&(property==='quaternion'||track.name==='Pelvis.position')){
+        channels.push({bone,height:property==='position',sampler:track.createInterpolant()})
+      }
+    }
+    takes.set(clip,channels)
+  }
+  const t=clamp(time,0,1)*clip.duration
+  for(const {bone,height,sampler} of takes.get(clip)){
+    const target=links[bone].bone,value=sampler.evaluate(t)
+    if(height)target.position.y=MathUtils.lerp(target.position.y,value[1],weight)
+    else target.quaternion.slerp(rotation.fromArray(value).normalize(),weight)
+  }
+  return true
+}
+
+// Project the visible outfit onto the vertical axis, including the backpack
+// and hair. Only vertex heights are needed, so reuse four coefficients per bone.
+export function clearContacts(model,air,contact=0){
+  const links=bind(model),{bones,boneInverses}=model.getObjectByName('FaceM').skeleton
+  const lift=air/(model.scale.y*(model.parent?.scale.y||1))
+  const rows=links.rows??=new Float64Array(bones.length*4)
+  let low=Infinity
   for(let i=0;i<bones.length;i++){
     const b=bones[i],link=links[b.name]
     link.matrix.compose(b.position,b.quaternion,b.scale)
     if(b.parent.isBone)link.matrix.premultiply(links[b.parent.name].matrix)
     link.skin.multiplyMatrices(link.matrix,boneInverses[i])
+    const m=link.skin.elements
+    rows[4*i]=m[1];rows[4*i+1]=m[5];rows[4*i+2]=m[9];rows[4*i+3]=m[13]
   }
-  let low=0
-  const lift=air/(model.scale.y*(model.parent?.scale.y||1))
-  for(const part of [sole,arms.visible?arms:model.getObjectByName('Hands'+sex)]){
+  model.traverseVisible(part=>{
+    if(!part.isSkinnedMesh)return
     const {position,skinIndex,skinWeight}=part.geometry.attributes
-    for(let i=0;i<position.count;i++){
+    const points=position.array,ids=skinIndex.array,weights=skinWeight.array
+    const morphs=part.geometry.morphAttributes.position,active=[]
+    if(morphs)for(const [i,w] of part.morphTargetInfluences.entries())if(w)active.push({w,p:morphs[i].array})
+    for(let i=0,k=0;i<points.length;i+=3,k+=4){
+      let x=points[i],h=points[i+1],z=points[i+2]
+      for(let n=0;n<active.length;n++){
+        const {w,p}=active[n]
+        x+=p[i]*w;h+=p[i+1]*w;z+=p[i+2]*w
+      }
       let y=0
       for(let j=0;j<4;j++){
-        const weight=skinWeight.getComponent(i,j)
+        const weight=weights[k+j]
         if(!weight)continue
-        const m=links[bones[skinIndex.getComponent(i,j)].name].skin.elements
-        y+=weight*(m[1]*position.getX(i)+m[5]*position.getY(i)+m[9]*position.getZ(i)+m[13])
+        const a=ids[k+j]*4
+        y+=weight*(rows[a]*x+rows[a+1]*h+rows[a+2]*z+rows[a+3])
       }
-      low=Math.min(low,y+lift)
+      if(y<low)low=y
     }
-  }
-  links.Pelvis.bone.position.y-=low
+  })
+  if(Number.isFinite(low))links.Pelvis.bone.position.y-=Math.min(low+lift,low*contact)
 }
 
 export function activeRagdoll(root,world,launch,hit){
@@ -114,17 +149,17 @@ export function activeRagdoll(root,world,launch,hit){
     }
     faceUp=p.set(0,0,-1).applyQuaternion(other.copy(chest.quaternion)).y>0
   }
-  function pose(model,age,duration){
+  function pose(model,age,duration,recorded=false){
     const links=bind(model),hip=links.Pelvis.bone
-    const rise=smoothstep(age,duration-Math.min(duration*.46,1.38),duration)
+    const rise=recorded?0:smoothstep(age,duration-Math.min(duration*.46,1.38),duration)
     const weight=smoothstep(age,0,.14)*(1-rise)
-    const kneel=Math.sin(rise*Math.PI)
+    const kneel=recorded?0:Math.sin(rise*Math.PI)
     const turn=faceUp?-1:1
     // Blend rotation only. Rest translations preserve the GLB's limb lengths.
     function rotate(name,delta){
       const b=links[name]
       q.copy(b.parent).multiply(delta).multiply(b.bind)
-      b.bone.quaternion.slerp(q,weight)
+      b.bone.quaternion.slerp(q,weight*(!recorded?1:name==='Pelvis'?.90:.38))
     }
     local.copy(inverse).multiply(other.copy(hips.quaternion))
     rotate('Pelvis',local)
@@ -142,16 +177,6 @@ export function activeRagdoll(root,world,launch,hit){
       links[k+'Thigh'].bone.rotateX(.34*kneel);links[k+'Shin'].bone.rotateX(-.52*kneel)
       links[k+'Arm'].bone.rotateZ((k==='L'?-1:1)*kneel*.23*turn)
     }
-    // Project distal contact volumes to the floor in the character's local
-    // frame before matrix propagation. Do not change any limb translations.
-    let low=0
-    for(const [name,radius] of [['Skull',.14],['Chest',.17],['LPalm',.094],['RPalm',.094]]){
-      const bone=links[name].bone
-      p.set(0,name==='Skull'?.082:name==='Chest'?.12:0,0)
-      for(let b=bone;b?.isBone;b=b.parent)p.applyQuaternion(b.quaternion).add(b.position)
-      low=Math.min(low,p.y-radius)
-    }
-    hip.position.y-=low*smoothstep(weight,0,.1)
   }
   return {parts,step,pose,get faceUp(){return faceUp}}
 }
