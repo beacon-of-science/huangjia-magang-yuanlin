@@ -90,10 +90,10 @@ async function desktop(){
       await p.locator('.real').evaluate(img=>img.decode());images++
       if(!await p.locator('#next').count())break
       await p.click('#next')
-    }while(await p.locator('.real').getAttribute('alt')!==first&&images<22)
+    }while(await p.locator('.real').getAttribute('alt')!==first&&images<24)
     await p.click('#back')
   }
-  assert.equal(images,21)
+  assert.equal(images,23)
   await items.nth(5).click();await p.click('#pin');await p.waitForSelector('#marker');await p.click('#marker');await p.click('#travel')
   await p.waitForFunction(()=>document.querySelector('#count').textContent==='2 / 11')
   await shot(p,'bridge');await p.keyboard.press('b');await p.keyboard.down('w')
@@ -184,7 +184,7 @@ async function rooms(){
   const p=await start(1280,800)
   await p.keyboard.press('g')
   assert.equal(await p.locator('.grid button').count(),46)
-  for(const [query,expected] of [['教学办','行政楼'],['春华堂3栋','春华堂三栋'],['学生公寓 A','学生公寓 A'],['4102','春华堂四栋'],['5103','春华堂五栋']]){
+  for(const [query,expected] of [['教学办','行政楼'],['春华堂3栋','春华堂三栋'],['学生公寓 A','春草园南座'],['4102','春华堂四栋'],['5103','春华堂五栋']]){
     await p.fill('#findSite',query);assert.deepEqual(await p.locator('.district .cmd:visible').allTextContents(),[expected])
   }
   await p.fill('#findSite','图书馆');await p.click('#site1');await p.click('#routeTo');await p.waitForSelector('#marker')

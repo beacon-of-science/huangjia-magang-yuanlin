@@ -2,9 +2,15 @@ $photos = Get-Content -LiteralPath "$PSScriptRoot/../../sources.json" -Raw | Con
 $folder = (New-Item -ItemType Directory -Path "$PSScriptRoot/../../src/world/map/photos" -Force).FullName
 foreach ($name in $photos.Keys) {
     $image = $photos[$name][2]
+    if ($photos[$name][1] -eq 'local') { continue }
     $suffix = [IO.Path]::GetExtension($image)
     $file = Join-Path $folder "$name$suffix"
     if (Test-Path -LiteralPath $file) { continue }
+    if ($photos[$name][1] -eq 'film') {
+        $frame = if ($name -eq 'towerRise') { '078' } else { '075' }
+        Copy-Item -LiteralPath "$PSScriptRoot/../../data/surveys/lingyun-$frame.jpg" -Destination $file
+        continue
+    }
     $domains = if ($photos[$name][1] -eq 'guide') { 'news.smu.edu.cn' } else { 'portal.smu.edu.cn','www.smu.edu.cn' }
     foreach ($domain in $domains) {
         try {

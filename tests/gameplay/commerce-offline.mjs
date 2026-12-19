@@ -8,7 +8,7 @@ import {saveKey} from '../../src/gameplay/economy/commerce-wallet.js'
 
 const url=new URL(process.env.OFFLINE_HTML||'dist/index.html',new URL('../../',import.meta.url)),html=readFileSync(url)
 console.log('Offline HTML',createHash('sha256').update(html).digest('hex'),'handsBusy',html.includes('handsBusy'))
-mkdirSync('local/renders/deep',{recursive:true})
+mkdirSync('local/renders/toon',{recursive:true})
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   const page=await browser.newPage({viewport:{width:1366,height:800},offline:true}),errors=[]
@@ -23,7 +23,7 @@ try{
   const ready=()=>page.waitForSelector('#load[hidden]',{state:'attached',timeout:70000})
   async function shot(name){
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
-    const png=PNG.sync.read(await page.screenshot({path:`local/renders/deep/commerce-offline-${name}.png`}))
+    const png=PNG.sync.read(await page.screenshot({path:`local/renders/toon/commerce-offline-${name}.png`}))
     const colors=new Set()
     for(let i=0;i<png.data.length;i+=404)colors.add(png.data.readUInt32BE(i))
     assert(colors.size>150,name+' blank');console.log(name,colors.size)

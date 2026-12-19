@@ -7,7 +7,7 @@ import {controller,speeds} from '../../src/physics/movement/motion.js'
 import {Vector3} from 'three'
 import {stepLength} from '../../src/actors/animation/avatar-gait.js'
 
-const out='local/renders/deep'
+const out='local/renders/actors'
 mkdirSync(out,{recursive:true})
 const spec={}
 for(const [id,tune] of Object.entries(speeds)){

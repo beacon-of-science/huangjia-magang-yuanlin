@@ -4,7 +4,7 @@
 
 # 皇家马岗园林 v1.00
 
-[观看实机宣传片 · 34 秒](media/Shunde-Explorer-v1.00.mp4)
+[观看顺德校区实机航拍 · 30 秒](media/Shunde-Explorer-Scenic.mp4)
 
 **Shunde Explorer · 在真实还原的校园里，过一天自己的大学生活**
 

@@ -185,6 +185,8 @@ const catalog={
   admin:['../src/world/map/photos/admin.png','学生处 · 行政楼',student],
   bridge:['../src/world/map/photos/bridge.jpg','校园风光 · 虹桥盛景',scenery+'1029.htm'],
   tower:['../src/world/map/photos/tower.png','学生处 · 凌云塔与虹桥',student],
+  towerRise:['../src/world/map/photos/towerRise.jpg','塔身与栏杆 · BV1Sm41197KE','https://www.bilibili.com/video/BV1Sm41197KE/?t=78','航拍留帧'],
+  towerFront:['../src/world/map/photos/towerFront.jpg','塔下门厅 · BV1Sm41197KE','https://www.bilibili.com/video/BV1Sm41197KE/?t=75','航拍留帧'],
   gate:['../src/world/map/photos/gate.jpg','校园风光 · 北大门',scenery+'1043.htm'],
   screen:['previews/project-11.webp','后勤保障部 · 首期工程相册',projects+'16971.htm','校方图版'],
   wall:['../src/world/buildings/screen-reference.jpg','《顺德新园记》图版','https://portal.smu.edu.cn/nydw/info/1012/1015.htm','校方图版'],
@@ -243,18 +245,18 @@ const groups=[
   ['gate','北门与行政楼',[
     [13,'gate','北大门正面','north','gate','photo','主拱、副门、石边和瓦檐按校方正面照的比例重建。校名匾字形参考校园视频第 218 秒。'],
     [23,'passage','穿过主门洞','north','gate','photo','进校先过珠江大道，再到照壁，两侧留通道。门洞高度和照壁距离为模型估值。'],
-    [14,'screen','照壁正面','screen','screen','plate','照壁中央高、两侧低。校名石面取自工程图版，瓦顶和墙脚花带分别建模。'],
+    [14,'screen','照壁正面','screen','screen','plate','照壁中央高、两侧低。正面校名与石画取自门口实景，瓦檐、石墩和花架分别建模。'],
     [15,'inscription','照壁背面','inscription','wall','plate','石面纹理取自《顺德新园记》图版。原图部分字迹较模糊，照壁与校门的距离依影像估算。'],
     [16,'flag','行政楼升旗广场','flag','flag','photo','旗台位于行政楼前方中轴。游戏里的旗面随风摆动，旗台位置和杆高仍待实测。'],
     [55,'admin-front','行政楼北立面','flag','admin','photo','从升旗广场看行政楼的门廊与窗列。照片提供立面参照，门窗尺寸与台阶数为估值。'],
     [31,'admin','行政楼与广场鸟瞰','flag','master','map','总图可对照行政楼与南方大道中轴的关系。广场铺地、旗台与绿地边缘为近似布置。']
   ]],
   ['lake','景湖与凌云塔',[
-    [18,'lingyun','广场望凌云塔','lingyun','tower','photo','文化广场位于景湖岸边。塔按十层建模，塔身和塔檐比例参考航拍。'],
-    [54,'tower-base','凌云塔石基','across','tower','inferred','校方照片可辨认塔身与湖岸的关系。近处的石基、入口和台阶细节仍待实测。'],
+    [18,'lingyun','广场望凌云塔','lingyun','towerRise','photo','航拍可辨认首层大檐、逐层收窄的廊栏和塔刹。模型各层高度仍待实测。'],
+    [54,'tower-base','凌云塔下层门厅','lingyun','towerFront','photo','方柱浮雕、门匾和门扇取样自航拍。踏步数、柱距和两侧树位按画面估算。'],
     [19,'from-tower','塔下望医务室','across','plan','map','从塔下望向广场另一侧，珠江大道对面是倚水居。广场标点稍偏离塔心和门诊部之间的直线。'],
     [20,'from-clinic','医务室望凌云塔','clinic','map','map','从倚水居前方沿原路回望塔尖。地图可对照两座建筑之间的道路和广场。'],
-    [21,'square','塔、广场与珠江大道','lingyun','plan','map','按校方总图校准后，模型中塔心到广场标点约 38.3 米。铺地、坐凳与广场边界仍为近似设计。'],
+    [21,'square','塔、广场与珠江大道','lingyun','master','map','模型中塔心至广场标点约 45.5 米，塔心至门诊入口直线约 122.2 米。由塔前平台起步，经广场和珠江大道至门诊的步道投影约 115.1 米。'],
     [22,'clinic','倚水居门诊部','clinic','plan','inferred','医务室位于倚水居一楼。模型保留地图轮廓，门廊、楼高与招牌样式仍待现场照片核对。'],
     [26,'bridge','景湖十七孔桥','bridge','bridge','photo','桥孔数依据校方总图的十七孔桥标注。中央桥洞保留划船通道，桥墩与栏杆细部仍待测量。']
   ]],
@@ -271,8 +273,8 @@ const groups=[
     [42,'arena-inside','综合馆主球场','court','arena','inferred','参照图为综合馆外观。室内的桁架、看台、计分牌与球架位置按球场用途推测。']
   ]],
   ['chunfeng','春风园',[
-    [1,'entrance','春风园书院入口','chunfeng','chunfeng','photo','以校方照片中的门洞和门柱宽度对照入口。门廊进深、横匾字形与通道灯具为估计。'],
-    [2,'front','春风园正立面','chunfeng','chunfeng','photo','入口可见红褐色门柱与两侧浅色竖带。窗列与两端立面在原图之外，按宿舍类型补全。'],
+    [1,'entrance','春风园西门','chunfeng','chunfeng','photo','共用园门设在北座和中座之间。横匾、竖牌及窗扇取自实拍，门廊进深和台阶尺寸待实测。'],
+    [2,'front','春风园北座北立面','courtyard','master','map','北座保留通向天井的穿堂。书院西门位于北座与中座之间，窗列和两端立面按类型补全。'],
     [4,'corner','春风园东北转角','chunfeng','colleges','inferred','四书院合照右上为春风园。入口侧面的开窗、转角进深和背面轮廓仍待核实。'],
     [3,'aerial','春风园北座鸟瞰','chunfeng','master','map','校方总图可对照公寓的平面轮廓。北座是游戏中的方位称呼，实际栋号待核。'],
     [34,'chunfeng-court','春风园天井','courtyard','chunfeng','inferred','从入口向内看天井。现有照片只覆盖门廊，内院窗列、走廊与采光为推测。'],
@@ -361,12 +363,24 @@ $('image').onerror=()=>{
 }
 $('retry').onclick=loadImage
 
+function showReference(ref){
+  const [src,label,source,type='校方实拍']=catalog[ref]
+  const img=$('refImage')
+  // The private aerial still is absent from a clean checkout. Keep the attribution with its image.
+  img.onerror=ref==='towerRise'?()=>showReference('tower'):null
+  $('refType').textContent=type
+  $('enlarge').href=src
+  img.alt=type+' · '+label
+  if(img.getAttribute('src')!==src)img.src=src
+  $('source').href=source
+  $('source').textContent=label+' ↗'
+}
+
 function select(shot,group=filter==='all'?'all':shot.group){
   if(group!==filter)changeGroup(group)
   if(active)active.button.setAttribute('aria-pressed','false')
   active=shot
   const {key,camera,title,destination,ref,kind,note,record}=shot
-  const [src,label,source,type='校方实拍']=catalog[ref]
   shot.button.setAttribute('aria-pressed','true')
   $('title').textContent=title
   $('counter').textContent=camera+' / '+shots.length
@@ -374,12 +388,7 @@ function select(shot,group=filter==='all'?'all':shot.group){
   $('image').alt=title+' · 模型渲染'
   $('image').dataset.camera=camera
   loadImage()
-  $('refType').textContent=type
-  $('enlarge').href=src
-  $('refImage').alt=type+' · '+label
-  if($('refImage').getAttribute('src')!==src)$('refImage').src=src
-  $('source').href=source
-  $('source').textContent=label+' ↗'
+  showReference(ref)
   $('evidence').dataset.kind=kind
   $('evidence').textContent=kinds[kind]
   $('detail').textContent=note
