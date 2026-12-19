@@ -1,31 +1,112 @@
-# 皇家马岗园林 / Shunde Explorer
+<div align="center">
 
-**[下载单文件游戏](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html)** · [下载 ZIP](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip) · [操作指南](docs/guides/PLAY.txt) · [更新记录](CHANGELOG.md) · [参与开发](.github/CONTRIBUTING.md)
+# 皇家马岗园林
 
-在南方医科大学顺德校区，过一天自己的大学生活。傍晚去秋实堂找许欣怡排舞，或者骑车到景湖边，从石阶跃入水中，游向虹桥。路上遇到的人和事，会随时间、天气和你的选择变化。
+**Shunde Explorer · 南方医科大学顺德校区自由漫游**
 
-![景湖西阶入水，远处是凌云塔和虹桥。游戏实机截图](media/screenshots/jing-lake.webp)
+在真实还原的校园里，过一天自己的大学生活。
 
-## 开始漫游
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
+<a href="#community"><img alt="QQ 交流群 1140923735" src="https://img.shields.io/badge/QQ%E7%BE%A4-1140923735-12B7F5?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
 
-直接下载 HTML，或先解压 ZIP，再用支持 WebGL 2 的浏览器打开 `Shunde-Explorer.html`。两个入口提供相同的单文件游戏。ZIP 另附操作说明、版本校验值和授权声明。游戏进度保存在当前浏览器中，切换设备、浏览器或本地路径时请先确认存档。
+<img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white">
+<img alt="Three.js" src="https://img.shields.io/badge/Three.js-0.187-000000?logo=threedotjs&logoColor=white">
+<img alt="cannon-es" src="https://img.shields.io/badge/%E7%89%A9%E7%90%86-cannon--es-ff6f00">
+<img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
+<img alt="离线可玩" src="https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF-%E5%8D%95%E6%96%87%E4%BB%B6%E5%8F%AF%E7%8E%A9-3fb950">
 
-## 校园生活
+[操作指南](docs/guides/PLAY.txt) · [玩法与地点](docs/gameplay/README.md) · [更新记录](CHANGELOG.md) · [参与开发](.github/CONTRIBUTING.md)
 
-| 骑车穿过校园 | 秋实堂舞房 |
-| --- | --- |
-| ![校道骑行](media/screenshots/rider.webp) | ![街舞社对舞](media/screenshots/dance.webp) |
-| ![校园航拍](media/screenshots/aerial.png) | ![便利店](media/screenshots/shop.png) |
+<br>
 
-**第一次来游戏里，可以试试这条路线。**
+<img src="media/screenshots/jing-lake.webp" alt="景湖西阶入水，远处是凌云塔和虹桥。游戏实机截图" width="100%">
 
-1. 上午到秋实堂四栋二楼局解实验室，找毕老师抽问。答错的题会留在医学题库里。
-2. 午后去综合馆社团活动室找许欣怡，试着用 600 元办一场活动。到约好的场地跟负责人碰面，再决定是否参加。[查看地点与作息](docs/gameplay/README.md)。
-3. 傍晚在景湖西阶找阿泽划龙舟，或者直接跳水自由游泳。回宿舍前，去如意坊找红阿姨吃碗 12 元的面。游戏里宿舍大门从午夜关到早上六点。
+<sub>景湖西阶入水，远处是凌云塔和虹桥 · 游戏实机截图</sub>
 
-课间留意教学楼外的同学。有人停下招手，几个人凑到一起看手机，再各自去上课。饭点能遇到排队取餐的同学，雨天景湖边有人共撑一把伞。亭子里的读书小组只在部分时段出现。
+</div>
 
-## 操作
+<br>
+
+> 傍晚去秋实堂找许欣怡排舞，或者骑车到景湖边，从石阶跃入水中，游向虹桥。
+> 路上遇到的人和事，会随时间、天气和你的选择变化。
+
+## ✨ 游戏特色
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**🏫 真实校园**
+按校方资料与 OpenStreetMap 考证还原道路、建筑与室内，可从任意方向自由探索。
+
+</td>
+<td width="50%" valign="top">
+
+**🚲 骑行、游泳与航拍**
+单车、多种载具随时切换；从景湖石阶跳水游向虹桥；一键进入航拍俯瞰全校。
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**👥 会生活的同学**
+课间结伴上下课、打招呼、凑在一起看手机；饭点排队取餐，雨天湖边共撑一把伞。
+
+</td>
+<td valign="top">
+
+**📚 课堂、社团与夜宵**
+局解实验室随堂抽问，社团活动与预算挑战，如意坊 12 元的面，午夜后的宿舍门禁。
+
+</td>
+</tr>
+</table>
+
+## 🎮 开始漫游
+
+1. 点击上方 **下载单文件游戏**，或下载 ZIP 后解压。
+2. 用支持 **WebGL 2** 的浏览器（Chrome、Edge 等）打开 `Shunde-Explorer.html`。
+3. 无需安装、无需联网，双击即玩。
+
+> [!TIP]
+> 两个入口是同一份单文件游戏，ZIP 另附操作说明、版本校验值和授权声明。
+> 游戏进度保存在当前浏览器中，切换设备、浏览器或文件路径前请先确认存档。
+
+## 📸 校园生活
+
+<table>
+<tr>
+<td width="50%"><img src="media/screenshots/rider.webp" alt="校道骑行"></td>
+<td width="50%"><img src="media/screenshots/dance.webp" alt="街舞社对舞"></td>
+</tr>
+<tr>
+<td align="center"><sub>骑车穿过校园</sub></td>
+<td align="center"><sub>秋实堂舞房</sub></td>
+</tr>
+<tr>
+<td><img src="media/screenshots/aerial.png" alt="校园航拍"></td>
+<td><img src="media/screenshots/shop.png" alt="便利店"></td>
+</tr>
+<tr>
+<td align="center"><sub>航拍俯瞰校园</sub></td>
+<td align="center"><sub>校园便利店</sub></td>
+</tr>
+</table>
+
+### 🗺️ 第一天推荐路线
+
+| 时段 | 去哪里 | 做什么 |
+| :---: | --- | --- |
+| ☀️ 上午 | 秋实堂四栋二楼局解实验室 | 找毕老师抽问，答错的题会留在医学题库里 |
+| 🌤️ 午后 | 综合馆社团活动室 | 找许欣怡，试着用 600 元办一场活动，再到约好的场地跟负责人碰面 |
+| 🌇 傍晚 | 景湖西阶 | 找阿泽划龙舟，或者直接跳水自由游泳 |
+| 🌙 夜晚 | 如意坊 | 找红阿姨吃碗 12 元的面；宿舍大门午夜关到早上六点 |
+
+想了解更多人物的地点与作息，见[玩法说明](docs/gameplay/README.md)。
+
+## ⌨️ 操作
 
 | 操作 | 键盘与鼠标 |
 | --- | --- |
@@ -36,9 +117,25 @@
 | 交通 | 短按 `B` 切换单车，长按 `B` 选择载具，空格刹车 |
 | 地图与航拍 | `M` 地图，`G` 建筑目录，`H` 进入或退出航拍 |
 
-手机可用摇杆和扇形菜单。右上角菜单可选性别、服装和学院。详见[完整操作指南](docs/guides/PLAY.txt)。
+📱 手机可用摇杆和扇形菜单操作。右上角菜单可选性别、服装和学院。详见[完整操作指南](docs/guides/PLAY.txt)。
 
-## 本地开发
+<a id="community"></a>
+
+## 💬 加入交流群
+
+<div align="center">
+
+<img alt="QQ 交流群 1140923735" src="https://img.shields.io/badge/QQ%20%E4%BA%A4%E6%B5%81%E7%BE%A4-1140923735-12B7F5?style=for-the-badge&logo=tencentqq&logoColor=white">
+
+**QQ 群号：`1140923735`**
+
+反馈 Bug、分享截图、提建议、聊校园回忆，都欢迎进群。
+
+</div>
+
+也可以在 [Issues](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/issues) 提交问题，或阅读[参与开发](.github/CONTRIBUTING.md)贡献代码。
+
+## 🛠️ 本地开发
 
 游戏使用 Three.js 渲染场景，cannon-es 模拟碰撞，Vite 构建离线页。正式模型和贴图已随仓库提供。开发建议使用 Node.js 26 与 npm，浏览器回归需要本机 Chrome。美术制作另用 Blender 和 Python。
 
@@ -46,6 +143,11 @@
 npm ci
 npm run dev
 ```
+
+<details>
+<summary><b>检查、构建与发布</b></summary>
+
+<br>
 
 从[功能索引](docs/architecture/module-index.md)查找代码、资源和对应测试。开发入口是 `index.html`，离线候选页是 `dist/index.html`。修改导入或资源引用后用 `npm run docs:dependencies` 更新[依赖清单](docs/architecture/dependencies.md)，再运行以下检查。
 
@@ -59,6 +161,13 @@ npm run test:offline
 
 `npm run build:offline` 与普通建置等价。确认待发布的源码范围后运行 `npm run release:offline`，该命令重新建置、离线验收并核对压缩包，成功后更新根目录的 HTML 和 ZIP。详见[建置与发布](docs/architecture/release.md)。
 
+</details>
+
+<details>
+<summary><b>目录结构</b></summary>
+
+<br>
+
 | 目录 | 用途 |
 | --- | --- |
 | `src/` | 游戏逻辑、场景、运行模型和贴图 |
@@ -67,12 +176,25 @@ npm run test:offline
 | `tools/`、`tests/` | 生成与发布脚本、自动化测试 |
 | `dist/`、`local/` | 可重建候选页、本地备份与开发输出，不提交 |
 
+</details>
+
 [文档目录](docs/README.md) · [项目结构](docs/architecture/overview.md) · [模型与素材](docs/architecture/asset-pipeline.md) · [更新记录](CHANGELOG.md) · [协作规范](AGENTS.md)
 
-## 素材与声明
+## 📄 素材与声明
+
+<details>
+<summary>展开查看素材来源与授权</summary>
+
+<br>
 
 地图位置和建筑考证见[校园资料](docs/campus/Campus-evidence.md)与[校方来源清单](data/manifests/campus-references.json)。照片、图纸等权利归各自权利人所有，未经确认可再发布的原始材料仅在本地保存。角色局部几何采用 MakeHuman 社区 HM08 的 CC0 数据，详见[角色工程说明](docs/characters/Character-build.md)。第三方运行库授权见离线页和 ZIP 内 `LICENSES.txt`。
 
 人物共用 43 段动画，其中 24 段整合了重定向后的 Mixamo 动作，包括步态、挥手、踩水、倒地与起身。[动画制作与素材范围](docs/characters/Mixamo.md)列有来源及处理流程。原始 FBX 和本地制作缓存不随仓库分发。仓库目前未指定统一开源许可证。
 
-非官方校园游戏。人物、剧情与作息为游戏设定。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。
+</details>
+
+<div align="center">
+
+<sub>非官方校园游戏。人物、剧情与作息为游戏设定。地图数据 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></sub>
+
+</div>
