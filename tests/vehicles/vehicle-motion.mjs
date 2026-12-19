@@ -156,5 +156,15 @@ s.speed=0
 for(let i=360;i<470;i++)boat(s,0,i*dt,0)
 assert(!ripples.visible&&!ripples.count)
 stats.rowing={max,entries,residual:ripples.count}
+const swimmer={boat:false,swim:true,speed:1.45,pos:new T.Vector3(65,waterLevel-1.23,-459)}
+boat(swimmer,0,10,0)
+assert.equal(ripples.count,1)
+for(let i=1;i<=65;i++)boat(swimmer,0,10+i/60,0)
+assert(ripples.count>=3&&ripples.visible)
+const centers=Array.from({length:ripples.count},(_,i)=>ripples.instanceMatrix.array[16*i+12])
+assert(centers.some(x=>x<65)&&centers.some(x=>x>65))
+swimmer.swim=false
+for(let i=66;i<=160;i++)boat(swimmer,0,10+i/60,0)
+assert(!ripples.visible&&!ripples.count)
 writeFileSync(out+'/motion.json',JSON.stringify(stats,null,2))
 console.log(stats.rowing)

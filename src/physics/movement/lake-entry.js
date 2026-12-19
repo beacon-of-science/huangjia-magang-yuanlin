@@ -6,7 +6,7 @@
 import {MathUtils,Ray,Vector3} from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
 import {water,waterLevel,wet,walkable,ground,bridges,hong,nearPath,contains,onPath,segmentDistance,
-  lakeSteps,onLakeSteps,berthedBoats,canRow,footprints,insideBlock,civicObstacle} from '../../world/map/layout.js'
+  lakeSteps,onLakeSteps,lakeChannelZ,berthedBoats,canRow,footprints,insideBlock,civicObstacle} from '../../world/map/layout.js'
 import {railObstacle} from '../../world/water/lake-railings.js'
 
 const {hypot,sin,cos,atan2,abs}=Math
@@ -23,9 +23,7 @@ const basins=lakeSteps.map((stair,index)=>{
     if(ring[(ring.indexOf(a)+1)%ring.length]!==b)cuts.push([a,b])
     else if(a[0]!==stair.x||b[0]!==stair.x)edges.push([a,b])
   }
-  const boats=berthedBoats.filter(b=>b.point[0]*stair.sign>0).sort((a,b)=>a.point[1]-b.point[1])
-  const low=boats[0].point[1]+boats[0].length/2,high=boats[1].point[1]-boats[1].length/2
-  return {ring,outline,edges,cuts,stair,channel:(low+high)/2}
+  return {ring,outline,edges,cuts,stair,channel:lakeChannelZ(stair)}
 })
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)
 const basin=x=>basins[x>0?0:1]

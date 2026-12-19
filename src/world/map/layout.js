@@ -552,6 +552,11 @@ export const berthedBoats=[
   {point:lakeSteps[1].at(lakeSteps[1].length+1.9,8.8),length:13.1,color:0xb23c38},
   {point:lakeSteps[1].at(lakeSteps[1].length+1.9,-7.4),length:15.2,color:0x343e43}
 ]
+// The shore viewpoint and the swimming trajectory face the same gap between hulls.
+export function lakeChannelZ(stair){
+  const [a,b]=berthedBoats.filter(boat=>boat.point[0]*stair.sign>0).sort((a,b)=>a.point[1]-b.point[1])
+  return (a.point[1]+a.length/2+b.point[1]-b.length/2)/2
+}
 export const clinicDoor=entrance(25).point
 export const towerAzimuth=heading(tower,culture)
 const ts=Math.sin(towerAzimuth),tc=Math.cos(towerAzimuth)
@@ -753,8 +758,11 @@ export const scenicPoints=[
   scenic('deyue','得月桥',[231,-344.5],mixPoint(...deyue.points,.5),3.2,'陶然轩 过桥 桥位推定',-.044),
   scenic('guixin','桂馨亭',[guixin[0],yi[1]-5],guixin,7.1,'怡园 陶然轩 桂花亭',-.16),
   scenic('yiyuanWall','怡园月洞门',[yi[0]-14,yi[1]],[yi[0]-25,yi[1]],5.7,'围墙 圆门 竹林',-.13),
-  scenic('westSteps','景湖西阶',lakeSteps[0].at(-1.48,-2),lakeSteps[0].at(3,-2),1.1,'图书馆西侧 亲水平台 景湖台阶 下水石阶 龙舟',.365),
-  scenic('eastSteps','景湖东阶',lakeSteps[1].at(-1.48,-4),lakeSteps[1].at(3,-4),1.1,'图书馆东侧 亲水平台 景湖台阶 下水石阶',.365),
+  ...lakeSteps.map(s=>{
+    const offset=lakeChannelZ(s)-s.z,west=s.sign>0
+    return scenic(west?'westSteps':'eastSteps',west?'景湖西阶':'景湖东阶',s.at(-1.48,offset),s.at(3,offset),1.1,
+      west?'图书馆西侧 亲水平台 景湖台阶 下水石阶 龙舟':'图书馆东侧 亲水平台 景湖台阶 下水石阶',.365)
+  }),
   scenic('dragon','景湖龙舟',[41,-470],dragonMooring,.8,'图书馆 龙船 龙舟 西阶',.165),
   scenic('adminWest','行政楼西侧步道',[71,-363],[71,-394],2.4,'新政楼 行政楼西 环湖步道',.043),
   scenic('adminEast','行政楼东侧步道',[-70,-363],[-70,-394],2.4,'新政楼 行政楼东 环湖步道',.043),

@@ -55,7 +55,7 @@ export function rowingBoat(scene,k){
   wakes.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(wakes)
   const events=Array.from({length:opacity.count},()=>({start:-Infinity,point:new T.Vector3()}))
   const tip=new T.Vector3(),entry=new T.Vector3(),dummy=new T.Object3D(),previous=new T.Vector3()
-  let cursor=0,wasBoarded=false,previousTime=-1
+  let cursor=0,wasBoarded=false,previousTime=-1,swimming=false,nextStroke=0,side=1
   function splash(p,time,weight,angle,side){
     const wave=events[cursor++%events.length]
     wave.point.set(p.x,waterLevel+.012,p.z)
@@ -68,6 +68,20 @@ export function rowingBoat(scene,k){
     const moving=state.boat&&state.speed>.12
     const reset=wasBoarded!==!!state.boat||t<previousTime||t-previousTime>.35||root.position.distanceToSquared(previous)>5
     if(reset)for(const wave of events)wave.start=-Infinity
+    if(state.swim){
+      const {x,z}=state.pos
+      if(!swimming||reset){
+        splash(state.pos,t,1.4,-heading,0)
+        nextStroke=t+.16;side=1
+      }else if(t>=nextStroke){
+        const moving=state.speed>.15,reach=moving?.48:.15
+        entry.set(x+reach*Math.sin(heading)+side*.35*Math.cos(heading),waterLevel,
+          z-reach*Math.cos(heading)+side*.35*Math.sin(heading))
+        splash(entry,t,moving?.92:.38,-heading,side)
+        side=-side;nextStroke=t+(moving?.5/(.46+.22*state.speed):.72)
+      }
+    }
+    swimming=!!state.swim
     for(const oar of oars){
       const {arm,s}=oar
       oarTransform(s,phase,arm.position,arm.rotation)
