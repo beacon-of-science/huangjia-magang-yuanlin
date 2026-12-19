@@ -1,0 +1,41 @@
+#clubGame{position:fixed;inset:0;z-index:7;touch-action:none;user-select:none;color:#fff;font-variant-numeric:tabular-nums;--pad:max(14px,2.5vmin);padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) 0 max(var(--pad),env(safe-area-inset-left));background:linear-gradient(#05252de6,transparent 24%,transparent 63%,#082321ae)}
+#clubGame header,#clubGame .cg-score,#clubGame .cg-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#clubGame header,#clubGame .cg-score{text-shadow:0 1px 5px #072531}
+#clubGame h2{margin:0 0 4px;font-size:20px;color:inherit;line-height:1.2}
+#clubGame .cg-best,#clubGame button,#clubGame button span{display:flex;align-items:center;justify-content:center;gap:6px}
+#clubGame .cg-best{justify-content:start;font-weight:600;font-size:14px}
+#clubGame .cg-aside{display:block;color:#ffe39c;font-size:14px;font-weight:600;line-height:1.35}
+#clubGame header>div{min-width:0}
+#clubGame .cg-exit{flex:none}
+#clubGame svg{width:18px;height:18px}
+#clubGame .cg-score{font-size:15px;font-weight:700;margin-top:8px}
+#clubGame strong,#clubGame .cg-best svg{color:#ffdf83}
+#clubGame strong{font-size:21px}
+#clubGame button{background:#103e40ed;border:1px solid #ffffff7a;border-radius:8px;min-width:0;min-height:44px;padding:0 14px;color:white;box-shadow:0 2px 10px #041c2444;font-weight:bold;touch-action:manipulation}
+#clubGame .cg-deck{position:absolute;bottom:max(var(--pad),env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));max-width:420px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;justify-items:center}
+#clubGame .cg-brief{max-width:100%}
+#clubGame:not([data-mode="play"]) .cg-brief{width:100%;padding:11px 15px;background:#082e32f2;border:1px solid #d6fff047;border-radius:8px;box-shadow:0 3px 14px #06201e38}
+#clubGame .cg-story{font-size:16px;line-height:1.5;text-wrap:pretty}
+#clubGame .cg-story b{color:#ffe099;margin-right:10px}
+#clubGame:not([data-mode="play"]) .cg-cue{border-top:1px solid #c0f0db45;border-radius:0;margin-top:8px;padding:7px 0 0;text-align:left;font-size:14px;color:#b5ebd6;background:none;font-weight:600}
+#clubGame .cg-cue{font-size:17px;line-height:1.35;font-weight:bold;color:white;text-align:center;background:#082e32e8;border-radius:6px;max-width:100%;padding:7px 12px}
+#clubGame .cg-meter{width:96%;height:14px;background:#102d36eb;border:2px solid #fff;border-radius:7px;position:relative}
+#clubGame .cg-meter i,#clubGame .cg-meter b{position:absolute;background:#58dfb5;height:100%;border-radius:3px}
+#clubGame .cg-meter b{width:6px;height:24px;top:50%;translate:-50% -50%;background:#ffd56c;box-shadow:0 0 0 2px #132d34}
+#clubGame .cg-actions{width:100%;justify-content:center}
+#clubGame .cg-actions button{flex:1;flex-direction:column;gap:2px;height:60px;font-size:17px;padding:0 4px;max-width:190px;transition:transform .08s}
+#clubGame .cg-actions button[data-dir="0"]{background:#fbf3d9;color:#113936}
+#clubGame .cg-actions button[data-dir].cg-lit,#clubGame:not([data-mode="play"]) .cg-actions button[data-dir="0"]{color:#153522;background:#ffdb7e;border-color:#ffefc4}
+#clubGame kbd{font:600 12px system-ui;opacity:.8}
+#clubGame button:active{transform:translateY(2px)}
+#clubGame [hidden]{display:none!important}
+@media(hover:hover){#clubGame button:hover{filter:brightness(1.15)}}
+@media(pointer:coarse){#clubGame kbd{display:none}}
+@media(max-height:500px){#clubGame{--pad:9px}#clubGame .cg-deck{width:min(376px,75%);gap:7px}#clubGame .cg-cue{font-size:14px;padding:4px 10px}#clubGame .cg-actions button{height:44px;font-size:15px}#clubGame .cg-score{margin-top:2px;font-size:13px}#clubGame strong,#clubGame h2{font-size:17px}#clubGame .cg-meter{height:9px}#clubGame .cg-meter b{height:17px}}
+@media(max-height:500px) and (min-width:500px){
+  #clubGame:not([data-mode="play"]) .cg-deck{grid-template-columns:minmax(0,1fr) 112px;max-width:660px;width:auto;align-items:center}
+  #clubGame:not([data-mode="play"]) .cg-brief{padding:6px 10px}
+  #clubGame .cg-story{font-size:14px;line-height:1.35}
+  #clubGame:not([data-mode="play"]) .cg-cue{font-size:13px;padding:4px 0 0;margin-top:4px}
+}
+@media(max-width:360px){#clubGame .cg-aside{font-size:12px}#clubGame .cg-story{font-size:15px}#clubGame .cg-score strong{font-size:18px}}

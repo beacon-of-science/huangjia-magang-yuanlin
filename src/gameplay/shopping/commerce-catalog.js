@@ -9,6 +9,7 @@ export const goods=[
   ['biscuits','苏打饼干',5,'snacks','eat',0xb76041],['nori','海苔饭团',6,'quick','eat',0x2c6f57],
   ['noodles','泡面',5,'quick','eat',0xc34732],['cart','车仔面',9,'quick','eat',0xda7026],
   ['fish','鱼蛋',8,'quick','eat',0xa95532],['oden','关东煮',10,'quick','eat',0xb7864b],
+  ['hot-noodles','招牌汤面',12,'quick','eat',0xe8a14b],['chicken-set','炸鸡块套餐',15,'quick','eat',0xc57638],
   ['ice','雪糕',4,'ice','eat',0x88bdab],['umbrella','雨伞',25,'daily','umbrella',0x37668b],
   ['book','笔记本',8,'study','read',0x398376],['pens','文具套装',12,'study','write',0xd79548],
   ['racket','羽毛球拍',68,'sport','hold',0x518385],['ball','篮球',89,'sport','hold',0xd96a27],

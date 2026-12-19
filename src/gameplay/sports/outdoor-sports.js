@@ -56,7 +56,7 @@ function paddler(group,person,side,seat,paddle){
   }
 }
 
-function dragonCourse(scene,hero,camera){
+export function dragonCourse(scene,hero,camera){
   const boat=new T.Group(),k=kit(boat)
   boat.name='DragonRace';scene.add(boat)
   dragonBoat(k,0,0,0,0);k.finish();boat.rotation.y=Math.PI/2

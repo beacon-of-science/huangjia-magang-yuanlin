@@ -11,6 +11,7 @@ export const stops={
   library:outside('图书馆前廊',6.3,-493.8),
   court:outside('室外篮球场',456.8,-245,Math.PI,[463.2,-245]),
   arena:room('综合馆 · 主球场',7,'主球场',4.9,13.2),
+  badminton:room('综合馆 · 羽毛球室',7,'羽毛球室',-4.22,6.5),
   chunhua:outside('春华堂一栋楼前',59.25,-249.2,Math.PI,[65.1,-249.2]),
   lecture:room('春华堂一栋 · 1201 教室',2,'1201 教室',3.2,-8.55),
   office:room('春华堂二栋 · 教师休息室',5,'教师休息室',1.15,3.26),
@@ -25,6 +26,7 @@ export const stops={
   studio:room('秋实堂一栋 · 一楼舞房',3,'一楼舞房',2.56,2.74),
   club:room('综合馆 · 社团活动室',7,'社团活动室',2.17,2.5),
   lab:room('秋实堂四栋 · 局解实验室',20,'2F 局解实验室',.25,5.65),
+  anatomyClass:room('秋实堂四栋 · 二楼解剖实验室',20,'2F 局解实验室',-.32,2.1,2.59),
   east:outside('秋实堂四栋楼前',-247.85,-256.8,-1.54),
   physics:room('秋实堂二栋 · 物理实验室',4,'1F 物理实验室',.68,-6.48),
   ruyi:outside('如意坊南门',446.8,-434.92,0),
@@ -58,7 +60,7 @@ export const profiles=[
     lines:['我以前一紧张就砸篮板。现在先拍两下球，等自己静下来再投。','三对三还缺个人。你想打后卫还是往篮下跑？','综合馆里听得到球鞋和地板摩擦的声音，特别带劲。']},
   {id:'zhou-yuan',name:'周予安',role:'同级同学',trait:'慢热，随身带着课本',speed:1.21,height:1.76,tint:0xe8dfcf,
     appearance:look(3,false,1,1,1,0x263a5e,0xe3b591,20,.99,'watch'),
-    day:[[7.2,'chunhua','notes','lecture','notes'],[8.25,'lecture','read'],[11.7,'chunhua','notes'],[13,'library','read','borrowing','read'],[14,'chunhua','notes'],[18,'borrowing','notes'],[20.5]],
+    day:[[7.2,'chunhua','notes','lecture','notes'],[8.25,'lecture','read'],[11.7,'chunhua','notes'],[13,'library','read','borrowing','read'],[14,'chunhua','notes'],[16,'club','notes'],[18,'borrowing','notes'],[20.5]],
     hello:'咱们好像上过同一节课？我叫周予安，常坐倒数第三排。',rain:'还好带了书套，教材没淋湿。',
     lines:['夹在这页的是上次的课堂小测。我把错的题换了个问法，你要试试吗？','春华堂一栋的讨论室挺好找的，咱们可以去那里对笔记。','这本书比看上去沉多了。我最近都把习题册留在宿舍。']},
   {id:'su-qing',name:'苏晴',role:'护理学生',trait:'温和，善于倾听',speed:1.12,height:1.63,tint:0x87bdbb,
@@ -68,7 +70,7 @@ export const profiles=[
     lines:['今天两个人搭档练沟通，我才发现留几秒空白，对方才有机会把话讲完。','秋实堂三栋的教室我终于认全了。第一周我还走错过楼。','这几天有什么开心的小事吗？我很乐意听。']},
   {id:'liang-jiawen',name:'梁嘉文',role:'摄影爱好者',trait:'耐心，爱拍夕阳',speed:1.26,height:1.73,tint:0x53736a,
     appearance:look(5,false,5,2,0,0x574843,0xdba882,22,1.02,'glasses'),
-    day:[[6,'bridge','camera','library','camera'],[9,'square','camera','borrowing','camera'],[13,'library','camera'],[16,'bridge','camera','library','camera'],[19.5]],
+    day:[[6,'bridge','camera','library','camera'],[9,'square','camera','borrowing','camera'],[13,'library','camera'],[16,'bridge','camera','library','camera'],[18.5,'badminton','stretch'],[21.5]],
     hello:'我是梁嘉文。等夕阳挪到塔尖那儿，我就按快门。',rain:'雨后的倒影很亮，镜头得先擦一擦。',
     lines:['从得月桥上往塔那边看，水面刚好能收进画面下半截。','我喜欢先想好要留下谁，再看背景留多少。','今天最满意的是一张没对准焦的照片，跑过去的人笑得特别开心。']},
   {id:'he-yutong',name:'何雨桐',role:'爱猫学生',trait:'有耐心，熟悉校园猫咪',speed:1.07,height:1.62,tint:0xdeafa1,
@@ -125,8 +127,22 @@ export const profiles=[
     appearance:look(16,false,8,0,0,null,0xc88e68,32,1.09,'cap','watch'),
     day:[[6.5,'cycles','repair'],[9,'parking','repair'],[12.5],[14,'parking','repair'],[17.5,'cycles','repair'],[20]],
     hello:'我是阿杰。自行车骑着不顺？说说看，是哪儿在响？',rain:'雨天地滑，提前一点减速，别猛捏车闸。',
-    lines:['上车前捏捏两边刹车，再看看轮胎有没有瘪。','单车适合在树荫下慢慢骑。赶时间骑小电驴，也别忘了头盔。','我喜欢看人试完车回头笑一下，就知道问题找对了。']}
+    lines:['上车前捏捏两边刹车，再看看轮胎有没有瘪。','单车适合在树荫下慢慢骑。赶时间骑小电驴，也别忘了头盔。','我喜欢看人试完车回头笑一下，就知道问题找对了。']},
+  {id:'prof-bi',name:'毕老师',role:'解剖学教师',trait:'爱用粉笔在掌心画图',speed:1.16,height:1.73,tint:0xf4f5ee,
+    appearance:look(18,false,6,5,1,null,0xe5b391,49,1.04,'glasses','badge','watch'),
+    day:[[0,'anatomyClass','teach']],
+    hello:'我是毕老师。先别翻书，伸出自己的右手，掌心朝前。你摸到桡骨了吗？',rain:'雨衣挂在门边，来这边看模型。',
+    lines:['图上画的左右，要站在模型的角度看。先找心尖，再找左心室。','你们老说“生理生化，必有一挂”。今天先把最怕的那道题讲给我听。','局解课有一条规矩，先认方向，再认结构。下课后也别忘了向大体老师致敬。']}
 ]
+
+const sayings={
+  'lin-zhixia':'生理生化必有一挂？我和室友约好了，一人讲生理，一人讲生化。谁也别挂。',
+  'zhou-yuan':'病理病生九死一生。病理看“变成了什么样”，病生追问“为什么会这样”。',
+  'chen-yuhang':'今天背臂丛，明天打篮球。每次投篮都在想，是谁在支配我的三头肌？',
+  'su-qing':'室友问我有没有对象。我说有，明天早八，研究对象是心动周期。',
+  'lu-jingming':'一到期末，图书馆里最常听到的不是翻书声，是“这也要背？”'
+}
+for(const person of profiles)if(sayings[person.id])person.lines.unshift(sayings[person.id])
 
 export function routine(profile,hour,raining){
   const slot=profile.day.findLast(entry=>entry[0]<=hour)

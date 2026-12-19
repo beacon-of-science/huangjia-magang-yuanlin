@@ -4,10 +4,11 @@ import {bank,market,seven} from '../../src/gameplay/shopping/commerce-catalog.js
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
-const times=[10,17,15,9,17,18,17,19,9,12,9,9,10,12,11,10]
+const times=[10,17,15,9,17,18,17,19,9,12,9,9,10,12,11,10,10]
 const results={people:[],rooms:[]}
-assert.equal(profiles.length,16)
-for(const key of ['id','name','speed'])assert.equal(new Set(profiles.map(p=>p[key])).size,16)
+assert.equal(profiles.length,17)
+assert.equal(profiles.at(-1).id,'prof-bi')
+for(const key of ['id','name','speed'])assert.equal(new Set(profiles.map(p=>p[key])).size,17)
 for(const p of profiles){
   assert(Number.isInteger(p.appearance.hair)&&p.appearance.hair>=0&&p.appearance.hair<6)
   assert(p.lines.length>=3)
@@ -156,5 +157,5 @@ await run(async({page,ready,tick,shot})=>{
   await page.tap('#ph-shutter');await page.waitForSelector('#ph-review img');await shot('mobile-review')
   assert.equal(await get('liang-jiawen','photo'),1)
   writeFileSync(`${output}/checks.json`,JSON.stringify(results,null,2))
-  console.log('16 resident visits, weather, patrol, host detail, shop actions, mobile portrait passed')
+  console.log('17 resident visits, weather, patrol, host detail, shop actions, mobile portrait passed')
 })

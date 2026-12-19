@@ -33,7 +33,13 @@ export async function check(capture){
         const solid=(c,x,z,w,d,h)=>{k.box(c,x,h/2,z,w,h,d);k.wall(x,z,w,d,h)}
         const windowPane=(x,y,z,w,h,a)=>k.box(0xb8e2f1,x,y,z,w,h,.03,[0,a,0])
         const plant=(x,z)=>k.cyl(0x45965e,x,.6,z,.28,1.2)
-        const ok=teachingInterior(k,{room,width,depth,ceiling,solid,windowPane,plant,doors})
+        const locations=[]
+        const ok=teachingInterior(k,{room,width,depth,ceiling,solid,windowPane,plant,doors,locations})
+        if(kind==='anatomy'||kind==='lab'){
+          const stools=locations.filter(p=>p.kind==='seat'&&p.label==='实验凳')
+          if(new Set(stools.map(p=>p.x+','+p.z)).size!==(kind==='anatomy'?36:48))throw Error('Stool registration '+room)
+          if(!stools.every(p=>p.y===.584&&(p.yaw===0||p.yaw===Math.PI)))throw Error('Stool pose '+room)
+        }
         if(ok!==true||doors.length)throw Error('Routing '+room)
         const world=k.finish(),bounds=new T.Box3().setFromObject(scene,true)
         if(!new T.Box3(new T.Vector3(-width,-.001,-depth),new T.Vector3(width,ceiling,depth)).containsBox(bounds))throw Error('Bounds '+room)

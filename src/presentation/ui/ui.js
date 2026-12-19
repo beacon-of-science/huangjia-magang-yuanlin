@@ -5,6 +5,10 @@ import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,C
 import { places,fieldViews,fieldView,danceRoom,teachingFloor } from '../../world/map/places.js'
 import {Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit} from 'lucide'
 import {openClassroom} from '../../gameplay/study/classroom.js'
+import {medicalNotebook} from '../../gameplay/study/medical-cards.js'
+import {studentLife} from '../../gameplay/social/student-union.js'
+import {clubActivities} from '../../gameplay/sports/club-games.js'
+import './campus-life.css'
 import {outfits} from '../../gameplay/dormitory/dorm.js'
 import {editAppearance} from '../../actors/wardrobe/character-editor.js'
 import {cuts as styles,layerNames,lowerNames} from '../../actors/wardrobe/character-look.js'
@@ -51,13 +55,43 @@ export function interfaceFor(trees,state,api){
     dialog.scrollTop=0
   }
   dialog.addEventListener('close',()=>{if(dialog.open)return;clearMap?.();clearMap=null;state.paused=false;focused='';modal.replaceChildren();api.clear()})
+  const notebook=medicalNotebook({panel,cmd,memory:state.memory,close,visit:()=>api.enter(sites[20],'2F 局解实验室',2)})
+  const life=studentLife({state,panel,cmd,close,back:activities,go:api.openStop})
+  function invite(activity,accept){
+    const {kind,title,npcName,invite}=activity,plays=state.memory.get(kind+'Plays')
+    panel('invitation','MessageCircle',npcName,`<p class="speech">${plays?'上次的成绩我还记着呢。':''}${invite}</p><div class="foot">${cmd('decline','X','下次再约')}${cmd('accept','Check',title,true)}</div>`)
+    $('#decline').onclick=close
+    $('#accept').onclick=()=>{close();accept()}
+  }
+  function lesson(){
+    if(state.memory.get('med:anatomy-pass'))notebook.open(journal)
+    else notebook.quiz('anatomy',()=>notebook.open(journal))
+  }
+  let wind,windTimer
+  function hideWind(){if(wind){clearTimeout(windTimer);wind.remove();wind=null}}
+  function towerWind(){
+    hideWind();wind=document.createElement('div');wind.id='towerWind';wind.setAttribute('role','status')
+    wind.textContent='老师，凌云塔的风好大！';document.querySelector('#game').append(wind)
+    state.memory.set('tower-wind');windTimer=setTimeout(hideWind,5300)
+  }
+  let noteTimer
+  function clearNotice(){clearTimeout(noteTimer);$('#campusNotice')?.remove()}
+  function notice(text){
+    clearNotice()
+    const el=document.createElement('div');el.id='campusNotice';el.setAttribute('role','status');el.textContent=text
+    document.body.append(el);noteTimer=setTimeout(()=>el.remove(),3600)
+  }
+  function swans(){
+    panel('swans','Camera','景湖 · 黑天鹅',`<p class="speech">一只把头埋进翅膀里，另一只绕了个小圈，又游回它身边。水面上，两条涟漪慢慢合在一起。</p><div class="foot">${cmd('swan-end','Check','静静看看')}${cmd('swan-shot','Camera','给它们拍照',true)}</div>`)
+    $('#swan-end').onclick=close;$('#swan-shot').onclick=()=>{close();api.photo()}
+  }
   function closed(){
     panel('closed','Moon','图书馆已闭馆',`<p class="speech">今晚的自习结束了，明早八点见。</p><div class="foot">${cmd('ok','Check','知道了',true)}</div>`)
     $('#ok').onclick=close
   }
   function guard(){
     const h=state.hour,late=h<6,night=late||h>=19
-    const words=!state.curfew?'图书馆和宿舍全天都能去。晚上走湖边，小心台阶。':late?'宿舍已经过了门禁时间，天亮后六点开门。':h>=22?'图书馆刚闭馆，十二点前记得回宿舍。':night?'晚上湖边的石阶有点滑，走大路吧。':'同学，图书馆晚上十点闭馆，宿舍午夜门禁。'
+    const words=late?'宿舍大门已经锁了，早上六点开门。夜归窗那边还亮着灯。':state.curfew&&h>=22?'图书馆刚闭馆，十二点前记得回宿舍。':night?'晚上走湖边小心台阶。别忘了，宿舍十二点锁门。':'同学，宿舍午夜门禁，早上六点开门。'
     const collision=state.memory.get('incident')
     panel('guard','MessageCircle',night?'夜间值勤':'校园保安',`<p class="speech">${collision?'刚才有同学在路口摔倒了，过来登记一下。':words}</p><div class="foot">${cmd('bye','Check','知道了')}${collision?cmd('incident','NotebookPen','处理碰撞',true):cmd('ask','MapPin','问路')}</div>`)
     $('#bye').onclick=close
@@ -119,6 +153,14 @@ export function interfaceFor(trees,state,api){
     function entry(key,title,text){if(m.has(key))entries.push([title,text])}
     entry('card','一张画着篮球的饭卡',m.get('returned')?'阿岑拿回了饭卡，说要请我去如意坊吃饭。':'图书馆的书里夹着阿岑的饭卡。背面有综合馆主球场的预约单。')
     entry('model','秋实堂的模型','面对心脏模型，图的左边是身体的右边。')
+    entry('med:anatomy-pass','毕老师的粉笔','我第一次不用看书就讲清了血液在心脏里怎么走。毕老师说，下次我来当小老师。')
+    entry('tower-wind','凌云塔上的一句话','“老师，凌云塔的风好大！”风把后半句一路吹到景湖。')
+    entry('feed:lamb','湿地的新朋友','小羊低头嚼着牧草，吃完又凑过来闻了闻我的手。')
+    entry('feed:calf','草地上的小黄牛','那头小黄牛抬起头来，嘴边还挂着一根草。')
+    entry('pavilion:awkward','牡丹亭的沉默','我在长椅边坐下，两个人互看了一眼，一句话也没说就走了。')
+    entry('swans:pair','景湖来信','两只黑天鹅一起游过西阶，留下一对交叠的水纹。')
+    entry('union:events','学生会的第一张策划表',`已经主办 ${m.get('union:events')} 场活动，最高到场 ${m.get('union:best')} 人。`)
+    for(const a of clubActivities)entry(a.kind+'Plays',a.title,`参加 ${m.get(a.kind+'Plays')} 场，胜出 ${m.get(a.kind+'Wins')||0} 场，最高 ${m.get(a.kind+'Best')} 分。`)
     entry('exam','4102 的铃声',`这次期末考拿到了 ${m.get('exam')*25} 分。`)
     entry('teaching','山里的回信','小朋友画了一辆校巴，把肺静脉当作回程的路。')
     entry('dragon','景湖的鼓点',`被临时拉去补位，和大家划齐了 ${m.get('dragon')} 拍。`)
@@ -140,6 +182,8 @@ export function interfaceFor(trees,state,api){
     $('#mySchool').onclick=college;$('#bulletin').onclick=bulletin
     $('#album').onclick=()=>openAlbum({panel,cmd,close,back:journal})
     $('#playNow').onclick=activities
+    $('#playNow').insertAdjacentHTML('afterend',cmd('journal-med','BookOpen','医学题库'));decorate()
+    $('#journal-med').onclick=()=>notebook.open(journal)
     const key='smu:diary:1'
     let pages=[]
     try{pages=JSON.parse(localStorage.getItem(key)||'[]').filter(p=>typeof p?.text==='string'&&typeof p.title==='string')}catch{}
@@ -170,14 +214,13 @@ export function interfaceFor(trees,state,api){
     }
   }
   function activities(){
-    const choices=[['dragon','景湖龙舟','Ship'],['race','田径场短跑','Footprints'],['basket','自由投篮','Flag'],['cup','院际五球赛','Flag'],['badminton','羽毛球练习','Flag'],['gym','健身房','PersonStanding'],['exercise','户外健身','PersonStanding'],['dance','舞房合练','PersonStanding'],['comic','四格漫画','NotebookPen'],['exam','心脏知识问答','Heart'],['service','支教试讲','BookOpen'],['piano','自由弹琴','Volume2']]
+    const choices=[['basket','自由投篮','Flag'],['badminton','羽毛球练习','Flag'],['gym','健身房','PersonStanding'],['exercise','户外健身','PersonStanding'],['exam','心脏知识问答','Heart'],['piano','自由弹琴','Volume2']]
     panel('activities','Play','自由活动',`<div class="grid">${choices.map(([id,label,icon])=>cmd('free-'+id,icon,label)).join('')}</div>`,journal)
-    $('.grid').insertAdjacentHTML('beforeend',cmd('free-swim','Ship','景湖游泳'));decorate()
-    $('#free-swim').onclick=()=>{close();if(state.boat||state.swim)api.travel(places[4]);api.sail(true)}
+    $('#modal .grid').insertAdjacentHTML('beforeend',cmd('free-med','GraduationCap','医学题库')+cmd('stroll','MapPin','校园奇遇'));decorate()
+    $('#free-med').onclick=()=>notebook.open(activities)
+    $('#stroll').onclick=life.stroll
     for(const [id] of choices)$('#free-'+id).onclick=()=>{
-      if(id==='comic')return story.comic()
       if(id==='exam')return story.exam()
-      if(id==='service')return story.volunteer()
       if(id==='piano')return interactAt({kind:'piano'})
       close();api.freePlay(id)
     }
@@ -185,6 +228,7 @@ export function interfaceFor(trees,state,api){
   function bulletin(){
     const m=state.memory
     const news=[['春华堂四栋 · 4102','日间期末考。自习过或看过局解模型的同学可以来试卷。'],['图书馆 · 四楼赠书专区','支教队白天备课，欢迎有学习经历的同学试讲。'],['景湖西阶','天晴或多云时龙舟队在水上训练，偶尔会临时抓人补位。'],['综合馆','傍晚有院际五球赛，先去健身房热身或完整练投一轮。动漫社在社团活动室赶稿。'],['秋实堂一栋 · 一楼舞房','街舞队每天傍晚五点排练到夜里十一点。'],['田径场','白天来跑道热身，场边有短跑报名。下雨停赛。'],['校猫志愿者','熟悉的猫愿意靠近后，可以协助志愿者接送和回访。'],['北门','傍晚学生队在路口值勤。']]
+    news.unshift(['综合馆 · 本周值班','许欣怡中午十二点到三点在社团活动室收策划表，之后回秋实堂一栋舞房。周予安四点到六点在活动室。'],['一张手写便签','陈宇航下午两点在主球场练罚球。梁嘉文傍晚六点半到羽毛球室。黄子轩晴天下午三点在田径场西门等人。'])
     if(m.get('card')&&!m.get('returned'))news.unshift(['随身物品 · 饭卡','阿岑的球场预约单上写着综合馆主球场。'])
     panel('bulletin','NotebookPen','校园布告栏',news.map(([title,body])=>`<section class="news"><b>${title}</b><p>${body}</p></section>`).join(''),journal)
   }
@@ -205,6 +249,8 @@ export function interfaceFor(trees,state,api){
   function pause(){
     panel('pause','Pause','漫游暂停',cmd('resume','Play','继续漫游',true)+cmd('atlasBtn','Map','校园地图')+cmd('home','RotateCcw','返回北门')+(document.fullscreenEnabled?cmd('full',document.fullscreenElement?'Shrink':'Expand',document.fullscreenElement?'退出全屏':'全屏'):''))
     appearanceButton($('#resume'),'afterend',pause)
+    $('#resume').insertAdjacentHTML('afterend',cmd('med-deck','GraduationCap','医学题库'));decorate()
+    $('#med-deck').onclick=()=>notebook.open(pause)
     $('#resume').onclick=close;$('#home').onclick=()=>{api.travel();close()};$('#atlasBtn').onclick=campus
     if($('#full'))$('#full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();close()}
   }
@@ -239,7 +285,7 @@ export function interfaceFor(trees,state,api){
   function rooms(site,floor,selected=0){
     const dorm=site.type==='dorm',names=roomNames(site,floor)
     const levels=dorm?`<div class="row floors">${Array.from({length:site.block.levels},(_,n)=>cmd('floor'+(n+1),'',`${n+1} 楼`,n+1===floor)).join('')}</div>`:''
-    panel('directory','Building2',site.name,`<p class="note">${dorm&&state.curfew?'宿舍门禁　00:00 至 06:00':''}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
+    panel('directory','Building2',site.name,`<p class="note">${dorm?'宿舍门禁　00:00 至 06:00':''}</p>${levels}<div class="grid">${names.map((name,i)=>cmd('room'+i,'DoorOpen',name)).join('')}</div><div class="foot">${cmd('front','MapPin','楼前')}${cmd('lobby','Building2','进入大堂',true)}</div>`,buildings)
     names.forEach((room,i)=>$('#room'+i).onclick=()=>{if(api.enter(site,room,floor)!==false)close()})
     if(api.rooftops.has(site.id)){
       $('#front').insertAdjacentHTML('beforebegin',cmd('rooftop','Sun','天台观景'));decorate()
@@ -302,7 +348,9 @@ export function interfaceFor(trees,state,api){
   function auntie(){
     const greeting=isRaining(state)?'外面下雨了，先在店里歇会儿吧。':state.hour<10?'早呀！第一节课前，记得吃点热乎的。':state.hour>=18?'这么晚还去自习啊？记得早点回去休息。':'从春霖园过来的吧？饭团刚热好，豆浆也还有。'
     panel('talk','MessageCircle','红阿姨',`<p class="speech" id="reply"></p><div class="grid">${cmd('breakfast','Sun','来份饭团和豆浆')}${cmd('askTree','MapPin','许愿树在哪儿？')}${cmd('askStudy','BookOpen','去图书馆自习')}${cmd('bye','Check','谢谢阿姨')}</div>`)
-    dialog.className='compact';$('#reply').textContent=greeting
+    dialog.className='compact';$('#reply').textContent=greeting+' 关东煮刚好入味，十二块的汤面和炸鸡块套餐也有。'
+    $('#breakfast').insertAdjacentHTML('beforebegin',cmd('seven-hot','Heart','热食 · 点单',true));decorate()
+    $('#seven-hot').onclick=()=>commerce.use(state.inside.locations.find(p=>p.kind==='commerce'&&p.section==='quick'))
     $('#breakfast').onclick=()=>{
       $('#reply').textContent='拿好啦，小心烫。别光顾着赶路，慢慢吃。'
       $('#breakfast').textContent='已拿到早餐';$('#breakfast').disabled=true;audio.chime(712)
@@ -472,7 +520,7 @@ export function interfaceFor(trees,state,api){
         if(key==='quality')api.resize()
         if(key==='sound')soundLabel()
       }})
-      $('#env-quiet').parentElement.insertAdjacentHTML('afterend','<label class="envSwitch">启用宿舍门禁和图书馆闭馆<input type="checkbox" id="curfew" role="switch"></label>')
+      $('#env-quiet').parentElement.insertAdjacentHTML('afterend','<label class="envSwitch">图书馆夜间闭馆<input type="checkbox" id="curfew" role="switch"></label>')
       $('#curfew').checked=!!state.curfew;$('#curfew').onchange=e=>state.curfew=e.target.checked
     },
     map:campus,journal,pause,snap:api.photo,jump:api.jump,pose:api.pose,
@@ -526,5 +574,5 @@ export function interfaceFor(trees,state,api){
     document.body.classList.toggle('onDeck',!!state.deck)
     audio.step(t,speed,state.mode!=='walk')
   }
-  return {shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
+  return {notice,clearNotice,swans,life,invite,lesson,towerWind,hideWind,shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
 }

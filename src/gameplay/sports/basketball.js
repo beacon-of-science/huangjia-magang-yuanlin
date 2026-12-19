@@ -9,7 +9,7 @@ const {clamp,smoothstep,lerp}=T.MathUtils
 const targets=[.64,.53,.72,.58,.68],release=.5,radius=.12,floor=.024,gravity=9.81
 const recordKey='smu.freeThrows.best5'
 
-function basketball(){
+export function basketball(){
   // Draw the channels in sphere coordinates so they meet at the UV seam.
   const map=paint(512,256,(ctx,w,h)=>{
     const image=ctx.createImageData(w,h),pixels=image.data
@@ -30,7 +30,7 @@ function basketball(){
   return ball
 }
 
-function shootingPose(hero){
+export function shootingPose(hero){
   const {root}=hero,get=name=>root.getObjectByName(name)
   const torso=get('Torso'),head=get('Head'),inverse=new T.Quaternion(),basis=new T.Matrix4()
   const x=new T.Vector3(),y=new T.Vector3(),pole=new T.Vector3(),grip=new T.Vector3(),center=new T.Vector3()
@@ -74,7 +74,7 @@ function shootingPose(hero){
   }
 }
 
-function flight(scene,ball,chime){
+export function flight(scene,ball,chime){
   // sports.js rotates the 28 m court onto X. Use the actual positive-end basket.
   const basket=scene.children.find(o=>o.name==='Athletics_Hoop'&&o.position.x>0)
   const rim=basket.position,{radius:ring,tube}=basket.geometry.parameters

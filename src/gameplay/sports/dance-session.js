@@ -43,7 +43,7 @@ const phrase=[
   [.54,-.35,1.31,.33,-.28,1.42,0]
 ]
 
-function dancer(student,side){
+export function dancer(student,side){
   const {root}=student,at=name=>root.getObjectByName(name)
   const frame=at('RiderFrame'),body=at('Torso'),head=at('Head')
   const limbs=[-1,1].map(s=>{

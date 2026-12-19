@@ -25,7 +25,7 @@ function resident(profile,i){
 }
 
 // One persistent object per identity, even while a room is being disposed.
-export function namedCampus({scene,world,state,hero,camera,lens,clear}){
+export function namedCampus({scene,world,state,hero,camera,lens,clear,onLesson,invitations}){
   const people=profiles.map(resident),indoor=new Group(),probe=new Capsule(new Vector3(),new Vector3(),.32)
   const target=new Vector3(),candidate=new Vector3(),viewRay=new Ray()
   const {pos}=state
@@ -95,7 +95,7 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
     }
   }
 
-  const ui=social({state,camera,lens,hero,clear,stopFollowing,follow,photo,getCompanion:()=>companion?.person})
+  const ui=social({state,camera,lens,hero,clear,stopFollowing,follow,photo,onLesson,invitations,getCompanion:()=>companion?.person})
   function stopFollowing(){
     if(!companion)return
     companion.person.returning=true;companion=null;clock=null;ui.companion(null)
@@ -247,6 +247,12 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
         !state.inside&&weather&&p!==portrait?.person)
     }
   }
+  function atPost(p){
+    if(!people.includes(p)||!p.placed||!p.root.visible||p.down||p.returning||p===companion?.person||p===portrait?.person)return false
+    if(!walking(state)||!free(state)||state.air||lens.active||p.indoorRoom!==state.inside||!matches(p.stop,state.inside))return false
+    const at=p.root.position
+    return routine(p.profile,state.hour,state.raining)?.stop===p.stop&&Math.abs(at.y-pos.y)<=.7&&at.distanceToSquared(pos)<=7.56&&lineClear(at,pos)
+  }
   function offer(add){
     if(!free(state)||!walking(state)||lens.active||state.air)return
     for(const p of people){
@@ -256,5 +262,5 @@ export function namedCampus({scene,world,state,hero,camera,lens,clear}){
       if(lineClear(at,pos))add(p.seated?p.home:at,2.75,`和${p.profile.name}交谈`,()=>ui.open(p))
     }
   }
-  return {people,offer,update,get companion(){return companion?.person??null}}
+  return {people,offer,update,atPost,get companion(){return companion?.person??null}}
 }

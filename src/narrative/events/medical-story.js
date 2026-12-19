@@ -109,7 +109,7 @@ export function encounters({state,panel,cmd,close,start}){
     if(stage===3)choices.push(['visit','翻看回访记录',()=>reply('志愿者','已经绝育，恢复良好。这次它一出箱就去找上回晒太阳的地方了。')])
     show(cat.name+' · '+cat.place,say('志愿者',stage===3?'它还认得你。':stage===2?'外出箱带走了，地上只留下一串爪印。':'我们在做校园猫绝育回访，它肯让你靠近了，愿意来搭把手吗？'),choices,'Heart')
   }
-  function open(id){
+  function open(id,invitations=[]){
     if(id==='model')return model()
     if(id==='captain')return captain()
     if(id==='card')return show('自习室 · 书页里的饭卡',say('你',get('captain')?'背面画了个篮球，这就是阿岑找的那张！':'卡上写着阿岑，背面贴了一张综合馆主球场的预约单。'),[['take','收好，遇到失主时归还',()=>{set('card');state.inside.card.visible=false;close()}],['leave','先放在这里',close]])
@@ -120,11 +120,11 @@ export function encounters({state,panel,cmd,close,start}){
     if(id==='patrol')return show('学生队 · 校道值勤',say('值勤同学','刚才你撞到同学了。过路口得慢下来，先一起把散落的书收好吧。'),[['help','停车道歉，帮忙捡书',()=>{set('incident',false);set('helped');reply('同学','谢谢，实验记录一张没少。下次可别这么赶了。')}]])
     if(id==='student')return show('学生队 · 路口轮值',say('队员',get('duty')?'又来换班啦，今天你来带新人？':'天快黑了，自行车和行人挤在一起。你来帮我看一下路口？'),[['duty','先让行人通过',()=>{set('duty');reply('队员','最后一拨同学也过街了。臂章先给你留着，明天见。')}]])
     const [title,name,text,action]={
-      dragon:['景湖 · 差一名桨手','鼓手',m.has('dragon')?`上次合拍 ${get('dragon')} 次。老位置，桨给你留着呢！`:'穿白衣服的同学！对，就是你！我们队友去考试了，你被临时征用了。救生衣都给你拿好了。','接过桨，上龙舟'],
+      dragon:['景湖 · 差一名桨手','鼓手阿泽',m.has('dragon')?`上次合拍 ${get('dragon')} 次。老位置，桨给你留着呢！`:'穿白衣服的同学！对，就是你！我们队友去考试了，你被临时征用了。救生衣都给你拿好了。','接过桨，上龙舟'],
       dance:['秋实堂 · 街舞队','阿乔',m.has('dance')?`上回你踩中了 ${get('dance')} 拍。今天站我旁边，一起跳！`:'刚好缺一个人排双人镜面。第一遍跟我踩拍子，第二遍你来带，怎么样？','加入合练'],
       race:['田径场 · 院际短跑','发令员',`跑得挺快啊！${m.school||'南医'}的名额还空着，要上场跑六十米吗？`,'站上起跑线']
     }[id]
-    show(title,say(name,text),[['join',action,()=>play(id)],['leave','下次再来',close]])
+    show(title,say(name,text),[['join',action,()=>play(id)],...invitations,['leave','下次再来',close]])
   }
   return {open,cat,eligible,exam,volunteer}
 }

@@ -8,6 +8,7 @@
     "build:offline": "vite build",
     "release:offline": "node tools/build/release-offline.mjs",
     "test:offline": "node tests/integration/offline-explorer.mjs",
+    "test:semester": "node tests/physics/lake-entry.mjs && node tests/integration/jing-lake.mjs && node tests/gameplay/club-games.mjs && node tests/integration/semester.mjs",
     "check:repo": "node tools/validation/check-repo.mjs",
     "check:modules": "node tools/validation/check-repo.mjs",
     "docs:dependencies": "node tools/validation/check-repo.mjs --write-dependencies",

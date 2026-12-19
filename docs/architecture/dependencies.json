@@ -18,6 +18,7 @@
   "src/actors/animals/wetland-herd.js": [
     "src/actors/assets/actor-data.js",
     "src/actors/assets/herd.glb",
+    "src/actors/avatar/avatar-mesh.js",
     "src/world/map/layout.js"
   ],
   "src/actors/animals/wildlife.js": [
@@ -78,6 +79,14 @@
     "src/actors/wardrobe/avatar-gear.js",
     "src/vehicles/bicycle/cycling.js"
   ],
+  "src/actors/npc/campus-social.js": [
+    "src/actors/animation/avatar-gait.js",
+    "src/actors/animation/npc-motion.js",
+    "src/actors/avatar/avatar-mesh.js",
+    "src/actors/npc/social-farmer.js",
+    "src/actors/npc/social-riders.js",
+    "src/world/map/layout.js"
+  ],
   "src/actors/npc/crowds-model.js": [
     "src/actors/animation/npc-motion.js",
     "src/actors/avatar/avatar-mesh.js",
@@ -130,6 +139,19 @@
     "src/shared/utils/placement.js",
     "src/world/map/layout.js"
   ],
+  "src/actors/npc/social-farmer.js": [
+    "src/actors/animals/wetland-herd.js",
+    "src/actors/animation/avatar-gait.js",
+    "src/actors/animation/npc-motion.js",
+    "src/actors/avatar/avatar-mesh.js",
+    "src/world/map/layout.js"
+  ],
+  "src/actors/npc/social-riders.js": [
+    "src/actors/avatar/avatar-mesh.js",
+    "src/actors/rig/avatar-contacts.js",
+    "src/actors/wardrobe/avatar-gear.js",
+    "src/vehicles/bicycle/cycling.js"
+  ],
   "src/actors/player/people.js": [
     "src/actors/animation/avatar-gait.js",
     "src/actors/animation/avatar-motion.js",
@@ -170,6 +192,7 @@
     "src/actors/animals/wetland-herd.js",
     "src/actors/animals/wildlife.js",
     "src/actors/avatar/avatar-runtime.js",
+    "src/actors/npc/campus-social.js",
     "src/actors/npc/crowds.js",
     "src/actors/npc/indoor-life.js",
     "src/actors/npc/named-campus.js",
@@ -188,17 +211,21 @@
     "src/gameplay/photography/poses.js",
     "src/gameplay/shopping/commerce.js",
     "src/gameplay/shopping/convenience.js",
+    "src/gameplay/social/student-union.js",
     "src/gameplay/sports/badminton.js",
     "src/gameplay/sports/basketball.js",
+    "src/gameplay/sports/club-games.js",
     "src/gameplay/sports/dance-session.js",
     "src/gameplay/sports/exercise.js",
     "src/gameplay/sports/fitness.js",
     "src/gameplay/sports/outdoor-sports.js",
     "src/gameplay/study/classroom.js",
     "src/gameplay/study/study.js",
+    "src/narrative/characters/named-profiles.js",
     "src/narrative/memories/encounters.js",
     "src/physics/collision/life.js",
     "src/physics/impact/knockdown.js",
+    "src/physics/movement/lake-entry.js",
     "src/physics/movement/motion.js",
     "src/presentation/camera/overview.js",
     "src/presentation/lighting/character-shadows.js",
@@ -293,6 +320,9 @@
     "src/gameplay/social/named-social.css",
     "src/narrative/characters/named-profiles.js"
   ],
+  "src/gameplay/social/student-union.js": [
+    "src/gameplay/sports/club-games.js"
+  ],
   "src/gameplay/sports/badminton.css": [],
   "src/gameplay/sports/badminton.js": [
     "src/actors/avatar/avatar-mesh.js",
@@ -307,6 +337,26 @@
     "src/shared/utils/draw.js",
     "src/vehicles/bicycle/cycling.js"
   ],
+  "src/gameplay/sports/club-courts.js": [
+    "src/actors/avatar/avatar-mesh.js",
+    "src/actors/player/people.js",
+    "src/gameplay/sports/badminton.js",
+    "src/gameplay/sports/basketball.js"
+  ],
+  "src/gameplay/sports/club-games.css": [],
+  "src/gameplay/sports/club-games.js": [
+    "src/gameplay/sports/club-courts.js",
+    "src/gameplay/sports/club-games.css",
+    "src/gameplay/sports/club-meets.js",
+    "src/gameplay/sports/club-stories.js"
+  ],
+  "src/gameplay/sports/club-meets.js": [
+    "src/actors/player/people.js",
+    "src/gameplay/sports/dance-session.js",
+    "src/gameplay/sports/outdoor-sports.js",
+    "src/world/map/layout.js"
+  ],
+  "src/gameplay/sports/club-stories.js": [],
   "src/gameplay/sports/dance-session.css": [],
   "src/gameplay/sports/dance-session.js": [
     "src/gameplay/sports/dance-session.css",
@@ -338,6 +388,7 @@
     "src/world/interiors/classroom-model.js",
     "src/world/interiors/teaching-interiors.js"
   ],
+  "src/gameplay/study/medical-cards.js": [],
   "src/gameplay/study/study.js": [],
   "src/narrative/characters/named-profiles.js": [
     "src/actors/wardrobe/hair-styles.js",
@@ -371,6 +422,10 @@
     "src/physics/impact/npc-flight.js",
     "src/vehicles/bicycle/cycling.js"
   ],
+  "src/physics/movement/lake-entry.js": [
+    "src/world/map/layout.js",
+    "src/world/water/lake-railings.js"
+  ],
   "src/physics/movement/motion.js": [],
   "src/physics/ragdoll/impact-rig.js": [],
   "src/presentation/camera/overview.css": [],
@@ -402,6 +457,7 @@
     "src/world/map/layout.js",
     "src/world/map/places.js"
   ],
+  "src/presentation/ui/campus-life.css": [],
   "src/presentation/ui/hud-transport.js": [],
   "src/presentation/ui/hud.css": [],
   "src/presentation/ui/hud.js": [
@@ -425,10 +481,14 @@
     "src/gameplay/photography/album.js",
     "src/gameplay/shopping/commerce.js",
     "src/gameplay/social/comic-club.js",
+    "src/gameplay/social/student-union.js",
+    "src/gameplay/sports/club-games.js",
     "src/gameplay/study/classroom.js",
+    "src/gameplay/study/medical-cards.js",
     "src/narrative/events/medical-story.js",
     "src/narrative/memories/encounters.js",
     "src/presentation/ui/building-labels.js",
+    "src/presentation/ui/campus-life.css",
     "src/presentation/ui/hud.js",
     "src/presentation/ui/map.js",
     "src/presentation/weather/environment.js",

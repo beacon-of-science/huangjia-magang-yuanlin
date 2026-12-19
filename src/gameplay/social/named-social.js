@@ -1,6 +1,6 @@
 import './named-social.css'
 import {Vector3} from 'three'
-import {createElement,Camera,Footprints,Hand,MessageCircle,MapPin,X,Clock3} from 'lucide'
+import {createElement,Camera,Footprints,Hand,MessageCircle,MapPin,X,Clock3,BookOpen,Flag} from 'lucide'
 import {stops} from '../../narrative/characters/named-profiles.js'
 
 const icon=glyph=>createElement(glyph,{'aria-hidden':'true'})
@@ -9,7 +9,7 @@ function clock(hour){
   return [Math.floor(m/60),m%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 
-export function social({state,camera,lens,hero,clear,follow,photo,stopFollowing,getCompanion}){
+export function social({state,camera,lens,hero,clear,follow,photo,stopFollowing,getCompanion,onLesson,invitations}){
   const dialog=document.querySelector('#overlay'),modal=document.querySelector('#modal'),memory=state.memory
   const key=(p,action)=>`named:${p.id}:${action}`
   const count=(p,action)=>memory.get(key(p,action))||0
@@ -73,6 +73,10 @@ export function social({state,camera,lens,hero,clear,follow,photo,stopFollowing,
     action('chat',MessageCircle,'聊一聊',()=>{
       reply.textContent=profile.lines[count(p,'chat')%profile.lines.length];mark(p,'chat');p.talking=true
     }).classList.add('primary')
+    for(const [kind,title,ask] of invitations?.(p)??[])action(kind,Flag,title,ask)
+    if(p.id==='prof-bi'&&onLesson)action('lesson',BookOpen,memory.get('med:anatomy-pass')?'换一科抽问':'解剖课随堂问答',()=>{
+      mark(p,'lesson');onLesson()
+    })
     action('photo',Camera,'一起合照',()=>{
       dialog.close()
       if(!photo(p)){

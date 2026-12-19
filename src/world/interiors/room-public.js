@@ -210,7 +210,7 @@ export function publicRoom(k,ctx){
   if(room.endsWith('报告厅')){
     for(const s of sides){
       wall(6.54*s,-4.91,1.91,1.43,.48)
-      for(let j=0;j<6;j++)locations.push({kind:'seat',label:'前排',x:s*(1.45+j*.91),y:.545,z:-3.25,yaw:0})
+      for(let row=0;row<7;row++)for(let j=0;j<6;j++)locations.push({kind:'seat',label:`第 ${row+1} 排`,x:s*(1.45+j*.91),y:.545,z:-3.25+1.22*row,baseY:.072*row,yaw:0})
       for(let i=-3;i<=3;i++)box(0xe8c57e,s*1.016,.014,i*1.22,.066,.023,.323)
     }
     return

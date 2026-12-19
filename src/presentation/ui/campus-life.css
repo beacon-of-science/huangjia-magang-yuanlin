@@ -1,0 +1,13 @@
+.medAnswers{display:grid;gap:.55rem;grid-template-columns:minmax(0,1fr)}
+#campusNotice{position:fixed;z-index:40;left:50%;top:max(90px,15%);transform:translateX(-50%);width:max-content;max-width:82%;padding:10px 17px;border-radius:6px;background:#11362ee8;color:white;font-size:16px;line-height:1.6;text-align:center;pointer-events:none}
+.unionPlan{display:grid;gap:10px;margin:12px 0}
+.unionPlan label{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:8px}
+.unionPlan select{width:100%;padding:9px;border:1px solid #7e9f96;border-radius:5px;background:white;color:#123f38;font:inherit}
+.unionPlan progress{width:100%;height:12px;accent-color:#227464}
+.unionPlan p{margin:0;line-height:1.6}
+.medAnswers .cmd{justify-content:flex-start;text-align:left;white-space:normal;min-height:46px;line-height:1.5}
+.medAnswers .cmd.primary:disabled{opacity:1}
+#med-feedback{line-height:1.75;min-height:3.5em;margin-block:.75rem}
+#towerWind{position:fixed;z-index:6;left:50%;bottom:24%;transform:translateX(-50%);width:max-content;max-width:86%;padding:10px 19px;border-radius:6px;background:#142e28e0;color:#fff;font-size:18px;line-height:1.5;text-align:center;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#towerWind{animation:wind-line 5.3s both}}
+@keyframes wind-line{0%,100%{opacity:0}10%,86%{opacity:1}}

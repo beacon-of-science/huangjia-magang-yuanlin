@@ -10,7 +10,7 @@ export const classroomState=inside=>rooms.get(inside?.scene)
 
 // Teaching-sources.md documents the room names. Except for the 4102 photo, furniture,
 // seat counts, room variants, fixtures and equipment positions are reconstructions.
-export function teachingInterior(k,{site,room,width,depth,ceiling,windowPane,solid,plant,seats=[],controls=[],updates=[]}){
+export function teachingInterior(k,{site,room,width,depth,ceiling,windowPane,solid,plant,seats=[],locations=[],controls=[],updates=[]}){
   if(!room||/办公/.test(room))return false
   const staff=site&&/教室管理中心|教师休息室/.test(room)
   const study=site&&/自习室|讨论室/.test(room)
@@ -52,7 +52,7 @@ export function teachingInterior(k,{site,room,width,depth,ceiling,windowPane,sol
     else{
       const anatomy=type==='anatomy'
       if(/中医|临床/.test(room))wards(k,/中医/.test(room))
-      else islands(k,width,anatomy,room)
+      else islands(k,width,anatomy,room,locations)
       labStorage(k,room,depth,solid)
       if(anatomy||/临床|中医|机能|形态/.test(room)){
         if(!anatomy)skeleton(k,-3.03,depth-1.52)
@@ -404,7 +404,7 @@ function wards(k,traditional){
   }
 }
 
-function islands(k,width,anatomy,room){
+function islands(k,width,anatomy,room,locations){
   const electronics=/物理|电工|电子|机能/.test(room)
   const {box,cyl,wall,beam}=k,span=width-4.4,top=anatomy?0xa9c3c2:0x344e56
   for(const s of sides)for(const z of (anatomy?[-4.98,-.86,3.98]:[-6.11,-1.63,3.77,7.94])){
@@ -422,6 +422,7 @@ function islands(k,width,anatomy,room){
     for(const face of sides)for(let j=-1;j<=1;j++){
       const u=x+j*1.19,p=z+face*1.105
       cyl(teal,u,.539,p,.224,.09);cyl(steel,u,.269,p,.041,.49);cyl(steel,u,.043,p,.195,.074)
+      locations.push({kind:'seat',label:'实验凳',x:u,y:.584,z:p,yaw:face>0?0:Math.PI})
       wall(u,p,.436,.436,.59)
     }
     if(anatomy){

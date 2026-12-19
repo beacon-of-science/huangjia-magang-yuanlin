@@ -22,7 +22,7 @@ function racket({add,line}){
   }
 }
 
-function shuttlecock({egg,loft,line}){
+export function shuttlecock({egg,loft,line}){
   egg(0xffce36,0,0,0,.034,.036,.034)
   loft(0x194454,[[.009,.033,.033],[.026,.031,.031]])
   for(let i=0;i<14;i++){
@@ -32,13 +32,13 @@ function shuttlecock({egg,loft,line}){
   loft(0xffffed,[[.092,.053,.053],[.098,.056,.056]])
 }
 
-function player(person){
+export function racketPlayer(person,equipment={key:'badminton:racket',draw:racket,reach:strings}){
   const {root}=person,get=name=>root.getObjectByName(name)
   const torso=get('Torso'),head=get('Head'),arm=get('RightShoulder'),elbow=get('RightElbow'),hand=get('RightHand')
   const sleeve=elbow.children.find(o=>o.isMesh),palm=hand.children.find(o=>o.isMesh)
   const legs=['Left','Right'].map(side=>({hip:get(side+'Hip'),knee:get(side+'Knee'),foot:get(side+'Foot'),angles:{}}))
   person.animate(0,0,0,false,0,false,false,true)
-  const grip=sleeve.geometry,bat=part(hand,'badminton:racket',racket)
+  const grip=sleeve.geometry,bat=part(hand,equipment.key,equipment.draw)
   const left=get('LeftShoulder'),leftElbow=get('LeftElbow')
   bat.name='BadmintonRacket'
   // At age zero the racket has a fixed strike point, independent of the wind-up duration.
@@ -66,7 +66,7 @@ function player(person){
     hand.rotateZ(1.18-.37*load+.16*hit+.51*sweep)
   }
   pose(0,0,.3)
-  const contact=bat.localToWorld(new T.Vector3(strings,0,0))
+  const contact=bat.localToWorld(new T.Vector3(equipment.reach,0,0))
   return {pose,contact,bat}
 }
 
@@ -92,7 +92,7 @@ export function badmintonSession({state,hero,camera,finish,chime},object){
   const partner=student(scene,0xf78c55,0x1d5761,false,3)
   partner.root.name='BadmintonPartner';partner.root.position.set(x+.23,y+.022,-z);partner.root.rotation.y=Math.PI
   root.visible=true;root.position.set(x-.23,y+.022,z);root.rotation.y=0
-  const near=player(hero),far=player(partner),shuttle=part(scene,'badminton:shuttle',shuttlecock)
+  const near=racketPlayer(hero),far=racketPlayer(partner),shuttle=part(scene,'badminton:shuttle',shuttlecock)
   shuttle.name='Shuttlecock'
   const shadow=new T.Mesh(new T.CircleGeometry(.103,24),new T.MeshBasicMaterial({color:0x10282c,transparent:true,opacity:.4,depthWrite:false}))
   shadow.rotation.x=-Math.PI/2;scene.add(shadow)

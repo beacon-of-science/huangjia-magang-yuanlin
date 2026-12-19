@@ -1,5 +1,10 @@
 import '../presentation/ui/style.css'
 import {namedCampus} from '../actors/npc/named-campus.js'
+import {stops} from '../narrative/characters/named-profiles.js'
+import {lakeJump,lakeExit,lakeReturn,canSwim} from '../physics/movement/lake-entry.js'
+import {campusSocial} from '../actors/npc/campus-social.js'
+import {clubActivities,createClubGames,isClubGame} from '../gameplay/sports/club-games.js'
+import {settleEvent} from '../gameplay/social/student-union.js'
 import {characterShadows} from '../presentation/lighting/character-shadows.js'
 import {prepareCharacterLighting} from '../actors/avatar/avatar-runtime.js'
 import {sanitize} from '../actors/wardrobe/character-editor.js'
@@ -136,6 +141,7 @@ async function boot(){
   guide.root.removeFromParent();auntie.root.removeFromParent()
   const crowd=campusLife(scene,world),security=patrol(scene,world),residents=indoorLife(),riders=traffic(scene,world)
   const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
+  const socialLife=campusSocial(scene,world,k.benches,{crowd,riders})
   world.impactObstacles=[...riders.people,...crowd.people.filter(p=>p.riding)]
   const track=fieldView('track')
   const volunteers=[['dragon',41.8,-469,'龙舟队在喊你'],['race',track.x+1,track.z,'短跑检录'],['student',-2,32,'学生队招新']].map(([id,x,z,label],i)=>{
@@ -153,9 +159,10 @@ async function boot(){
   const pos=hero.root.position,vel=vec(0,0,0),ray=new T.Ray()
   const motion=controller(vel),garage=parking(scene,hero.root,world)
   const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
-    hour:10.5,weather:0,night:0,boat:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
+    hour:10.5,weather:0,night:0,boat:false,swim:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
   initEnvironment(state,small)
   state.fieldCats=cats.cats
+  for(const cat of cats.cats)cat.trust=memory.get('trust:'+cat.id)||0
   try{state.wish=localStorage.getItem('smu:wish')?.slice(0,40)||''}catch{state.wish=''}
   if(state.wish)setWishText(scene,state.wish)
   function hangWish(text){
@@ -172,6 +179,7 @@ async function boot(){
   let drawFloor=null,drawWalk=false
   const bumper=new Capsule(vec(),vec(),.91)
   let lastMoving=0,runDistance=0,session,restore
+  let dive=null,shore=null
   function fitsCar(x,z,yaw){
     if(garage.active?.mode==='car')return garage.fits(x,z,yaw)
     const dx=Math.sin(yaw),dz=-Math.cos(yaw),y=ground(x,z)
@@ -183,7 +191,7 @@ async function boot(){
     return !world.capsuleIntersect(bumper)
   }
   function changeMode(mode,id,forced=false){
-    if(mode!=='walk'&&(state.inside||state.boat||state.swim||state.lookout||state.deck||state.fall||session||lift>0))return false
+    if(mode!=='walk'&&(state.inside||state.boat||state.swim||dive||state.lookout||state.deck||state.fall||session||lift>0))return false
     if(mode===state.mode)return true
     if(!id&&mode==='car'&&state.mode==='walk'&&!fitsCar(pos.x,pos.z,state.yaw))return false
     if(forced&&mode==='walk')garage.drop(pos,heading)
@@ -199,25 +207,56 @@ async function boot(){
   function finish(){
     if(!session)return
     session.dispose();session=null;state.pet=null;state.activity=null
+    if(restore.inviter)restore.inviter.root.visible=true
+    ui.clearNotice()
     document.body.classList.remove('playing');clear()
     pos.copy(restore.pos);state.yaw=restore.yaw;heading=restore.heading;pitch=restore.pitch
     hero.root.visible=true;hero.root.rotation.y=-heading;hero.animate(t,0,0,false,0)
     camera.fov=restore.fov;camera.updateProjectionMatrix();lastHud=-1;invulnerableUntil=t+.7
     state.near=null
   }
+  function atVenue(activity,p){
+    if(!p||state.air||state.seat||state.rest||state.swim||state.boat||state.fall||state.mode!=='walk')return false
+    if(activity.npcId==='a-ze')return p===volunteers[0]&&!state.inside&&!state.deck&&!state.lookout&&!p.down&&p.root.visible&&
+      !state.quiet&&state.crowdDensity>0&&ui.story.eligible('dragon')&&p.root.position.distanceToSquared(pos)<3.5**2
+    if(p.id!==activity.npcId||!named.atPost(p))return false
+    if(activity.kind==='clubTrail')return p.stop===stops.field||p.stop===stops.track
+    return activity.site===state.inside?.site.id&&activity.room===state.inside.room
+  }
+  function invitations(p){
+    const options=clubActivities.filter(a=>atVenue(a,p)).map(a=>[a.kind,a.title,()=>ui.invite(a,()=>start(a.kind,p))])
+    if(p.id==='xu-xinyi'&&p.stop===stops.club&&named.atPost(p))options.push(['union','学生会策划',()=>{
+      if(p.stop===stops.club&&named.atPost(p))ui.life.union()
+    }])
+    return options
+  }
   function start(kind,object){
-    if(session||state.fall||state.seat)return
+    if(session||state.fall||state.seat||dive)return
+    if(isClubGame(kind)&&!atVenue(clubActivities.find(a=>a.kind===kind),object))return
+    ui.clearNotice()
     getUp();state.pose=null;changeMode('walk');clear();vertical=lift=0
     restore={pos:pos.clone(),yaw:state.yaw,heading,pitch,fov:camera.fov}
     const context={state,hero,host,camera,finish,kind,scene,chime:ui.chime}
     state.activity=kind;state.near=null
     document.body.classList.add('playing')
-    if(kind==='pet'){
+    if(isClubGame(kind)){
+      restore.inviter=object;object.root.visible=false
+      session=createClubGames({...context,onResult:({kind,won})=>{
+        const message=settleEvent(memory,kind,won)
+        if(message)ui.notice(message)
+      }})
+    }else if(kind==='pet'){
       state.pet=object
       if(!memory.get('care'+object.id))memory.set('care'+object.id,1)
       session=petSession(context,cats,object,t)
     }else if(kind==='window')session=windowSession(context,nightEntriesBySite.model,object.site,object.arrive)
-    else if(kind==='bench')session=benchSession(context,object)
+    else if(kind==='bench'){
+      const previous=socialLife.seated.phase,seat=socialLife.onSit(object,t)
+      if(previous==='seated'&&socialLife.seated.phase==='glance'){
+        memory.set('pavilion:awkward');ui.notice('“……好吧，位置留给你。”')
+      }
+      session=benchSession(context,seat)
+    }
     else if(kind==='dance')session=danceSession(context)
     else if(kind==='gym')session=fitnessSession(context)
     else if(kind==='badminton')session=badmintonSession(context,object)
@@ -226,12 +265,9 @@ async function boot(){
     else session=sportSession(context)
   }
   function freePlay(kind){
-    if(kind==='dragon'||kind==='race')travel(kind==='dragon'?places[4]:track)
-    else if(kind==='exercise')travel(exercisePoint)
-    else{
-      const room={dance:danceRoom,basket:'主球场',cup:'主球场',gym:'健身房',badminton:'羽毛球室'}[kind]
-      enter(sites[kind==='dance'?3:7],room)
-    }
+    if(kind==='exercise')travel(exercisePoint)
+    else if(['basket','gym','badminton'].includes(kind))enter(sites[7],{basket:'主球场',gym:'健身房',badminton:'羽毛球室'}[kind])
+    else return
     const point=kind==='exercise'?exercisePoint:state.inside?.locations.find(p=>p.kind===kind)
     start(kind,point)
   }
@@ -260,7 +296,7 @@ async function boot(){
     state.rest={point,back:pos.clone(),yaw:state.yaw,pitch,heading}
     const bed=point.kind==='bed'
     state.pose=bed?'lie':'sit';state.support={height:bed?0:point.y}
-    pos.set(point.x,bed?point.y:0,point.z);heading=state.yaw=point.yaw||0;pitch=.22
+    pos.set(point.x,bed?point.y:point.baseY??0,point.z);heading=state.yaw=point.yaw||0;pitch=.22
     hero.root.rotation.y=-heading;lastHud=-1
   }
   function getUp(){
@@ -300,6 +336,7 @@ async function boot(){
     keys.clear();joyX=joyZ=0;drag=controlId=null;stick.firstElementChild.style.transform='';vel.setScalar(0)
   }
   function outdoors(){
+    ui.clearNotice();ui.hideWind();dive=shore=null;state.air=false
     if(aerial.active)aerial.close()
     lens.close();wheel.close();finish();getUp();clearMeal();changeMode('walk',null,true);garage.cancel();state.pose=null
     standUp()
@@ -321,7 +358,7 @@ async function boot(){
   }
   function enter(site,room='',floor=1,exit=state.inside?.site===site?state.inside.exit:null,byWindow=false,stairTo=null){
     if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
-    if(state.curfew&&site.type==='dorm'&&state.inside?.site!==site&&state.hour<6&&!byWindow){
+    if(site.type==='dorm'&&state.inside?.site!==site&&state.hour<6&&!byWindow){
       const window=nightEntriesBySite.windows.get(site.id)
       travel(window)
       start('window',{site,arrive:()=>{memory.set('late'+site.id);enter(site,room,floor,exit,true)}})
@@ -386,10 +423,19 @@ async function boot(){
     if(state.deck)return state.deck.roof?.y??deckHeight
     return state.inside?state.inside.heightAt?.(x,z)??0:ground(x,z)
   }
-  function sail(swim=false){
-    if(state.boat||state.swim){travel(places[4]);return}
-    travel({x:mooring[0],z:mooring[1],yaw:1.58});state.swim=swim;state.boat=!swim;state.bike=false;pitch=.24
-    pos.y=eyeFloor=waterLevel+(swim?-swimRootDepth:.074)
+  function sail(){
+    if(state.boat){travel(places[4]);return}
+    if(state.swim||dive)return
+    travel({x:mooring[0],z:mooring[1],yaw:1.58});state.boat=true;state.bike=false;pitch=.24
+    pos.y=eyeFloor=waterLevel+.074
+  }
+  function leaveWater(){
+    if(!state.swim)return
+    const landing=lakeExit(pos,world)??lakeReturn(shore,world)
+    motion.reset();clear();shore=null;state.swim=false;state.near=null;lastHud=-1
+    if(!landing)return travel(places[4])
+    pos.copy(landing);heading=state.yaw=landing.yaw;eyeFloor=pos.y;pitch=.12
+    invulnerableUntil=t+.7;interpolate=false;fromStep.copy(pos)
   }
   function travel(p){
     outdoors()
@@ -426,7 +472,32 @@ async function boot(){
     corridor:[9,'',3],kitchen:[9,'学生厨房',1],reading:[9,'书院阅览室',1],
     lecture:[17,'4102 教室',1],computer:[3,'2F 计算机实验室',2],anatomy:[20,'2F 局解实验室',2],lab:[4,'1F 物理实验室',1],dance:[3,danceRoom,1]}
   resize()
-  function jump(){if(!state.paused&&!state.fall&&lift<=0&&state.mode==='walk'&&!state.boat&&!state.swim&&!state.lookout&&!state.deck){state.pose=null;vertical=4.85}}
+  function jump(){
+    if(state.paused||state.fall||state.rest||state.seat||session||lift>0||dive||state.mode!=='walk'||state.boat||state.swim||state.lookout||state.deck)return
+    state.pose=null;vertical=4.85
+    if(state.inside)return
+    const x=+keys.has('KeyD')-keys.has('KeyA')+joyX,z=+keys.has('KeyS')-keys.has('KeyW')+joyZ
+    const yaw=state.yaw+(Math.hypot(x,z)>.1?Math.atan2(x,-z):0)
+    const path=lakeJump(pos,yaw,world)
+    if(!path)return
+    dive={path,elapsed:0};heading=yaw;motion.reset();state.air=true
+    state.near=null;state.canSail=false;state.arrival=null;lastHud=-1
+  }
+  function advanceDive(dt,draw){
+    const {path}=dive,u=Math.min(1,(dive.elapsed+=dt)/path.duration)
+    const p=path.at(u),speed=Math.hypot(p.x-pos.x,p.z-pos.z)/dt
+    vertical=(p.y-pos.y)/dt;pos.copy(p);hero.root.rotation.y=-heading
+    lift=Math.max(.001,p.y-T.MathUtils.lerp(path.from.y,waterLevel,u))
+    if(u===1){
+      shore=path.from;dive=null;lift=vertical=0;motion.reset()
+      state.air=false;state.swim=true;state.surface='water';lastHud=-1
+      pos.y=eyeFloor=waterLevel-swimRootDepth;pitch=.22
+      if(draw)hero.animate(t,phase,0,false,0,false,false,false,null,{swim:true})
+      return 0
+    }
+    if(draw)hero.animate(t,phase,speed,false,lift,false,false,false,null,{vertical})
+    return speed
+  }
   const wheel=poseWheel(state,{onChange:id=>{
     state.support=null
     if(id!=='rail'&&id!=='wall')return
@@ -447,15 +518,16 @@ async function boot(){
   }
   const lens=photography({renderer,camera,scene,state,hero,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
     npcs:()=>[...named.people,students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
-  const named=namedCampus({scene,world,state,hero,camera,lens,clear})
+  const named=namedCampus({scene,world,state,hero,camera,lens,clear,invitations,onLesson:()=>ui.lesson()})
   actors.push(...named.people,...security.guards,...volunteers)
   const shadows=characterShadows({renderer,scene,state,hero,floorAt})
   for(const person of named.people)shadows.register(person)
   const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites})
-  const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,cats:cats.cats,
+  const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,openStop,cats:cats.cats,
     takeSeat(site,room,id){
       if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
-      if(state.inside?.site!==site||state.inside.room!==room)enter(site,room)
+      if((state.inside?.site!==site||state.inside.room!==room)&&enter(site,room)===false)return false
+      if(!state.inside)return
       const seat=state.inside.seats.find(s=>s.id===id)
       if(!seat)return
       pos.set(seat.exitX??seat.x,0,seat.exitZ??seat.z+(room==='单人学习舱'?1.62:.83));sit(seat)
@@ -465,6 +537,7 @@ async function boot(){
     if(document.querySelector('#overlay').open)document.querySelector('#overlay').close()
     state.bike=false;state.first=false;state.sideView=false
     if(key==='bench')return travel({x:13.3,z:-97,yaw:pi/2})
+    if(key==='summit')return enter(sites[22],'观景台')
     if(key==='guard'||key==='guard-life')return travel(postView(key==='guard'?0:1))
     if(Object.hasOwn(readingRooms,key))return enter(sites[1],readingRooms[key])
     if(Object.hasOwn(interiors,key)){
@@ -552,6 +625,7 @@ async function boot(){
   stick.onpointermove=moveStick
   stick.onlostpointercapture=()=>{controlId=null;joyX=joyZ=0;stick.firstElementChild.style.transform=''}
   function walk(dt,draw=true){
+    if(dive)return advanceDive(dt,draw)
     if(state.rest){
       if(joyX||joyZ)getUp()
       else{hero.animate(t,phase,0,false,0,false,false,false,null,{pose:state.pose,support:state.support});return 0}
@@ -592,11 +666,12 @@ async function boot(){
     vertical-=dt*13.55;lift=Math.max(0,lift+vertical*dt);if(!lift)vertical=0
     state.air=lift>0
     if(state.boat||state.swim){
+      const navigable=state.swim?canSwim:canRow
       const steps=Math.ceil(speed*dt/.14)||1,a=pos.x,b=pos.z
       for(let i=0;i<steps;i++){
         const x=pos.x+vel.x*dt/steps,z=pos.z+vel.z*dt/steps
-        if(canRow(x,pos.z))pos.x=x
-        if(canRow(pos.x,z))pos.z=z
+        if(navigable(x,pos.z))pos.x=x
+        if(navigable(pos.x,z))pos.z=z
       }
       const moving=Math.hypot(pos.x-a,pos.z-b)/dt
       if(moving<speed*.2)motion.reset()
@@ -766,6 +841,7 @@ async function boot(){
   function proximity(){
     let nearest=Infinity;state.near=null
     state.canSail=!state.inside&&!state.boat&&!state.swim&&!state.deck&&!state.lookout&&(Math.hypot(pos.x-dock.x,pos.z-dock.z)<4.6||onLakeSteps(pos.x,pos.z)?.sign===1)
+    if(dive){state.canSail=false;return}
     if(state.seat||state.fall)return
     if(state.eating){state.near={label:'结束用餐',act:clearMeal};return}
     if(state.rest){
@@ -812,9 +888,9 @@ async function boot(){
       if(h.card?.visible)offer(h.card.position,1.85,'捡起饭卡',()=>story.open('card'))
       if(room==='健身房')offer({x:0,z:3.5},1.9,'哑铃弯举',()=>start('gym'))
       if(room==='主球场'&&site.id===7){
-        offer({x:0,z:20},2.8,story.eligible('cup')?'报名院际五球赛':'罚球练习',()=>story.eligible('cup')?story.open('captain'):start('basket'))
+        offer({x:0,z:20},2.8,'罚球练习',()=>start('basket'))
         offer({x:7.9,z:0},3.5,'罚球练习',()=>start('basket'))
-        offer(host.root.position,3.1,'和阿岑聊聊',()=>story.open('captain'))
+        if(host.root.visible&&!host.down)offer(host.root.position,3.1,'和阿岑聊聊',()=>story.open('captain'))
       }
       if(room==='4102 教室'&&site.id===17){
         const exam=story.eligible('exam')
@@ -827,16 +903,37 @@ async function boot(){
       if(host.root.visible&&room==='社团活动室'&&site.id===7&&story.eligible('comic'))offer(host.root.position,3,'动漫社在赶稿',story.comic)
       if(host.root.visible&&h.shop)offer(host.root.position,3.56,'和红阿姨聊聊',ui.auntie)
       else if(host.root.visible)offer(host.root.position,2.45,'交谈',()=>ui.talk(-1))
-      if(!state.near)for(const point of h.locations){
+      for(const point of h.locations){
+        if(point.kind==='commerce'||(state.near&&point.kind!=='seat'))continue
+        if(point.kind==='seat'&&h.seats.some(s=>Math.hypot(s.x-point.x,s.z-point.z)<.12))continue
         const label=({bed:'躺下休息',desk:'坐到书桌前',seat:'坐下休息',piano:'弹钢琴',food:'点餐 · '+point.label,book:'阅读 · '+point.label,service:'查看房间'})[point.kind]||point.label
         offer(point,point.kind==='seat'?1.35:2.2,label,()=>ui.interactAt(point))
       }
       state.near??={label:'楼层与房间',act:ui.directory}
-    }else if(state.boat||state.swim){state.near={label:'返回景湖西阶',act:()=>sail()}}
+    }else if(state.boat){state.near={label:'返回景湖西阶',act:sail}}
+    else if(state.swim){state.near={label:lakeExit(pos,world)?'就近上岸':'返回入水处',act:leaveWater}}
     else{
       for(const p of commerceDoors)offer(p,p.radius??3.2,'进入'+p.room.replace(/^一楼/,''),()=>enter(sites[24],p.room,1,p))
       offer(dock,4.6,'景湖划船',sail)
       if(state.mode==='walk')offer(exercisePoint,2.65,exercisePoint.label,()=>start('exercise',exercisePoint))
+      if(state.mode==='walk'){
+        const animal=herd.nearest(pos)
+        if(animal){
+          const label=animal.species==='lamb'?'小羊':'小黄牛'
+          offer(animal.root.position,2.65,`给${label}喂草`,()=>{
+            if(!herd.feed(animal,t,pos))return
+            const id='feed:'+animal.species;memory.set(id,(memory.get(id)||0)+1)
+            ui.notice(`${label}凑过来，低头嚼起了牧草。`)
+          })
+        }
+        if(swans.pair.some(b=>b.visible&&Math.hypot(b.position.x-pos.x,b.position.z-pos.z)<7)){
+          offer(swans.focus(),6,'观察黑天鹅',()=>{memory.set('swans:pair');ui.swans()})
+        }
+        const farmer=socialLife.farmer
+        if(socialLife.group.visible&&farmer.group.visible&&farmer.person)offer(farmer.person.root.position,3.3,'和牵牛的农伯聊聊',()=>{
+          memory.set('met-farmer');ui.notice('“一大一小，两头黄牛。它们可比我还记得回去的路。”')
+        })
+      }
       if(onLakeSteps(pos.x,pos.z)?.sign===1)offer(pos,1,'景湖划船',sail)
       offer(shopDoor,4.21,'进入 7-Eleven',()=>enter(sites[24],sites[24].rooms[0]))
       offer(wishPoint,3.86,state.wish?'查看许愿牌':'挂许愿牌',ui.wish)
@@ -847,7 +944,7 @@ async function boot(){
       sites.forEach(s=>{
         if(!onEntranceLanding(s.id,pos.x,pos.z))return
         const enterSite=()=>enter(s)
-        const label=state.curfew&&state.hour<6&&s.type==='dorm'?'门禁 · 去夜归窗':state.curfew&&closedLibrary(s,state.hour)?'图书馆已闭馆':`进入${s.name}`
+        const label=state.hour<6&&s.type==='dorm'?'门禁 · 去夜归窗':state.curfew&&closedLibrary(s,state.hour)?'图书馆已闭馆':`进入${s.name}`
         offer(s,s.id===35?2.25:4.2,label,enterSite)
         if(s.link){
           const [x,z]=s.link.at(0,-s.link.depth/2-1.4)
@@ -865,7 +962,9 @@ async function boot(){
       for(const guard of security.guards)if(guard.root.visible&&!guard.down)offer(guard.root.position,3.1,'和保安交谈',ui.guard)
       for(const npc of volunteers)if(npc.root.visible&&!npc.down){
         const patrol=npc.id==='student'&&story.eligible('patrol')
-        offer(npc.root.position,3.5,patrol?'值勤同学叫住了你':npc.label,()=>{changeMode('walk');story.open(patrol?'patrol':npc.id)})
+        offer(npc.root.position,3.5,patrol?'值勤同学叫住了你':npc.label,()=>{
+          changeMode('walk');story.open(patrol?'patrol':npc.id,npc.id==='dragon'?invitations(npc):[])
+        })
       }
       const seat=benchNear(k.benches,pos)
       if(seat&&state.mode==='walk')offer(seat,1.66,'坐下休息',()=>start('bench',seat))
@@ -884,7 +983,7 @@ async function boot(){
       }else state.near={label:'下车',act:()=>changeMode('walk')}
     }
   }
-  let sampleTime=0,frames=0,headroom=0
+  let sampleTime=0,frames=0,headroom=0,lookoutTime=0,windAt=0
   function adaptQuality(elapsed){
     if(!state.autoQuality||session||lens.active||aerial.active||state.wheelOpen){sampleTime=frames=headroom=0;return}
     sampleTime+=elapsed;frames++
@@ -902,6 +1001,14 @@ async function boot(){
     if(state.paused||document.hidden)return
     adaptQuality(elapsed)
     t+=dt
+    if(state.lookout&&!lens.active){
+      if(!lookoutTime)windAt=12+Math.random()*6
+      lookoutTime+=dt
+      if(lookoutTime>=windAt){
+        windAt=lookoutTime+18
+        if(Math.random()<.65){ui.towerWind();windAt=Infinity}
+      }
+    }else if(!state.lookout){lookoutTime=0;ui.hideWind()}
     state.raining=isRaining(state)
     plants(t,dt,state)
     if(!state.inside)nature(t,dt,state)
@@ -910,7 +1017,7 @@ async function boot(){
     if(aerial.active){
       const solar=12-Math.abs(state.hour-12)
       dusk=clamp((8-solar)/1.55,0,1);state.night=clamp((6.1-solar)/1.3,0,1)
-      students.update(t,dt,state);sky(t,camera.position,dusk,state,heading);aerial.render(dt);return
+      students.update(t,dt,state);socialLife.update(t,dt,state);sky(t,camera.position,dusk,state,heading);aerial.render(dt);return
     }
     students.update(t,dt,state)
     if(!state.inside)riders.update(t,dt,state)
@@ -920,6 +1027,7 @@ async function boot(){
       if(session.scene){renderer.render(session.scene,camera);return}
       if(!state.inside){
         sky(t,pos,dusk,state,heading);crowd.update(t,state,null,dt);cats.update(t,state);swans.update(t,state);herd.update(t,state)
+        socialLife.update(t,dt,state)
       }
       renderer.render(state.inside?.scene||scene,camera);return
     }
@@ -939,7 +1047,7 @@ async function boot(){
     if(!state.inside&&Math.abs(pos.z-flagBase.z)<220&&Math.abs(pos.x)<220)setWind(nationalFlag,t,state.weather)
     if(!state.inside){
       if(state.arrival&&Math.hypot(pos.x-state.arrival.x,pos.z-state.arrival.z)>10)state.arrival=null
-      const contact=!state.wheelOpen&&!lens.active&&!state.deck&&!state.boat&&!state.swim&&!state.lookout&&!state.fall&&t>=invulnerableUntil&&lift<.48
+      const contact=!dive&&!state.wheelOpen&&!lens.active&&!state.deck&&!state.boat&&!state.swim&&!state.lookout&&!state.fall&&t>=invulnerableUntil&&lift<.48
       let hit=crowd.update(t,state,contact?previousPos:null,dt)
       if(contact&&!hit)for(const actor of actors){
         const strike=contactImpact(actor,previousPos,pos,dt,state.mode)
@@ -986,6 +1094,7 @@ async function boot(){
       residents.update(t,state)
     }else{sky(t,lens.active?camera.position:pos,dusk,state,heading);boatUpdate(state,heading,t,phase)}
     named.update(t,dt,host)
+    socialLife.update(t,dt,state)
     if(lens.active){ui.audio.step(t,0);lens.render(dt);return}
     const blend=interpolate&&!state.fall&&fromStep.distanceToSquared(pos)<.09
     if(blend){simulation.copy(pos);pos.lerpVectors(fromStep,simulation,residue/physicsStep)}
