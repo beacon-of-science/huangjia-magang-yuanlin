@@ -93,6 +93,16 @@ for(const stair of lakeSteps){
 }
 assert(canSwim(...mooring)&&canRow(...mooring))
 assert(!canRow(54.1,-459.3)&&canSwim(54.1,-459.3),'Swimming must not use boat clearance')
+// Exact resting positions after walking up to both railings in the browser.
+for(const [x,z] of [[75.06852308279394,-379.97076214475067],[-79.68750979081958,-385.0361733705892]]){
+  const sign=Math.sign(x),yaw=sign*Math.PI/2,origin={x,y:ground(x,z),z}
+  assert(railObstacle(x,z,.336)&&!railObstacle(x,z,.334))
+  const path=lakeJump(origin,yaw,world)
+  assert(path&&canSwim(path.to.x,path.to.z),'Tangent contact must allow a jump')
+  assert(!lakeJump({...origin,x:x+.002*sign},yaw,world),'Launch inside railing')
+  assert(!lakeJump(origin,yaw,{capsuleIntersect:()=>({depth:.0001})}),'Actual obstacle')
+  landing(lakeExit(path.to,world))
+}
 for(const boat of berthedBoats){
   const [x,z]=boat.point
   for(let i=-10;i<=10;i++)assert(!canSwim(x,z+boat.length*i/20))

@@ -40,7 +40,9 @@ function building(x,z){
 }
 function blocked(world,x,y,z){
   probe.start.set(x,y+.346,z);probe.end.set(x,y+1.42,z)
-  return !!world?.capsuleIntersect(probe)
+  // Walking resolves against the railing at tangency, where the octree still returns a hit.
+  const hit=world?.capsuleIntersect(probe)
+  return !!hit&&hit.depth>1e-6
 }
 
 export function canSwim(x,z){

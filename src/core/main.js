@@ -552,6 +552,7 @@ async function boot(){
   }
   // A direct #map visit frames the world synchronously, before the first loop.
   let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
+  const stoneBanks=scene.getObjectByName('Lake_StoneBanks'),bankProbe=new T.Raycaster(),bankHits=[]
   const lag=vec()
   openStop(firstStop)
   addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
@@ -830,13 +831,34 @@ async function boot(){
     }
     if(state.inside&&ray.direction.y>0)d=Math.min(d,((state.inside.ceiling||3)-.27-ray.origin.y)/ray.direction.y)
     if(state.deck?.gallery&&ray.direction.y>0)d=Math.min(d,(7.18-ray.origin.y)/ray.direction.y)
+    hero.root.visible=d>1.28
+    if(state.swim&&stoneBanks){
+      // The visible retaining wall sits below the railing colliders. Trace at
+      // water level so a pitched camera cannot climb through the bank lip.
+      const horizontal=Math.hypot(ray.direction.x,ray.direction.z)
+      bankProbe.ray.direction.set(ray.direction.x/horizontal,0,ray.direction.z/horizontal)
+      for(let i=-1;i<=1;i++){
+        const offset=i*.12
+        bankProbe.ray.origin.set(ray.origin.x+offset*Math.cos(yaw),waterLevel+.12,ray.origin.z+offset*Math.sin(yaw))
+        bankProbe.far=d*horizontal+.22
+        bankHits.length=0
+        bankProbe.intersectObject(stoneBanks,false,bankHits)
+        if(bankHits.length)d=Math.min(d,Math.max(.15,(bankHits[0].distance-.22)/horizontal))
+      }
+    }
     orbitRange=Math.min(d,T.MathUtils.damp(orbitRange,d,9,dt))
     camera.position.copy(ray.origin).addScaledVector(ray.direction,orbitRange)
     camera.position.y=Math.max((state.boat||state.swim?waterLevel:floorAt(camera.position.x,camera.position.z))+.32,camera.position.y)
     if(!state.inside&&!state.boat&&hillHeight(pos.x,pos.z)>0){
       camera.position.y=Math.max(camera.position.y,hillHeight(camera.position.x,camera.position.z)+1.06)
     }
-    hero.root.visible=d>1.28
+    if(state.swim&&hero.root.visible&&orbitRange<1.75){
+      // When backing into the bank, keep the swimmer in frame from above.
+      const close=1-T.MathUtils.smoothstep(orbitRange,.65,1.75)
+      camera.position.y=Math.max(camera.position.y,waterLevel+.32+close)
+      const range=Math.hypot(camera.position.x-pos.x,camera.position.z-pos.z)
+      camera.rotation.x=-T.MathUtils.lerp(tilt,Math.atan2(camera.position.y-waterLevel-.16,range),close)
+    }
   }
   function proximity(){
     let nearest=Infinity;state.near=null
