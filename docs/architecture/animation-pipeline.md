@@ -10,7 +10,7 @@ Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../char
 
 ## 動作封裝
 
-遊戲使用校園 Student 角色，34 段動作中 Idle、Walk 和 Run 接入 Mixamo 的 Breathing Idle、Standard Walk 和 Running，其餘 31 段保留原動作。每段接入 21 條身體旋轉軌、骨盆位移及 10 條手指控制軌。Blender 以 `Reference.` 前綴保留原動作。`fit_student()` 用同相位參考姿勢限制肩線、前臂與骨盆擺幅，並保留手指、步態和呼吸的來源變化。`node tests/actors/external-motion.mjs` 驗證原始來源、實際合成結果、骨序、靜態模型、過渡和足部接觸。安裝後會以 Git 的 `4f657d0` 取回實際接入前模型，不需另一工作區。
+遊戲使用校園 Student 角色，43 段中有 24 段整合 Mixamo，19 段保留原動作。每段接入 21 條身體旋轉軌、骨盆位移及 10 條手指控制軌。Blender 以 `Reference.` 前綴保留被取代的動作。`node tests/actors/external-motion.mjs` 用 Git 的 `4f657d0` 核對最早三段步態。`node tests/actors/semester-motion.mjs` 逐批核對本機已登記來源、烘焙檔、靜態模型與正式資產。`node tests/actors/motion-clips.mjs` 會記錄實際採樣的片段，無需原始 FBX。
 
 依[來源流程](../characters/Mixamo.md)完成登記、重定向、驗證和封裝後，使用 Blender 執行 `tools/animation/student-library.py`，可將已核對的三個 Action 整合到 `local/exports/student-actions/` 的兩套來源候選。正式替換前確認 `packing.json`、模型雜湊及可恢復的 Git 基準。替換後跑 `tests/actors/waist-source.py`、`node tests/actors/hand-closeup.mjs` 和 `node tests/actors/skin-tone.mjs`。手指和膚色修正於共用模板載入時建立，原始貼圖仍保留。
 
@@ -26,6 +26,10 @@ node tools/animation/pack-clips.mjs --student
 實際 FBX 經來源登記、Blender 重定向、Three.js 回讀和兩套衣櫃驗收後，執行 `python tools/animation/source_register.py --check` 與 `node tools/animation/pack-clips.mjs`。程式比對來源、校準檔與目標雜湊，再建立 `local/mixamo/converted/hero-toon.glb` 和 `packing.json`。任何候選都不會自動取代正式人物。主代理在原工程確認可恢復版本後，才可更換 `src/actors/assets/hero-toon.glb` 試玩，發布前另核對散布條件。
 
 [片段播放器](../../src/actors/animation/clip-player.js)為每人建立獨立混合器。待機採用片段實際秒數，移動以走過的距離和步幅換算週期。NPC 的步頻、呼吸和眨眼跟隨身份。地面接觸、車輛握把及跌倒由既有接觸與物理系統接手。
+
+雙人動作先對未加工的前後兩次混合器取樣插值，再做手掌接觸、視線和道具校正。切勿把已校正的顯示姿勢寫回取樣緩衝，遠距離降頻時會累加軀幹旋轉。撞擊保留 120 Hz 根位移及近景 11 剛體約束，落地後依胸部朝向接 `Get Up` 或 `Rise Prone`。可見背包、頭髮與衣物均參與垂直貼地檢查。
+
+雙人姿勢的美術參考來自 PoseMy.Art 的牽手、並肩行走、短吻、朋友合影、問候、對話、手機、閱讀、飲食與籃球圖集。遊戲使用 Student 骨架和自製接觸目標，無須載入網站模型。用 `node tests/actors/pair-contact.mjs` 驗證三種配對與幀率，`node tests/actors/friend-scenes.mjs` 核對桌面、觸控畫面和座位。碰撞錄影見 `node tests/physics/impact-mixamo-play.mjs`。
 
 ## 運行與驗收
 

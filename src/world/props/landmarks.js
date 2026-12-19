@@ -171,10 +171,11 @@ export function pavilions(k,tiles){
     k.orb(brass,x,6.88,z,.27,.46,.27)
     const south=name==='桂馨亭'
     k.sign(name,...at(0,3.31,r*.72),2.34,.68,angle)
-    if(south)for(const s of [-1,1]){
-      k.bench(x+s*2.476,.5055,z,2.31,-s*Math.PI/2)
-      for(let j=0;j<4;j++)k.box(0x8d5333,x+s*(2.29+j*.124),.46,z,.112,.091,2.31)
-      for(const d of [-.87,.87])k.box(0x827a70,x+s*2.47,.215,z+d,.37,.43,.21)
+    for(const s of [-1,1]){
+      const inset=south?2.476:r*.57
+      k.bench(x+s*inset,.5055,z,2.31,-s*Math.PI/2)
+      for(let j=0;j<4;j++)k.box(0x8d5333,x+s*(inset-.186+j*.124),.46,z,.112,.091,2.31)
+      for(const d of [-.87,.87])k.box(0x827a70,x+s*inset,.215,z+d,.37,.43,.21)
     }
   }
 }

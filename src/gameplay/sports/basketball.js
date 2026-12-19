@@ -1,34 +1,15 @@
 import * as T from 'three'
 import {createElement,X,Trophy,RotateCcw,Check} from 'lucide'
-import {paint} from '../../shared/utils/draw.js'
+import {basketball,basketballRadius as radius} from '../../shared/utils/basketball.js'
 import {solveLeg,soleOffset} from '../../vehicles/bicycle/cycling.js'
 import {upper,fore} from '../../actors/avatar/avatar-student.js'
 import './basketball.css'
 
 const {clamp,smoothstep,lerp}=T.MathUtils
-const targets=[.64,.53,.72,.58,.68],release=.5,radius=.12,floor=.024,gravity=9.81
+const targets=[.64,.53,.72,.58,.68],release=.5,floor=.024,gravity=9.81
 const recordKey='smu.freeThrows.best5'
 
-export function basketball(){
-  // Draw the channels in sphere coordinates so they meet at the UV seam.
-  const map=paint(512,256,(ctx,w,h)=>{
-    const image=ctx.createImageData(w,h),pixels=image.data
-    for(let j=0;j<h;j++){
-      const v=Math.PI*(j+.5)/h,y=Math.cos(v),r=Math.sin(v)
-      for(let i=0;i<w;i++){
-        const u=2*Math.PI*(i+.5)/w,x=r*Math.cos(u),z=r*Math.sin(u)
-        const line=Math.min(Math.abs(x),Math.abs(y),Math.abs(Math.abs(z)-.32-.48*x*x))
-        const t=smoothstep(line,.019,.036),grain=13*Math.sin(i*2.6)*Math.sin(j*2.6),p=(j*w+i)*4
-        pixels[p]=lerp(40,238+grain,t);pixels[p+1]=lerp(27,92+grain,t)
-        pixels[p+2]=lerp(23,24+grain,t);pixels[p+3]=255
-      }
-    }
-    ctx.putImageData(image,0,0)
-  })
-  const ball=new T.Mesh(new T.SphereGeometry(radius,36,24),new T.MeshStandardMaterial({map,roughness:.76}))
-  ball.name='FreeThrowBall';ball.castShadow=true
-  return ball
-}
+export {basketball}
 
 export function shootingPose(hero){
   const {root}=hero,get=name=>root.getObjectByName(name)

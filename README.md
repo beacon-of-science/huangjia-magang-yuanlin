@@ -23,6 +23,8 @@
 2. 午后去综合馆社团活动室找许欣怡，试着用 600 元办一场活动。到约好的场地跟负责人碰面，再决定是否参加。[查看地点与作息](docs/gameplay/README.md)。
 3. 傍晚在景湖西阶找阿泽划龙舟，或者直接跳水自由游泳。回宿舍前，去如意坊找红阿姨吃碗 12 元的面。游戏里宿舍大门从午夜关到早上六点。
 
+课间留意教学楼外的同学。有人停下招手，几个人凑到一起看手机，再各自去上课。饭点能遇到排队取餐的同学，雨天景湖边有人共撑一把伞。亭子里的读书小组只在部分时段出现。
+
 ## 操作
 
 | 操作 | 键盘与鼠标 |
@@ -71,6 +73,6 @@ npm run test:offline
 
 地图位置和建筑考证见[校园资料](docs/campus/Campus-evidence.md)与[校方来源清单](data/manifests/campus-references.json)。照片、图纸等权利归各自权利人所有，未经确认可再发布的原始材料仅在本地保存。角色局部几何采用 MakeHuman 社区 HM08 的 CC0 数据，详见[角色工程说明](docs/characters/Character-build.md)。第三方运行库授权见离线页和 ZIP 内 `LICENSES.txt`。
 
-人物待机、步行和跑步使用经过重定向处理的 Mixamo 动作。[动画制作与素材范围](docs/characters/Mixamo.md)中列有来源及处理流程。原始 FBX 和本地制作缓存不随仓库分发。仓库目前未指定统一开源许可证。
+人物共用 43 段动画，其中 24 段整合了重定向后的 Mixamo 动作，包括步态、挥手、踩水、倒地与起身。[动画制作与素材范围](docs/characters/Mixamo.md)列有来源及处理流程。原始 FBX 和本地制作缓存不随仓库分发。仓库目前未指定统一开源许可证。
 
 非官方校园游戏。人物、剧情与作息为游戏设定。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。

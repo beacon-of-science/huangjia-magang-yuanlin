@@ -6,23 +6,28 @@ import {gaitPhase} from '../animation/avatar-gait.js'
 import {joint} from '../avatar/avatar-mesh.js'
 import {campusRiders} from './social-riders.js'
 import {roadsideFarmer} from './social-farmer.js'
+import {accessories} from '../wardrobe/avatar-gear.js'
+import {beat,reach} from '../animation/social-poses.js'
+import {pavilionShift,studyFriends} from './study-friends.js'
+import {courtFriends} from './court-friends.js'
 
 const {cos,sin,atan2,hypot,PI}=Math,{smoothstep,lerp,clamp}=T.MathUtils
 const distance=(p,q)=>hypot(p.x-q.x,p.z-q.z)
 
-function partner(parent,id){
-  const skin=npcStudent(),female=!!(id%2),root=skin.root
+function partner(parent,id,female){
+  const skin=npcStudent(),root=skin.root
   root.name=`Partner_${id}`;parent.add(root)
   const p={id,style:id,carry:-1,posePhase:0,look:0,speed:0,range:0,
-    appearance:{female,hair:id%6,layer:female?1:0,lower:1,bag:null,skin:female?0xeeb596:0xdb9e75,
+    appearance:{female,hair:id===803?2:id%6,layer:female?1:0,lower:1,bag:null,skin:female?0xeeb596:0xdb9e75,
       face:id%19,age:20,build:1,accessories:id%3?[]:['watch']}}
-  const at=n=>root.getObjectByName(n),side=female?'L':'R'
+  const at=n=>root.getObjectByName(n),side=id%2?'L':'R'
   const arm=at(side+'Arm'),fore=at(side+'Forearm'),palm=at(side+'Palm')
   const head=at('Skull'),face=at(female?'FaceF':'FaceM'),pelvis=at('Pelvis')
   const bones=[]
   root.traverse(b=>{if(b.isBone)bones.push([b,new T.Quaternion()])})
   const seatedHip=new T.Vector3()
-  function pose(t,range,speed,step,sit=0,look=0){
+  function pose(t,range,speed,step,sit=0,look=0,chat=false){
+    p.chat=chat
     p.range=range;p.speed=speed;p.seat=sit===1;p.look=look
     p.posePhase+=gaitPhase(step,speed)
     skin.update(p,t,[0x528077,0xe5a68d,0x607998,0xdca450][id%4],range>13?1:0,root,ground)
@@ -34,7 +39,16 @@ function partner(parent,id){
       pelvis.position.lerp(seatedHip,sit)
     }
   }
-  return {root,pose,arm,fore,palm,head,face}
+  return {root,pose,arm,fore,palm,head,face,female,chest:at('Chest'),spine:at('Spine')}
+}
+
+function pair(group,people,id,hour){
+  const shift=(Math.floor(hour??12)+(id===804?5:0))%24
+  const cast=shift===18?[false,false]:shift===20?[true,true]:[false,true]
+  for(let i=0;i<2;i++)if(people[i]?.female!==cast[i]){
+    people[i]?.root.removeFromParent()
+    people[i]=partner(group,id+i,cast[i])
+  }
 }
 
 const a=new T.Vector3(),wrist=new T.Vector3(),axis=new T.Vector3(),elbow=new T.Vector3()
@@ -50,7 +64,7 @@ function aimBone(bone,direction){
 function joinHands({arm,fore,palm},center,yaw,sign){
   const dx=cos(yaw)*sign,dz=-sin(yaw)*sign
   arm.getWorldPosition(a)
-  wrist.copy(center);wrist.x+=dx*.047;wrist.z+=dz*.047;wrist.y+=.073
+  wrist.copy(center);wrist.x+=dx*.0419;wrist.z+=dz*.0419;wrist.y+=.075
   axis.subVectors(wrist,a)
   const l=fore.position.length(),r=palm.position.length(),len=clamp(axis.length(),.05,l+r-.0001)
   const along=(l*l+len*len-r*r)/(2*len)
@@ -60,7 +74,7 @@ function joinHands({arm,fore,palm},center,yaw,sign){
   orient.setFromAxisAngle(vertical,-yaw).multiply(down)
   aimBone(arm,axis.subVectors(elbow,a));aimBone(fore,axis.subVectors(wrist,elbow))
   fore.getWorldQuaternion(inv).invert()
-  palm.quaternion.copy(inv).multiply(orient);palm.rotateZ(.4*sign)
+  palm.quaternion.copy(inv).multiply(orient);palm.rotateZ(.31*sign);palm.rotateY(-.2*sign)
 }
 
 function walkingCouple(parent,world){
@@ -69,33 +83,80 @@ function walkingCouple(parent,world){
   const length=hypot(p1[0]-p0[0],p1[1]-p0[1]),dx=(p1[0]-p0[0])/length,dz=(p1[1]-p0[1])/length
   const center=new T.Vector3(),cap=new Capsule(new T.Vector3(),new T.Vector3(),.31)
   const run=length-12,r=1.16,half=run+PI*r
-  let arc=run*.46,velocity=0
-  function update(t,dt,eye,player){
+  const {umbrella,shade}=accessories(group,false,3)
+  shade.removeFromParent();umbrella.scale.set(1.14,1,1.06)
+  const lip=new T.Vector3(),delta=new T.Vector3()
+  let arc=run*.46,velocity=0,cover=0,phase='walk',kiss=0
+  function update(t,dt,eye,player,state){
     const side=arc<half?1:-1,u=arc%half,angle=Math.max(0,u-run)/r
     const d=(side>0?6:length-6)+side*(Math.min(u,run)+r*sin(angle)),v=side*r*cos(angle)
     const x=p0[0]+dx*d-dz*v,z=p0[1]+dz*d+dx*v
     const yaw=atan2(-side*(dx*cos(angle)+dz*sin(angle)),-side*(dz*cos(angle)-dx*sin(angle)))
     const range=hypot(eye.x-x,eye.z-z)
+    const arriving=!group.visible||!people.length
     group.visible=range<48
-    if(!group.visible){arc=(arc+1.06*dt)%(2*half);return}
-    if(!people.length)people.push(partner(group,802),partner(group,803))
+    if(!group.visible){arc=(arc+1.06*dt)%(2*half);kiss=cover=0;return}
+    if(arriving)pair(group,people,802,state.hour)
+    const wet=state.raining??[2,4,5,7].includes(state.weather)
+    const evening=state.hour>=16&&state.hour<22
+    cover=clamp(cover+(wet?1:-1)*dt*1.31,0,1)
+    const together=smoothstep(cover,0,1)
+    const time=t%38,stop=evening&&!wet&&time>=9&&time<14
+    kiss=clamp(kiss+(stop?1:-1)*dt*1.3,0,1)
+    const turn=smoothstep(kiss,0,1),lean=turn*beat(time,10.25,13.7,1.24)
+    phase=cover>0?'umbrella':lean>.94?'kiss':turn?'turn':'walk'
+    umbrella.visible=cover>.04
+    const floor=ground(x,z),spacing=.362-.036*together-.091*turn-.026*lean
+    umbrella.rotation.y=yaw
+    umbrella.position.set(x+.18*cos(yaw)-.26*sin(yaw),floor+2.006+.016*sin(5*t)+.43*(1-together),z-.18*sin(yaw)-.26*cos(yaw))
+    umbrella.scale.x=1.14*together;umbrella.scale.z=1.06*together
     const along=-(player.x-x)*sin(yaw)-(player.z-z)*cos(yaw)
     let wait=along>0&&along<1.6&&Math.abs((player.x-x)*cos(yaw)-(player.z-z)*sin(yaw))<.94
-    center.set(x-sin(yaw)*.11,ground(x,z)+.845+.018*cos(5*t),z-cos(yaw)*.11)
+    const swing=.1+.058*sin(t*5)*Math.min(1,velocity)
+    center.set(x-sin(yaw)*swing,floor+.852+.013*cos(5*t),z-cos(yaw)*swing)
     for(const [i,p] of people.entries()){
-      const s=i?1:-1,px=x+s*.362*cos(yaw),pz=z-s*.362*sin(yaw),y=ground(px,pz)
+      const s=i?1:-1,px=x+s*spacing*cos(yaw),pz=z-s*spacing*sin(yaw),y=ground(px,pz)
       cap.start.set(px-.42*sin(yaw),y+.35,pz-.42*cos(yaw));cap.end.copy(cap.start);cap.end.y+=1.07
       if(world?.capsuleIntersect(cap))wait=true
-      const step=Math.min(.2,p.root.position.distanceTo(a.set(px,y,pz)))
-      p.root.position.copy(a);p.root.rotation.y=yaw
-      p.pose(t,range,velocity,step,0,-s*.24*Math.max(0,cos(.8*t)))
-      joinHands(p,center,yaw,s)
+      const step=Math.min(.2,p.root.position.distanceTo(a.set(px+s*.066*together*sin(yaw),y,pz+s*.066*together*cos(yaw))))
+      p.root.position.copy(a);p.root.rotation.y=yaw+s*turn*PI/2
+      p.pose(t,range,velocity,step,0,s*.24*Math.max(0,cos(.8*t))*(1-turn))
+      const release=smoothstep(Math.max(turn,together),0,.24)
+      // Slight pad compression when the two palms make contact.
+      p.palm.scale.x=lerp(p.female?.89:.85,1,release)
+      if(release<1)joinHands(p,center,yaw,s)
+      if(release>0)reach(p.root,-s,-s*.223,.88,-.135+.134*Math.sin(PI*turn),0,-1,-.15,release)
+      if(together){
+        p.head.rotateY(s*.19*together);p.chest.rotateZ(s*.055*together)
+        const hold=smoothstep(together,.16,1)
+        if(!i){
+          const around=Math.sin(hold*PI)
+          reach(p.root,1,.239+.399*hold,.88+.57*hold,.297*hold+.36*around,.85*hold,-1+.74*hold,-.33,release,4)
+        }else reach(p.root,-1,.18-spacing-.077,1.18+.016*sin(5*t),-.26-.066*together,0,1,-.24,hold)
+      }
+      if(turn){
+        p.spine.rotateX(-.21*lean);p.chest.rotateX(-.085*lean)
+        const tilt=smoothstep(lean,0,.82)
+        p.head.rotateX(.53*tilt);p.head.rotateZ(.5*tilt)
+        expression(p.face,'Blink',lean);expression(p.face,'Smile',.32*turn)
+        // The two Student faces have different lip depths. Close the remaining
+        // gap after breathing and neck tilt, without stretching either skeleton.
+        p.head.localToWorld(lip.set(0,.015,p.female?-.095:-.09))
+        delta.set(x+s*.003*cos(yaw),lip.y,z-s*.003*sin(yaw)).sub(lip).clampLength(0,.061)
+        p.root.position.addScaledVector(delta,smoothstep(lean,.48,1))
+        // Offset the two embraces vertically and keep elbows outside the torsos.
+        for(const side of [-1,1]){
+          const high=side===1
+          const y=high?1.33:.99
+          reach(p.root,side,side*(high?.365:.258),y,-.19-.17*lean,0,high?.32:-.34,-1,smoothstep(turn,.22,1))
+        }
+      }
       p.root.userData.correctClothing?.()
     }
-    velocity=T.MathUtils.damp(velocity,wait?0:1.06,7,dt)
+    velocity=T.MathUtils.damp(velocity,wait||stop||turn>.1?0:1.06,7,dt)
     arc=(arc+velocity*dt)%(2*half)
   }
-  return {group,people,update}
+  return {group,people,umbrella,update,get phase(){return phase}}
 }
 
 function silence(parent){
@@ -136,15 +197,16 @@ function pavilionCouple(parent,benches){
     if(distance(seat,bench)>1.16)return seat
     return {...seat,x:bench.x+.68*c,z:bench.z+.68*s,yaw:bench.yaw}
   }
-  function update(t,dt,eye,player){
+  function update(t,dt,eye,player,state){
     const range=distance(eye,bench)
     if(phase==='away'&&t-start>45&&range>32&&distance(player,bench)>32){phase='seated';start=null}
     const elapsed=start==null?0:Math.max(0,t-start)
     const travel=Math.max(0,elapsed-2.42)*1.26
     if(start!==null)phase=travel>=length?'away':travel>0?'leaving':elapsed>=1.45?'rising':'glance'
-    group.visible=range<50&&phase!=='away'
+    const arriving=!group.visible||!people.length
+    group.visible=range<50&&phase!=='away'&&(phase!=='seated'||pavilionShift(state.hour??12)==='couple')
     if(!group.visible)return
-    if(!people.length)people.push(partner(group,804),partner(group,805))
+    if(arriving&&phase==='seated')pair(group,people,804,state.hour)
     const stand=smoothstep(elapsed,1.45,2.42),look=smoothstep(elapsed,.12,.56)*(1-smoothstep(elapsed,1.65,2.38))
     const u=clamp(travel/length,0,1)
     path.getPointAt(u,point);path.getTangentAt(u,tangent)
@@ -160,7 +222,7 @@ function pavilionCouple(parent,benches){
       place.x+=offset*cos(yaw);place.z-=offset*sin(yaw)
       const step=Math.min(.18,p.root.position.distanceTo(place))
       p.root.position.copy(place);p.root.rotation.y=yaw
-      p.pose(t,range,travel>0?1.26:0,step,1-stand,-side*.28*(1-stand))
+      p.pose(t,range,travel>0?1.26:0,step,1-stand,side*.28*(1-stand),phase==='seated'&&Math.floor(t/3)%2===i)
       p.head.rotateY(-direction*look*.81);p.head.rotateX(-look*.14+.16*sin(PI*stand))
       expression(p.face,'Brow',.13+look*.88);expression(p.face,'Down',look*.54)
     }
@@ -173,14 +235,16 @@ function pavilionCouple(parent,benches){
 export function campusSocial(scene,world,benches=[],{crowd,riders}={}){
   const group=joint(scene,'CampusSocial'),bikes=campusRiders(crowd,riders)
   const walking=walkingCouple(group,world),seated=pavilionCouple(group,benches),farmer=roadsideFarmer(group)
-  const cast=[walking,seated,farmer]
+  const friends=studyFriends(group,benches),court=courtFriends(group)
+  const cast=[walking,seated,farmer,friends]
   function update(t,dt,state){
     if(state.paused)return
     bikes()
     group.visible=!state.inside&&!state.quiet&&state.crowdDensity!==0
     if(!group.visible)return
     const eye=state.crowdFocus??state.pos
+    court.update(t,dt,state)
     for(const actor of cast)actor.update(t,clamp(dt,0,.1),eye,state.pos,state)
   }
-  return {group,walking,seated,farmer,update,onSit:(seat,t)=>group.visible?seated.onSit(seat,t):seat}
+  return {group,walking,seated,farmer,friends,court,update,onSit:(seat,t)=>group.visible?friends.onSit(seated.onSit(seat,t)):seat}
 }

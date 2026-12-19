@@ -8,7 +8,28 @@
 
 [Adobe General Terms of Use](https://www.adobe.com/legal/terms.html)（2025-10-03 生效）第 3.6 節允許在嵌入最終作品之前修改內容檔案，散布須與最終作品結合，禁止在作品之外獨立散布。另有個別授權時應先查核其適用條件。將下載檔、獨立片段、暫存和證據留在已忽略的 `local/`，不要將 FBX、可重用動畫庫、獨立動作 GLB 或帶有原始資源的工程上傳至公開倉庫。發布前檢查最終遊戲、公開倉庫和交接包各自包含的檔案。
 
-### 手動清單
+### 已整合的三批動作
+
+本輪登記 33 個動畫來源，選用 24 個。Remy、Megan 為候選角色，遊戲使用原有 Student 男女網格。X Bot 的校準檔為 `characters/TPose.fbx`，另兩段 Megan 動作以 `characters/Megan.fbx` 校準。所有路徑相對於本機的 `local/mixamo/`。
+
+| 批次 | FBX 與用途 | 封裝位置 |
+| --- | --- | --- |
+| 基礎 | `Idle`、`Walk`、`Run` | `converted/` |
+| `--campus` | `Treading Water` 用於原地踩水，前進仍用 `Swim`。`Waving Gesture` 用於揮手 | `converted/campus/` |
+| `--semester` | [19 個檔名、幀區間與基準](../../tools/animation/semester-takes.json)，包括跌倒、兩種起身、移動、跳躍、落地和交談 | `converted/semester/` |
+
+後兩批分別使用以下命令，將 `$batch` 設為對應參數。每批均以當時已安裝的 Student 工程和 GLB 作為輸入，依次產生 34、35、43 段。重建歷史批次前先比對 `packing.json` 的 `base`，在已有 43 段的工程中只需執行驗收。缺少來源時依上表補齊已授權的 FBX，並以來源登記工具確認，勿以另一骨架或相似檔名替代。
+
+```powershell
+python tools/animation/source_register.py --check
+& $blender @bg -P tools/animation/retarget.py -- $batch
+node tools/animation/pack-clips.mjs $batch
+& $blender @bg -P tools/animation/student-library.py -- $batch
+```
+
+在本機候選通過核對後才安裝兩份 Student 與 GLB。正式工程以 `node tests/actors/semester-motion.mjs` 驗證，另用 `& $blender @bg -P tests/actors/waist-source.py -- --semester` 比對上肢。來源名中的 Death 僅標識所選幀區間，遊戲中碰撞會恢復站立。
+
+### 首批手動清單
 
 1. 在官網選定同一個 `X Bot`，全程不換角色。四個檔案均用 `FBX Binary (.fbx)`。選項可用時設 `30` fps、`Keyframe Reduction = none`、`Mirror` 關閉、`Overdrive = 50`、`Character Arm-Space = 50`。網站若無某項，記錄實際設定。
 2. 依下表選擇預覽。步行與跑步挑自然直行、雙手空置的一個完整步態週期，包含左右各一步，開啟 `In Place`。第一幀和末幀應是同一腳同一動作階段。避免起步、停步、轉向、持械、舞蹈及多週期片段。待機不選大幅擺動或交叉腳姿勢。

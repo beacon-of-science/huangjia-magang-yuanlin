@@ -1,4 +1,6 @@
 import {ambientPerson} from './named-actors.js'
+import {beat,studyPose} from '../animation/social-poses.js'
+import {eat,lunchRoute} from './dining-line.js'
 import {Ray} from 'three'
 import {contactImpact} from '../../physics/collision/life.js'
 import {enableImpact,advanceImpact,clearImpact,clearSceneImpacts} from '../../physics/impact/resident-impact.js'
@@ -73,7 +75,7 @@ function occupied(point,player){
 
 export function indoorLife(){
   const people=[],spots=[]
-  let scene,role,roomOwner
+  let scene,role,roomOwner,line,studyTogether
 
   function leave(){
     // Room disposal traverses the scene, including any shared avatar geometry.
@@ -88,9 +90,12 @@ export function indoorLife(){
       person.root.removeFromParent()
       person.root.visible=false
       person.point=null
+      person.speed=0;person.seated=true;person.sitting=undefined;person.activity=null
+      if(person.notes)person.notes.book.visible=false
+      if(person.meal)person.meal.tray.visible=person.meal.spoon.visible=false
     }
     spots.length=0
-    scene=null
+    scene=line=studyTogether=null
   }
 
   function enter(h){
@@ -115,8 +120,19 @@ export function indoorLife(){
     const limit=role==='roommate'?3:shirts.length
     // Spread occupants across the rows, keeping the same places as density changes.
     const count=Math.min(limit,points.length)
+    if(role==='dining'){
+      const stall=locations.find(p=>p.kind==='food'&&p.x>2&&p.x<3)
+      const chair=points.filter(p=>p.x>1.8&&p.x<3.5).sort((a,b)=>a.z-b.z)[0]
+      if(stall&&chair){line=lunchRoute(stall,chair);spots.push({point:chair,y:0})}
+    }
+    studyTogether=points===seats&&role!=='roommate'&&!/单人学习舱|电子阅览|实验室/.test(room)
+    if(studyTogether){
+      const left=points.find(p=>points.some(q=>p.z===q.z&&q.x-p.x>.6&&q.x-p.x<1.5))
+      const right=left&&points.find(q=>left.z===q.z&&q.x-left.x>.6&&q.x-left.x<1.5)
+      if(right)for(const point of [left,right])spots.push({point,y:point.y??0,pair:true})
+    }
     for(const i of [4,1,6,3,0,7,2,5]){
-      if(i>=count)continue
+      if(i>=count||spots.length>=count)continue
       const point=points[Math.floor((i+.5)*points.length/count)]
       if(spots.some(s=>occupied(point,s.point)))continue
       // Match main's sit/rest distinction. Only study points specify floor height.
@@ -130,6 +146,9 @@ export function indoorLife(){
     const density=state.quiet?0:Math.min(1,Math.max(0,state.crowdDensity??1))
     const budget=Math.min(spots.length,[3,5,7,8][state.quality]??8)
     const count=Math.round(budget*density*occupancy(role,state.hour??12,state.weather))
+    const free=point=>!occupied(point,state.seat)&&!occupied(point,state.rest?.point)
+    const queue=line&&count>=3&&free(spots[0].point)
+    const together=spots[0]?.pair&&count>=2&&free(spots[0].point)&&free(spots[1].point)
     for(let i=count;i<people.length;i++)people[i].root.visible=false
     for(let i=0;i<count;i++){
       let person=people[i]
@@ -141,16 +160,28 @@ export function indoorLife(){
         people.push(person)
       }
       const {root}=person
+      if(root.parent!==scene)scene.add(root)
+      if(queue&&i<3){
+        person.point=null;root.visible=true
+        if(!person.flight)line(person,t,i,state)
+        else{person.pose(t,'impact',0);if(person.meal)person.meal.tray.visible=person.meal.spoon.visible=false}
+        continue
+      }
       if(person.point!==point){
-        if(root.parent!==scene)scene.add(root)
+        person.seated=true;person.sitting=undefined;person.speed=0;person.lastPose=-Infinity
         person.point=point
         root.position.set(point.x,y,point.z)
         root.rotation.y=-(point.yaw??0)
       }
-      const visible=!occupied(point,state.seat)&&!occupied(point,state.rest?.point)
+      const visible=free(point)
       const range=state.pos?root.position.distanceTo(state.pos):0
       if(visible&&(!root.visible||t-person.lastPose>=(range>10?.16:range>8?.05:0)||t<person.lastPose)){
-        person.pose(t,role,range)
+        const discuss=together&&i<2?beat(t%23,8,15,.93):0
+        person.talking=discuss>.18&&Math.floor(t/1.86)%2===i
+        person.activity=discuss?'discussion':studyTogether?'reading':role==='dining'?'eating':role
+        person.pose(t,role==='dining'?'lunch':role,range)
+        if(studyTogether)studyPose(person,t,i,discuss,true)
+        if(role==='dining')eat(person,t)
         person.lastPose=t
       }
       root.visible=visible
