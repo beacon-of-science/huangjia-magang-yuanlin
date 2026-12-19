@@ -1,10 +1,10 @@
 <div align="center">
 
+<img src="media/screenshots/banner.webp" alt="皇家马岗园林 · 南方医科大学顺德校区 3D 自由漫游。黄昏时从得月桥望向凌云塔与虹桥，游戏实机画面" width="100%">
+
 # 皇家马岗园林
 
-**Shunde Explorer · 南方医科大学顺德校区自由漫游**
-
-在真实还原的校园里，过一天自己的大学生活。
+**Shunde Explorer · 在真实还原的校园里，过一天自己的大学生活**
 
 <a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
 <a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
@@ -17,12 +17,6 @@
 <img alt="离线可玩" src="https://img.shields.io/badge/%E7%A6%BB%E7%BA%BF-%E5%8D%95%E6%96%87%E4%BB%B6%E5%8F%AF%E7%8E%A9-3fb950">
 
 [操作指南](docs/guides/PLAY.txt) · [玩法与地点](docs/gameplay/README.md) · [更新记录](CHANGELOG.md) · [参与开发](.github/CONTRIBUTING.md)
-
-<br>
-
-<img src="media/screenshots/jing-lake.webp" alt="景湖西阶入水，远处是凌云塔和虹桥。游戏实机截图" width="100%">
-
-<sub>景湖西阶入水，远处是凌云塔和虹桥 · 游戏实机截图</sub>
 
 </div>
 
@@ -78,22 +72,32 @@
 
 <table>
 <tr>
-<td width="50%"><img src="media/screenshots/rider.webp" alt="校道骑行"></td>
-<td width="50%"><img src="media/screenshots/dance.webp" alt="街舞社对舞"></td>
+<td width="50%"><img src="media/screenshots/lake-dusk.webp" alt="黄昏的景湖西阶，水面倒映晚霞，岸边停着龙舟"></td>
+<td width="50%"><img src="media/screenshots/ride.webp" alt="早晨骑单车穿过南方大道"></td>
 </tr>
 <tr>
-<td align="center"><sub>骑车穿过校园</sub></td>
-<td align="center"><sub>秋实堂舞房</sub></td>
+<td align="center"><sub>🌇 黄昏的景湖西阶与龙舟</sub></td>
+<td align="center"><sub>🚲 早晨骑车穿过南方大道</sub></td>
 </tr>
 <tr>
-<td><img src="media/screenshots/aerial.png" alt="校园航拍"></td>
-<td><img src="media/screenshots/shop.png" alt="便利店"></td>
+<td><img src="media/screenshots/rain.webp" alt="雨天撑伞走在校道上，身旁驶过电动车"></td>
+<td><img src="media/screenshots/aerial-view.webp" alt="航拍俯瞰景湖、凌云塔、教学区与运动场"></td>
 </tr>
 <tr>
-<td align="center"><sub>航拍俯瞰校园</sub></td>
-<td align="center"><sub>校园便利店</sub></td>
+<td align="center"><sub>🌧️ 雨天撑伞走过校道</sub></td>
+<td align="center"><sub>🛩️ 航拍俯瞰景湖与教学区</sub></td>
+</tr>
+<tr>
+<td><img src="media/screenshots/anatomy.webp" alt="局解实验室里的骨骼模型与实验台"></td>
+<td><img src="media/screenshots/canteen.webp" alt="午饭时间陶然轩餐厅门前的同学"></td>
+</tr>
+<tr>
+<td align="center"><sub>🦴 局解实验室</sub></td>
+<td align="center"><sub>🍜 午饭时间的陶然轩餐厅</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub>以上均为游戏实机画面，截图时隐藏了界面按钮</sub></p>
 
 ### 🗺️ 第一天推荐路线
 
