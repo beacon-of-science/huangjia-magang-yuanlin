@@ -89,7 +89,11 @@ foreach ($sex in 'M','F') {
 | Left / Right 肩臂 Shoulder、Arm、ForeArm、Hand | L / R 加 Clavicle、Arm、Forearm、Palm |
 | Left / Right 腿足 UpLeg、Leg、Foot、ToeBase | L / R 加 Thigh、Shin、Ankle、Toe |
 
-轉換時先用雙髖方向校正朝向，按兩側大腿及小腿總長比例換算位移。以 T 姿作世界空間旋轉基準，根據骨段方向補償展臂與垂臂的差異，最後依目標父骨求局部旋轉。`Chest` 使用 `Spine2` 的累積旋轉，無此骨時使用 `Spine1`。髮尾、背包、衣襬和 10 根簡化手指保留自有同名動作的次要動作。眼睛與下頜由角色系統控制。正式轉換使用外部肩臂和手掌動作，手工修改的同名主骨軌道不會自動疊加。
+轉換時先用雙髖方向校正朝向，按兩側大腿及小腿總長比例換算位移。以 T 姿作世界空間旋轉基準，根據骨段方向補償展臂與垂臂的差異，最後依目標父骨求局部旋轉。`Chest` 使用 `Spine2` 的累積旋轉，無此骨時使用 `Spine1`。背包、衣襬和髮尾沿用原工程，眼睛與下頜由角色系統控制。
+
+X Bot 的 `Thumb`、`Index`、`Middle`、`Ring` 和 `Pinky` 各取 1、2、3 三節，末端標記不作額外旋轉。30 個指節換算成 10 條獨立控制軌，輸出對應 `Digit0` 至 `Digit4`，拇指在最後。遊戲的 [手部修形](../../src/actors/rig/fingers.js) 按網格連通性分指，疊加指節彎曲及拇指對掌，保留 37 骨和原車把形態鍵。若輸入缺少指節，生產工具回退至自有手指，正式三段驗收會要求每段 32 條來源軌道。`--fixture` 仍只比對 22 條主骨軌道。
+
+已驗收的本機角色原檔為 `Remy.fbx` 與 `Megan.fbx`，後者下載原名為 `Ch22_nonPBR.fbx`。在 `characters/` 內依此放置後可執行 `candidates.py -- --male Remy.fbx --female Megan.fbx --render`。`fit_candidates.py -- --name Remy` 或 `--name Megan` 產生本機校園造型候選，保留原生骨架並使用 Student 驅動。檢查原生髮型、服裝與現有換裝系統的相容性後再決定如何採用。原始 FBX 及這兩個候選工程不隨遊戲發布。
 
 ### 輸出接口
 

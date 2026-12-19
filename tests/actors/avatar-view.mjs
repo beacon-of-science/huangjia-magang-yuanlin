@@ -13,7 +13,8 @@ export async function check(capture){
       if(path==='/')return route.fulfill({contentType:'text/html',body:`<style>body{margin:0}</style>
         <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js",
         "three/addons/":"/node_modules/three/examples/jsm/"}}</script>`})
-      if(!path.startsWith('/node_modules/three/')&&path!=='/src/actors/animation/clip-player.js'&&!/^\/src\/(?:[a-z-]+\/)*(avatar-[a-z]+|people|cycling|draw|motion|actor-data|character-look|hair-styles)\.js$/.test(path))return route.abort()
+      const helpers=['/src/actors/animation/clip-player.js','/src/actors/rig/fingers.js','/src/actors/wardrobe/skin-tone.js']
+      if(!path.startsWith('/node_modules/three/')&&!helpers.includes(path)&&!/^\/src\/(?:[a-z-]+\/)*(avatar-[a-z]+|people|cycling|draw|motion|actor-data|character-look|hair-styles)\.js$/.test(path))return route.abort()
       return route.fulfill({path:fileURLToPath(new URL('../..'+path,import.meta.url)),contentType:'text/javascript'})
     })
     await page.goto('https://avatar.test/')

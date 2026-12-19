@@ -10,7 +10,11 @@ Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../char
 
 ## 動作封裝
 
-目前遊戲使用自有角色與 34 段自製動畫。Idle、Walk 和 Run 各有 16 條重新編排的手臂、手腕與手指軌道。Slow Walk、Walk Start、Hard Stop 的上臂各增加 2 度外展，Fast Walk、Jog、Sprint 各增加 2.5 度。動作上的 `arm_clearance_deg` 記錄已套用的角度，重新匯出只計差值。`student-actions.py` 在記憶體中編輯現有工程，重新執行會覆蓋 `local/exports/student-actions/` 內的同名候選。請先保留手工修正。從根目錄執行以下命令。
+遊戲使用校園 Student 角色，34 段動作中 Idle、Walk 和 Run 接入 Mixamo 的 Breathing Idle、Standard Walk 和 Running，其餘 31 段保留原動作。每段接入 21 條身體旋轉軌、骨盆位移及 10 條手指控制軌。Blender 以 `Reference.` 前綴保留原動作。`fit_student()` 用同相位參考姿勢限制肩線、前臂與骨盆擺幅，並保留手指、步態和呼吸的來源變化。`node tests/actors/external-motion.mjs` 驗證原始來源、實際合成結果、骨序、靜態模型、過渡和足部接觸。安裝後會以 Git 的 `4f657d0` 取回實際接入前模型，不需另一工作區。
+
+依[來源流程](../characters/Mixamo.md)完成登記、重定向、驗證和封裝後，使用 Blender 執行 `tools/animation/student-library.py`，可將已核對的三個 Action 整合到 `local/exports/student-actions/` 的兩套來源候選。正式替換前確認 `packing.json`、模型雜湊及可恢復的 Git 基準。替換後跑 `tests/actors/waist-source.py`、`node tests/actors/hand-closeup.mjs` 和 `node tests/actors/skin-tone.mjs`。手指和膚色修正於共用模板載入時建立，原始貼圖仍保留。
+
+下列 `student-actions.py` 流程僅用於編輯自有動作基準。Slow Walk、Walk Start、Hard Stop 的上臂各增加 2 度外展，Fast Walk、Jog、Sprint 各增加 2.5 度。動作上的 `arm_clearance_deg` 記錄已套用角度。重新執行會覆蓋 `local/exports/student-actions/` 的同名候選，請先確認手工修正可恢復。
 
 ```powershell
 & 'E:\tools\blender\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py

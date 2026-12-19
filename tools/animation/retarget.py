@@ -51,6 +51,37 @@ def pose(rig, mapping):
     return {k:rig.matrix_world @ b.matrix for k,b in mapping.items()}
 
 
+def authored_action(rig,clip):
+    name = 'Reference.'+clip
+    return action(rig,name if name in bpy.data.actions else clip)
+
+
+def finger_chains(rig):
+    lookup = {re.sub(r'^mixamorig\d*[:_]?', '', b.name.split('|')[-1], flags=re.I):b for b in rig.pose.bones}
+    chains = {}
+    for side in ('Left','Right'):
+        for i,part in enumerate(('Index','Middle','Ring','Pinky','Thumb')):
+            nodes = [lookup.get(f'{side}Hand{part}{j}') for j in (1,2,3)]
+            if not all(nodes):
+                return {}
+            chains[side[0]+'Digit'+str(i)] = nodes
+    return chains
+
+
+def hand_rotation(name,nodes):
+    # X Bot exports flexion on local X. Thumb opposition also changes the other two axes.
+    angles = [b.matrix_basis.to_quaternion().to_euler('XYZ') for b in nodes]
+    sign = 1 if name[0]=='R' else -1
+    if name.endswith('4'):
+        curl = min(.72, .13 + .48*sum(a.magnitude for a in map(Vector,angles))/3)
+        spread = max(-.08,min(.08,angles[0].z*sign*.35))
+    else:
+        bend = sum(a.x*w for a,w in zip(angles,(.43,.38,.19)))
+        curl = min(.97,max(.09,.075+.68*bend))
+        spread = max(-.035,min(.035,angles[0].z*sign*.19))
+    return Quaternion((1,0,0),spread) @ Quaternion((0,0,1),sign*curl)
+
+
 def calibration(bind, bones):
     def span(a,b):
         return bind[b].translation - bind[a].translation
@@ -97,20 +128,23 @@ def sample(target_rig, source, mapping, bind, clip, fixture):
     align, correction, scale = calibration(bind, bones)
     basis = {k:m.to_quaternion().inverted() @ align.inverted() @ correction[k]
              @ bones[k].matrix_local.to_quaternion() for k,m in bind.items()}
-    owned = action(target_rig,clip)
+    owned = authored_action(target_rig,clip)
+    fingers = {} if fixture else finger_chains(source)
     samples = []
     max_rotation_error = max_position_error = 0
     for i in range(frames+1):
         f = start+(end-start)*i/frames
         scene.frame_set(math.floor(f),subframe=f-math.floor(f))
         current = pose(source,mapping)
+        hands = {name:hand_rotation(name,chain) for name,chain in fingers.items()}
         global_q = {k:align @ m.to_quaternion() @ basis[k] for k,m in current.items()}
         pelvis = bones['Pelvis'].head_local + scale*(align @ (current['Pelvis'].translation-bind['Pelvis'].translation))
         position = TO_GLTF @ pelvis
-        # Keep original secondary motion (cloth, pack, hair and single-segment fingers).
+        # Keep the wardrobe, pack and hair controls on the original character.
         t = owned.frame_range[0] + (owned.frame_range[1]-owned.frame_range[0])*i/frames
         scene.frame_set(math.floor(t), subframe=t-math.floor(t))
         local = {b.name:local_rotation(b) for b in target_rig.pose.bones}
+        local.update(hands)
         for k,value in global_q.items():
             parent = bones[k].parent
             q = (global_q[parent.name].inverted() if parent else TO_GLTF.to_quaternion()) @ value
@@ -126,7 +160,8 @@ def sample(target_rig, source, mapping, bind, clip, fixture):
     stats = dict(fps=fps, sourceFrames=[start,end], unitScale=scale,
                  yawDegrees=math.degrees(align.to_euler().z),
                  mapping={b.name:k for k,b in mapping.items()},
-                 secondary=sorted(set(bones.keys())-set(mapping)))
+                 fingerMapping={k:[b.name for b in v] for k,v in fingers.items()},
+                 secondary=sorted(set(bones.keys())-set(mapping)-set(fingers)))
     if fixture:
         stats.update(maxRotationErrorRad=max_rotation_error,maxPositionErrorM=max_position_error)
         print('FBX round trip',clip,max_rotation_error,max_position_error,flush=True)
@@ -209,6 +244,48 @@ def contacts(rig, samples, clip):
     return dict(preGroundRange=[min(floor),max(floor)],phaseOffsetFrames=start)
 
 
+def fit_student(rig, clip, samples):
+    # Align the authored clothing envelope with the mocap contact phase, not the FBX frame numbers.
+    reference = authored_action(rig,clip)
+    start,end = reference.frame_range
+    bones = rig.pose.bones
+    flare = {'Idle':0, 'Walk':5, 'Run':3}[clip]
+    weights = {'Pelvis':.12, 'Spine':.52, 'Chest':.52, 'Neck':.42, 'Skull':.45,
+               'Clavicle':.4, 'Arm':.72, 'Forearm':.85, 'Palm':.85}
+    if clip=='Idle':
+        weights.update(Pelvis=0, Clavicle=0, Neck=.06, Skull=.06, Spine=.3, Chest=.35, Thigh=.12, Shin=.12, Ankle=.12, Toe=.12)
+    elif clip=='Run':
+        weights.update(Pelvis=.04, Spine=.1, Chest=.28, Arm=.5, Forearm=.64, Clavicle=.25)
+    for i,(pos,rots) in enumerate(samples):
+        t = start + (end-start)*i/(len(samples)-1)
+        bpy.context.scene.frame_set(math.floor(t),subframe=t-math.floor(t))
+        for name in rots:
+            part = name[1:] if name[0] in 'LR' else name
+            if part not in weights:
+                continue
+            authored = local_rotation(bones[name])
+            r = authored.slerp(rots[name],weights[part])
+            if name.endswith('Arm') and flare:
+                axis = bones[name].bone.matrix_local.to_quaternion().inverted() @ Vector((0,1 if name[0]=='L' else -1,0))
+                r = r @ Quaternion(axis,math.radians(flare))
+            rots[name] = r.normalized()
+        if clip=='Idle':
+            # Retain breathing and yaw, remove the lateral lean from the standing shoulder line.
+            chest = bones['Chest'].bone
+            spine = rots['Pelvis'] @ rots['Spine']
+            world = spine @ rots['Chest']
+            across = world @ (chest.matrix_local.to_quaternion().inverted() @ Vector((1,0,0)))
+            level = Vector((across.x,0,across.z)).normalized()
+            rots['Chest'] = (spine.inverted() @ across.rotation_difference(level) @ world).normalized()
+            pos.x *= .25
+            pos.z *= .25
+        if i:
+            for k,q in rots.items():
+                if q.dot(samples[i-1][1][k])<0:
+                    q.negate()
+    return dict(armClearanceDegrees=flare,reference=clip,levelIdleShoulders=clip=='Idle',sourceWeights=weights)
+
+
 def bake_action(rig, name, samples, out, provenance):
     # Convert local glTF curves into editable pose-bone deltas on the production rest rig.
     clip = bpy.data.actions.new('Student.'+name)
@@ -277,9 +354,14 @@ def convert(name, fixture):
     samples,seconds,stats = sample(rig,source,mapping,bind,name,fixture)
     stats.update(close_loop(samples))
     stats.update(contacts(rig,samples,name))
+    if not fixture:
+        stats['fit'] = fit_student(rig,name,samples)
+        stats['fitGround'] = contacts(rig,samples,name)
     provenance = dict(origin='NON-MIXAMO: StudentM exercise' if fixture else 'User-supplied FBX',
                       sourceSha256=digest(path),targetSha256=digest(HERO),
                       referenceSha256=digest(reference))
+    if stats['fingerMapping']:
+        provenance['fingerChains'] = len(stats['fingerMapping'])
     data = encode(doc,joints,name,samples,seconds,provenance)
     out.mkdir(parents=True,exist_ok=True)
     stats['blenderAction'] = bake_action(rig,name,samples,out,provenance)

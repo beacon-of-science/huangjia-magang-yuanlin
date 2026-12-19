@@ -181,7 +181,7 @@ def main():
     name='comparison' if meta.get('before') else 'current'
     if meta.get('fullIdle'):
         name+='-full-idle'
-        assert all(summary[s+'-idle']['frames']==360 for s in 'MF')
+        assert meta['idleFrames']>=360 and all(summary[s+'-idle']['frames']==meta['idleFrames'] for s in 'MF')
     peaks={sex+'-'+clip:dict(frame=v[1],pair=v[2],count=v[0]) for (sex,clip),v in worst.items()}
     (OUT/(name+'.json')).write_text(json.dumps(dict(**meta,summary=summary,peaks=peaks,records=records),indent=2,allow_nan=False)+'\n',encoding='utf8')
     if meta['render']:

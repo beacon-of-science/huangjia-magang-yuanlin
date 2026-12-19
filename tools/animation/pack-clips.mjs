@@ -87,6 +87,7 @@ for(const clip of g.animations){
   const match=src.json.animations.filter(a=>a.name===clip.name)
   assert.equal(match.length,1,'Expected exactly one '+clip.name)
   const incoming=match[0],old=base.json.animations.find(c=>c.name===clip.name)
+  const fingers=replace&&!originals&&!fixture&&incoming.extras?.fingerChains===10
   const duration=Math.max(...incoming.samplers.map(s=>readTrack(src,s.input,'SCALAR').at(-1)))
   assert(duration>0&&duration<60)
   if(replace){
@@ -111,7 +112,7 @@ for(const clip of g.animations){
   let changed=0
   for(const ch of clip.channels){
     const {node,path}=ch.target,name=g.nodes[node].name,key=name+'.'+path
-    const use=replace&&(clearance.has(clip.name)?/^[LR]Arm$/:originals?arms:required).test(name)
+    const use=replace&&((clearance.has(clip.name)?/^[LR]Arm$/:originals?arms:required).test(name)||fingers&&/^[LR]Digit[0-4]$/.test(name))
     const data=use?src:base,s=use?tracks.get(key):old.samplers[ch.sampler]
     assert(s,'Missing baked '+clip.name+' '+key)
     const type=path==='rotation'?'VEC4':'VEC3'
@@ -134,7 +135,7 @@ for(const clip of g.animations){
     clip.samplers[ch.sampler]={input:insert(t,'SCALAR'),output:insert(v,type),interpolation:s.interpolation??'LINEAR'}
   }
   if(replace){
-    assert.equal(changed,clearance.has(clip.name)?2:originals?16:22)
+    assert.equal(changed,clearance.has(clip.name)?2:originals?16:fingers?32:22)
     changes.push({name:clip.name,changed,duration,source:src.sha256})
   }
 }

@@ -3,6 +3,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {footwork} from '../animation/avatar-gait.js'
 import {actorTiming,clipPlayer} from '../animation/clip-player.js'
+import {prepareFingers,fingerPose} from '../rig/fingers.js'
+import {matchSkinTone} from '../wardrobe/skin-tone.js'
 import {stepSurface,gaitBlend} from '../../physics/movement/motion.js'
 import {actorBytes} from '../assets/actor-data.js'
 import {legPose,solveLeg} from '../../vehicles/bicycle/cycling.js'
@@ -47,6 +49,8 @@ export async function prepareAvatar(){
       toonMaterial(m)
       o.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.55)
     })
+    matchSkinTone(asset.scene)
+    prepareFingers(asset.scene)
     source={scene:asset.scene,animations:asset.animations}
     npcTemplate=template(true);playerTemplate=template(false)
     return asset.animations.map(c=>c.name)
@@ -158,6 +162,7 @@ export function crowdStudent(){
   if(!source)return null
   const root=character(true),at=n=>root.getObjectByName(n),bones=[],pieces=new Map()
   const wardrobe=outfit(root,true)
+  const fingers=fingerPose(root)
   root.userData.correctClothing=wardrobe.correct
   const pelvis=at('Pelvis'),head=at('Skull'),arm=at('LArm'),elbow=at('LForearm'),right=at('RForearm')
   const player=clipPlayer(root,source.animations.filter(c=>crowdClips.has(c.name)))
@@ -222,6 +227,7 @@ export function crowdStudent(){
       v[d.Down]=p.carry===0?.72:0
       wardrobe.animate(t,.38*(p.look||0)+.038*Math.sin(t+style),p.speed,p.riding?'ride':'')
       wardrobe.correct()
+      fingers()
     }
   }
   return {root,update,player}
@@ -250,6 +256,7 @@ export function animatedStudent(root,frame,rig,shirt){
   const faces=['M','F'].map(s=>at('Face'+s))
   const sleeves=['ArmsM','ArmsF','HandsM','HandsF'].map(at)
   const wardrobe=outfit(model)
+  const fingers=fingerPose(model)
   let pose='',clock=0,pace=0,driven=false,hard=false,peak=0,expressionTime=-1
   function appearance(){
     const hex=index<colors.count?color.fromBufferAttribute(colors,index).getHex():shirt
@@ -393,7 +400,7 @@ export function animatedStudent(root,frame,rig,shirt){
     rig.afterPose?.(model,pose,vehicle)
   }
   const matrices=model.updateMatrixWorld
-  model.updateMatrixWorld=function(force){sync();root.userData.transit?.apply(model);wardrobe.correct();matrices.call(this,force)}
+  model.updateMatrixWorld=function(force){sync();root.userData.transit?.apply(model);wardrobe.correct();fingers();matrices.call(this,force)}
   function control(t,action,speed){
     reset();driven=true;clock=t;pose=action;pace=speed;frame.visible=model.visible=true;sync()
     player.drive(action,findRide())

@@ -49,7 +49,7 @@ def exercise():
                              object_types={'ARMATURE'}, add_leaf_bones=False, bake_anim=False)
     fbx.animation_data_create()
     for name in CLIPS:
-        src = action(original, name)
+        src = action(original, 'Reference.'+name if 'Reference.'+name in bpy.data.actions else name)
         scene.frame_start, scene.frame_end = map(int, src.frame_range)
         fbx.animation_data.action = bpy.data.actions.new('Owned_'+name)
         rest = {n:data.bones['mixamorig:'+label].matrix_local.to_quaternion() for n,label in names.items()}

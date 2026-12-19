@@ -35,6 +35,9 @@ async function historicalSkin(){
 const history=compare?await historicalSkin():null
 mkdirSync(out,{recursive:true})
 await prepareAvatar()
+const idleDuration=student(new T.Scene(),0xfffbef,0x22475b,true).avatar.model.animations.find(a=>a.name==='Idle').duration
+const idleFrames=Math.round(idleDuration*60)
+assert(idleFrames>=360,'Expected at least the six-second reference idle')
 assert.equal(hash(),sha256,'Model changed during load')
 const v=new T.Vector3()
 const encode=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength).toString('base64')
@@ -83,7 +86,7 @@ async function send(value){
   if(!child.stdin.write(JSON.stringify(value)+'\n'))await once(child.stdin,'drain')
 }
 try{
-  await send({sha256,before:history?.before,baseline:history?.baseline,fullIdle,render:process.argv.includes('--render'),
+  await send({sha256,before:history?.before,baseline:history?.baseline,idleFrames,fullIdle,render:process.argv.includes('--render'),
     transitions:transitions?{cases,rates,phases}:null})
   for(const sex of ['M','F']){
     const scene=new T.Scene(),hero=student(scene,0xfffbef,0x22475b,true),{root,avatar}=hero
@@ -145,7 +148,7 @@ try{
     for(const [clip,speed] of [['idle',0],['walk',gaitSpeeds.walk],['run',gaitSpeeds.run],['sprint',gaitSpeeds.sprint]]){
       avatar.reset();root.position.setScalar(0)
       let phase=0
-      const frames=speed?Math.ceil(2*Math.PI/gaitPhase(speed/60,speed)):360
+      const frames=speed?Math.ceil(2*Math.PI/gaitPhase(speed/60,speed)):idleFrames
       for(let i=0;i<60+frames;i++){
         root.position.z-=speed/60
         phase+=gaitPhase(speed/60,speed)

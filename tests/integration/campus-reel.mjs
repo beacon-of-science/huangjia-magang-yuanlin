@@ -5,13 +5,26 @@ import {createHash} from 'node:crypto'
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
 import {chromium} from 'playwright'
+import {gunzipSync} from 'node:zlib'
 
 const before=process.argv.includes('--before'),tag=before?'before':'after'
-const dir='local/renders/phase2',fps=30
+const trial=process.argv.includes('--mixamo')
+const dir=trial?'local/renders/phase2/mixamo':'local/renders/phase2',fps=30
 mkdirSync(dir,{recursive:true})
 const file=before?process.env.BEFORE_HTML:'dist/index.html'
 assert(file,'Set BEFORE_HTML to the archived HTML')
-const html=readFileSync(file,'utf8'),sha256=createHash('sha256').update(html).digest('hex')
+const hash=b=>createHash('sha256').update(b).digest('hex')
+const html=readFileSync(file,'utf8')
+if(trial){
+  const folder='local/mixamo/converted',pack=JSON.parse(readFileSync(`${folder}/packing.json`))
+  const actor=readFileSync(`${folder}/hero-toon.glb`)
+  assert.equal(pack.source,'retargeted FBX');assert.equal(hash(actor),pack.sha256)
+  const models=[...html.matchAll(/data:application\/gzip;base64,([\w+/=]+)/g)].map(m=>hash(gunzipSync(Buffer.from(m[1],'base64'))))
+  assert.equal(models.filter(id=>id===(before?pack.base:pack.sha256)).length,1,'Wrong rig in comparison HTML')
+  if(!before)assert.equal(jsonBefore().model,pack.base,'Missing matching baseline')
+}
+function jsonBefore(){return JSON.parse(readFileSync(`${dir}/before.json`))}
+const sha256=hash(html)
 if(!before)assert.notEqual(sha256,JSON.parse(readFileSync(`${dir}/before.json`)).sha256)
 const tail=html.slice(html.lastIndexOf('powerPreference:'))
 const hook=tail.match(/([\w$]+)\.setAnimationLoop\(([\w$]+)\)\}/)
@@ -24,6 +37,10 @@ const offset=html.lastIndexOf(hook[0])
 const body=html.slice(0,offset)+`window.reel={${refs},students:${students},step(){${hook[2]}(${prev}+1000/60)}}}`+html.slice(offset+hook[0].length)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[],log={sha256,fps,shots:[]}
+if(trial){
+  const pack=JSON.parse(readFileSync('local/mixamo/converted/packing.json'))
+  log.model=before?pack.base:pack.sha256
+}
 const encode=['-an','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart']
 try{
   const page=await browser.newPage({viewport:{width:848,height:576},deviceScaleFactor:1})
@@ -67,7 +84,7 @@ try{
       return {jpeg:renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1],down,speed:state.speed,z:state.pos.z}
     }
   })
-  for(const [name,count] of [['stride',165],...before?[]:[['bike',120],['outfits',120],['impact',240]]]){
+  for(const [name,count] of [['stride',165],...before||trial?[]:[['bike',120],['outfits',120],['impact',240]]]){
     await page.evaluate(name=>startShot(name),name)
     const dest=`${dir}/${name==='stride'?tag:name}.mp4`
     const enc=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(fps),'-c:v','mjpeg','-i','pipe:0',...encode,dest],{stdio:['pipe','ignore','inherit'],windowsHide:true})
@@ -99,5 +116,5 @@ try{
 if(!before){
   const ff=(...args)=>execFileSync('ffmpeg',['-v','error','-y',...args.slice(0,-1),...encode,`${dir}/${args.at(-1)}.mp4`],{windowsHide:true})
   ff('-i',`${dir}/before.mp4`,'-i',`${dir}/after.mp4`,'-filter_complex','hstack=inputs=2','comparison')
-  for(const shot of ['comparison','impact','bike','outfits'])ff('-i',`${dir}/${shot}.mp4`,'-vf','setpts=4*PTS','-r','30',shot+'-quarter')
+  for(const shot of trial?['comparison']:['comparison','impact','bike','outfits'])ff('-i',`${dir}/${shot}.mp4`,'-vf','setpts=4*PTS','-r','30',shot+'-quarter')
 }

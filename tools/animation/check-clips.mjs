@@ -13,6 +13,7 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const load=bytes=>loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
 const current='src/actors/assets/hero-toon.glb'
 const bytes=readFileSync(existsSync(current)?current:'src/hero-toon.glb'),hero=await load(bytes)
+const packing=existsSync(`${dir}/packing.json`)?JSON.parse(readFileSync(`${dir}/packing.json`)):null
 const bones=hero.scene.getObjectByName('StudentM').skeleton.bones
 const results=[]
 for(const name of ['Idle','Walk','Run']){
@@ -23,7 +24,11 @@ for(const name of ['Idle','Walk','Run']){
   assert.equal(record.blenderAction.frames,record.keys)
   assert(record.blenderAction.maxPositionErrorM<1e-5&&record.blenderAction.maxRotationErrorRad<1e-4)
   assert.equal(record.sha256,hash(data))
-  assert.equal(record.targetSha256,hash(bytes))
+  if(record.targetSha256!==hash(bytes)){
+    assert.equal(packing?.sha256,hash(bytes),'Unrelated installed character')
+    assert.equal(packing.base,record.targetSha256)
+    assert.equal(packing.changes.find(c=>c.name===name)?.source,record.sha256)
+  }
   assert.equal(json.animations[0].extras.origin.startsWith('NON-MIXAMO'),fixture)
   assert.equal(json.animations[0].extras.sourceSha256,hash(readFileSync(`local/mixamo/${fixture?'non-mixamo':'animations'}/${name}.fbx`)))
   assert.equal(json.animations[0].extras.referenceSha256,hash(readFileSync(`local/mixamo/${fixture?'non-mixamo':'characters'}/TPose.fbx`)))
