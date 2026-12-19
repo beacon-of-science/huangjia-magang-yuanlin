@@ -1,22 +1,27 @@
 # 皇家马岗园林 / Shunde Explorer
 
-![顺德校区林荫道，第三人称漫游实机画面](media/screenshots/roam.png)
+**[下载单文件游戏](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html)** · [下载 ZIP](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip) · [操作指南](docs/guides/PLAY.txt) · [更新记录](CHANGELOG.md) · [参与开发](.github/CONTRIBUTING.md)
 
-在南方医科大学顺德校区，过一天自己的大学生活。去图书馆自习，给动漫社画四格漫画，或在景湖边被龙舟队临时拉去补位。故事随你的选择发生，没有固定主线。
+在南方医科大学顺德校区，过一天自己的大学生活。傍晚去秋实堂找许欣怡排舞，或者骑车到景湖边，从石阶跃入水中，游向虹桥。路上遇到的人和事，会随时间、天气和你的选择变化。
 
-**[下载离线游戏](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html)** · [下载 ZIP](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip)
+![景湖西阶入水，远处是凌云塔和虹桥。游戏实机截图](media/screenshots/jing-lake.webp)
+
+## 开始漫游
 
 直接下载 HTML，或先解压 ZIP，再用支持 WebGL 2 的浏览器打开 `Shunde-Explorer.html`。两个入口提供相同的单文件游戏。ZIP 另附操作说明、版本校验值和授权声明。游戏进度保存在当前浏览器中，切换设备、浏览器或本地路径时请先确认存档。
 
-## 逛校园
+## 校园生活
 
-从北门出发，沿大道步行或骑车，过得月桥去看景湖。打开航拍视角找宿舍、图书馆和运动场，再回到地面走进教学楼。校园里的人流随时段和天气变化。你可以换装、认识同学、到如意坊购物，或在自习室度过一个下午。
+| 骑车穿过校园 | 秋实堂舞房 |
+| --- | --- |
+| ![校道骑行](media/screenshots/rider.webp) | ![街舞社对舞](media/screenshots/dance.webp) |
+| ![校园航拍](media/screenshots/aerial.png) | ![便利店](media/screenshots/shop.png) |
 
-![顺德校区航拍视角实机截图](media/screenshots/aerial.png)
+**第一次来游戏里，可以试试这条路线。**
 
-![如意坊便利店实机截图](media/screenshots/shop.png)
-
-![景湖龙舟队合练，游戏实拍](media/Campus-Life.webp)
+1. 上午到秋实堂四栋二楼局解实验室，找毕老师抽问。答错的题会留在医学题库里。
+2. 午后去综合馆社团活动室找许欣怡，试着用 600 元办一场活动。到约好的场地跟负责人碰面，再决定是否参加。[查看地点与作息](docs/gameplay/README.md)。
+3. 傍晚在景湖西阶找阿泽划龙舟，或者直接跳水自由游泳。回宿舍前，去如意坊找红阿姨吃碗 12 元的面。游戏里宿舍大门从午夜关到早上六点。
 
 ## 操作
 
@@ -25,6 +30,7 @@
 | 移动与跑步 | `WASD` 移动，`Shift + W` 跑步，`C` 快走 |
 | 转动视角 | 拖动鼠标，滚轮调整距离，`V` 切换视角 |
 | 互动与背包 | `E` 互动，`I` 背包，`J` 日记 |
+| 景湖游泳 | 在临水石阶朝水面按空格，`WASD` 游泳，`E` 上岸或返回入水处 |
 | 交通 | 短按 `B` 切换单车，长按 `B` 选择载具，空格刹车 |
 | 地图与航拍 | `M` 地图，`G` 建筑目录，`H` 进入或退出航拍 |
 
@@ -45,6 +51,7 @@ npm run dev
 npm run check:repo
 npm run build
 npm test
+npm run test:semester
 npm run test:offline
 ```
 
@@ -63,5 +70,7 @@ npm run test:offline
 ## 素材与声明
 
 地图位置和建筑考证见[校园资料](docs/campus/Campus-evidence.md)与[校方来源清单](data/manifests/campus-references.json)。照片、图纸等权利归各自权利人所有，未经确认可再发布的原始材料仅在本地保存。角色局部几何采用 MakeHuman 社区 HM08 的 CC0 数据，详见[角色工程说明](docs/characters/Character-build.md)。第三方运行库授权见离线页和 ZIP 内 `LICENSES.txt`。
+
+人物待机、步行和跑步使用经过重定向处理的 Mixamo 动作。[动画制作与素材范围](docs/characters/Mixamo.md)中列有来源及处理流程。原始 FBX 和本地制作缓存不随仓库分发。仓库目前未指定统一开源许可证。
 
 非官方校园游戏。人物、剧情与作息为游戏设定。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。

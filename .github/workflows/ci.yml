@@ -30,3 +30,8 @@ jobs:
           node tests/vehicles/vehicle-motion.mjs
           node tests/physics/impact-physics.mjs
           node tests/actors/crowds.mjs
+          node tests/world/track-fence.mjs
+          node tests/physics/lake-entry.mjs
+          node tests/actors/campus-social-people.mjs
+          node tests/actors/campus-social-animals.mjs
+          node tests/actors/campus-social-riders.mjs

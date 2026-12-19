@@ -1,0 +1,22 @@
+name: 校园还原修正
+description: 反馈建筑、道路、地标或室内布局偏差
+title: "[校园] "
+body:
+  - type: input
+    id: where
+    attributes:
+      label: 地点与观察方向
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 游戏现状与实际差异
+      description: 请注明观察日期、建筑、楼层或相邻道路。
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 可查证的资料
+      description: 可附公开来源或自行绘制的示意图，请勿上传私人资料。

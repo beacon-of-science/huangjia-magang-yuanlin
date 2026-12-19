@@ -1,0 +1,25 @@
+name: 玩法或显示问题
+description: 反馈移动、碰撞、人物、存档或界面异常
+title: "[游戏] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 游戏版本和设备
+      placeholder: 离线版校验值或提交号、系统、浏览器、键盘或触控
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 从哪里开始，如何复现？
+      description: 请写明地点、游戏时间、天气、人物及操作顺序。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际发生了什么，预期会怎样？
+      description: 可附截图或录屏，请先遮挡个人信息。
+    validations:
+      required: true
