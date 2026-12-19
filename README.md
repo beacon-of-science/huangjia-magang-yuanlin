@@ -11,6 +11,7 @@
 <a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
 <a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
 <a href="#community"><img alt="QQ 交流群 1140923735" src="https://img.shields.io/badge/QQ%E7%BE%A4-1140923735-12B7F5?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
+<a href="docs/creator-support.md" title="支持创作者"><img alt="支持创作者" src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%88%9B%E4%BD%9C%E8%80%85-b42356?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
 
 <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white">
 <img alt="Three.js" src="https://img.shields.io/badge/Three.js-0.187-000000?logo=threedotjs&logoColor=white">
@@ -141,6 +142,8 @@
 </div>
 
 也可以在 [Issues](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/issues) 提交问题，或阅读[参与开发](.github/CONTRIBUTING.md)贡献代码。
+
+喜欢《皇家马岗园林》？欢迎[支持创作者](docs/creator-support.md)，陪我一起把顺德校区的细节做得更好。
 
 ## 🛠️ 本地开发
 
