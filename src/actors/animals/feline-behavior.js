@@ -127,6 +127,11 @@ export function perform(cat,t,state,dt,items,duration,towards){
     if(action==='feed')name=u>.44?'Feed':'Listen'
     if(action==='pet')name='Pet'
     if(action==='play')name='Play'
+    if(action==='paw'){
+      name='Play'
+      // The first quarter of Play reaches with the right forepaw. Hold it for the visitor.
+      progress=.25*smoothstep(u,.3,1.03)*(1-smoothstep(u,2.22,2.92))
+    }
     if(action==='call')name='Call'
   }
   cat.stretch=name==='Stretch'?1:0

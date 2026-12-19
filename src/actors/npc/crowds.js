@@ -138,7 +138,7 @@ export function crowds(scene,world,benches=[]){
     p.posePhase=p.phase
     p.root.name='CampusStudent_'+id;p.root.position.set(x,y,z);p.previous.copy(p.root.position)
     if(pause&&!chat&&!queue&&!heavy&&random()<.52){
-      const seat=benches.find(b=>dist2(b,focus)>16&&dist2(b,focus)<30**2&&dist2(b,p.root.position)<19**2&&dist2(b,state.pos)>4&&!people.some(q=>q.root.visible&&dist2(q.root.position,b)<1))
+      const seat=benches.find(b=>!b.socialReserved&&dist2(b,focus)>16&&dist2(b,focus)<30**2&&dist2(b,p.root.position)<19**2&&dist2(b,state.pos)>4&&!people.some(q=>q.root.visible&&dist2(q.root.position,b)<1))
       if(seat){p.seat=seat;p.root.position.set(seat.x,seat.y-.47,seat.z);p.range=Math.sqrt(dist2(seat,focus))}
     }
     p.root.rotation.y=p.seat?-p.seat.yaw:yaw;p.root.visible=true;index(p)

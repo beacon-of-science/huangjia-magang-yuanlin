@@ -8,7 +8,8 @@ const actions=[
   {key:'pet',label:'摸摸',icon:HandHeart,response:'呼噜呼噜…',tone:[392,.26,.055,523]},
   {key:'play',label:'玩',icon:WandSparkles,response:'抓到啦！',tone:[659,.18,.06,988]},
   {key:'call',label:'呼唤',icon:AudioLines,response:'喵呜！',tone:[784,.22,.052,587]},
-  {key:'feed',label:'喂食',icon:Soup,response:'嚼嚼嚼…',tone:[523,.21,.045,659]}
+  {key:'feed',label:'喂食',icon:Soup,response:'嚼嚼嚼…',tone:[523,.21,.045,659]},
+  {key:'paw',label:'握爪',icon:PawPrint,response:'小爪子搭上来了。',tone:[660,.23,.05,880]}
 ]
 const icon=shape=>createElement(shape,{'aria-hidden':'true'})
 
@@ -111,7 +112,9 @@ export function petSession({state,hero,camera,finish,chime},cats,cat,t){
     }
     ui.buttons.forEach((button,j)=>button.classList.toggle('responding',i===j))
     ui.buttons[i].style.setProperty('--remaining',1)
-    ui.status.textContent=action.response
+    const trust=cat.trust||0
+    state.memory?.set('trust:'+cat.id,trust)
+    ui.status.textContent=action.response+(trust?`　亲近 ${trust}/5`:'')
     chime?.(...action.tone)
   }
   function press(){act(0)}

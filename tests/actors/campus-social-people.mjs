@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {Capsule} from 'three/addons/math/Capsule.js'
+import {PNG} from 'pngjs'
+import {campusSocial} from '../../src/actors/npc/campus-social.js'
+import {prepareAvatar} from '../../src/actors/avatar/avatar-runtime.js'
+import {prepareHerd} from '../../src/actors/animals/wetland-herd.js'
+import {kit} from '../../src/shared/utils/draw.js'
+import {pavilions} from '../../src/world/props/landmarks.js'
+import {pavilion,roads,segmentDistance,walkable,wet} from '../../src/world/map/layout.js'
+import {courtFencing} from '../../src/world/props/court-fencing.js'
+
+await prepareAvatar()
+globalThis.self=globalThis
+globalThis.createImageBitmap=async blob=>PNG.sync.read(Buffer.from(await blob.arrayBuffer()))
+await prepareHerd()
+const scene=new T.Scene(),k=kit(scene)
+// Build the real octagonal pavilion and court collision shapes. No raster canvas is needed here.
+const ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8Array(w*h*4)}),
+  createLinearGradient:()=>({addColorStop(){}})},{get:(o,key)=>o[key]??(()=>{})})
+globalThis.document={createElement:()=>({getContext:()=>ctx})}
+try{pavilions(k,new T.MeshBasicMaterial())}finally{delete globalThis.document}
+courtFencing(k)
+const world=k.finish(),social=campusSocial(scene,world,k.benches)
+const {walking,seated,farmer}=social,state={hour:12,pos:new T.Vector3(91,0,-346)}
+const bodies=new Capsule(new T.Vector3(),new T.Vector3(),.335)
+function clearance(p){
+  assert(walkable(p.x,p.z)&&!wet(p.x,p.z))
+  bodies.start.set(p.x,p.y+.346,p.z);bodies.end.set(p.x,p.y+1.42,p.z)
+  assert(!world.capsuleIntersect(bodies),`Blocked at ${p.toArray()}`)
+}
+function skinPoints(member,meshName,center){
+  const mesh=member.root.getObjectByName(meshName),v=new T.Vector3(),points=[]
+  assert(mesh.visible)
+  for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+    mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld)
+    if(v.distanceToSquared(center)<.0025)points.push(v.clone())
+  }
+  return points
+}
+let maxHand=0,maxSkin=0,minX=Infinity,maxX=-Infinity
+for(let i=0;i<1800;i++){
+  // Track the pair with the photo camera to sample the full skinned hands through both turns.
+  if(i)state.crowdFocus=walking.people[0].root.position.clone()
+  social.update(i*.05,.05,state)
+  assert(walking.group.visible)
+  const [a,b]=walking.people,p=a.root.position
+  minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x)
+  const left=a.palm.localToWorld(new T.Vector3(0,.079,0)),right=b.palm.localToWorld(new T.Vector3(0,.079,0))
+  maxHand=Math.max(maxHand,left.distanceTo(right))
+  if(i%120===0){
+    scene.updateMatrixWorld(true)
+    const l=skinPoints(a,'ArmsM',left),r=skinPoints(b,'ArmsF',right)
+    let gap=Infinity
+    for(const v of l)for(const w of r)gap=Math.min(gap,v.distanceToSquared(w))
+    maxSkin=Math.max(maxSkin,Math.sqrt(gap))
+  }
+}
+assert(maxX-minX>38&&maxHand<.037&&maxSkin<.005)
+state.crowdFocus=null
+state.pos.set(pavilion[0],0,pavilion[1])
+social.update(90,.05,state)
+assert.equal(seated.phase,'seated');assert(seated.bench.socialReserved)
+const remote=k.benches.at(-1)
+assert.equal(social.onSit(remote,90),remote);assert.equal(seated.phase,'seated')
+const seat=social.onSit(seated.bench,90)
+assert(hypotSeat(seat,seated.bench)>.6)
+function hypotSeat(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+const phases=new Set(),initial=seated.people[0].root.position.clone()
+let maxStep=0,last=initial.clone()
+for(let i=0;i<560;i++){
+  social.update(90+i*.05,.05,state)
+  phases.add(seated.phase)
+  if(i===18)assert(seated.bubble.visible)
+  if(seated.group.visible){
+    for(const p of seated.people){clearance(p.root.position);assert(hypotSeat(p.root.position,seat)>.5)}
+    maxStep=Math.max(maxStep,seated.people[0].root.position.distanceTo(last))
+    last.copy(seated.people[0].root.position)
+  }
+}
+assert.deepEqual([...phases],['glance','rising','leaving','away'])
+assert(last.distanceTo(initial)>20&&maxStep<.25&&!seated.group.visible)
+state.pos.set(494,0,-249);social.update(146,.05,state)
+assert.equal(seated.phase,'seated');assert(!farmer.group.visible)
+const road=roads.find(r=>r.id==='athletics-link')
+for(let i=0;i<1170;i++){
+  social.update(167+i*.1,.1,state)
+  assert(farmer.group.visible);assert.equal(farmer.animals.length,2)
+  const p=farmer.person.root.position
+  clearance(p)
+  for(const a of farmer.animals){
+    const q=a.root.position
+    assert(a.skin.isSkinnedMesh&&a.skin.material.name==='YellowCattle')
+    assert(segmentDistance(q.x,q.z,...road.points)>road.width/2+1)
+    assert(q.distanceTo(p)>1.8&&q.distanceTo(p)<3.5);clearance(q)
+  }
+  assert(farmer.animals[0].root.position.distanceTo(farmer.animals[1].root.position)>1.24)
+}
+for(const [key,value] of [['raining',true],['hour',23],['quiet',true],['inside',true],['crowdDensity',0]]){
+  social.update(285,.05,{...state,[key]:value})
+  assert(!social.group.visible||!farmer.group.visible)
+}
+state.pos.set(pavilion[0],0,pavilion[1]);social.update(287,.05,state)
+assert(seated.group.visible&&!seated.bubble.visible&&seated.people[0].root.position.distanceTo(initial)<.001)
+console.log('Couples and roadside herd verified',{maxHand,maxSkin,maxStep,phases:[...phases]})

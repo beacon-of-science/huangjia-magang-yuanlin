@@ -178,7 +178,7 @@ function swan(scene,shape,side){
     return {side,wing,foot:part(root,shape.foot,'Foot'),shin:part(root,bone,'Shin',grey),thigh:part(root,bone,'Thigh',grey)}
   })
   const wake=makeWake(root)
-  let lastTime=-Infinity,avoid=0
+  let lastTime=-Infinity,avoid=0,attention=0
   function move(time,state){
     const t=wrap(time-(side>0?0:1.54)),{d,u}=route(t,side)
     const prev=route(t-.04,side),next=route(t+.04,side)
@@ -192,6 +192,9 @@ function swan(scene,shape,side){
     // the collision octree. Return to the narrow channel before the posts.
     const dt=time-lastTime,p=state?.pos
     lastTime=time
+    const range=p?Math.hypot(p.x-root.position.x,p.z-root.position.z):Infinity
+    const interest=1-fade(range,1.5,4.4)
+    attention=dt<0||dt>.25?interest:T.MathUtils.damp(attention,interest,4,dt)
     if(!p||dt<0||dt>.25)avoid=0
     if(p&&d<length&&dt>=0&&dt<=.25){
       const dx=Math.abs(root.position.x-p.x),dz=(p.z-root.position.z)*side
@@ -208,8 +211,14 @@ function swan(scene,shape,side){
     const dip=fade(cos(clock*3-14.8+side*.64),.83,1)*fade(d,outer,outer+2)
     neck.rotation.set(.065+.054*glance+.062*walk*cos(2*step)+dip*1.12,.23*glance,-.07*sin(clock*4))
     head.rotation.set(.08*sin(19*clock)+dip*.21-body.rotation.x,.38*sin(clock*9+side)+.19*glance,-neck.rotation.z)
+    if(attention>.001&&p){
+      const bearing=Math.atan2(p.x-root.position.x,p.z-root.position.z)-root.rotation.y
+      const turn=T.MathUtils.clamp(Math.atan2(sin(bearing),cos(bearing)),-1.15,1.15)*attention
+      neck.rotation.y+=turn*.41;head.rotation.y+=turn*.52
+      head.rotation.x-=.28*attention;neck.rotation.x-=.14*attention
+    }
     for(const leg of legs){
-      leg.wing.rotation.z=leg.side*(.024*wave+.22*stretch)
+      leg.wing.rotation.z=leg.side*(.024*wave+.22*stretch+.17*attention*(.5+.5*sin(6*t+side)))
       leg.foot.visible=leg.thigh.visible=leg.shin.visible=walk>0
       if(!walk)continue
       plant(leg,d,travel,back,walk,level,root.rotation.y)

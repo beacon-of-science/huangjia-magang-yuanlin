@@ -297,23 +297,24 @@ export function boardScooter(hero){
 
   function skate(t,speed,distance,turn){
     const moving=smoothstep(speed,0,1.6),bank=turn*moving
-    const phase=T.MathUtils.euclideanModulo(distance,speeds.board.cruise*1.33)
+    const phase=T.MathUtils.euclideanModulo(distance,speeds.board.cruise*3.8)
     const ramp=(a,b)=>smoothstep(phase,a,b)
     const drag=feedback.brake*moving,pump=feedback.drive*moving*(1-drag)
     const push=pump*(ramp(.08,1.18)-ramp(2.26,3.7))+drag
     const down=pump*(ramp(.94,1.47)-ramp(2.01,2.66))+drag
     const swing=pump*(ramp(1.94,2.46)-ramp(2.46,3.69))
-    const roll=.106*bank,height=.975-.036*moving-.143*down-.042*drag+.006*Math.sin(t*3.1)
+    const carve=moving*(1-push)*(1-drag)*Math.sin(distance*.83)
+    const roll=.106*bank+.036*carve,height=.975-.036*moving-.143*down-.042*drag+.006*Math.sin(t*3.1)-.036*Math.abs(carve)
     const x=-.035*push-bank*(.064-.045*push),z=.026+.01*push+.075*swing,yaw=-.79+.611*push
     deck.rotation.z=roll
     trucks[0].rotation.y=.178*turn;trucks[1].rotation.y=-.145*turn
     for(const wheel of wheels)wheel.rotation.x=-distance/roller
     body.position.set(x,height-.01,z)
-    body.rotation.set(-.068-.119*moving-.176*down,yaw,.09*bank-.045*push)
+    body.rotation.set(-.068-.119*moving-.176*down,yaw+.127*carve,.09*bank-.045*push+.076*carve)
     head.rotation.set(-body.rotation.x*.8,-yaw+.21*turn,.067*bank)
     for(const l of limbs){
       const {s,arm,elbow,leg}=l
-      arm.rotation.set(-.23+s*(.26+.52*push-.94*swing),0,s*(.35+.32*moving+.23*push)+.27*bank)
+      arm.rotation.set(-.23+s*(.26+.52*push-.94*swing+.25*carve),0,s*(.35+.32*moving+.23*push)+.27*bank+.24*carve)
       elbow.rotation.x=.36+.27*push+s*.11*swing
       leg.position.set(x+s*pedalX*Math.cos(yaw),height,z-s*pedalX*Math.sin(yaw))
       if(s<0)plant(l,0,deckY,-.198,-.55+.44*push,-.48+.37*push,roll)

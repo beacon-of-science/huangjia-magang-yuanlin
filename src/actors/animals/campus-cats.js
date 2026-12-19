@@ -7,7 +7,7 @@ import {joint,part,tint} from '../avatar/avatar-mesh.js'
 const {sin,cos,PI,abs}=Math
 const {smoothstep}=T.MathUtils
 const cream=0xfff5e1,ink=0x271d27,ginger=0xf49943,coal=0x393642
-const sides=[-1,1],duration={pet:3.6,play:4.2,call:2.8,feed:5.2}
+const sides=[-1,1],duration={pet:3.6,play:4.2,call:2.8,feed:5.2,paw:3.2}
 const restingTail=[-2.5,.12,.29,.52]
 
 // Flat aprons beside the paths. Heights match the rendered paving, including
@@ -460,6 +460,7 @@ function animate(cat,t,state,items){
     paw.position.x-=s*.026*sleep
     if(front&&s>0)paw.position.lerp(delta.set(.065,.278,.304),groom)
     if(!front&&s<0)paw.position.lerp(delta.set(-.164,.354+.04*sin(t*24),.11),scratch)
+    if(front&&s>0&&cat.action==='paw')paw.position.lerp(delta.set(.11,.184,.295),pulse(u,.35,1,2.3,2.88))
     if(hit){
       delta.copy(ball.position).addScaledVector(down,.052);delta.z-=.056
       paw.position.lerp(delta,hit)
@@ -479,6 +480,7 @@ export function catView({x,z,yaw}){
 
 export function campusCats(scene){
   const cats=homes.map((home,i)=>makeCat(scene,home,i)),items=props(scene)
+  const contact=new T.Vector3()
   let active
   function focus(cat){return catView(cat.home)}
   function interact(cat,action,t){
@@ -489,6 +491,7 @@ export function campusCats(scene){
     cat.awakeUntil=t+duration[action]+5
     cat.trust=Math.min(5,cat.trust+(action==='feed'?2:1));cat.followUntil=t+duration[action]+14
     active=cat;cat.action=action;cat.start=t
+    items.hand.rotation.set(0,0,0)
     cat.root.add(items.hand,items.toy,items.bowl)
     items.hide()
     return duration[action]
@@ -501,6 +504,16 @@ export function campusCats(scene){
   function update(t,state){
     items.hide()
     for(const cat of cats)animate(cat,t,state,items)
+    if(active?.action==='paw'&&!active.flight){
+      // Follow the actual animated paw, including each cat's size and the bench height.
+      const u=t-active.start,reach=pulse(u,.1,.67,2.5,3.15),{hand}=items
+      const leg=active.legs.find(l=>l.front&&l.s>0)
+      active.root.worldToLocal(leg.paw.getWorldPosition(contact))
+      hand.visible=reach>.001;hand.scale.setScalar(.8*reach)
+      hand.rotation.set(.05,0,-1.32+.1*sin(6*u))
+      hand.position.copy(contact);hand.position.y+=.014
+      hand.position.z+=.02+.26*(1-reach)
+    }
   }
   update(0)
   return {cats,update,interact,focus,cancel}
