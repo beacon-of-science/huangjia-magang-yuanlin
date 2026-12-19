@@ -50,7 +50,8 @@ function teammate(group,index){
   const fingers=fingerPose(root),head=at('Skull')
   const grip=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(
     new T.Vector3(0,0,dir),new T.Vector3(dir,0,0),up))
-  const slap=new T.Quaternion().setFromAxisAngle(up,Math.PI)
+  // Fan the thumbs out and tip the fingertips back from the contact plane.
+  const slap=new T.Quaternion().setFromEuler(new T.Euler(0,Math.PI+dir*.56,-dir*.15,'YXZ'))
   const shirt=[0x21797c,0xed7848,0x4760a2][index]
   function pose(t,range,px,pz,velocity){
     const pos=root.position
@@ -64,11 +65,12 @@ function teammate(group,index){
     for(const hand of hands){
       const free=hand.side===dir
       const weight=hold*(free?1-tuck:1)
-      target.copy(anchor);target.x-=dir*.044;target.z+=hand.side*dir*(radius+.0447)
+      // Support the rear hemisphere so an ascending pass clears both thumbs.
+      target.copy(anchor);target.x-=dir*.138;target.z+=hand.side*dir*(radius+.0505)
       if(free)target.z+=.12*Math.sin(Math.PI*tuck)
       reach(hand,dir,weight,grip)
       if(free&&high){
-        target.set(x-dir*lerp(.235,.026,meet),1.56+.046*meet,z+.18)
+        target.set(root.position.x+dir*lerp(.239,.4525,meet),1.56+.046*meet,z+.18)
         reach(hand,dir,high,slap)
       }
     }
@@ -111,7 +113,8 @@ export function courtFriends(scene){
     const u=T.MathUtils.euclideanModulo(t-started,loop)
     const approach=smoothstep(u,8.18,9.98)-smoothstep(u,10.69,12.64)
     const tuck=smoothstep(u,8,8.44)-smoothstep(u,12.46,13)
-    const high=smoothstep(u,9.55,10.04)-smoothstep(u,10.43,10.92)
+    // Raise before stepping in and step apart before lowering the arms.
+    const high=smoothstep(u,9.08,9.65)-smoothstep(u,11.01,11.58)
     const meet=smoothstep(u,10,10.19)-smoothstep(u,10.34,10.52)
     const span=lerp(half,.474,approach)
     const slot=Math.floor(u/2),beat=u<8?u%2:0,from=u<8?slot%2:0,to=1-from

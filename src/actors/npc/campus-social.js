@@ -225,6 +225,7 @@ function pavilionCouple(parent,benches){
       p.pose(t,range,travel>0?1.26:0,step,1-stand,side*.28*(1-stand),phase==='seated'&&Math.floor(t/3)%2===i)
       p.head.rotateY(-direction*look*.81);p.head.rotateX(-look*.14+.16*sin(PI*stand))
       expression(p.face,'Brow',.13+look*.88);expression(p.face,'Down',look*.54)
+      p.root.userData.correctClothing?.()
     }
     bubble.visible=look>.05;bubble.scale.setScalar(.53*look)
     bubble.position.copy(people[1].root.position);bubble.position.y+=1.77+.34*stand

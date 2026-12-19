@@ -229,7 +229,10 @@ export function outfit(model,npc=false){
   function correct(){
     if(!top)return
     const w=top.morphTargetInfluences,keys=top.morphTargetDictionary,s=T.MathUtils.smoothstep
-    w[keys.HipFlex]=s(Math.max(thighs[0].quaternion.angleTo(hips[0]),thighs[1].quaternion.angleTo(hips[1])),.45,1.42)
+    const leftFlex=thighs[0].quaternion.angleTo(hips[0]),rightFlex=thighs[1].quaternion.angleTo(hips[1])
+    // Lift the front hem over both thighs as the student settles into a seat.
+    const seat=npc?s(Math.min(leftFlex,rightFlex),.42,1.02):0
+    w[keys.HipFlex]=s(Math.max(leftFlex,rightFlex),.45,1.42)+(top.name==='Layer1F'?1.01:.59)*seat
     w[keys.ReachL]=s(arms[0].quaternion.angleTo(neutral[0]),.42,1.8)
     w[keys.ReachR]=s(arms[1].quaternion.angleTo(neutral[1]),.42,1.8)
     if(!activeFace)return
