@@ -8,8 +8,8 @@
 
 **Shunde Explorer · 在真实还原的校园里，过一天自己的大学生活**
 
-<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
-<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/releases/download/v1.00/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/releases/download/v1.00/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
 <a href="#community"><img alt="QQ 交流群 1140923735" src="https://img.shields.io/badge/QQ%E7%BE%A4-1140923735-12B7F5?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
 <a href="docs/creator-support.md" title="支持创作者"><img alt="支持创作者" src="https://img.shields.io/badge/%E6%94%AF%E6%8C%81%E5%88%9B%E4%BD%9C%E8%80%85-b42356?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
 
@@ -63,7 +63,7 @@
 
 ## 🎮 开始漫游
 
-1. 点击上方 **下载单文件游戏**，或下载 ZIP 后解压。
+1. [下载单文件游戏](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/releases/download/v1.00/Shunde-Explorer.html)，或[下载 ZIP](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/releases/download/v1.00/Shunde-Campus-Life.zip) 后解压。
 2. 用支持 **WebGL 2** 的浏览器（Chrome、Edge 等）打开 `Shunde-Explorer.html`。
 3. 无需安装、无需联网，双击即玩。
 
@@ -137,13 +137,17 @@
 
 **QQ 群号：`1140923735`**
 
+<a href="media/qq-group.png"><img src="media/qq-group.png" alt="雲游順德 QQ 交流群二维码，群号 1140923735" width="231"></a>
+
+用 QQ 扫码加入「雲游順德」，也可以搜索上方群号。
+
 反馈 Bug、分享截图、提建议、聊校园回忆，都欢迎进群。
+
+**[支持创作者](docs/creator-support.md)** · 喜欢这次校园漫游？可以通过微信或支付宝自愿赞赏，支持我继续完善顺德校区。
 
 </div>
 
 也可以在 [Issues](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/issues) 提交问题，或阅读[参与开发](.github/CONTRIBUTING.md)贡献代码。
-
-喜欢《皇家马岗园林》？欢迎[支持创作者](docs/creator-support.md)，陪我一起把顺德校区的细节做得更好。
 
 ## 🛠️ 本地开发
 
