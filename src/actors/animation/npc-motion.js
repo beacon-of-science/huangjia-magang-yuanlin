@@ -39,7 +39,7 @@ export function npcStudent(){
   const skin=crowdStudent()
   if(!skin)return null
   const {root}=skin,at=name=>root.getObjectByName(name)
-  const frame={getObjectByName:at},feet=footwork(frame,at),head=at('Skull'),chest=at('Chest'),arm=at('LArm'),elbow=at('LForearm')
+  const frame={getObjectByName:at},feet=footwork(frame,at),head=at('Skull'),chest=at('Chest')
   const faces=[at('FaceM'),at('FaceF')]
   const pelvis=at('Pelvis'),forearms=[at('LForearm'),at('RForearm')]
   let last=-Infinity,owner,previousYaw=0,turn=0,seed=0
@@ -81,10 +81,6 @@ export function npcStudent(){
       frame.position=anchor.position;frame.rotation=anchor.rotation
       feet.update(p.posePhase,p.speed,anchor.scale.y,smoothstep(p.speed,.04,.78),floor,false,1,0,fresh?0:dt,0)
     }else feet.reset()
-    if(p.carry===2&&!p.down){
-      const sip=idle*Math.max(0,Math.cos(k*1.19))**3
-      arm.rotateX(.19+.39*sip);elbow.rotateX(.93+.74*sip);head.rotateX(.08*sip)
-    }
     root.userData.correctClothing?.()
   }
   return {root,update}

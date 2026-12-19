@@ -4,6 +4,7 @@ import {joint,part} from '../../actors/avatar/avatar-mesh.js'
 import {crankAngle,crankRadius,hubHeight,legPose,hipY,hipZ,thigh,shin,wheelRadius,pedalX} from '../bicycle/cycling.js'
 import {pathTo,ground} from '../../world/map/layout.js'
 import {npcStudent} from '../../actors/animation/npc-motion.js'
+import {scooterHands} from '../../actors/npc/social-riders.js'
 import {npcFlight} from '../../physics/impact/npc-flight.js'
 
 // Map road, first/last centreline point, clearances from junctions, initial lap fraction.
@@ -19,6 +20,7 @@ const routes=[
 ]
 const ink=0x203447,skin=0xf0bc97,white=0xfff7e3,tyre=0x252c35,rim=0xc7d3d5
 const shirts=[0x69b3bb,0xffca69,0xe57969,0xfff9ee]
+const bar={x:.205,y:1.08,z:-.411,half:.055,radius:.017}
 
 // Two straight lanes linked by semicircular turns. Distance drives both pose and wheels.
 function circuit([id,start,end,inset,exit]){
@@ -56,7 +58,7 @@ function rider(scene,i){
     w.position.set(0,r,side*.55);return w
   })
   const coat=motor?0x26a597:0xe5833c
-  const far=part(frame,'traffic-rider-'+kind+shirt,({line,block,egg})=>{
+  const far=part(frame,'traffic-rider-'+kind+shirt,({line,block,egg,add})=>{
     const shoulder=motor?.105:-.075
     line(shirt,[0,hip,z],[0,hip+.42,shoulder],.156,.134,10)
     line(skin,[0,hip+.41,shoulder],[0,hip+.51,shoulder-.03],.065)
@@ -68,20 +70,30 @@ function rider(scene,i){
     block(white,0,hip+.665,shoulder-.12,.268,.027,.223,.01)
     for(const side of [-1,1]){
       egg(ink,side*.043,hip+.593,shoulder-.165,.009,.012,.007)
-      const elbow=[side*.207,hip+.242,shoulder-.098],grip=[side*.205,1.081,-.411]
+      const elbow=[side*.207,hip+.242,shoulder-.098]
       line(shirt,[side*.105,hip+.38,shoulder],elbow,.05,.075)
-      line(skin,elbow,grip,.035,.048);egg(skin,...grip,.048,.048,.051)
       if(motor){
+        line(skin,elbow,[side*bar.x,bar.y+.022,bar.z+.039],.032,.048)
+        // The distant fist wraps around the shaft instead of filling its centre.
+        add(skin,new T.TorusGeometry(bar.radius+.016,.016,8,16),
+          new T.Vector3(side*bar.x,bar.y,bar.z),[0,Math.PI/2,0],new T.Vector3(1,1,2.5))
         const knee=[side*.153,.574,-.095]
         line(ink,[side*.083,hip,z],knee,.076,.099)
         egg(ink,...knee,.077,.077,.077)
         line(ink,knee,[side*.15,.316,-.054],.05,.074)
         egg(white,side*.15,.285,-.115,.069,.055,.135)
+      }else{
+        const grip=[side*.205,1.081,-.411]
+        line(skin,elbow,grip,.035,.048);egg(skin,...grip,.048,.048,.051)
       }
     }
   })
   part(frame,'traffic-frame-'+kind+shirt,({line,block,egg})=>{
-    line(ink,[-.26,1.08,-.411],[.26,1.08,-.411],.024)
+    if(motor){
+      const inner=bar.x-bar.half,outer=bar.x+bar.half
+      line(ink,[-inner,bar.y,bar.z],[inner,bar.y,bar.z],.024)
+      for(const s of [-1,1])line(tyre,[s*inner,bar.y,bar.z],[s*outer,bar.y,bar.z],bar.radius,bar.radius,16)
+    }else line(ink,[-.26,1.08,-.411],[.26,1.08,-.411],.024)
     line(ink,[0,r,-.55],[0,1.08,-.411],motor?.05:.022)
     line(ink,[0,r,.55],[0,.35,0],.022)
     if(motor){
@@ -121,7 +133,7 @@ function rider(scene,i){
     foot.position.y=-shin
     return {leg,knee,foot,side,angles:{}}
   })
-  let riderSkin
+  let riderSkin,hands,reseat=false
   const actor={id:i,style:i,look:0,carry:-1,riding:true,motor,speed:0,
     appearance:{female:!!(i%2),hair:i>>1,layer:motor?3:4,lower:1,bag:0x244357,
       skin:[0xe9b993,0xd8a682,0xf1c5ab][i%3],face:i,age:20+i%4,build:1,accessories:motor?['helmet']:[]}}
@@ -131,7 +143,14 @@ function rider(scene,i){
       riderSkin.root.visible=range<(riderSkin.root.visible?21:19)
       far.visible=!riderSkin.root.visible
       for(const l of legs)l.leg.visible=far.visible
-      if(riderSkin.root.visible){actor.range=range;actor.posePhase=crankAngle(distance);riderSkin.update(actor,t,shirt,range<8?0:1)}
+      if(riderSkin.root.visible){
+        const detail=range<8?0:1
+        // Sample Ride immediately on remount, before resuming distance-based
+        // interpolation. The last walking pose can put the grips out of reach.
+        actor.range=reseat?0:range;reseat=false
+        actor.posePhase=crankAngle(distance);riderSkin.update(actor,t,shirt,detail)
+        if(motor){hands??=scooterHands(riderSkin.root,bar);hands.hold(detail)}
+      }
     }
     for(const w of wheels)w.rotation.x=-distance/r
     if(!crank)return
@@ -143,6 +162,7 @@ function rider(scene,i){
   }
   function ejected(t,fell,returning,flight){
     if(!riderSkin)return
+    if(actor.riding)hands?.release()
     if(riderSkin.root.parent!==root)root.add(riderSkin.root)
     riderSkin.root.visible=true;far.visible=false
     for(const l of legs)l.leg.visible=false
@@ -151,6 +171,7 @@ function rider(scene,i){
     riderSkin.update(actor,t,shirt,0,root,ground)
   }
   function remount(){
+    reseat=motor&&!actor.riding
     actor.riding=true;actor.down=false;actor.speed=0;actor.flight=null
     if(riderSkin)frame.add(riderSkin.root)
     frame.position.setScalar(0);frame.rotation.z=0

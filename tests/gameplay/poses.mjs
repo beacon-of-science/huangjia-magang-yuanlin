@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {student,gaitPhase} from '../../src/actors/player/people.js'
+import {gaitSpeeds} from '../../src/physics/movement/motion.js'
 import {poses} from '../../src/gameplay/photography/poses.js'
 
 const hero=student(new T.Scene(),0xfffbef,0x22475b,true),root=hero.root
@@ -20,7 +21,12 @@ function tick({speed=0,lift=0,floor=null,rain=false,...options}={}){
 }
 function hold(options,n=75){for(let i=0;i<n;i++)tick(options)}
 
-near(gaitPhase(.75,1.5),Math.PI);near(gaitPhase(1.545,4.5),Math.PI);near(gaitPhase(.38,1.5,true),Math.PI)
+// A foot contact advances half a cycle. Check the calibrated contacts per
+// minute independently of the distance interpolation between pace presets.
+const {walk,run}=gaitSpeeds
+near(gaitPhase(walk*60/120,walk),Math.PI)
+near(gaitPhase(run*60/173,run),Math.PI)
+near(gaitPhase(walk*60/129,walk,true),Math.PI)
 const steps=[]
 for(const speed of [1.5,4,5.5]){
   const onStep=s=>steps.push(s)
@@ -112,8 +118,9 @@ try{
       const names='createElement Armchair ChevronsDown BedSingle MoveUp Moon Shirt BrickWall Fence Hand HandMetal Smile Smartphone Phone BookOpen Backpack Umbrella GlassWater Music Camera ChevronLeft ChevronRight PersonStanding'
       return route.fulfill({contentType:'text/javascript',body:`export const {${names.split(' ').join(',')}}=window.lucide`})
     }
-    if(!/^\/(src|node_modules\/(three|lucide))\/[\w./-]+\.(js|css)$/.test(path))return route.abort()
-    return route.fulfill({path:fileURLToPath(new URL('../..'+path,import.meta.url)),contentType:path.endsWith('.css')?'text/css':'text/javascript'})
+    if(!/^\/(src|node_modules\/(three|lucide))\/[\w./-]+\.(js|css|json)$/.test(path))return route.abort()
+    const contentType=path.endsWith('.css')?'text/css':path.endsWith('.json')?'application/json':'text/javascript'
+    return route.fulfill({path:fileURLToPath(new URL('../..'+path,import.meta.url)),contentType})
   })
   await page.goto('https://poses.test/')
   await page.addScriptTag({url:'/node_modules/lucide/dist/umd/lucide.min.js'})

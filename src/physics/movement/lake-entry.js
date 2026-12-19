@@ -95,6 +95,23 @@ function arc(from,to,world,guide=false){
   return {from,to,duration,at}
 }
 
+// Cross the shallow strip between the final tread and the open-water mask.
+// The swimmer follows the clear channel, never crossing a hull or a railing.
+export function lakeWade(pos,nextX,nextZ,world){
+  const stair=onLakeSteps(pos.x,pos.z)
+  if(!stair||stair.sign*(nextX-stair.x)<stair.length||stair.sign*(nextX-pos.x)<=0)return null
+  const yaw=atan2(nextX-pos.x,pos.z-nextZ),from=standing(pos.x,pos.z,yaw,world)
+  if(!from||abs(pos.y-from.y)>.08||abs(nextZ-stair.z)>stair.width/2-.55)return null
+  const x=stair.at(stair.length+2.1)[0],z=lakeChannelZ(stair)
+  if(abs(nextZ-z)>1.1||!canSwim(x,z))return null
+  const at=u=>({x:from.x+(x-from.x)*u,z:from.z+(z-from.z)*smoothstep(u,0,.52),y:waterLevel})
+  for(let i=0;i<=24;i++){
+    const p=at(i/24)
+    if(byHull(p.x,p.z)||byBridge(p.x,p.z,.6)||blocked(world,p.x,p.y,p.z))return null
+  }
+  return {from,at,duration:.84,wading:true}
+}
+
 export function lakeJump(pos,yaw,world){
   if(!valid(pos)||!Number.isFinite(yaw)||abs(pos.x)>274||pos.z< -625||pos.z> -341)return null
   const from=standing(pos.x,pos.z,yaw,world)

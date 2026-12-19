@@ -19,12 +19,16 @@ for(const [index,id] of ids.entries()){
   assert(root.children[0].children[0].geometry===roots[(index+2)%ids.length].children[0].children[0].geometry)
   let distance=0,turns=0,sign=0
   const last=root.position.clone(),axis=new T.Vector3(),initial=new T.Vector3()
-  for(let step=0;step<2600;step++){
-    pos.copy(root.position);pos.y+=5;tick()
+  // Run the same 130 seconds at 25 Hz so a cruising scooter stays within
+  // the 30 cm sample spacing used to check bends and lane boundaries.
+  const dt=1/25
+  for(let step=0;step<130/dt;step++){
+    pos.copy(root.position);pos.y+=5;tick(1,dt)
     const {x,y,z}=root.position
     assert(root.visible&&nearPath(road,x,z,-.45)&&walkable(x,z),`${root.name} left road at ${x},${z}`)
     assert.equal(y,ground(x,z))
     const move=root.position.distanceTo(last);assert(move<.301);distance+=move
+    assert(move/dt<=7.1+1e-5,`${root.name} exceeded cruise speed`)
     axis.set(0,0,-1).applyQuaternion(root.quaternion)
     if(!step)initial.copy(axis)
     const alignment=axis.dot(initial)

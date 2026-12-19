@@ -18,7 +18,7 @@ body.ov-active #game>:not(#scene){display:none!important}
 #ov-meters{color:#b9e6d9;font:12px/1.2 Consolas,monospace}
 #ov-home,#ov-north{color:var(--gold)}
 #ov-north svg{fill:currentColor;stroke-width:1;width:23px;height:23px}
-#ov-stage #ov-routes,#ov-stage #ov-land,#ov-stage #ov-arrive{padding:0 14px;background:var(--gold);color:var(--ink);font-weight:600}
+#ov-stage #ov-drone,#ov-stage #ov-land,#ov-stage #ov-arrive{padding:0 14px;background:var(--gold);color:var(--ink);font-weight:600}
 #ov-stage #ov-close{width:calc(var(--hit) + 8px);height:calc(var(--hit) + 8px)}
 #ov-stage .ov-zoom{position:absolute;right:var(--right);bottom:var(--bottom);flex-direction:column}
 #ov-stage #ov-angle{flex-direction:column;font-size:12px;gap:0;border-top:1px solid var(--line);height:48px}
@@ -33,11 +33,10 @@ body.ov-active #game>:not(#scene){display:none!important}
 #ov-stage .ov-line{justify-content:space-between}
 #ov-panel strong{font-size:17px}
 #ov-stage #ov-dismiss{margin-right:-9px}
-#ov-routeList,#ov-results{display:grid}
-#ov-stage :is(#ov-routeList,#ov-results) button{justify-content:start;width:100%;min-height:44px;border-top:1px solid #ffffff1c;border-radius:0;padding:0 4px}
-#ov-stage :is(#ov-routeList,#ov-results) button svg:first-child{color:var(--gold);margin-right:4px}
-#ov-stage :is(#ov-routeList,#ov-results) button svg:last-child{width:15px;margin-left:6px}
-#ov-stage #ov-results button svg:last-child,#ov-routeList small{margin-left:auto;color:#b4d5cb}
+#ov-results{display:grid}
+#ov-stage #ov-results button{justify-content:start;width:100%;min-height:44px;border-top:1px solid #ffffff1c;border-radius:0;padding:0 4px}
+#ov-stage #ov-results button svg:first-child{color:var(--gold);margin-right:4px}
+#ov-stage #ov-results button svg:last-child{width:15px;margin-left:auto;color:#b4d5cb}
 #ov-query,#ov-stage select{color:white;background:#234849;border:1px solid #ffffff57;border-radius:5px;padding:6px;font:inherit;min-height:36px}
 #ov-query{display:block;width:100%;font-size:16px;margin:6px 0 12px}
 #ov-query::placeholder{color:#c8dcdb}
@@ -50,13 +49,9 @@ body.ov-active #game>:not(#scene){display:none!important}
 #ov-atmosphere label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #ov-clock{margin-left:auto;color:var(--gold);font-variant-numeric:tabular-nums}
 #ov-atmosphere select{flex:1}
-#ov-hour,#ov-seek{width:100%;margin:0;accent-color:var(--gold)}
+#ov-hour{width:100%;margin:0;accent-color:var(--gold)}
 #ov-marker{position:absolute;left:0;top:0;color:var(--gold);filter:drop-shadow(0 1px 3px #001917)}
 #ov-marker svg{width:38px;height:38px;fill:var(--ink)}
-#ov-player{position:absolute;bottom:var(--bottom);left:50%;translate:-50%;max-width:calc(100% - 2 * var(--space) - 112px)}
-#ov-player>div{display:grid;gap:3px;width:190px;min-width:72px;padding:0 8px}
-#ov-player strong{font-size:13px}
-#ov-stage.ov-playing .ov-bottom{display:none}
 #ov-stage #ov-labels .ov-pin{
   position:absolute;top:0;left:0;height:27px;border-radius:5px;padding:0 9px;border:1px solid #ffffff93;
   background:#132f34ea;color:white;box-shadow:0 2px 6px #041e2640;font-size:13px;font-weight:600
@@ -71,15 +66,11 @@ body.ov-active #game>:not(#scene){display:none!important}
   #ov-stage{--space:10px;--hit:38px}
   #ov-stage .ov-top{gap:6px}
   #ov-stage .ov-brand>div{font-size:13px;padding:0 4px 0 0}
-  #ov-stage #ov-routes{padding:0}
-  #ov-routes span{display:none}
+  #ov-stage #ov-drone{padding:0}
+  #ov-drone span{display:none}
   #ov-stage #ov-labels .ov-pin{height:28px;font-size:12px;padding:0 6px}
   #ov-tilt{height:72px}
   #ov-stage:not([data-panel='']) .ov-bottom{display:none}
-  #ov-player{left:var(--left);translate:0;max-width:calc(100% - var(--left) - var(--right) - 55px)}
-  #ov-player>div{min-width:50px}
-  #ov-player strong{font-size:12px}
-  #ov-stage.ov-playing #ov-panel{max-height:calc(100dvh - var(--bottom) - var(--top) - 125px)}
 }
 @media(max-width:365px){#ov-stage .ov-brand strong{display:none}#ov-stage .ov-brand>div{padding:0}}
 @media(max-height:360px){#ov-tilt{height:52px}}

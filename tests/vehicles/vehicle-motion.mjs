@@ -142,12 +142,15 @@ for(const fps of [30,60,120])for(const female of [false,true])for(const id of ['
   garage.dispose()
 }
 const boat=rowingBoat(scene),ripples=scene.getObjectByName('OarRipples')
+const dinghy=scene.getObjectByName('RowingBoat')
+assert(!dinghy.visible)
 const s={boat:true,speed:2.5,pos:new T.Vector3(3,waterLevel+.074,-485)}
 let max=0,entries=0,prev=0
 for(let i=0;i<360;i++){
   const a=i*.017
   s.pos.x+=Math.sin(a)*dt*s.speed;s.pos.z-=Math.cos(a)*dt*s.speed
   boat(s,a,i*dt,.06*i)
+  assert(dinghy.visible&&dinghy.position.equals(s.pos))
   max=Math.max(max,ripples.count);entries+=Math.max(0,ripples.count-prev);prev=ripples.count
   for(let j=0;j<ripples.count;j++)assert(Math.abs(ripples.instanceMatrix.array[j*16+13]-waterLevel-.012)<1e-5)
 }
@@ -158,6 +161,7 @@ assert(!ripples.visible&&!ripples.count)
 stats.rowing={max,entries,residual:ripples.count}
 const swimmer={boat:false,swim:true,speed:1.45,pos:new T.Vector3(65,waterLevel-1.23,-459)}
 boat(swimmer,0,10,0)
+assert(!dinghy.visible)
 assert.equal(ripples.count,1)
 for(let i=1;i<=65;i++)boat(swimmer,0,10+i/60,0)
 assert(ripples.count>=3&&ripples.visible)

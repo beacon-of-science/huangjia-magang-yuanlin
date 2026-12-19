@@ -2,11 +2,12 @@ import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,C
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Heart,Ship,ScanEye,EyeOff,
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
   LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink } from 'lucide'
-import { places,fieldViews,fieldView,danceRoom,teachingFloor } from '../../world/map/places.js'
+import { places,fieldViews,fieldView,danceRoom,teachingFloor,photo } from '../../world/map/places.js'
 import {Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit} from 'lucide'
 import {openClassroom} from '../../gameplay/study/classroom.js'
 import {medicalNotebook} from '../../gameplay/study/medical-cards.js'
 import {studentLife} from '../../gameplay/social/student-union.js'
+import {arcadeMenu,playArcade} from '../../gameplay/social/campus-arcade.js'
 import {clubActivities} from '../../gameplay/sports/club-games.js'
 import './campus-life.css'
 import {outfits} from '../../gameplay/dormitory/dorm.js'
@@ -43,9 +44,9 @@ export function interfaceFor(trees,state,api){
   const dialog=$('#overlay'),modal=$('#modal'),audio=soundscape(state)
   const close=()=>dialog.close()
   const cmd=(id,i,label,primary=false)=>`<button id="${id}" class="cmd ${primary?'primary':''}">${i?`<i data-i="${i}"></i>`:''}${label}</button>`
-  let focused='',clearMap,atlas
+  let focused='',clearPanel,atlas
   function panel(id,i,title,body,back){
-    clearMap?.();clearMap=null
+    clearPanel?.();clearPanel=null
     api.clear();state.paused=true;focused=id
     dialog.className=id==='pause'?'compact':''
     modal.innerHTML=`<header class="head">${back?'<button id="back" class="xbtn" title="返回"><i data-i="ChevronLeft"></i></button>':`<i data-i="${i}"></i>`}<h2>${title}</h2><button class="xbtn" id="close" title="关闭"><i data-i="X"></i></button></header>${body}`
@@ -54,7 +55,7 @@ export function interfaceFor(trees,state,api){
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
   }
-  dialog.addEventListener('close',()=>{if(dialog.open)return;clearMap?.();clearMap=null;state.paused=false;focused='';modal.replaceChildren();api.clear()})
+  dialog.addEventListener('close',()=>{if(dialog.open)return;clearPanel?.();clearPanel=null;state.paused=false;focused='';modal.replaceChildren();api.clear()})
   const notebook=medicalNotebook({panel,cmd,memory:state.memory,close,visit:()=>api.enter(sites[20],'2F 局解实验室',2)})
   const life=studentLife({state,panel,cmd,close,back:activities,go:api.openStop})
   function invite(activity,accept){
@@ -215,7 +216,10 @@ export function interfaceFor(trees,state,api){
   }
   function activities(){
     const choices=[['basket','自由投篮','Flag'],['badminton','羽毛球练习','Flag'],['gym','健身房','PersonStanding'],['exercise','户外健身','PersonStanding'],['exam','心脏知识问答','Heart'],['piano','自由弹琴','Volume2']]
-    panel('activities','Play','自由活动',`<div class="grid">${choices.map(([id,label,icon])=>cmd('free-'+id,icon,label)).join('')}</div>`,journal)
+    panel('activities','Play','自由活动',`<div id="arcadeMenu"></div><div class="grid">${choices.map(([id,label,icon])=>cmd('free-'+id,icon,label)).join('')}</div>`,journal)
+    arcadeMenu($('#arcadeMenu'),photo,state.memory,id=>{
+      clearPanel=playArcade(id,{panel,cmd,close,back:activities,photo,memory:state.memory,audio})
+    })
     $('#modal .grid').insertAdjacentHTML('beforeend',cmd('free-med','GraduationCap','医学题库')+cmd('stroll','MapPin','校园奇遇'));decorate()
     $('#free-med').onclick=()=>notebook.open(activities)
     $('#stroll').onclick=life.stroll
@@ -242,7 +246,7 @@ export function interfaceFor(trees,state,api){
     $('#sites').insertAdjacentHTML('beforebegin',cmd('open3D','Orbit','上帝视角'));decorate()
     $('#open3D').onclick=()=>{close();api.overview()}
     atlas??=maps(trees,state)
-    clearMap=atlas.full($('#bigmap'),goToGuide);decorate()
+    clearPanel=atlas.full($('#bigmap'),goToGuide);decorate()
     $('#book').onclick=journal
   }
   function goToGuide(p){api.travel(p);cameraLabel();close()}

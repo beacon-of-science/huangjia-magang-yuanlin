@@ -2,8 +2,8 @@ import './photography.css'
 import {savePhoto} from './album.js'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
-import {ground,wet,waterLevel} from '../../world/map/layout.js'
-import {createElement,Camera,Plane,EyeOff,SlidersHorizontal,X,ArrowUp,ArrowDown,ChevronsUp,RotateCcw,Download,Square,ScanFace,Users,Focus,Images} from 'lucide'
+import {ground,wet,waterLevel,limits} from '../../world/map/layout.js'
+import {createElement,Camera,Drone,Orbit,EyeOff,SlidersHorizontal,X,ArrowUp,ArrowDown,ChevronsUp,RotateCcw,Download,Square,ScanFace,Users,Focus,Images} from 'lucide'
 
 const {clamp}=T.MathUtils
 const defaults={exposure:0,temperature:5500,blur:0,focus:5,filter:0,timer:0,resolution:1920,player:true,npc:true,grid:false}
@@ -88,13 +88,15 @@ function controls(poses){
   const range=(id,label,min,max,step=1)=>`<label>${label}<input id="ph-${id}" type="range" min="${min}" max="${max}" step="${step}"><output id="ph-${id}-out"></output></label>`
   const select=(id,label,options)=>`<label>${label}<select id="ph-${id}">${options.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`
   root.innerHTML=`<div class="ph-top">
-    <div class="ph-modes">${button('flight','自由飞行','飞行')}${button('photo','自由摄影','摄影')}</div>
+    <div class="ph-modes">${button('flight','无人机自由飞行','无人机')}${button('photo','自由摄影','摄影')}</div>
     ${button('settings','摄影设置')}${button('hide','隐藏界面 · H')}<button id="close" title="返回漫游 · Esc" aria-label="返回漫游"></button>
   </div>
   <a id="save" hidden title="下载进入摄影时的快照" aria-label="下载进入摄影时的快照"></a>
   <div id="ph-grid" hidden></div>
+  <div class="ph-flightbar">${button('orbit','环绕取景中心 · R','环绕')}<output id="ph-height"></output></div>
+  <div id="ph-aim" aria-hidden="true"></div>
   <div id="ph-panel" hidden>
-    <div class="ph-presets">${button('wide','广角','广角')}${button('tele','长焦','长焦')}${button('aerial','航拍','航拍')}${button('reset','重置设置')}</div>
+    <div class="ph-presets">${button('wide','广角','广角')}${button('tele','长焦','长焦')}${button('aerial','无人机起飞','起飞')}${button('reset','重置设置')}</div>
     ${range('focal','焦距',4,250,.1)}${range('fov','视野',8,110,.1)}
     ${range('blur','景深虚化',0,100)}${range('focus','对焦距离',.2,150,.1)}
     ${range('exposure','曝光',-2,2,.1)}${range('temperature','色温',2500,9500,100)}
@@ -118,7 +120,7 @@ function controls(poses){
   $('album').prepend(createElement(Images,{'aria-hidden':'true'}))
   root.querySelector('#close').append(createElement(X,{'aria-hidden':'true'}))
   root.querySelector('#save').append(createElement(Download,{'aria-hidden':'true'}))
-  for(const [id,icon] of Object.entries({flight:Plane,photo:Camera,settings:SlidersHorizontal,hide:EyeOff,home:Focus,selfie:ScanFace,group:Users,reset:RotateCcw,up:ArrowUp,down:ArrowDown,boost:ChevronsUp,save:Download})){
+  for(const [id,icon] of Object.entries({flight:Drone,orbit:Orbit,photo:Camera,settings:SlidersHorizontal,hide:EyeOff,home:Focus,selfie:ScanFace,group:Users,reset:RotateCcw,up:ArrowUp,down:ArrowDown,boost:ChevronsUp,save:Download})){
     $(id).prepend(createElement(icon,{'aria-hidden':'true'}))
   }
   $('pose').add(new Option('站立',''))
@@ -130,7 +132,7 @@ function controls(poses){
   return {root,$}
 }
 
-export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],poses=[],getPose,setPose}){
+export function photography({renderer,camera,scene,state,hero,world,clear,npcs=()=>[],poses=[],getPose,setPose}){
   const {root,$}=controls(setPose&&getPose?poses:[])
   const quick=root.querySelector('#save')
   const canvas=renderer.domElement,player=hero.root,head=player.getObjectByName('Head')
@@ -138,6 +140,24 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
   const velocity=new T.Vector3(),wish=new T.Vector3(),joy=new T.Vector2(),portraitHead=new T.Vector3()
   const s={...defaults}
   let start,mode,lens,session,room,stickId,deadline=0,busy=false,url,poseChanged=false,portrait=false
+  const pivot=new T.Vector3(),ray=new T.Ray(),vertical=new T.Vector3(0,1,0)
+  let orbit=false,radius=0,azimuth=0
+  function setOrbit(active,focus){
+    orbit=active;velocity.setScalar(0)
+    $('orbit').setAttribute('aria-pressed',String(active))
+    if(!active)return
+    const at=camera.position
+    if(focus)pivot.copy(focus)
+    else{
+      ray.origin.copy(at);camera.getWorldDirection(ray.direction)
+      const hit=world?.rayIntersect(ray)
+      const distance=hit?.distance??(ray.direction.y<-.04?at.y/-ray.direction.y:65)
+      ray.at(clamp(distance,3,450),pivot)
+    }
+    radius=Math.max(1.5,Math.hypot(at.x-pivot.x,at.z-pivot.z))
+    azimuth=Math.atan2(at.x-pivot.x,at.z-pivot.z)
+  }
+  $('orbit').onclick=()=>setOrbit(!orbit)
   const reviewing=()=>!$('review').hidden
   function projection(fov){
     lens=clamp(fov,8,110)
@@ -179,16 +199,20 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     stick.firstElementChild.style.transform=''
     for(const id of ['up','down','boost'])$(id).classList.remove('ph-held')
   }
-  function frame(kind){
-    resetInput()
+  function frame(kind,anchor){
+    resetInput();setOrbit(false)
+    if(kind==='selfie'||kind==='group')open('photo')
     const target=player.getWorldPosition(new T.Vector3()),at=camera.position
     portrait=kind==='selfie'||kind==='group'
     if(kind==='home'){
       at.copy(start.pos);camera.quaternion.copy(start.rotation);projection(start.fov)
     }else if(kind==='aerial'){
-      at.set(0,69,42).applyQuaternion(player.quaternion).add(target)
-      target.add(new T.Vector3(0,0,-15).applyQuaternion(player.quaternion))
+      if(anchor)target.fromArray(anchor)
+      else target.y+=1.4
+      const range=anchor?Math.max(55,target.y*2.2):72
+      at.set(0,range*.78,range).applyQuaternion(player.quaternion).add(target)
       camera.lookAt(target);projection(65);s.focus=Math.round(at.distanceTo(target))
+      if(anchor)setOrbit(true,target)
     }else{
       const selfie=kind==='selfie'
       if(head)target.copy(head.getWorldPosition(portraitHead))
@@ -218,7 +242,12 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     }
     sync();panel(false)
   }
-  for(const id of ['selfie','group','home','aerial'])$(id).onclick=()=>frame(id)
+  for(const id of ['selfie','group','home'])$(id).onclick=()=>frame(id)
+  $('aerial').onclick=()=>launch()
+  function launch(anchor){
+    if(state.inside||!open('flight'))return false
+    frame('aerial',anchor);return true
+  }
   $('wide').onclick=()=>projection(86);$('tele').onclick=()=>projection(18)
   $('reset').onclick=()=>{Object.assign(s,defaults);projection(start.fov);sync()}
   $('settings').onclick=()=>panel($('panel').hidden)
@@ -315,6 +344,11 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
   }
 
   function turn(x,y){
+    if(orbit){
+      azimuth-=x
+      camera.position.y+=y*radius
+      return
+    }
     camera.rotation.set(clamp(camera.rotation.x-y,-1.565,1.565),camera.rotation.y-x,0,'YXZ')
   }
   function distance(){
@@ -382,6 +416,10 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     }
     if(reviewing())return
     if(e.target.matches?.('input,select')&&!code.startsWith('Key'))return
+    if(code==='KeyR'&&mode==='flight'&&!state.inside){
+      if(!e.repeat)setOrbit(!orbit)
+      return
+    }
     if(code==='KeyF'){
       if(!e.repeat)open(mode==='flight'?'photo':'flight')
       return
@@ -422,13 +460,15 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
       start.quick=next!=='flight'
     }
     mode=next==='flight'?'flight':'photo'
+    if(mode!=='flight')setOrbit(false)
+    $('orbit').disabled=!!state.inside
     root.dataset.mode=mode;root.hidden=false
     for(const id of ['flight','photo'])$(id).setAttribute('aria-pressed',id===mode)
     return true
   }
   function close(){
     if(!session)return
-    session.abort();session=null;busy=false
+    session.abort();session=null;busy=false;setOrbit(false)
     cancelTimer();back();resetInput();clear?.()
     if(!quick.hidden){
       URL.revokeObjectURL(quick.href);quick.removeAttribute('href');quick.querySelector('img').remove();quick.hidden=true
@@ -446,11 +486,16 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     if(reviewing())return
     dt=clamp(dt,0,.1)
     if(camera.fov!==lens)projection(lens)
-    const speed=state.inside?2:mode==='flight'?14:3.2
+    const drone=mode==='flight'&&!state.inside
+    const speed=state.inside?2:drone?clamp(camera.position.y*.48,14,42):3.2
     const boost=holds.has('boost')||key('ShiftLeft')||key('ShiftRight')
     const turnRate=dt*lens*.022
     turn((key('ArrowRight')-key('ArrowLeft'))*turnRate,(key('ArrowDown')-key('ArrowUp'))*turnRate)
-    wish.set(key('KeyD')-key('KeyA')+joy.x,0,key('KeyS')-key('KeyW')+joy.y).applyQuaternion(camera.quaternion)
+    wish.set(key('KeyD')-key('KeyA')+joy.x,0,key('KeyS')-key('KeyW')+joy.y)
+    if(!orbit){
+      if(drone)wish.applyAxisAngle(vertical,camera.rotation.y)
+      else wish.applyQuaternion(camera.quaternion)
+    }
     wish.y+=key('KeyE')-key('KeyQ')+Number(holds.has('up'))-Number(holds.has('down'))
     if(wish.lengthSq()>0)portrait=false
     // Keep a seated or crouching subject in frame until the photographer flies away.
@@ -461,10 +506,24 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     }
     wish.clampLength(0,1).multiplyScalar(speed*(boost?3:1))
     velocity.lerp(wish,1-Math.exp(-12*dt))
-    camera.position.addScaledVector(velocity,dt)
+    if(orbit){
+      radius=clamp(radius+velocity.z*dt,1.5,450)
+      const auto=wish.x||pointers.size?0:.19
+      azimuth+=dt*(auto+clamp(velocity.x/radius,-1.6,1.6))
+      camera.position.set(pivot.x+radius*Math.sin(azimuth),camera.position.y+velocity.y*dt,pivot.z+radius*Math.cos(azimuth))
+    }else camera.position.addScaledVector(velocity,dt)
+    if(drone&&!orbit){
+      camera.position.x=clamp(camera.position.x,limits.left-100,limits.right+100)
+      camera.position.z=clamp(camera.position.z,limits.top-100,limits.bottom+100)
+    }
     const {x,y,z}=camera.position
     const floor=state.inside?0:wet(x,z)?waterLevel:ground(x,z)
     camera.position.y=clamp(y,floor+.15,250)
+    if(orbit)camera.lookAt(pivot)
+    if(mode==='flight'){
+      const text=`${Math.round(camera.position.y-floor)} m`+(orbit?` · R ${Math.round(radius)} m`:'')
+      if($('height').value!==text)$('height').value=text
+    }
     if(deadline){
       const seconds=Math.ceil((deadline-performance.now())/1000)
       if(seconds<=0)capture()
@@ -473,5 +532,5 @@ export function photography({renderer,camera,scene,state,hero,clear,npcs=()=>[],
     draw()
     if(start.quick){start.quick=false;quickShot()}
   }
-  return {open,close,render,get active(){return !!session},get mode(){return session?mode:null}}
+  return {open,launch,close,render,get active(){return !!session},get mode(){return session?mode:null}}
 }

@@ -14,9 +14,11 @@ function floorLevel(root,floor,x,z,lift){
   return clamp(Math.max(sample(-.198),sample(.088))-p.y+lift,-.21,.21)
 }
 
-export function playerMotion(root,{body,head,limbs,appearance},umbrella,shade,reach){
+export function playerMotion(root,rig,umbrella,shade,reach){
+  const {body,head,limbs,appearance}=rig
   const props=poseArms(body),target=new Vector3(),baseArm=new Quaternion(),baseHand=new Quaternion()
   const model=root.getObjectByName('CampusAvatar')
+  rig.heldProp=props.contact
   let time=null,yaw,previousSpeed,previousLift,previousPhase,turn,drive,move,run,impact,landing,length
   let current=null,blend=0,contact=null
   function reset(){
@@ -63,7 +65,9 @@ export function playerMotion(root,{body,head,limbs,appearance},umbrella,shade,re
     const breath=sin(2.24*t),beatDance=sin(t*5.7),idle=(1-move)*(1-air)*(1-w)
     const shift=idle*sin(t*.87),look=idle*smoothstep(sin(.78*t),.64,.96)*sin(t*.41)
     const stride=cos(phase)*move*(1-air),sway=sin(phase)*move*(1-air)
-    const bob=.5-.5*cos(2*phase),stance=Math.min(.5,.39/length)
+    // Keep a planted foot through the slow-walk handoff. Shorten support
+    // gradually as the stride grows beyond the reach of the leg.
+    const bob=.5-.5*cos(2*phase),stance=lerp(.5,.39/length,smoothstep(length,.86,1.04))
     const cycle=MathUtils.euclideanModulo(phase/PI,1)
     const flight=run*(1-air)*sin(PI*smoothstep(cycle,stance*2,1))**2
     const seatY=clamp(contact?.height??0,0,.57),seat=sit*smoothstep(seatY,0,.2)

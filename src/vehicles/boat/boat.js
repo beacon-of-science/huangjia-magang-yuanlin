@@ -1,10 +1,10 @@
 import * as T from 'three'
-import {mooring,waterLevel} from '../../world/map/layout.js'
+import {waterLevel} from '../../world/map/layout.js'
 import {oarTransform} from '../bicycle/cycling.js'
 
 export function rowingBoat(scene,k){
   const root=new T.Group(),oars=[];scene.add(root)
-  root.name='RowingBoat'
+  root.name='RowingBoat';root.visible=false
   const cube=new T.BoxGeometry(),mats={}
   function plank(parent,color,x,y,z,w,h,d,angle=0){
     mats[color]??=new T.MeshLambertMaterial({color})
@@ -62,8 +62,8 @@ export function rowingBoat(scene,k){
     wave.start=time;wave.weight=weight;wave.angle=angle;wave.side=side
   }
   return function update(state,heading,t,phase){
-    if(state.boat)root.position.copy(state.pos)
-    else root.position.set(mooring[0],waterLevel+.064+.016*Math.sin(t*1.35),mooring[1])
+    root.visible=!!state.boat
+    if(root.visible)root.position.copy(state.pos)
     root.rotation.set(.018*Math.cos(t*1.9),state.boat?-heading:0,.029*Math.sin(t*1.53),'YXZ')
     const moving=state.boat&&state.speed>.12
     const reset=wasBoarded!==!!state.boat||t<previousTime||t-previousTime>.35||root.position.distanceToSquared(previous)>5

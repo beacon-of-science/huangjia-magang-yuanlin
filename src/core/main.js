@@ -1,7 +1,7 @@
 import '../presentation/ui/style.css'
 import {namedCampus} from '../actors/npc/named-campus.js'
 import {stops} from '../narrative/characters/named-profiles.js'
-import {lakeJump,lakeExit,lakeReturn,canSwim} from '../physics/movement/lake-entry.js'
+import {lakeJump,lakeWade,lakeExit,lakeReturn,canSwim} from '../physics/movement/lake-entry.js'
 import {campusSocial} from '../actors/npc/campus-social.js'
 import {clubActivities,createClubGames,isClubGame} from '../gameplay/sports/club-games.js'
 import {settleEvent} from '../gameplay/social/student-union.js'
@@ -210,8 +210,10 @@ async function boot(){
     if(restore.inviter)restore.inviter.root.visible=true
     ui.clearNotice()
     document.body.classList.remove('playing');clear()
-    pos.copy(restore.pos);state.yaw=restore.yaw;heading=restore.heading;pitch=restore.pitch
-    hero.root.visible=true;hero.root.rotation.y=-heading;hero.animate(t,0,0,false,0)
+    pos.copy(restore.pos);state.yaw=restore.yaw;heading=restore.heading;pitch=restore.pitch;camDist=restore.camDist
+    // A restored quaternion can encode a pure yaw as two extra half-turns.
+    // Walking steers only the Y axis, so resume with an upright root.
+    hero.root.visible=true;hero.root.rotation.set(0,-heading,0);hero.animate(t,0,0,false,0)
     camera.fov=restore.fov;camera.updateProjectionMatrix();lastHud=-1;invulnerableUntil=t+.7
     state.near=null
   }
@@ -235,7 +237,7 @@ async function boot(){
     if(isClubGame(kind)&&!atVenue(clubActivities.find(a=>a.kind===kind),object))return
     ui.clearNotice()
     getUp();state.pose=null;changeMode('walk');clear();vertical=lift=0
-    restore={pos:pos.clone(),yaw:state.yaw,heading,pitch,fov:camera.fov}
+    restore={pos:pos.clone(),yaw:state.yaw,heading,pitch,camDist,fov:camera.fov}
     const context={state,hero,host,camera,finish,kind,scene,chime:ui.chime}
     state.activity=kind;state.near=null
     document.body.classList.add('playing')
@@ -486,8 +488,9 @@ async function boot(){
   function advanceDive(dt,draw){
     const {path}=dive,u=Math.min(1,(dive.elapsed+=dt)/path.duration)
     const p=path.at(u),speed=Math.hypot(p.x-pos.x,p.z-pos.z)/dt
+    if(path.wading)p.y=T.MathUtils.lerp(path.from.y,waterLevel-swimRootDepth,T.MathUtils.smoothstep(u,0,.85))
     vertical=(p.y-pos.y)/dt;pos.copy(p);hero.root.rotation.y=-heading
-    lift=Math.max(.001,p.y-T.MathUtils.lerp(path.from.y,waterLevel,u))
+    lift=path.wading?0:Math.max(.001,p.y-T.MathUtils.lerp(path.from.y,waterLevel,u))
     if(u===1){
       shore=path.from;dive=null;lift=vertical=0;motion.reset()
       state.air=false;state.swim=true;state.surface='water';lastHud=-1
@@ -495,7 +498,8 @@ async function boot(){
       if(draw)hero.animate(t,phase,0,false,0,false,false,false,null,{swim:true})
       return 0
     }
-    if(draw)hero.animate(t,phase,speed,false,lift,false,false,false,null,{vertical})
+    if(path.wading)phase+=gaitPhase(dt*speed,speed)
+    if(draw)hero.animate(t,phase,speed,false,lift,false,false,false,null,{vertical,swim:path.wading&&u>.76})
     return speed
   }
   const wheel=poseWheel(state,{onChange:id=>{
@@ -516,13 +520,13 @@ async function boot(){
     if(state.mode!=='walk'||state.boat||state.swim||state.lookout||state.fall||state.rest||lift)return
     clear();wheel.open()
   }
-  const lens=photography({renderer,camera,scene,state,hero,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
+  const lens=photography({renderer,camera,scene,state,hero,world,clear,poses,getPose:()=>state.pose,setPose:id=>state.pose=id,
     npcs:()=>[...named.people,students.group,...crowd.people,...volunteers,...security.guards,host,...residents.people,...riders.people,...(state.inside?.commercePeople||[])]})
   const named=namedCampus({scene,world,state,hero,camera,lens,clear,invitations,onLesson:()=>ui.lesson()})
   actors.push(...named.people,...security.guards,...volunteers)
   const shadows=characterShadows({renderer,scene,state,hero,floorAt})
   for(const person of named.people)shadows.register(person)
-  const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites})
+  const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites,launch:lens.launch})
   const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,openStop,cats:cats.cats,
     takeSeat(site,room,id){
       if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
@@ -598,7 +602,8 @@ async function boot(){
       if(e.code==='Space'&&e.target instanceof HTMLButtonElement)return
       e.preventDefault();if(!e.repeat)ui.shortcut(shortcuts[e.code]);return
     }
-    if(state.paused)return
+    // A key held through an activity exit must be released before steering again.
+    if(state.paused||e.repeat)return
     if(e.code.startsWith('Arrow'))e.preventDefault()
     keys.add(e.code)
   })
@@ -698,6 +703,14 @@ async function boot(){
         if(onDeck(state.deck.gallery,x,pos.z))pos.x=x
         if(onDeck(state.deck.gallery,pos.x,z))pos.z=z
       }else{
+        if(!state.inside&&state.mode==='walk'&&!lift&&throttle>.1&&Math.abs(z+461)<20){
+          const path=lakeWade(pos,x,z,world)
+          if(path){
+            dive={path,elapsed:0};heading=path.from.yaw;motion.reset()
+            state.pose=state.near=state.arrival=null;state.canSail=false;lastHud=-1
+            return advanceDive(dt,draw)
+          }
+        }
         if(state.inside||canStep(pos.x,pos.z,x,pos.z))pos.x=x
         if(state.inside||canStep(pos.x,pos.z,pos.x,z))pos.z=z
       }
@@ -1070,6 +1083,10 @@ async function boot(){
     if(!state.inside){
       if(state.arrival&&Math.hypot(pos.x-state.arrival.x,pos.z-state.arrival.z)>10)state.arrival=null
       const contact=!dive&&!state.wheelOpen&&!lens.active&&!state.deck&&!state.boat&&!state.swim&&!state.lookout&&!state.fall&&t>=invulnerableUntil&&lift<.48
+      if(contact&&socialLife.group.visible&&!state.quiet&&state.crowdDensity!==0){
+        const remark=socialLife.walking.bump(t,previousPos,pos,dt,state.mode)
+        if(remark)ui.notice(remark)
+      }
       let hit=crowd.update(t,state,contact?previousPos:null,dt)
       if(contact&&!hit)for(const actor of actors){
         const strike=contactImpact(actor,previousPos,pos,dt,state.mode)

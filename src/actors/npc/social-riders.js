@@ -4,6 +4,26 @@ import {part} from '../avatar/avatar-mesh.js'
 import {contactSolver} from '../rig/avatar-contacts.js'
 import {gearRatio} from '../../vehicles/bicycle/cycling.js'
 
+// The traffic scooter's chassis and skeleton share the same banked Lean frame.
+export function scooterHands(model,bar){
+  const limbs=[{side:-1},{side:1}],steer={position:new Vector3(),quaternion:new Quaternion()}
+  const grips=limbs.map(({side})=>({position:new Vector3(side*bar.x,0,0)}))
+  const solver=contactSolver(model,{limbs},{steer,grips})
+  const fingers=['L','R'].map(k=>Array.from({length:4},(_,i)=>model.getObjectByName(k+'Digit'+i)))
+  function hold(detail){
+    // CampusLOD1 lacks the Handle morph. Raise the wrist so its curled fingers
+    // and its thicker palm meet opposite sides of the same rubber cylinder.
+    steer.position.set(0,bar.y+(detail?.029:0),bar.z-(detail?.01:0))
+    solver.curl(true)
+    // The transverse bar pass leaves the scooter seat and foot poses intact.
+    solver.solve(null,null,'bike')
+    if(detail){
+      for(const [i,hand] of fingers.entries())for(const digit of hand)digit.rotation.z=limbs[i].side
+    }else model.userData.correctClothing?.()
+  }
+  return {hold,release:()=>solver.curl(false)}
+}
+
 function fittings(bike){
   const rack=part(bike,'campus-cycle-rack',({line,block})=>{
     for(const s of [-1,1]){

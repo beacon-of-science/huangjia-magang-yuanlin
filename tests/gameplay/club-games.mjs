@@ -84,7 +84,7 @@ async function run(touch){
       const [x,z]=({clubDance:[2.15,2.5],clubBattle:[2.6,-4],clubBasket:[4.9,13.2],clubBadminton:[0,4.2],
         clubTable:[2.17,2.5],clubTrail:[505,-211],clubSwim:[41,-468],clubDragon:[42,-469]})[kind]
       scene.add(hero.root,host.root);host.root.visible=!prior
-      hero.root.position.set(x,0,z);hero.root.rotation.y=.73+prior*.12
+      hero.root.position.set(x,0,z);hero.root.rotation.set(0,prior?Math.PI-.25*prior:.73,0)
       host.root.position.set(x-.76,0,z-.8);host.root.rotation.y=2.25
       camera.position.set(x+2.5,1.85,z+3.4);camera.lookAt(x,1,z);camera.fov=innerWidth<600?68:54
       hero.root.getObjectByName('Portrait').userData.bag=2
@@ -197,6 +197,11 @@ async function run(touch){
       if(panel()||scene.children.length!==count||exits!==1||['ClubRacket','ClubPaddle','ClubBaton'].some(n=>hero.root.getObjectByName(n)))throw Error(kind+' session leaked')
       if(memories().get(kind+'Plays')!==2)throw Error('Abandoned round was saved')
       if(JSON.stringify(snapshot())!==JSON.stringify(initial))throw Error(kind+' restore failed '+JSON.stringify({initial,after:snapshot()}))
+      for(const yaw of [0,2.74,Math.PI,-2.22]){
+        hero.root.rotation.y=-yaw
+        const forward=new T.Vector3(0,0,-1).applyQuaternion(hero.root.quaternion)
+        if(forward.dot(new T.Vector3(Math.sin(yaw),0,-Math.cos(yaw)))<.99999)throw Error(kind+' reversed after steering')
+      }
       outside.add(hero.root,host.root);state.inside?.dispose()
     }
     window.advanceClub=()=>{for(let i=0;i<13;i++)step()}

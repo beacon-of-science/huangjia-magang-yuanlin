@@ -7,7 +7,7 @@ import {polygonShape} from '../buildings/blocks.js'
 import {gardens,foliage,shrub} from '../terrain/landscape.js'
 import {trackBoundary} from '../props/courts.js'
 import {onBasketballApron,sportsFields} from '../props/sports.js'
-import {axisLawn,centerLawn} from '../map/official-plan.js'
+import {axisLawn,centerLawn,flagSquare,towerApron} from '../map/official-plan.js'
 import {wishTree} from './wish-tree.js'
 import {water,waterLevel,yiCourt,lakeSteps,dragonMooring} from '../map/layout.js'
 import {buildParking,gateParking} from '../roads/north-parking.js'
@@ -43,6 +43,38 @@ function surface(kind) {
   return new T.MeshLambertMaterial({map:texture})
 }
 
+// The paths already have centreline clearance. Project the extra paving beyond
+// them, including the plaza panels and the rotated entrance aprons.
+function pavedAreas(footways,firstPanel){
+  const areas=[]
+  function add(ring){
+    const box=new T.Box2().setFromPoints(ring.map(([x,z])=>new T.Vector2(x,z)))
+    areas.push({box,ring})
+  }
+  add(flagSquare);add(towerApron)
+  function triangles(mesh,first=0){
+    if(!mesh)return
+    mesh.updateWorldMatrix(true,false)
+    const {index,attributes:{position}}=mesh.geometry,v=new T.Vector3()
+    for(let i=first;i<(index?.count??position.count);i+=3){
+      const ring=[]
+      for(let j=i;j<i+3;j++){
+        v.fromBufferAttribute(position,index?index.getX(j):j).applyMatrix4(mesh.matrixWorld)
+        ring.push([v.x,v.z])
+      }
+      add(ring)
+    }
+  }
+  triangles(footways,firstPanel)
+  triangles(footways.parent?.getObjectByName('Library_Jinghu_Plaza'))
+  const point=new T.Vector2()
+  return (x,z,radius)=>{
+    point.set(x,z)
+    return areas.some(({box,ring})=>box.distanceToPoint(point)<=radius&&(contains(ring,x,z)||
+      ring.some((p,i)=>segmentDistance(x,z,p,ring[(i+1)%ring.length])<=radius)))
+  }
+}
+
 function groundMesh(k){
   const floor=new T.PlaneGeometry(2800,2400).rotateX(-pi/2)
   const tile=(geo,scale)=>{
@@ -66,6 +98,7 @@ function groundMesh(k){
     const g=new T.ShapeGeometry(polygonShape({ring})).rotateX(-pi/2)
     k.mesh(tile(g,13),grass,0,-.033,0,false).name=i?'CentralGreen':'SouthAvenueGreen'
   }
+  let onPaving
   for(const foot of [false,true]){
     const planes=[]
     for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge&&!r.wetland&&!r.steps)){
@@ -84,6 +117,7 @@ function groundMesh(k){
         }
       }
     }
+    const firstPanel=planes.reduce((n,g)=>n+g.index.count,0)
     if(foot){
       for(const [x,z,w,d] of [[gateway.x,20,61,61],[gateway.x,-19,43,31],[1,-469,65,76],[screenWall.x,screenWall.z,30,25],[0,-45,48,13],[3.4,-392,125,25],[212.2,-599,42,21],[2.2,-555,79,39]])planes.push(new T.PlaneGeometry(w,d).rotateX(-pi/2).translate(x,0,z))
       for(const site of sites)if(site.id!==22)planes.push(new T.PlaneGeometry(14,12).rotateX(-pi/2).rotateY(-site.yaw).translate(site.x,0,site.z))
@@ -93,23 +127,40 @@ function groundMesh(k){
       }
       for(const s of lakeSteps)planes.push(new T.PlaneGeometry(11,s.width).rotateX(-pi/2).translate(s.x-s.sign*5.5,0,s.z))
     }
-    k.mesh(tile(mergeGeometries(planes),10),foot?stone:road,0,foot?-.029:-.014,0,false).name=foot?'Footways':'Roads'
+    const mesh=k.mesh(tile(mergeGeometries(planes),10),foot?stone:road,0,foot?-.029:-.014,0,false)
+    mesh.name=foot?'Footways':'Roads'
+    if(foot)onPaving=pavedAreas(mesh,firstPanel)
   }
   trackBoundary(k,stone)
   sportsFields(k)
+  return onPaving
 }
 
 export function garden(k){
   const {box,orb,cyl,wall,blob}=k
-  groundMesh(k)
+  const treePositions=[],beds=[]
+  const onPaving=groundMesh(k)
   buildParking(k);gateParking(k)
   buildYiyuanWall(k,yiCourt)
-  buildBanks(k)
-  axisGardens(k)
+  const pavedBank=buildBanks(k)
+  axisGardens(k,beds)
   deyueBanks(k)
   dragonBoat(k,...dragonMooring,0,waterLevel)
   wishTree(k)
-  const treePositions=[],beds=[]
+  const paved=(x,z,r=.8)=>onPaving(x,z,r)||pavedBank(x,z,r)
+  // Shift deliberate plantings to the nearest open verge. Trunks and their
+  // colliders always move together. Never redirect a tree into a doorway.
+  function verge(x,z){
+    if(!paved(x,z))return [x,z]
+    for(let d=1.5;d<=7.5;d+=1.5)for(let i=0;i<16;i++){
+      const a=i*pi/8,u=x+d*Math.cos(a),v=z+d*Math.sin(a)
+      if(paved(u,v)||!treesClear(u,v)||wet(u,v)||!contains(boundary,u,v))continue
+      if(footprints.some(({box:b})=>u>b.left-1.8&&u<b.right+1.8&&v>b.top-1.8&&v<b.bottom+1.8))continue
+      if(treePositions.some(([px,pz])=>(px-u)**2+(pz-v)**2<10))continue
+      return [u,v]
+    }
+    return null
+  }
   // The original crowns consumed the same stream as the subsequent planting sites.
   // Keep those strides here. All new geometry is seeded independently by position.
   function plantingStride(draws,flowers){
@@ -120,8 +171,10 @@ export function garden(k){
     plantingStride(gateTree?4283:129,flowers)
     // The paired trees framing the gate predate its no-scatter area.
     if((!gateTree&&clearVista(x,z))||!treesClear(x,z)||wet(x,z))return
-    treePositions.push([x,z,h,flowers,true])
-    wall(x,z,h*.046,h*.046,h*.58)
+    const point=verge(x,z)
+    if(!point)return
+    treePositions.push([...point,h,flowers,true])
+    wall(...point,h*.046,h*.046,h*.58)
   }
   function border(x,z,len,wide){
     const w=wide?len:2,d=wide?2:len
@@ -170,28 +223,33 @@ export function garden(k){
     for(const side of [-1,1]){
       const x=a+side*offset*Math.cos(yaw)-distance*Math.sin(yaw),z=b+side*offset*Math.sin(yaw)+distance*Math.cos(yaw)
       if(wet(x,z)||lanes.some(r=>nearPath(r,x,z,.75)))continue
-      treePositions.push([x,z,h,false,true]);wall(x,z,.34,.34,h*.48)
+      const point=verge(x,z)
+      if(point){treePositions.push([...point,h,false,true]);wall(...point,.34,.34,h*.48)}
       for(let j=0;j<13;j++){
         const u=x+1.71*Math.sin(j*.4833),v=z+1.71*Math.cos(j*.4833)
-        if(!wet(u,v)&&treesClear(u,v))shrub(k,beds,u,.38,v,false)
+        if(!wet(u,v)&&treesClear(u,v)){
+          if(!point||paved(u,v,.59)){rand();rand();continue}
+          shrub(k,beds,u,.38,v,false)
+        }
       }
     }
   }
   // The deciduous canopy sits behind the pavilion and frames the brick walk.
   for(const [x,z,h] of [[116,-359,10],[120,-368,11],[127,-380,9],[125,-388,10],
     [149,-359,10],[158,-361,11],[167,-366,11],[167,-375,10],[155,-384,7.8],[162,-381,7]]){
-    if(wet(x,z)||!treesClear(x,z))continue
+    if(wet(x,z)||!treesClear(x,z)||pavedBank(x,z,.85))continue
     treePositions.push([x,z,h,false,true]);wall(x,z,.35,.35,h*.56)
     for(let i=0;i<11;i++){
       const u=x+2.1*Math.cos(i*2.4),v=z+2.1*Math.sin(i*2.4)
-      if(!wet(u,v)&&treesClear(u,v))shrub(k,beds,u,.59,v,false,true)
+      if(!wet(u,v)&&treesClear(u,v)&&!pavedBank(u,v,.8))shrub(k,beds,u,.59,v,false,true)
     }
   }
   // The two mature crowns flank the lower gallery, behind the carved piers.
   for(const s of [-1,1])for(const [a,b,h] of [[7.98,16.92,11.42],[10.18,16.44,10.38],[13.6,10.5,9.9]]){
     const [x,z]=towerBase.at(a*s,b)
     if(wet(x,z)||lanes.some(l=>nearPath(l,x,z,.8)))continue
-    treePositions.push([x,z,h,false,true]);wall(x,z,.42,.42,h*.57)
+    const point=verge(x,z)
+    if(point){treePositions.push([...point,h,false,true]);wall(...point,.42,.42,h*.57)}
   }
   // Retain the planted wedge between the event space, lakeside and the bend
   // in Zhujiang Avenue. Keep trunks and underplanting away from the crossing.
@@ -232,7 +290,7 @@ export function garden(k){
     const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045
     plantingStride(14,flowers)
     // Keep the seeded scatter sequence while checking the entire trunk footprint.
-    if(onBasketballApron(x,z,.65))return
+    if(onBasketballApron(x,z,.65)||paved(x,z,.65))return
     for(const dx of [-.24,.24])for(const dz of [-.24,.24]){
       if(!contains(boundary,x+dx,z+dz)||wet(x+dx,z+dz))return
     }
@@ -261,10 +319,12 @@ export function garden(k){
       [2.9+side*32.4,-499.6,9.87],[2.9+side*23.5,-511.5,10.43],[2.9+side*31.7,-511.9,11.92],
       [2.9+side*25.6,-458.7,6.79],[2.9+side*17.6,-457.7,7.23],[2.9+side*24.8,-449.6,6.38]]){
       if(wet(x,z)||lanes.some(l=>nearPath(l,x,z,.59)))continue
-      treePositions.push([x,z,h,false,true]);wall(x,z,.36,.36,h*.49)
+      const point=verge(x,z)
+      if(!point)continue
+      treePositions.push([...point,h,false,true]);wall(...point,.36,.36,h*.49)
       for(let i=0;i<13;i++){
-        const u=x+1.68*Math.sin(i*2.4),v=z+1.67*Math.cos(i*2.4)
-        if(!wet(u,v)&&treesClear(u,v)&&Math.abs(v-s.z)>s.width/2+.8)shrub(k,beds,u,.363,v,false)
+        const u=point[0]+1.68*Math.sin(i*2.4),v=point[1]+1.67*Math.cos(i*2.4)
+        if(!paved(u,v,.59)&&!wet(u,v)&&treesClear(u,v)&&Math.abs(v-s.z)>s.width/2+.8)shrub(k,beds,u,.363,v,false)
       }
     }
   }

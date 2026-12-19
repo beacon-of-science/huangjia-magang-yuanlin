@@ -8,6 +8,7 @@
 | 宿舍、教室與自習 | [宿舍](../../src/gameplay/dormitory/dorm.js)、[教室](../../src/gameplay/study/classroom.js)、[自習](../../src/gameplay/study/study.js) | `npm run test:study`、`npm run test:offline` |
 | 運動、社交、攝影 | [運動](../../src/gameplay/sports/)、[社交](../../src/gameplay/social/)、[攝影](../../src/gameplay/photography/) | [自由探索](../../tests/integration/free-roam.mjs)、[相冊](../../tests/gameplay/album.mjs) |
 | 景湖跳水與游泳 | [兩岸與橋墩判定](../../src/physics/movement/lake-entry.js) | [岸線](../../tests/physics/lake-entry.mjs)、[實機](../../tests/integration/jing-lake.mjs) |
+| 校園日記中的地標翻牌、花雨節拍與校園拼影 | [小遊戲](../../src/gameplay/social/campus-arcade.js) | [計分、重玩、存檔與觸控](../../tests/gameplay/campus-arcade.mjs) |
 | 社團邀約與學生會 | [比賽](../../src/gameplay/sports/club-games.js)、[策劃](../../src/gameplay/social/student-union.js) | [勝負和重賽](../../tests/gameplay/club-games.mjs)、[現場對話](../../tests/integration/semester.mjs) |
 | 醫學複習 | [五科題庫](../../src/gameplay/study/medical-cards.js) | [畢老師與錯題複習](../../tests/integration/semester.mjs) |
 
@@ -26,6 +27,6 @@
 | 景湖西階 | 鼓手阿澤 | 天氣合適時 07:00 至 19:00 | 龍舟隊、游泳競速 |
 | 秋實堂四棟二樓局解實驗室 | 畢老師 | 全天 | 解剖隨堂問答 |
 
-景湖自由游泳不受比賽、時段或人群密度限制。走到東階或西階靠水的最後兩級，朝兩船間的空隙跳下。上岸時靠近開闊岸段或石階，遠離岸邊時可返回原入水處。橋面保留普通跳躍。
+景湖自由游泳不受比賽、時段或人群密度限制。從東階或西階走向兩艘長艇之間的水道，走過最後一級便會自動游泳。也可在靠水的最後兩級跳下。上岸時靠近開闊岸段或石階，遠離岸邊時可返回原入水處。橋面保留普通跳躍。
 
 跨活動的完成條件和個人記錄見[事件和回憶](../narrative/README.md)。

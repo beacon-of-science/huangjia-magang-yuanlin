@@ -2,9 +2,8 @@ import './overview.css'
 import * as T from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
 import {createElement,Layers,Tags,CloudSun,X,Plus,Minus,Focus,LocateFixed,Navigation,MapPin,MapPinCheck,
-  Orbit,Play,Pause,Square,Route,Footprints,ChevronRight,Landmark,School,Waves,Library,Trees,Sunset,
-  Building2,Flag,Scan,Store,Dumbbell,House,TowerControl,EyeOff,Search} from 'lucide'
-import {boundary,limits,ground,walkable,wet,civicObstacle,footprints,insideBlock,tower,stadium,scenicPoints,canStep,stairApproach} from '../../world/map/layout.js'
+  Drone,Orbit,Footprints,ChevronRight,Building2,Scan,EyeOff,Search} from 'lucide'
+import {boundary,limits,ground,walkable,wet,civicObstacle,footprints,insideBlock,tower,scenicPoints,canStep,stairApproach} from '../../world/map/layout.js'
 import {polygonShape} from '../../world/buildings/blocks.js'
 import {buildingLabels,buildingMatch,searchable} from '../ui/building-labels.js'
 import {guide} from '../../world/map/guide.js'
@@ -29,33 +28,6 @@ points.sort((a,b)=>(priority.indexOf(a.key)+1||100)-(priority.indexOf(b.key)+1||
 
 // The camera tracks ground coordinates, height, depression angle and heading.
 const view=(x,z,h,tilt=55,yaw=0)=>({x,z,h,tilt,yaw})
-function circle(x,z,h,tilt=48,yaw=0){
-  return u=>view(x,z,h,tilt,yaw+u*tau)
-}
-function path(stops,tilt,yaw,loop=false){
-  const curve=new T.CatmullRomCurve3(stops.map(([x,z,h])=>new T.Vector3(x,h,z)),loop)
-  const p=new T.Vector3()
-  return u=>{
-    curve.getPointAt(u,p)
-    return view(p.x,p.z,p.y,tilt,typeof yaw==='function'?yaw(u):yaw)
-  }
-}
-const tours=[
-  ['gate','北大门',Flag,18,path([[2,10,35],[2,-15,30],[0,-75,39],[0,-165,62],[2,-253,83]],44,0)],
-  ['axis','行政楼与中轴线',Landmark,26,path([[0,-105,121],[0,-235,98],[0,-345,104],[0,-425,129],[0,-555,164]],50,0)],
-  ['spring','春华堂',School,26,circle(132,-295,146,52)],
-  ['autumn','秋实堂',School,26,circle(-135,-291,142,52)],
-  ['library','图书馆',Library,24,circle(2,-554,97,40)],
-  ['lake','景湖环湖',Waves,38,path([[98,-400,67],[104,-468,61],[81,-557,74],[0,-593,82],[-98,-542,77],[-104,-449,64],[-61,-370,70],[30,-373,83]],59,u=>-u*tau,true)],
-  ['bridge','得月桥',Waves,16,path([[301,-361,32],[276,-353,23],[255,-348,14],[232,-342,19],[197,-333,46]],36,-1.81)],
-  ['dorm','宿舍与生活区',House,30,path([[358,-611,134],[414,-534,121],[509,-466,102],[556,-381,132]],55,2.25)],
-  ['ruyi','如意坊',Store,23,circle(444,-395,80,44,Math.PI)],
-  ['gym','综合馆',Building2,23,circle(470,-38,88,46)],
-  ['track','田径场',Dumbbell,26,circle(stadium.x,stadium.z,153,58)],
-  ['tower','凌云塔',TowerControl,26,circle(...tower,91,47)],
-  ['wetland','湿地公园',Trees,30,path([[-232,-628,90],[-141,-712,74],[0,-735,81],[131,-682,102]],51,1.42)],
-  ['sunset','日落全景',Sunset,48,u=>view(limits.x,limits.z,Math.max(772,630/Math.min(1,innerWidth/innerHeight)),48+9*Math.sin(u*Math.PI),-.87+u*1.87)]
-]
 
 // Reuse the playable terrain and collision octree. A footprint also excludes hollow
 // shells whose perimeter walls alone would otherwise allow a landing inside.
@@ -91,10 +63,9 @@ function interfaceLayer(){
   root.innerHTML=`<div id="ov-labels"></div><div id="ov-marker" hidden></div>
     <div class="ov-top">
       <div class="ov-bar ov-brand">${btn('home','全校总览')}<div><strong>顺德校区</strong><output id="ov-meters"></output></div>${btn('search','查找建筑与地标')}</div>
-      <div class="ov-bar ov-tools">${btn('routes','航拍游览','<span>航拍游览</span>')}${btn('tags','建筑与地标')}${btn('light','时间与天气')}</div>
+      <div class="ov-bar ov-tools">${btn('drone','无人机自由飞行','<span>无人机</span>')}${btn('tags','建筑与地标')}${btn('light','时间与天气')}</div>
       ${btn('close','返回漫游')}</div>
     <section id="ov-panel" hidden><div class="ov-line"><strong id="ov-title"></strong>${btn('dismiss','收起')}</div>
-      <div id="ov-routeList"></div>
       <div id="ov-directory"><input type="search" id="ov-query" placeholder="建筑、地标" aria-label="搜索建筑与地标"><div id="ov-results"></div></div>
       <div id="ov-info"><p id="ov-meta"></p><details id="ov-rooms"><summary></summary><ul></ul></details>
         <div class="ov-line">${btn('fly','飞向此处','飞近')}${btn('orbit','环绕观看','环绕')}${btn('arrive','选择附近落点','落地')}</div></div>
@@ -104,29 +75,21 @@ function interfaceLayer(){
     </section>
     <div class="ov-bar ov-zoom">${btn('in','放大')}${btn('out','缩小')}${btn('angle','垂直俯视或鸟瞰','<span></span>')}<input id="ov-tilt" type="range" min="30" max="90" aria-label="俯视角度"></div>
     <div class="ov-bottom"><div class="ov-bar ov-position">${btn('north','正北朝上')}${btn('me','定位人物')}${btn('ground','选择中心落点')}</div>
-      <div id="ov-scale"></div></div>
-    <div id="ov-player" class="ov-bar" hidden>${btn('pause','暂停游览')}<div><strong id="ov-caption"></strong><input id="ov-seek" type="range" min="0" max="1000" aria-label="游览进度"></div>
-      <select id="ov-rate" aria-label="游览速度">${[.5,1,1.5,2,3].map(v=>`<option value="${v}">${v}×</option>`).join('')}</select>${btn('stop','结束游览')}</div>`
+      <div id="ov-scale"></div></div>`
   const icon=type=>createElement(type,{'aria-hidden':'true'})
-  for(const [id,type] of Object.entries({home:Layers,search:Search,routes:Route,tags:Tags,light:CloudSun,close:X,dismiss:X,
+  for(const [id,type] of Object.entries({home:Layers,search:Search,drone:Drone,tags:Tags,light:CloudSun,close:X,dismiss:X,
     fly:Focus,orbit:Orbit,arrive:Footprints,land:MapPinCheck,in:Plus,out:Minus,angle:Scan,north:Navigation,me:LocateFixed,
-    ground:MapPin,pause:Pause,stop:Square}))$(id).prepend(icon(type))
-  $('rate').value=1
-  for(const [key,name,type,seconds] of tours){
-    const row=document.createElement('button'),time=document.createElement('small')
-    row.dataset.route=key;time.textContent=seconds+' 秒'
-    row.append(icon(type),name,time,icon(Play));$('routeList').append(row)
-  }
+    ground:MapPin}))$(id).prepend(icon(type))
   return {root,$,icon}
 }
 
-export function overview({state,renderer,scene,camera,hero,world,clear,travel,sites}){
+export function overview({state,renderer,scene,camera,hero,world,clear,travel,sites,launch}){
   const {root,$,icon}=interfaceLayer(),canvas=renderer.domElement,landing=landingCheck(world)
   const keys=new Set(),pointers=new Map(),ray=new T.Raycaster(),ndc=new T.Vector2(),v=new T.Vector3()
   const now=view(0,0,1),goal={...now},velocity=new T.Vector2(),angles=new T.Euler(0,0,0,'YXZ')
   const fields=Object.keys(now),labels=[],proxies=[],fine=[],floor=new T.Plane(new T.Vector3(0,1,0),0)
-  const marker=$('marker'),panel=$('panel'),player=$('player')
-  let session,start,selected,spot,tour,transition,dirty=true,showTags=true,lastTap,pane,fit=false
+  const marker=$('marker'),panel=$('panel')
+  let session,start,selected,spot,transition,dirty=true,showTags=true,lastTap,pane,fit=false
   const altitude=()=>{
     const portrait=camera.aspect<.85
     return Math.max((portrait?limits.d:limits.w)/camera.aspect,portrait?limits.w:limits.d)*.59/Math.tan(25*rad)
@@ -182,15 +145,15 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
 
   function show(id,title){
     pane=id;panel.hidden=!id;root.dataset.panel=id||'';dirty=true
-    for(const section of ['routeList','directory','info','atmosphere','confirm'])$(section).hidden=id!==section
-    for(const [btn,name] of [['search','directory'],['routes','routeList'],['light','atmosphere']])$(btn).setAttribute('aria-expanded',id===name)
+    for(const section of ['directory','info','atmosphere','confirm'])$(section).hidden=id!==section
+    for(const [btn,name] of [['search','directory'],['light','atmosphere']])$(btn).setAttribute('aria-expanded',id===name)
     for(const mesh of proxies)mesh.visible=id==='info'&&mesh.userData.point===selected
     marker.hidden=true
     if(id){$('title').textContent=title;panel.scrollTop=0}
   }
   $('dismiss').onclick=()=>show(null)
   $('close').onclick=close
-  $('routes').onclick=()=>show(pane==='routeList'?null:'routeList','航拍游览')
+  $('drone').onclick=()=>{close();launch()}
   $('search').onclick=()=>{
     if(pane==='directory')return show(null)
     show('directory','校园地点');$('query').value='';search();$('query').focus()
@@ -216,7 +179,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
   function setTime(hour){state.syncClock=false;state.timeScale=0;state.hour=hour}
 
   function select(p){
-    stop();selected=p;show('info',p.name)
+    selected=p;show('info',p.name)
     const site=p.site,rooms=$('rooms')
     $('meta').textContent=site?`${usage[site.type]} · ${site.block?.levels??10} 层`:p.category||'校园景观'
     rooms.hidden=!site?.rooms?.length;rooms.open=false
@@ -235,14 +198,11 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
   }
   function fly(){moveTo(framing())}
   $('fly').onclick=fly
-  $('orbit').onclick=()=>{
-    const {x,z,h,tilt,yaw}=framing()
-    play(['orbit',selected.name,Orbit,24,circle(x,z,h,tilt,yaw)])
-  }
+  $('orbit').onclick=()=>{close();launch(selected.anchor)}
   $('arrive').onclick=()=>choose(selected.x,selected.z,selected)
   $('ground').onclick=()=>choose(now.x,now.z)
   function choose(x,z,p){
-    stop();show('confirm',p?.name||'选择落点')
+    show('confirm',p?.name||'选择落点')
     const candidate=p?landing.nearby(x,z):landing.safe(x,z)?{x,z}:null
     spot=candidate&&{...candidate,yaw:p?.yaw??now.yaw,name:p?.name||'自选落点'}
     $('land').hidden=!spot
@@ -266,43 +226,17 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
     transition={from:{...now},time:0,duration:clamp(.65+distance/710,.8,2.2)}
     Object.assign(goal,destination,{yaw:now.yaw+shortest(destination.yaw-now.yaw)})
   }
-  function stop(){
-    if(!tour)return
-    tour=null;player.hidden=true;dirty=true;root.classList.remove('ov-playing')
-    Object.assign(goal,now);transition=null
-  }
-  function play([id,name,,duration,sample]){
-    stop();show(null)
-    if(id==='sunset'){setTime(17.85);setWeather(state,0)}
-    tour={id,duration,sample,u:0,paused:false,zoom:1}
-    player.hidden=false;root.classList.add('ov-playing');$('caption').textContent=name;$('seek').value=0
-    $('pause').replaceChildren(icon(Pause));$('pause').title='暂停游览';$('pause').setAttribute('aria-label','暂停游览')
-    moveTo(sample(0))
-  }
-  $('routeList').onclick=e=>{
-    const row=e.target.closest('[data-route]')
-    if(row)play(tours.find(t=>t[0]===row.dataset.route))
-  }
-  $('pause').onclick=()=>{
-    if(!tour)return
-    tour.paused=!tour.paused
-    const btn=$('pause');btn.replaceChildren(icon(tour.paused?Play:Pause))
-    btn.title=tour.paused?'继续游览':'暂停游览';btn.setAttribute('aria-label',btn.title)
-  }
-  $('stop').onclick=stop
-  $('seek').oninput=()=>{if(tour){tour.u=$('seek').value/1000;transition=null}}
-  $('home').onclick=()=>{stop();show(null);moveTo(home(),true)}
+  $('home').onclick=()=>{show(null);moveTo(home(),true)}
   $('me').onclick=()=>{
-    stop();show(null)
+    show(null)
     const {x,z}=state.inside?.site||state.pos
     moveTo(view(x,z,86,65,state.yaw))
   }
   function manual(){
-    stop();fit=false
+    fit=false
     if(transition){transition=null;Object.assign(goal,now)}
   }
   function zoom(factor){
-    if(tour){tour.zoom=clamp(tour.zoom*factor,.75,2.6);return}
     manual();goal.h=clamp(goal.h*factor,3,Math.max(2200,altitude()*1.16))
   }
   $('in').onclick=()=>zoom(.68);$('out').onclick=()=>zoom(1/.68)
@@ -318,7 +252,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
     if(!ray.ray.intersectPlane(floor,v))return
     const obstacle=world.rayIntersect(ray.ray)
     if(obstacle&&obstacle.position.y>.7&&obstacle.distance<camera.position.distanceTo(v)-.4){
-      stop();show('confirm','选择落点');$('land').hidden=true;$('message').textContent='此处有遮挡，请选择开阔地面。';return
+      show('confirm','选择落点');$('land').hidden=true;$('message').textContent='此处有遮挡，请选择开阔地面。';return
     }
     choose(v.x,v.z)
   }
@@ -385,6 +319,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
     start={pos:camera.position.clone(),rotation:camera.quaternion.clone(),order:camera.rotation.order,visible:hero.root.visible,
       fov:camera.fov,near:camera.near,far:camera.far,environment}
     state.aerial=true;scene.add(overlay)
+    $('drone').disabled=$('orbit').disabled=!!state.inside||!launch
     document.body.classList.add('ov-active');document.body.append(root)
     $('tags').setAttribute('aria-pressed',showTags)
     selected=null;spot=null;fit=false;show(null);resize()
@@ -404,7 +339,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
   }
   function close(){
     if(!session)return
-    session.abort();session=null;stop();reset();clear();transition=null
+    session.abort();session=null;reset();clear();transition=null
     state.aerial=false;Object.assign(state,start.environment)
     camera.position.copy(start.pos);camera.rotation.order=start.order;camera.quaternion.copy(start.rotation)
     camera.fov=start.fov;camera.near=start.near;camera.far=start.far;camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -429,15 +364,8 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
       if(k===1)transition=null
       return
     }
-    if(tour){
-      if(!tour.paused)tour.u=Math.min(1,tour.u+dt*Number($('rate').value)/tour.duration)
-      const pose=tour.sample(tour.u)
-      pose.h=Math.max(12,pose.h*tour.zoom);pose.yaw=now.yaw+shortest(pose.yaw-now.yaw)
-      Object.assign(goal,pose);$('seek').value=Math.round(tour.u*1000)
-      if(tour.u===1&&!tour.paused)$('pause').click()
-    }
     for(const field of fields){
-      now[field]=damp(now[field],goal[field],tour?6:13,dt)
+      now[field]=damp(now[field],goal[field],13,dt)
       if(Math.abs(now[field]-goal[field])<.00001)now[field]=goal[field]
     }
   }
@@ -466,7 +394,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
     }
     const obstacles=Array.from(blocked,b=>b.getBoundingClientRect()).filter(r=>r.width)
     const place=labelLayout(w,h,obstacles,[],w<600?42:65)
-    const limit=showTags&&!tour&&!transition?.intro?clamp(Math.floor(w*h/52500),5,18):0
+    const limit=showTags&&!transition?.intro?clamp(Math.floor(w*h/52500),5,18):0
     let count=0
     function project(item){
       if(count>=limit||!marker.hidden)return null

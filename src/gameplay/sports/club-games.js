@@ -63,7 +63,9 @@ export function createClubGames(ctx){
   if(!activity)throw Error('Unknown club event '+kind)
   const scene=state.inside?.scene??ctx.scene
   const memory=state.memory,story=clubStory(kind,memory)
-  const saved=[hero.root,host?.root,camera].filter(Boolean).map(o=>({o,p:o.position.clone(),q:o.quaternion.clone(),visible:o.visible}))
+  const saved=[hero.root,host?.root,camera].filter(Boolean).map(o=>({
+    o,p:o.position.clone(),rotation:o===camera?o.quaternion.clone():o.rotation.clone(),visible:o.visible
+  }))
   const fov=camera.fov
   const game=games[kind]({...ctx,scene,activity,chime:ctx.chime??(()=>{})})
   const ui=controls(activity)
@@ -141,7 +143,11 @@ export function createClubGames(ctx){
     mode='disposed';window.removeEventListener('keydown',key);ui.panel.remove()
     for(const b of [...ui.buttons,ui.exit])b.onclick=b.onpointerdown=null
     game.dispose()
-    for(const {o,p,q,visible} of saved){o.position.copy(p);o.quaternion.copy(q);o.visible=visible}
+    for(const {o,p,rotation,visible} of saved){
+      o.position.copy(p);o.visible=visible
+      if(o===camera)o.quaternion.copy(rotation)
+      else o.rotation.copy(rotation)
+    }
     camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
     hero.animate(time,0,0,false,0)
   }

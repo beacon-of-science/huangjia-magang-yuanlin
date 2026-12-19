@@ -1,5 +1,6 @@
 import {Group,Vector3,TorusGeometry,MathUtils} from 'three'
 import {npcStudent} from '../animation/npc-motion.js'
+import {gripProp,reach} from '../animation/social-poses.js'
 import {part} from '../avatar/avatar-mesh.js'
 import {accessories} from '../wardrobe/avatar-gear.js'
 import {bank,market,seven} from '../../gameplay/shopping/commerce-catalog.js'
@@ -36,6 +37,19 @@ const props={
 }
 const held={notes:'notes',read:'notes',brief:'notes',check:'notes',tea:'tea',camera:'camera',repair:'repair',dribble:'dribble'}
 
+// Socket offsets in LPalm space. +X is the gripping side, +Y points to the fingers.
+function grip(item,prop){
+  if(prop==='notes'){
+    item.position.set(.061,.049,-.055);item.rotation.x=.35
+  }else if(prop==='tea'){
+    item.position.set(.087,.025,-.011);item.rotation.set(.13,PI,0)
+  }else if(prop==='camera'){
+    item.position.set(.149,-.002,.036);item.rotation.set(-.58,PI,0)
+  }else if(prop==='repair'){
+    item.position.set(.029,-.005,.009);item.rotation.set(-.1,PI,0)
+  }
+}
+
 export function modelFor(person){
   const skin=npcStudent()
   if(!skin)return
@@ -45,10 +59,11 @@ export function modelFor(person){
   root.add(skin.root)
   const at=name=>skin.root.getObjectByName(name)
   const chest=at('Chest'),head=at('Skull'),left=at('LForearm'),right=at('RForearm'),upper=at('RArm'),lArm=at('LArm'),palm=at('LPalm')
-  let item,umbrella,detail=1,greeting=-10,talking=-10
+  const origin=new Vector3(),digits=palm.children.filter(o=>o.isBone)
+  let item,umbrella,detail=1,greeting=-10,talking=-10,lastCarry=-Infinity,still=0
   const cache=new Map()
   function update(t,activity,wet){
-    const {range,speed}=person,k=t+seed,beat=sin(k*2.7),pulse=sin(k*1.24)
+    const {range,speed}=person,k=t+seed,beat=sin(k*2.7),pulse=sin(k*1.24),idle=1-MathUtils.smoothstep(speed,.02,.85)
     actor.down=!!person.down;actor.fell=person.fell;actor.flight=person.down?person.flight:null
     if(actor.down){wet=false;activity='impact';greeting=talking=-10}
     if(person.greet){greeting=t;person.greet=false}
@@ -74,6 +89,7 @@ export function modelFor(person){
     if(prop&&range<24){
       if(!cache.has(prop)){
         const mesh=part(prop==='dribble'?root:palm,'resident-'+prop,props[prop])
+        grip(mesh,prop)
         mesh.name='ResidentProp_'+prop;cache.set(prop,mesh)
       }
       item=cache.get(prop);item.visible=true
@@ -81,14 +97,42 @@ export function modelFor(person){
         const bounce=Math.abs(sin(k*5.1))
         item.position.set(-.36,.121+.63*bounce,-.19);item.rotation.x=k*2.1
         if(close){left.rotateX(.14+.42*bounce);lArm.rotateX(.24)}
-      }
+      }else carry(prop,activity,t,beat,pulse,idle)
     }
-    if(!close||actor.down)return
-    gesture(t,activity,wet,k,beat,pulse,speed)
-    skin.root.userData.correctClothing?.()
+    if(actor.down)return
+    if(close)gesture(t,activity,wet,k,beat,pulse,idle)
+    if(wet){
+      // Solve after torso gestures. The simpler hand has no corrective finger morphs.
+      skin.root.worldToLocal(umbrella.localToWorld(origin.set(.046,-.802,0)))
+      gripProp(skin.root,1,origin,.6,close?.63:.3)
+    }
+    if(close)skin.root.userData.correctClothing?.()
   }
-  function gesture(t,activity,wet,k,beat,pulse,speed){
-    const idle=1-MathUtils.smoothstep(speed,.02,.85)
+  function carry(prop,activity,t,beat,pulse,idle){
+    // Follow the animated chest in model space, including on interpolated LOD frames.
+    const {x,y,z}=skin.root.worldToLocal(chest.getWorldPosition(origin))
+    const dt=t-lastCarry
+    still=dt<0||dt>.25?idle:MathUtils.damp(still,idle,7,dt)
+    lastCarry=t
+    const lift=Math.max(0,cos((t+seed)*1.23))**2*still
+    // The mid-distance mesh has digit bones but no corrective finger morphs.
+    let curl=detail?.1:.4,thumb=.45
+    if(prop==='notes'){
+      const raise=activity==='read'?.116:activity==='brief'?0:.06
+      reach(skin.root,-1,x-.191,y-.025+raise+.012*pulse,z-.36,0,.58,-1,1,-.64)
+    }else if(prop==='tea'){
+      reach(skin.root,-1,x-.21+.14*lift,y+.01+.215*lift,z-.36+.095*lift,0,-.13+.85*lift,-1,1,-.85)
+      curl=detail?.23:.45;thumb=.77
+    }else if(prop==='camera'){
+      reach(skin.root,-1,x-.202+.097*lift,y+.038+.4*lift,z-.37+.079*lift,0,.52+.155*lift,-1,1,-.55)
+      head.rotateX(.16*lift);curl=detail?.43:.64
+    }else{
+      reach(skin.root,-1,x-.198,y-.018+.033*beat,z-.355-.024*pulse,0,.29,-1)
+      curl=detail?.16:.7
+    }
+    for(const digit of digits)digit.rotation.set(0,0,digit.name==='LDigit4'?-thumb:-curl)
+  }
+  function gesture(t,activity,wet,k,beat,pulse,idle){
     if(actor.seat){
       const bite=activity==='dining'?Math.max(0,sin(k*1.53))**3:0
       const study=activity==='class'?.26*Math.max(0,sin(k*.76)):0
@@ -97,13 +141,13 @@ export function modelFor(person){
       right.rotateX(.06*beat+1.12*bite)
     }
     else if(activity==='read'||activity==='check'||activity==='notes'){
-      left.rotateX((activity==='read'?.54:.28)+.05*pulse);head.rotateX(-.13*idle);head.rotateY(.12)
-    }else if(activity==='camera'||activity==='tea'){
-      const lift=Math.max(0,cos(k*1.23))**2*idle
-      left.rotateX(.36+.57*lift);lArm.rotateX(.24+lift*.45)
+      head.rotateX(-.13*idle);head.rotateY(.12)
     }else if(activity==='watch'){chest.rotateX(-.17*idle);head.rotateX(-.24+.08*beat)}
     else if(activity==='listen'){head.rotateZ(.06);head.rotateX(.09*Math.max(0,beat))}
-    else if(activity==='timer'||activity==='repair'){left.rotateX(.59+.08*beat);head.rotateX(-.17)}
+    else if(activity==='timer'||activity==='repair'){
+      if(activity==='timer')left.rotateX(.59+.08*beat)
+      head.rotateX(-.17)
+    }
     if(wet||activity==='portrait')return
     if(actor.wave!=null||actor.chat&&actor.carry<0)return
     if(t-greeting<1.6||activity==='welcome'&&k%8<1.6){

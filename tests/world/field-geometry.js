@@ -3,6 +3,7 @@ import {Capsule} from 'three/addons/math/Capsule.js'
 import {kit} from '../../src/shared/utils/draw.js'
 import {architecture} from '../../src/world/buildings/architecture.js'
 import {garden} from '../../src/world/vegetation/garden.js'
+import {fromAerial} from '../../src/world/map/aerial-registration.js'
 import {springWings,autumnWings,footprints,isTeachingLink,galleryWalks,wishPoint,shopDoor,entryCrossing,hong,spans} from '../../src/world/map/layout.js'
 import {zijing,hallAxes,residenceLinks} from '../../src/world/map/official-plan.js'
 import {roads,bridges,streetEntrances,segmentDistance,lakeSteps,scenicPoints,yiCourt,waterLevel,screenBeds,gatePosts,deyue,ruyiPassage} from '../../src/world/map/layout.js'
@@ -41,6 +42,11 @@ export async function check(){
     for(let j=0;j<admin.steps;j++)if(Math.abs(ground(...at(19.63+(j+.5)*.386))-(admin.steps-j)*admin.rise)>.001)fail.push('Admin side step '+j)
   }
   walkLine('Mudan to Hongqiao',roads.find(r=>r.id===1580045773).points,[-.75,0,.75])
+  for(const [u,v] of [[1253,651],[1218,666]]){
+    const [x,z]=fromAerial(u,v)
+    walkLine('Hongqiao brick apron',[[x-1,z],[x+1,z]],[-.8,0,.8])
+    if(trees.some(([a,b])=>Math.hypot(a-x,b-z)<1.45))fail.push('Tree on Hongqiao apron')
+  }
   for(const l of streetEntrances)walkLine(l.id,[mixPoint(...l.points,.16),l.points[1]],[-.58,0,.58])
   for(const b of bridges)walkLine('Bridge '+b.id,b.points)
   walkLine('Deyue deck',deyue.points,[-1.8,1.8])

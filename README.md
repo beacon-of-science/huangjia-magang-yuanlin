@@ -2,12 +2,14 @@
 
 <img src="media/screenshots/banner.webp" alt="皇家马岗园林 · 南方医科大学顺德校区 3D 自由漫游。黄昏时从得月桥望向凌云塔与虹桥，游戏实机画面" width="100%">
 
-# 皇家马岗园林
+# 皇家马岗园林 v1.00
+
+[观看实机宣传片 · 34 秒](media/Shunde-Explorer-v1.00.mp4)
 
 **Shunde Explorer · 在真实还原的校园里，过一天自己的大学生活**
 
-<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
-<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Explorer.html"><img alt="下载单文件游戏" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-%E5%8D%95%E6%96%87%E4%BB%B6%E6%B8%B8%E6%88%8F-2ea44f?style=for-the-badge&logo=html5&logoColor=white"></a>
+<a href="https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/tags/v1.00/Shunde-Campus-Life.zip"><img alt="下载 ZIP" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ZIP%20%E5%8E%8B%E7%BC%A9%E5%8C%85-0969da?style=for-the-badge&logo=files&logoColor=white"></a>
 <a href="#community"><img alt="QQ 交流群 1140923735" src="https://img.shields.io/badge/QQ%E7%BE%A4-1140923735-12B7F5?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
 
 <img alt="WebGL 2" src="https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white">
@@ -38,7 +40,7 @@
 <td width="50%" valign="top">
 
 **🚲 骑行、游泳与航拍**
-单车、多种载具随时切换；从景湖石阶跳水游向虹桥；一键进入航拍俯瞰全校。
+骑车穿过南方大道，从景湖石阶走进水中游向虹桥，再让无人机绕凌云塔飞一圈。
 
 </td>
 </tr>
@@ -117,9 +119,10 @@
 | 移动与跑步 | `WASD` 移动，`Shift + W` 跑步，`C` 快走 |
 | 转动视角 | 拖动鼠标，滚轮调整距离，`V` 切换视角 |
 | 互动与背包 | `E` 互动，`I` 背包，`J` 日记 |
-| 景湖游泳 | 在临水石阶朝水面按空格，`WASD` 游泳，`E` 上岸或返回入水处 |
+| 景湖游泳 | 从东阶或西阶走向长艇间的水道，或按空格跳水，`WASD` 游泳，`E` 上岸或返回入水处 |
+| 校园小游戏 | `J` 打开校园日记，进入「自由活动」，选择地标翻牌、花雨节拍或校园拼影 |
 | 交通 | 短按 `B` 切换单车，长按 `B` 选择载具，空格刹车 |
-| 地图与航拍 | `M` 地图，`G` 建筑目录，`H` 进入或退出航拍 |
+| 地图与航拍 | `M` 地图，`G` 建筑目录，`H` 全校总览，`F` 无人机，`R` 环绕，`Esc` 退出 |
 
 📱 手机可用摇杆和扇形菜单操作。右上角菜单可选性别、服装和学院。详见[完整操作指南](docs/guides/PLAY.txt)。
 

@@ -42,11 +42,13 @@ const drawings={
 }
 
 export function poseArms(body){
-  const props={}
-  let visible
-  function hide(){if(visible)visible.visible=false}
+  const props={},model=body.parent?.parent?.getObjectByName('CampusAvatar')
+  const contact={item:null,id:null,weight:0}
+  let visible,lastWeight=0,releasing=false
+  function hide(){if(visible)visible.visible=false;contact.item=null}
   function apply(limb,id,t,w,support,target,reach){
     const {arm,elbow,side:s,hand}=limb,right=s>0,beat=sin(5.7*t)
+    const scale=model?.scale.x??1
     // Wrist targets and carried objects use torso coordinates, so they breathe together.
     function wrist(x,y,z,grip=true){
       target.set(x,y,z).applyQuaternion(body.quaternion).add(body.position)
@@ -55,9 +57,15 @@ export function poseArms(body){
     }
     function show(name,x,y,z,rx,ry=0){
       visible=props[name]??=part(body,'Pose'+name,drawings[name])
-      visible.name='Pose'+name;visible.visible=true
-      visible.scale.setScalar(smoothstep(w,.48,.94))
+      // A two-handed prop must vacate the left hand immediately for a basket.
+      const twoHands=id==='read'||id==='phone'
+      if(w!==lastWeight)releasing=w<lastWeight
+      lastWeight=w
+      visible.name='Pose'+name;visible.visible=!(twoHands&&releasing)
+      visible.scale.setScalar(twoHands?smoothstep(w,.75,1):smoothstep(w,.48,.94))
+      if(!twoHands){y-=.25*(1-w);z-=.13*(1-w)}
       visible.position.set(x,y,z);visible.rotation.set(rx,ry,0)
+      if(model){contact.item=visible;contact.id=id;contact.weight=w}
     }
     switch(id){
       case 'sit':return wrist(.18*s,.014,-.38,false)
@@ -100,20 +108,34 @@ export function poseArms(body){
         if(!right)return wrist(-.17,.09,-.056)
         arm.rotation.set(.36,0,2.25);elbow.rotation.x=.19;break
       case 'call':
-        if(right){show('Phone',.112,.685,-.039,0,-1.54);return wrist(.146,.63,-.047)}
+        if(right){
+          show('Phone',.105,1.59*scale-body.position.y,-.035,0,-1.54)
+          if(model)break
+          const x=.246+.025*(1-scale)
+          wrist(x,.579,-.115,false)
+          // Rotate the elbow around the shoulder-to-wrist axis, keeping the
+          // forearm on the outside of the cheek as the palm faces the ear.
+          target.set(x,.579,-.115).sub(arm.position).normalize()
+          arm.quaternion.premultiply(rotation.setFromAxisAngle(target,2.28))
+          hand.quaternion.copy(arm.quaternion).multiply(elbow.quaternion).invert()
+          hand.rotateX(-2.57)
+        }
         break
       case 'phone':
-        if(right)show('Phone',.04,.401,-.333,-.46)
-        return wrist(.04+s*.052,.36+(right?.016*sin(t*7):0),-.316)
+        if(right)show('Phone',0,.4+.003*sin(t*2.2),-.397,-.46)
+        if(model)break
+        return wrist(s*.057,.331+(right?.006*sin(t*7):0),-.509,false)
       case 'read':
         if(right)show('Book',0,.336,-.35,-.73)
-        return wrist(.164*s,.286,-.307)
+        if(model)break
+        return wrist(.192*s,.32,-.27,false)
       case 'backpack':return wrist(.135*s,.358,-.138)
       case 'drink':
         if(right){
-          const tilt=1.46+.17*sin(t*2.41),y=.64-.095*cos(tilt),z=-.148-.095*sin(tilt)
-          show('Bottle',.017,y,z,tilt)
-          return wrist(.044,y,z)
+          const tilt=1.46+.17*sin(t*2.41),y=1.568*scale-body.position.y-.095*cos(tilt),z=-.109-.095*sin(tilt)
+          show('Bottle',.005,y,z,tilt)
+          if(model)break
+          return wrist(.038+.135*scale,y,z-.065)
         }
         break
       case 'dance':
@@ -122,5 +144,5 @@ export function poseArms(body){
     }
     return false
   }
-  return {apply,hide}
+  return {apply,hide,contact}
 }

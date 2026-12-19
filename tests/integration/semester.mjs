@@ -15,6 +15,9 @@ const probe={name:'semester-test',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/core/main.js'))return code.replace('openStop(firstStop)',`window.term={
     state,ui,sites,openStop,proximity,hero,socialLife,named,herd,swans,cats,enter,start,finish,travel,freePlay,stops,
     advance(n){for(let i=0;i<n;i++)session?.update(t+=.1,.1)},
+    face(yaw){heading=state.yaw=yaw;hero.root.rotation.set(0,-yaw,0)},
+    get steering(){return keys.has('KeyA')},
+    alignment(){return vec(0,0,-1).applyQuaternion(hero.root.quaternion).dot(vec(Math.sin(heading),0,-Math.cos(heading)))},
     near(p){pos.set(p.x,p.y??floorAt(p.x,p.z),p.z);lastHud=-1;proximity()},
     approach(id){
       const p=named.people.find(p=>p.id===id),at=p.root.position
@@ -84,13 +87,21 @@ try{
   for(const [i,[kind,id,stop,hour]] of visits.entries()){
     if(i===4)await page.setViewportSize({width:390,height:844})
     await visit(id,stop,hour);await click((id==='a-ze'?'#ms-':'#named-')+kind)
-    const before=await page.evaluate(()=>term.state.pos.toArray())
+    const before=await page.evaluate(i=>{term.face([0,2.74,Math.PI,-2.22][i%4]);return term.state.pos.toArray()},i)
     await click('#accept');await tick();assert.equal(await page.evaluate(()=>term.state.activity),kind)
     await click('.cg-actions button[data-dir="0"]')
     await page.evaluate(()=>term.advance(8));await tick();await shot(kind)
+    await page.keyboard.down('a')
     await page.keyboard.press('Escape');await tick();assert.equal(await page.evaluate(()=>term.state.activity),null)
     const after=await page.evaluate(()=>term.state.pos.toArray())
     assert(Math.hypot(...before.map((n,i)=>n-after[i]))<.35,kind+' moved on exit')
+    assert(await page.evaluate(()=>term.alignment()>.99999),kind+' reversed on exit')
+    await page.keyboard.down('a')
+    assert(!await page.evaluate(()=>term.steering),kind+' inherited the last steering key')
+    await page.keyboard.up('a')
+    await page.keyboard.down('a');assert(await page.evaluate(()=>term.steering));await page.keyboard.up('a')
+    await page.keyboard.down('w');await tick();await page.keyboard.up('w')
+    assert(await page.evaluate(()=>term.alignment()>.99999),kind+' reversed after stepping forward')
     console.log('Local conversation, play, return',kind)
   }
   await go('anatomy');await page.evaluate(()=>{

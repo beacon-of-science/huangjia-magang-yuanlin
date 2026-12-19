@@ -94,8 +94,8 @@ try{
       views.push({name,width,samples})
     }
     const stopWalking=await move()
-    try{await page.waitForFunction(()=>lake.state.pos.y< -1.7)}finally{await stopWalking()}
-    await jump();await page.waitForFunction(()=>lake.atWater&&lake.ripples>0,null,{timeout:6000})
+    try{await page.waitForFunction(()=>lake.atWater&&lake.ripples>0,null,{timeout:18000})}finally{await stopWalking()}
+    assert(await page.evaluate(()=>lake.state.pos.y< -1.7&&!lake.state.air))
     await page.waitForFunction(()=>document.querySelector('#interact').textContent.includes('就近上岸'))
     await interact();await tick();assert(await page.evaluate(()=>!lake.state.swim))
     await go({...start,yaw:-start.yaw});await jump();await tick()

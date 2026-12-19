@@ -28,7 +28,7 @@ for(const name of ['hero-toon','herd','felines'])assert(assets.includes(sha(read
 // existing runtime objects only in a local test copy, without recompiling.
 const tail=html.slice(html.lastIndexOf('powerPreference:'))
 const hook=tail.match(/[\w$]+\.setAnimationLoop\([\w$]+\)\}/)?.[0]
-const context=tail.match(/([\w$]+)=[\w$]+\(\{state:([\w$]+),renderer:([\w$]+),scene:([\w$]+),camera:([\w$]+),hero:([\w$]+),world:([\w$]+),clear:[\w$]+,travel:([\w$]+),sites:([\w$]+)\}\)/)
+const context=tail.match(/([\w$]+)=[\w$]+\(\{state:([\w$]+),renderer:([\w$]+),scene:([\w$]+),camera:([\w$]+),hero:([\w$]+),world:([\w$]+),clear:[\w$]+,travel:([\w$]+),sites:([\w$]+)(?:,launch:[\w$]+\.launch)?\}\)/)
 const actors=tail.match(/npcs:\(\)=>\[\.\.\.([\w$]+)\.people,([\w$]+)\.group/)
 const shadows=tail.match(/([\w$]+)=[\w$]+\(\{renderer:[\w$]+,scene:[\w$]+,state:[\w$]+,hero:[\w$]+,floorAt:/)?.[1]
 const enter=tail.match(/overview:\(\)=>[\w$]+\.open\(\),resize:[\w$]+,enter:([\w$]+)/)?.[1]

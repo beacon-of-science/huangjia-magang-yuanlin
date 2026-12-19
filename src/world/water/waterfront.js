@@ -1,11 +1,13 @@
 import * as T from 'three'
-import {water,waterLevel,lakeSteps,hong,mudanTurn,mixPoint} from '../map/layout.js'
+import {water,waterLevel,lakeSteps,hong,mudanTurn,mixPoint,contains,segmentDistance,treesClear,lanes,nearPath,wet} from '../map/layout.js'
 import {paint} from '../../shared/utils/draw.js'
+import {PlantBatch,spray} from '../vegetation/foliage-trees.js'
+import {leafMaterial,plantRandom} from '../vegetation/foliage-textures.js'
 import {waterStairs,mooredCraft} from './lake-landing.js'
 import {brickPlaza,fromAerial} from '../map/aerial-registration.js'
 
 export function buildBanks(k){
-  bridgeWalk(k)
+  const paved=bridgeWalk(k)
   const stone=paint(768,384,(c,w,h)=>{
     c.fillStyle='#665f56';c.fillRect(0,0,w,h)
     for(let j=0;j<6;j++)for(let i=-1;i<=4;i++){
@@ -32,6 +34,7 @@ export function buildBanks(k){
   k.mesh(g,new T.MeshStandardMaterial({map:stone,roughness:.96,side:T.DoubleSide}),0,0,0,false).name='Lake_StoneBanks'
   for(const s of lakeSteps)waterStairs(k,s)
   mooredCraft(k)
+  return paved
 }
 
 // The red paved apron broadens on the teaching bank and branches off to the
@@ -65,6 +68,16 @@ function bridgeWalk(k){
     uv.setXY(j,(x*.91+z*.414)/4.7,(z*.91-x*.414)/4.7)
   }
   k.mesh(mesh,mat,0,-.012,0,false).name='Mudan_BrickWalk'
+  const far=hong.points[1],landing=new T.Box2(),courtBounds=new T.Box2().setFromPoints(outline.map(([x,z])=>new T.Vector2(x,z)))
+  const s=Math.sin(.48),c=Math.cos(.48)
+  landing.min.set(-4.2,-7.2);landing.max.set(4.2,7.2)
+  const local=new T.Vector2()
+  function paved(x,z,radius){
+    const dx=x-far[0]-3.3,dz=z-far[1]+6.2
+    if(landing.distanceToPoint(local.set(c*dx+s*dz,c*dz-s*dx))<=radius)return true
+    if(courtBounds.distanceToPoint(local.set(x,z))>radius+.1)return false
+    return contains(outline,x,z)||outline.some((p,i)=>segmentDistance(x,z,p,outline[(i+1)%outline.length])<=radius+.1)
+  }
   function edging(points,width,color,top){
     for(let i=1;i<points.length;i++){
       const [x,z]=points[i-1],[u,v]=points[i]
@@ -94,68 +107,60 @@ function bridgeWalk(k){
     k.bench(x,.486,z,len,-yaw)
     k.wall(x,z,len,.69,.49,0,yaw)
   }
-  // Keep the planting independent of the campus-wide random sequence.
-  const greens=[0x325934,0x477338,0x608835,0x809c3f,0x9eaf47]
-  const tips=[],shades=[],tint=new T.Color()
-  function tuft(x,y,z,r,h,phase,tone){
-    k.blob(greens[tone],x,y,z,r,h,r*.92,[.14,phase,.08])
-    for(let i=0;i<10;i++){
-      const t=phase+i*2.4,f=i/10,d=r*.81*Math.sqrt(f),s=.31+.11*Math.sin(4*t)
-      const u=x+d*Math.cos(t),v=z+d*Math.sin(t),top=y+h*(.78-f)
-      k.blob(greens[tone+(i%3?1:2)],u,top,v,r*s,h*.46,r*.38,[.25,t,.32])
-      if(r<.4)continue
-      // Small, solid leaf fans break up the silhouette without another texture.
-      const px=u+r*s*.65*Math.cos(t),pz=v+r*.23*Math.sin(t),py=top+h*.28
-      for(let j=0;j<7;j++){
-        const angle=t+j*2.4,dx=Math.cos(angle),dz=Math.sin(angle),len=r*(.21+.07*Math.sin(3*angle))
-        const mx=px+dx*len*.47,mz=pz+dz*len*.47,my=py+len*.54,w=len*.23
-        const end=[px+dx*len,py+len*(.63+.37*Math.cos(5*angle)),pz+dz*len]
-        tips.push(px,py,pz,mx-dz*w,my,mz+dx*w,...end,px,py,pz,...end,mx+dz*w,my,mz-dx*w)
-        tint.set(greens[tone+1+j%2]).multiplyScalar(1.12-.32*f)
-        for(const light of [.6,1,1.35,.6,1.35,1])shades.push(tint.r*light,tint.g*light,tint.b*light)
-      }
-    }
-  }
-  for(const [u,v,h] of [[1253,651,2.46],[1218,666,2.74]]){
-    const [x,z]=fromAerial(u,v),rot=[0,-.35,0]
-    k.box(0xbfb4a2,x,.138,z,2.32,.3,2.32,rot)
-    k.box(0x584733,x,.293,z,2.06,.045,2.06,rot)
-    for(let i=0;i<4;i++){
-      const t=i*Math.PI/2-.35
-      k.box(0xded5c4,x+Math.sin(t)*1.1,.326,z+Math.cos(t)*1.1,i%2?2:2.4,.092,.2,[0,t,0])
-      tuft(x+.59*Math.cos(t),.36,z+.59*Math.sin(t),.42,.17,t,0)
-    }
-    k.wall(x,z,2.4,2.4,1.2,0,-.35)
-    const fork=[x+.07,h-.83,z-.04]
-    k.beam(0x625039,[x,.29,z],fork,.091)
-    for(let i=0;i<7;i++){
-      const t=u+i*2.4,d=i?.58+.14*Math.cos(3*t):0
-      const tip=[x+d*Math.sin(t),h+(i?.23*Math.sin(2*t):.49),z+d*Math.cos(t)]
-      k.beam(0x70553c,fork,tip,.043)
-      tuft(...tip,.71+.11*Math.sin(t),.64,t,i%3?1:2)
-    }
-  }
-  for(const [u,v,r] of [[1220,650,.68],[1235,641,.84],[1244,631,.6],[1251,619,.85],[1267,595,.98],
-    [1275,586,.79],[1282,578,.83],[1287,571,.65],[1306,546,.91],[1356,560,.76],[1342,583,.85],
-    [1332,605,.62],[1330,613,.78],[1337,611,1.04],[1343,616,.72],[1350,611,.83],[1355,604,.92],
-    [1367,598,.71],[1387,601,.84],[1399,611,1.05],[1405,625,.69],[1404,644,.8],[1393,655,.92],
-    [1372,657,.73],[1356,650,.76],[1348,649,.92],[1342,645,.68],[1331,648,.89],[1327,662,.74]]){
-    const [x,z]=fromAerial(u,v)
-    for(let i=0;i<4;i++){
-      const t=u+i*2.4,s=i?r*(.42+.15*Math.cos(t)):r,d=i?r:0
-      tuft(x+d*Math.cos(t),s*.34,z+d*Math.sin(t),s,s*.62,t,(v+i)%2)
-    }
-  }
-  const leaves=new T.BufferGeometry()
-  leaves.setAttribute('position',new T.Float32BufferAttribute(tips,3))
-  leaves.setAttribute('color',new T.Float32BufferAttribute(shades,3))
-  leaves.computeVertexNormals()
-  k.mesh(leaves,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),0,0,0,false).name='Mudan_LeafTips'
-  const far=hong.points[1]
+  bankPlanting(k,paved)
   k.mesh(new T.PlaneGeometry(8.4,14.4).rotateX(-Math.PI/2).rotateY(-.48),mat,far[0]+3.3,-.009,far[1]-6.2,false).name='Hongqiao_TowerLanding'
   for(let i=0;i<8;i++){
     const x=far[0]+6.28+2*i,z=far[1]-3.5-i*4.45
+    if(paved(x,z,.35)||!treesClear(x,z))continue
     k.cyl(0x69543b,x,.858,z,.095,1.77)
     for(let j=0;j<17;j++)k.blob(j%3?0x6d9630:0x97ad39,x+.67*Math.cos(j*2.4),2.19+.6*Math.sin(j*.85),z+.67*Math.sin(j*2.4),.594,.67,.629,[.2,j,.15])
   }
+  return paved
+}
+
+function bankPlanting(k,paved){
+  const leaves=new PlantBatch(),tip=new T.Vector3()
+  const greens=[0x234f39,0x31613b,0x397341,0x578b45,0x82a74c]
+  const rose=[0xd94372,0xf06792,0xff9caf],ivory=[0xffd9d5,0xffede2,0xfff9ed]
+  const paths=lanes.filter(l=>hong.points.some(p=>nearPath(l,...p,50)))
+  function tuft(x,z,r,bloom){
+    // Include the tilted outer leaf corners, not just the nominal bed radius.
+    const pad=r*1.16
+    if(paved(x,z,pad)||paths.some(l=>nearPath(l,x,z,pad))||wet(x,z))return
+    if(water.some(({ring})=>ring.some((p,i)=>segmentDistance(x,z,p,ring[(i+1)%ring.length])<pad)))return
+    const random=plantRandom(x,z),phase=random()*Math.PI*2,h=r*(.59+.29*random())
+    // Crossed dark foliage under a broken layer of sunlit shoots.
+    tip.set(x,h*.38,z)
+    for(let i=0;i<6;i++)spray(leaves,tip,phase+i*2.4,r*.57,h*.52,.18+i*.12,1,greens[i%3],.9,r*.14)
+    for(let i=0;i<19;i++){
+      const a=phase+i*2.4+random()*.34,f=Math.sqrt(i/19),d=r*f*(.39+.16*random())
+      const y=h*(.85-.56*f*f+.16*random()),size=r*(.23+.1*random())
+      tip.set(x+d*Math.cos(a),y,z+d*Math.sin(a))
+      spray(leaves,tip,a,size,size*.87,.83-.58*f,i%2,greens[2+i%3],1.07-.26*f)
+      if(!bloom||i>13||random()>.61)continue
+      tip.x+=size*.22*Math.cos(a);tip.z+=size*.22*Math.sin(a);tip.y+=size*.54
+      const span=size*(.6+.35*random())
+      spray(leaves,tip,a,span,span*.82,.7-.35*f,3,bloom[i%3],1.22)
+      spray(leaves,tip,a+1.67,span*.83,span*.72,.38,3,bloom[(i+1)%3],1.12)
+    }
+  }
+  // Aerial anchors leave the two seat openings and long views across the lawns clear.
+  for(const [u,v,r,bloom] of [[1218,649,.82,rose],[1222,647,.73,rose],[1234,640,.92,ivory],[1238,635,.79,ivory],[1244,631,.6],
+    [1251,619,.85],[1267,595,.98,rose],[1275,586,.79,rose],[1282,578,.83],[1287,571,.65],
+    [1306,546,.91],[1356,560,.76,ivory],[1342,583,.85],[1332,605,.62],[1330,613,.78],
+    [1337,611,1.04,rose],[1343,616,.72,rose],[1350,611,.83],[1355,604,.92],
+    [1367,598,.71],[1387,601,.84,ivory],[1399,611,1.05],[1405,625,.69],[1404,644,.8],
+    [1393,655,.92],[1372,657,.73,rose],[1356,650,.76],[1348,649,.92,ivory],
+    [1342,645,.68],[1331,648,.89],[1327,662,.74]]){
+    const [x,z]=fromAerial(u,v),random=plantRandom(x,z)
+    tuft(x,z,r,bloom)
+    for(let i=0;i<5;i++){
+      const a=u+i*2.4,d=r*(.42+.54*random())
+      tuft(x+d*Math.cos(a),z+d*Math.sin(a),r*(.38+.36*random()),i<2?bloom:null)
+    }
+  }
+  const [x,z]=hong.points[1]
+  for(const [dx,dz,r,bloom] of [[8,-4,.85,rose],[8.9,-4.4,.61],[9.1,-5.2,.54,rose],
+    [-4,-8,.77],[-3.4,-9.1,.93,ivory],[-2.6,-9.3,.51],[-2.7,-10,.66,ivory]])tuft(x+dx,z+dz,r,bloom)
+  leaves.draw(k,leafMaterial(),'Mudan_LeafTips')
 }

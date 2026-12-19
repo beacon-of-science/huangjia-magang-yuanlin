@@ -27,7 +27,7 @@ function readNote(path){
 function documents(html,info,version){
   const entries=new Map([[gameName,html]])
   for(const path of notes)entries.set(posix.basename(path),readNote(path))
-  const manifest=[`Shunde Explorer ${version}`,`Open ${gameName} in a WebGL 2 browser. See PLAY.txt for controls.`,
+  const manifest=[`Shunde Explorer ${version}`,`Build offline-${info.sha256.slice(0,12)}`,`Open ${gameName} in a WebGL 2 browser. See PLAY.txt for controls.`,
     'The update notes describe earlier milestones. This manifest identifies the packaged game.',
     '',`${gameName} (${info.bytes} bytes)`, `SHA-256 ${info.sha256}`,'','Embedded GLB files (SHA-256)',
     ...Object.entries(info.models).map(([name,hash])=>`${hash}  ${name}.glb`)]
@@ -88,7 +88,8 @@ async function release(){
   })
   if(!html.equals(readFileSync(path)))throw Error('Build changed during offline testing')
 
-  const version=`offline-${info.sha256.slice(0,12)}`
+  const version=html.toString('utf8',0,4096).match(/<meta name="game-version" content="(v\d+\.\d+)"/)?.[1]
+  if(!version)throw Error('Missing game-version in index.html')
   const entries=documents(html,info,version)
   const archive=await createGameZip(entries),zipHash=sha256(archive)
   if(archive.length>=htmlLimit)throw Error(`ZIP too large: ${archive.length} bytes`)

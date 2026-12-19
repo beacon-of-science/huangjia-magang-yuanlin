@@ -48,12 +48,13 @@ export function shrub(k,beds,x,y,z,flowers,raised=false){
 }
 
 function hedge(k,beds,x,z,w,d,h,flowers){
-  k.box(0x395c35,x,h*.38,z,w*.94,h*.8,d*.99)
+  k.box(0x335635,x,h*.34,z,w*.76,h*.71,d*.96)
   k.wall(x,z,w,d,h)
   const n=Math.ceil(Math.max(w,d)*1.7)
   for(let i=0;i<n;i++){
     const t=(i+.5)/n-.5,dx=w>d?t*w:0,dz=w>d?0:t*d
     shrub(k,beds,x+dx,h*.86,z+dz,flowers)
+    beds.at(-1).hedge={height:h,width:Math.min(w,d),axis:w>d?Math.PI/2:0}
   }
 }
 

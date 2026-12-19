@@ -7,7 +7,7 @@ import {lakeRailings,railObstacle} from '../../src/world/water/lake-railings.js'
 import {buildBridges} from '../../src/world/buildings/blocks.js'
 import {water,lakeSteps,wet,waterLevel,ground,canStep,walkable,onLakeSteps,canRow,mooring,
   bridges,hong,spans,mixPoint,berthedBoats,footprints,insideBlock} from '../../src/world/map/layout.js'
-import {canSwim,lakeJump,lakeExit,lakeReturn} from '../../src/physics/movement/lake-entry.js'
+import {canSwim,lakeJump,lakeWade,lakeExit,lakeReturn} from '../../src/physics/movement/lake-entry.js'
 
 // Use the in-game collision builders. Only the decorative canvas paint is stubbed.
 const scene=new T.Scene(),k=kit(scene),stone=new T.MeshBasicMaterial()
@@ -54,6 +54,13 @@ for(const stair of lakeSteps){
   const [x,z]=at(5.8,sign>0?2:1),from={x,y:ground(x,z),z}
   const jump=lakeJump(from,yaw,world)
   assert(jump,`No channel from ${x},${z}`);inspect(jump)
+  const edge={x:at(stair.length-.01)[0],z:jump.to.z,y:stair.levels.at(-1).top}
+  const wade=lakeWade(edge,edge.x+sign*.02,edge.z,world)
+  assert(wade?.wading&&wade.at(.5).y===waterLevel)
+  assert(canSwim(wade.at(1).x,wade.at(1).z));landing(lakeExit(wade.at(1),world))
+  assert(!lakeWade(edge,edge.x-sign*.02,edge.z,world))
+  assert(!lakeWade({...edge,y:edge.y+1},edge.x+sign*.02,edge.z,world))
+  assert(!lakeWade({...edge,z:stair.z-7},edge.x+sign*.02,stair.z-7,world))
   assert(!lakeJump(from,-yaw,world),'Jump directed back onto the steps')
   assert(!lakeJump({...from,y:4},yaw,world),'Airborne launch')
   // Reproduce the former 12 cm dead strip immediately outside the dragon boat.

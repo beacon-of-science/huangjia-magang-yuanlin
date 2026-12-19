@@ -2,6 +2,7 @@ import * as T from 'three'
 import {geometry} from '../avatar/avatar-mesh.js'
 import {limits} from './crowds-routes.js'
 import {npcStudent} from '../animation/npc-motion.js'
+import {elbowFor,gripProp} from '../animation/social-poses.js'
 import {ground} from '../../world/map/layout.js'
 
 const white=0xffffff,ink=0x202934,hair=[0x251e27,0x362b29,0x161a25,0x4d302b]
@@ -43,17 +44,18 @@ function pack({block,line}){
   for(const s of sides)line(ink,[s*.123,.23,-.087],[s*.124,.425,.105],.021)
 }
 function shade({loft,line,egg}){
-  line(0x424247,[.215,1.018,-.23],[.215,2.11,-.23],.01)
-  loft(white,[[1.89,.669,.669,-.23,.215],[1.92,.664,.664,-.23,.215],
-    [2.034,.479,.479,-.23,.215],[2.109,.19,.19,-.23,.215],[2.12,.04,.04,-.23,.215]],12)
-  egg(ink,.215,2.12,-.23,.021,.028,.021)
+  line(0x424247,[0,-.085,0],[0,1.01,0],.01)
+  loft(white,[[.79,.669,.669],[.82,.664,.664],[.934,.479,.479],[1.009,.19,.19],[1.02,.04,.04]],12)
+  egg(ink,0,1.02,0,.021,.028,.021)
 }
+// Each prop is built around its centre. The grip and the instance use the same
+// animated position, including during a sip and at the switch to simpler arms.
 function accessory(id){
   return ({line,block})=>{
-    if(id===0){block(ink,-.18,1.24,-.292,.093,.157,.02,.008,[-.48,0,0]);return}
-    if(id===1){block(0x315c72,-.102,1.065,-.168,.198,.26,.063,.008);block(white,-.102,1.1,-.202,.144,.042,.005);return}
-    if(id===2){line(0xdba45c,[-.19,.964,-.228],[-.19,1.126,-.228],.054,.043);line(white,[-.19,1.126,-.228],[-.19,1.188,-.228],.006);return}
-    block(0xc99861,0,1.055,-.248,.36,.223,.253);block(0xddbf92,0,1.168,-.248,.065,.005,.25)
+    if(id===0){block(ink,0,0,0,.093,.157,.02,.008);return}
+    if(id===1){block(0x315c72,0,0,0,.198,.26,.063,.008);block(white,0,.035,-.034,.144,.042,.005);return}
+    if(id===2){line(0xdba45c,[0,-.081,0],[0,.081,0],.054,.043);line(white,[0,.081,0],[0,.143,0],.006);return}
+    block(0xc99861,0,0,0,.36,.223,.253);block(0xddbf92,0,.113,0,.065,.005,.25)
   }
 }
 
@@ -90,7 +92,7 @@ function pooledStudent(){
       originals.set(mesh,src);mesh.material=variants.get(src);mesh.customDepthMaterial=depth
     }
   }
-  return {root:skin.root,update}
+  return {root:skin.root,head:skin.root.getObjectByName('Skull'),update}
 }
 
 // One instance stream per part, with stable owner IDs for occlusion measurements.
@@ -156,9 +158,60 @@ export function crowdModel(group){
     mesh.owners[i]=actor.id;mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(tint))
     mesh.geometry.attributes.arrival.setX(i,actor.alpha)
   }
+  const item=new T.Vector3(),left=new T.Vector3(),right=new T.Vector3(),mouth=new T.Vector3()
+  function accessories(p,rig,carry,wet){
+    const model=rig?.root
+    if(model)model.updateMatrix()
+    const frame=model?.matrix??base,clock=p.poseTime+p.style*.163+(p.appearance?.face??p.style)*.819
+    const bob=.007*Math.sin(clock*2.2)-.014*Math.min(1,p.speed)*Math.cos(2*p.posePhase)
+    let tilt=0
+    if(carry===0){
+      tilt=-.48;item.set(-.144,1.295+bob,-.352)
+      left.copy(item);left.x-=.078;left.y-=.034;left.z+=.016
+    }else if(carry===1){
+      item.set(-.113,1.153+bob,-.266)
+      left.copy(item);left.x-=.13;left.y-=.042
+    }else if(carry===2){
+      item.set(-.166,1.122+bob,-.307)
+      const sip=(1-T.MathUtils.smoothstep(p.speed,.04,1.1))*Math.max(0,Math.cos(clock*1.19))**3
+      if(sip){
+        tilt=.42*sip
+        if(rig){
+          rig.head.rotateX(.08*sip)
+          model.worldToLocal(rig.head.localToWorld(mouth.set(0,.012,-.111)))
+        }else mouth.set(0,1.408,-.134)
+        mouth.y-=.143*Math.cos(.42);mouth.z-=.143*Math.sin(.42)
+        item.lerp(mouth,sip)
+      }
+      left.copy(item);left.x-=.081
+    }else if(carry===3){
+      item.set(0,1.157+bob,-.348)
+      left.set(-.212,item.y-.039,item.z+.018);right.set(.212,left.y,left.z)
+    }
+    if(carry>=0)put(items[carry],transform(frame,item.x,item.y,item.z,tilt))
+    if(wet){
+      if(carry!==3)right.set(.259,1.177+bob,-.272)
+      // With both hands on the parcel, tuck the shaft along the outer edge.
+      const shaft=carry===3?transform(frame,right.x-.018,right.y,right.z-.089):transform(frame,right.x-.041,right.y,right.z)
+      put(umbrella,shaft,parasols[p.id%parasols.length])
+    }
+    if(!model)return
+    if(carry>=0)gripProp(model,-1,left,carry===0?1.12:carry===2?.68:.19,carry===2?.26:.1)
+    if(carry===3)gripProp(model,1,right,.19,.1)
+    else if(wet)gripProp(model,1,right,.6,.63)
+    if(!p.detail)model.userData.correctClothing()
+  }
+  const torso=new T.Matrix4(),shoulder=new T.Vector3(),elbow=new T.Vector3(),dir=new T.Vector3(),down=new T.Vector3(0,-1,0)
+  function segment(mesh,a,b,length,tint){
+    dummy.position.copy(a);dir.subVectors(b,a)
+    dummy.scale.set(1,dir.length()/length,1)
+    dummy.quaternion.setFromUnitVectors(down,dir.normalize());dummy.updateMatrix()
+    put(mesh,dummy.matrix.premultiply(base),tint)
+  }
   function draw(p,quality){
     actor=p
-    const {id,root,posePhase:phase,speed,style,kind,carry,look,lean,umbrella:wet}=p
+    const {id,root,posePhase:phase,speed,style,kind,look,lean}=p
+    const carry=p.down||p.seat?-1:p.carry,wet=p.umbrella&&!p.down&&!p.seat
     const {x,y,z}=root.position,scale=p.height,width=p.width,cut=style%12
     const active=Math.min(1,speed/.85),run=Math.max(0,Math.min(1,(speed-1.8)/1.15))
     const swing=Math.sin(phase)*active,clock=p.poseTime+id*5.1
@@ -166,7 +219,6 @@ export function crowdModel(group){
     const tint=lab?white:tops[(style>>3)%tops.length],dress=!lab&&kind!=='sport'&&style%9===1
     const pack=kind!=='sport'&&style%5?bags[(style>>4)%bags.length]:null
     base.copy(transform(null,x,y+.17*Math.abs(lean),z,0,root.rotation.y,lean,width,scale,width))
-    if(wet&&!p.down)put(umbrella,base,parasols[id%parasols.length])
     if(p.skinned){
       const rig=assigned.get(p)??available.pop()??pooledStudent()
       if(rig){
@@ -181,12 +233,13 @@ export function crowdModel(group){
           accessories:cut===2||cut===5?['glasses','watch']:['watch']}
         if(!p.down&&p.alpha===1||p.range<8)p.detail=p.range<(p.detail===0?9:8)?0:1
         rig.update(p,tint)
-        if(carry>=0&&!p.seat&&!p.down)put(items[carry],base)
+        if(carry>=0||wet)accessories(p,rig,carry,wet)
         return
       }
     }
     p.distant=p.range>[21,31,40,49][quality]+(p.distant?-1:1)
     if(p.distant&&!p.seat){
+      if(wet)put(umbrella,transform(base,.215,1.1,-.23),parasols[id%parasols.length])
       put(distant,base,tint)
       put(heads[cut],transform(base,0,1.31,0))
       if(pack)put(bag,transform(base,0,.84,0),pack)
@@ -194,13 +247,14 @@ export function crowdModel(group){
       return
     }
     const hip=p.seat?.47/scale+.075:.84-.024*active*Math.cos(phase*2)+.004*Math.sin(clock*2.6)
-    upper.copy(transform(base,0,hip,0,-.04-.16*run,-swing*.105,.036*active*Math.cos(phase)))
+    torso.copy(transform(null,0,hip,0,-.04-.16*run,-swing*.105,.036*active*Math.cos(phase)))
+    upper.multiplyMatrices(base,torso)
     put(shirt,upper,tint)
     if(lab)put(coat,upper)
     if(dress)put(skirt,upper,pants)
     if(pack)put(bag,upper,pack)
     put(heads[cut],transform(upper,0,.47,-.006,carry===0?-.34:.026*Math.sin(clock),look+.102*Math.sin(clock*.86)))
-    if(carry>=0&&!p.seat)put(items[carry],base)
+    if(carry>=0||wet)accessories(p,null,carry,wet)
     for(const side of sides){
       const wave=side*swing,bend=.08+Math.max(0,-side*Math.cos(phase))*active*(.62+run*.64)
       limb.copy(transform(base,side*.082,hip,0,p.seat?1.51:wave*(.395+.23*run)+bend*.38))
@@ -208,11 +262,17 @@ export function crowdModel(group){
       limb.copy(transform(limb,0,-.4,0,p.seat?-1.51:-bend))
       put(shin,limb,dress||kind==='sport'?tone:pants)
       put(shoe,transform(limb,0,-.345,0,.47*bend-wave*.29),style%3?white:0x544858)
-      const holds=p.seat||(side===1?wet||carry===3:carry>=0)
-      const gesture=p.chat&&!holds?Math.max(0,Math.sin(clock*1.8))*.84:0
-      limb.copy(transform(upper,side*.174,.38,0,holds?.18:-wave*.41,0,side*.116))
+      if(side===1?wet||carry===3:carry>=0){
+        const hand=side===1?right:left
+        shoulder.set(side*.174,.38,0).applyMatrix4(torso)
+        elbowFor(elbow,shoulder,hand,.245,.255,side)
+        segment(sleeve,shoulder,elbow,.245,tint);segment(arm,elbow,hand,.255,lab?tint:tone)
+        continue
+      }
+      const gesture=p.chat&&!p.seat?Math.max(0,Math.sin(clock*1.8))*.84:0
+      limb.copy(transform(upper,side*.174,.38,0,p.seat?.18:-wave*.41,0,side*.116))
       put(sleeve,limb,tint)
-      const angle=holds?(carry===0&&side===-1?1.49:.98):.19+run*.82+gesture
+      const angle=p.seat?.98:.19+run*.82+gesture
       put(arm,transform(limb,0,-.245,0,angle,-side*.22),lab?tint:tone)
     }
   }

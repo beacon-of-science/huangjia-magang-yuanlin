@@ -1,4 +1,4 @@
-import {MathUtils,Vector3} from 'three'
+import {MathUtils,Quaternion,Vector3} from 'three'
 import {part} from '../../actors/avatar/avatar-mesh.js'
 
 const {smoothstep,lerp}=MathUtils
@@ -59,7 +59,7 @@ const drawings={
 
 export function commerceProps(state,audio,carts){
   let rig,held,wearing=false,drinkTime=0,transaction
-  const props={},v=new Vector3()
+  const props={},v=new Vector3(),rotation=new Quaternion()
   // Sync immediately on UI changes, before main's next walking.forceRig read.
   // Carts saved for other shops do not occupy the player's hands outdoors.
   function syncHands(){
@@ -68,8 +68,21 @@ export function commerceProps(state,audio,carts){
   syncHands()
   function attach(hero){
     const {root}=hero,at=name=>root.getObjectByName(name)
-    rig={root,right:at('RightShoulder'),left:at('LeftShoulder'),elbow:at('RightElbow'),
-      hand:at('RightHand'),other:at('LeftHand'),head:at('Head')}
+    rig={root,avatar:hero.avatar,umbrella:at('Umbrella'),body:at('Torso'),skirts:['PleatsM','PleatsF'].map(at),
+      right:at('RightShoulder'),left:at('LeftShoulder'),elbow:at('RightElbow'),
+      hand:at('RightHand'),other:at('LeftHand'),head:at('Head'),palm:at('RPalm'),otherPalm:at('LPalm')}
+  }
+  // Driver wrists predate the scaled GLB. Orient the grip in root space, then
+  // sample the visible palm after both arms have their final rotations.
+  function orient(hand){
+    const fore=hand.parent
+    rotation.copy(rig.body.quaternion).multiply(fore.parent.quaternion).multiply(fore.quaternion).invert()
+    hand.quaternion.premultiply(rotation)
+  }
+  function anchor(point,palm,driver,x,y){
+    if(palm)palm.localToWorld(point.set(x,y,0).divideScalar(rig.avatar.model.scale.x))
+    else driver.getWorldPosition(point)
+    rig.root.worldToLocal(point)
   }
   function prop(name,parent=rig.root){
     if(!props[name]){
@@ -119,7 +132,9 @@ export function commerceProps(state,audio,carts){
     const {x,y,z}=p.slot
     cash.position.set(x,y,z+.19*out)
     rig.root.worldToLocal(cash.position)
-    rig.root.worldToLocal(rig.hand.getWorldPosition(v))
+    rig.hand.rotation.set(Math.PI/2,-Math.PI/2,0);orient(rig.hand)
+    rig.avatar?.sync(true)
+    anchor(v,rig.palm,rig.hand,-.075*(rig.avatar?.model.scale.x??1),.105)
     cash.position.lerp(v,smoothstep(u,.89,1.22))
     cash.scale.setScalar(out*(1-smoothstep(u,1.94,2.22)))
     if(!tx.rustled&&age>.78){audio.event('page');tx.rustled=true}
@@ -133,30 +148,47 @@ export function commerceProps(state,audio,carts){
     if(wearing)prop('phones',rig.head)
     if(state.commerceReceipt&&(state.commerceReceipt.remaining-=dt)<=0)state.commerceReceipt=null
     if(held?.pose&&(state.pose!==held.pose||held.pose==='drink'&&(drinkTime-=dt)<=0))putAway()
-    if(state.eating||state.rest||state.seat||state.fall||state.activity||state.mode&&state.mode!=='walk')return
+    if(state.swim||state.boat||state.air||state.eating||state.rest||state.seat||state.fall||state.activity||state.mode&&state.mode!=='walk')return
     if(transaction){animateCash(dt);return}
     if(held?.pose==='read'){
       if(held.item.id==='pens'){
-        const pen=prop('pens',rig.hand)
-        pen.rotation.z=.36+.17*Math.sin(9*t)
+        const book=rig.book??=rig.body.getObjectByName('PoseBook')
+        if(!book?.visible)return
+        const pen=prop('pens',book)
+        pen.rotation.set(2.35,0,-.3+.035*Math.sin(9*t))
+        pen.position.set(0,.062,0).applyQuaternion(pen.quaternion).add(v.set(.16,.018,.04))
       }
       return
     }
-    if(cart){
-      rig.left.rotation.z=-.31
-      const basket=prop('basket')
-      rig.root.worldToLocal(rig.other.getWorldPosition(basket.position))
-      if(Object.keys(cart).length)prop('groceries').position.copy(basket.position)
+    const basket=cart&&(!state.pose||['call','drink','wave','peace','smile','umbrella'].includes(state.pose))
+    const gear=held?.item.action==='hold'&&!state.pose&&!rig.umbrella?.visible
+    if(!basket&&!gear)return
+    if(basket){
+      // Keep the rim clear of the flared skirt even when leaning into a turn.
+      const spread=rig.skirts.some(mesh=>mesh?.visible)?.72:.5
+      rig.left.rotation.set(.04+.035*Math.sin(t*2.7),0,-spread-rig.body.rotation.z)
+      rig.other.parent.rotation.x=.23
+      rig.other.rotation.set(0,0,-.37);orient(rig.other)
     }
-    if(held?.item.action==='hold'&&!state.pose){
-      const id=held.item.id
+    const ball=held?.item.id==='ball'
+    if(gear){
       rig.right.rotation.set(.28,0,.26)
       rig.elbow.rotation.x=1.06+.055*Math.sin(t*2.7)
-      const gear=prop(id)
-      rig.root.worldToLocal(rig.hand.getWorldPosition(gear.position))
-      if(id==='ball'){gear.position.y+=.102;gear.position.z-=.06}
-      else gear.rotation.set(-.65+.09*Math.sin(t*2.1),0,-.3)
+      if(ball)rig.hand.rotation.set(Math.PI/2,-Math.PI/2,0)
+      else{
+        const racket=prop('racket')
+        racket.rotation.set(-.65+.09*Math.sin(t*2.1),0,-.3)
+        rig.hand.quaternion.copy(racket.quaternion);rig.hand.rotateX(Math.PI/2)
+      }
+      orient(rig.hand)
     }
+    hero.avatar?.sync(true)
+    if(basket){
+      const handle=prop('basket')
+      anchor(handle.position,rig.otherPalm,rig.other,.069,.069)
+      if(Object.keys(cart).length)prop('groceries').position.copy(handle.position)
+    }
+    if(gear)anchor(prop(held.item.id).position,rig.palm,rig.hand,ball?-.162:-.071,ball?.033:.069)
   }
   return {tick,transfer,equip,equipped,putAway,syncHands}
 }

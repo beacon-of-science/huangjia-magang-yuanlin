@@ -161,4 +161,60 @@ const thighs=batch.getObjectByName('Crowd_thigh'),seated=new T.Matrix4()
 assert.equal(thighs.count,2);thighs.getMatrixAt(0,seated)
 assert(Math.abs(seated.elements[5])<.1&&seated.elements[13]<.6)
 assert(sample({range:4}).model)
+// Check the displayed skin and the instanced objects in the same coordinate
+// frame, across non-uniform scales, pose sampling rates and rig pool changes.
+{
+  const group=new T.Group(),draw=crowdModel(group),v=new T.Vector3(),matrix=new T.Matrix4(),local=new T.Matrix4()
+  const p={...walker,root:new T.Group(),alpha:1,seat:null,down:false,poseTime:0}
+  const prop=id=>group.getObjectByName('Crowd_'+id)
+  const half=[[.0465,.0785,.01],[.099,.13,.0315],[.054,.081,.054],[.18,.1115,.1265]]
+  let worst=0,gap=0
+  for(const style of [16,17])for(const carry of [0,1,2,3]){
+    Object.assign(p,{id:style,style,appearance:null,carry,height:style===16?1.06:.94,width:style===16?1.02:.98})
+    for(const range of [3,11,25,4])for(let i=0;i<8;i++){
+      const sip=carry===2&&i===7
+      p.poseTime=sip?Math.PI*4/1.19-style*.982:p.poseTime+1/60
+      p.root.position.set(17,.16,-34);p.root.rotation.y=i*.5
+      Object.assign(p,{range,posePhase:i*Math.PI/4,speed:i<5?1.42:0,umbrella:i%2===1})
+      draw([p],2);group.updateMatrixWorld(true)
+      const model=group.children.find(o=>!o.isInstancedMesh&&o.visible),item=prop('carry'+carry)
+      assert.equal(item.count,1);assert.equal(prop('umbrella').count,Number(p.umbrella))
+      item.getMatrixAt(0,matrix);matrix.invert()
+      if(sip&&model){
+        const tip=model.getObjectByName('Skull').localToWorld(v.set(0,.012,-.111)).applyMatrix4(matrix)
+        assert(tip.distanceTo(new T.Vector3(0,.143,0))<.006,'straw missed mouth')
+      }
+      for(const side of carry===3?[-1,1]:[-1]){
+        if(model)model.getObjectByName(side<0?'LPalm':'RPalm').localToWorld(v.set(0,.075,0))
+        else{
+          prop('arm').getMatrixAt(Number(side>0),local);v.set(0,-.255,0).applyMatrix4(local)
+        }
+        v.applyMatrix4(matrix)
+        const [x,y,z]=half[carry]
+        assert(Math.abs(v.y)<y&&Math.abs(v.z)<z&&Math.abs(side*v.x-x-.03)<.009,`lost grip ${carry}/${range}/${side}`)
+      }
+      if(!model||p.detail)continue
+      let contact=Infinity
+      model.traverseVisible(mesh=>{
+        if(!mesh.isSkinnedMesh||!/^(Arms|Hands|Student|Layer|Watch|Face)/.test(mesh.name))return
+        local.multiplyMatrices(matrix,mesh.matrixWorld)
+        const [x,y,z]=half[carry]
+        for(let k=0;k<mesh.geometry.attributes.position.count;k++){
+          mesh.getVertexPosition(k,v).applyMatrix4(local)
+          const edge=carry===2?Math.hypot(v.x,v.z)-(.0485+.011*v.y/.162):Math.max(Math.abs(v.x)-x,Math.abs(v.z)-z)
+          const d=Math.max(edge,Math.abs(v.y)-y)
+          if(/^(Hands|Arms)/.test(mesh.name))contact=Math.min(contact,d)
+          worst=Math.min(worst,d)
+        }
+      })
+      gap=Math.max(gap,contact)
+    }
+  }
+  for(const range of [4,25])for(const seat of [true,false]){
+    Object.assign(p,{range,seat,down:!seat,fell:p.poseTime,umbrella:true})
+    draw([p],2);assert.equal(prop('carry3').count,0);assert.equal(prop('umbrella').count,0)
+  }
+  console.log('Crowd grip (mm)',{penetration:-1000*worst,gap:1000*gap})
+  assert(worst>-.004&&gap<.007,'hand or clothing clipped through a prop, or lost contact')
+}
 console.log('Crowds OK: schedules, districts, quality, weather, quiet mode, contacts, recovery and instance data')

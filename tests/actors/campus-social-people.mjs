@@ -57,6 +57,35 @@ for(let i=0;i<1800;i++){
   }
 }
 assert(maxX-minX>38&&maxHand<.037&&maxSkin<.005)
+// A player crossing between the partners interrupts the grip once. Stay apart
+// while the player is in the gap, then meet again before resuming the route.
+for(const mode of ['walk','bike','scooter','car']){
+  const pair=campusSocial(new T.Scene(),world).walking,eye=new T.Vector3(91,0,-346),player=eye.clone()
+  const dt=1/60,step=i=>pair.update(i*dt,dt,eye,player,{hour:12})
+  step(0)
+  const [l,r]=pair.people,center=l.root.position.clone().lerp(r.root.position,.5)
+  const forward=new T.Vector3(0,0,-1).applyQuaternion(l.root.quaternion)
+  const from=center.clone().addScaledVector(forward,mode==='car'?1.65:mode==='walk'?.45:.85)
+  const hit=from.clone().addScaledVector(forward,mode==='walk'?-.084:mode==='car'?-.31:-.22)
+  assert.equal(pair.bump(0,from,from,dt,mode),undefined)
+  assert.equal(pair.bump(0,from,from.clone().add(forward),dt,mode),undefined)
+  assert.equal(pair.bump(0,from,hit.clone().setY(3),dt,mode),undefined)
+  assert.equal(pair.bump(0,eye,center,dt,mode),undefined)
+  const line=pair.bump(0,from,hit,dt,mode)
+  assert.match(line,/路这么宽|异地恋|学分/)
+  player.copy(center)
+  const palm=p=>p.palm.localToWorld(new T.Vector3(0,.079,0))
+  for(let i=1;i<=340;i++){
+    step(i)
+    assert.equal(pair.phase,'apart')
+    assert.equal(pair.bump(i*dt,from,hit,dt,mode),undefined)
+    for(const member of pair.people)clearance(member.root.position)
+  }
+  assert(palm(l).distanceTo(palm(r))>.65,mode+' hands still touching')
+  player.copy(eye)
+  for(let i=341;i<=405;i++)step(i)
+  assert.equal(pair.phase,'walk');assert(palm(l).distanceTo(palm(r))<.037)
+}
 state.crowdFocus=null
 state.pos.set(pavilion[0],0,pavilion[1])
 social.update(90,.05,state)

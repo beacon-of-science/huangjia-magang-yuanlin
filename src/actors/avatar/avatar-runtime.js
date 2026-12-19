@@ -2,15 +2,25 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {footwork} from '../animation/avatar-gait.js'
+import {gripProp,reach} from '../animation/social-poses.js'
 import {actorTiming,clipPlayer} from '../animation/clip-player.js'
 import {prepareFingers,fingerPose} from '../rig/fingers.js'
 import {matchSkinTone} from '../wardrobe/skin-tone.js'
 import {stepSurface,gaitBlend} from '../../physics/movement/motion.js'
+import {canSwim} from '../../physics/movement/lake-entry.js'
 import {actorBytes} from '../assets/actor-data.js'
 import {legPose,solveLeg} from '../../vehicles/bicycle/cycling.js'
 import {outfit,bodyScale,npcLook,toonMaterial} from '../wardrobe/character-look.js'
 
 const {clamp,damp,smoothstep,euclideanModulo}=T.MathUtils
+// Wrist offsets from the prop edge in model metres, followed by palm angles
+// and the four finger curls plus the opposing thumb, in radians.
+const handholds={
+  drink:{edge:0,wrist:[.08,-.039,.114],angles:[-1.81,-.272,.314],curl:[.75,.3,.35,.5,.95]},
+  phone:{edge:.0395,wrist:[.046,-.039,.083],angles:[-1.478,.161,.089],curl:[.5,.75,.85,.85,.55]},
+  read:{edge:.171,wrist:[.048,-.045,.1],angles:[-1.265,.226,.025],curl:[.05,.55,.7,.7,.15]},
+  call:{edge:0,wrist:[.029,-.097,-.043],angles:[.649,.203,-.089],curl:[.5,.5,.5,.5,.35]}
+}
 // Caller places the avatar root at waterLevel - swimRootDepth (+ surface bob).
 export const swimRootDepth=1.23
 let source,loading,npcTemplate,playerTemplate
@@ -186,7 +196,8 @@ export function crowdStudent(){
       person=p.id;style=p.style;level=detail;next=0
       face=npcLook(p,style,detail,pieces,npcFabric(tint),wardrobe)
     }
-    const talking=p.chat&&!p.down&&!p.umbrella&&!(p.carry>=0)&&p.wave==null?1:0
+    const carry=p.down||p.seat?-1:p.carry
+    const talking=p.chat&&!p.down&&!p.umbrella&&!(carry>=0)&&p.wave==null?1:0
     chat=fresh?talking:damp(chat,talking,13,t-last)
     last=t
     if(t>=next){
@@ -231,15 +242,15 @@ export function crowdStudent(){
         shin.rotation.set(angles.knee,0,0);foot.quaternion.copy(ankle);foot.rotateX(angles.ankle)
       }
     }
-    head.rotateY((p.look||0)+.07*Math.sin(t+style));head.rotateX(p.carry===0?-.36:p.carry===1?-.14:0)
-    if(p.carry>=0){arm.rotateX(.16);elbow.rotateX(p.carry===0?1.4:1.07)}
-    if(p.umbrella||p.carry===3)right.rotateX(1.05)
+    head.rotateY((p.look||0)+.07*Math.sin(t+style));head.rotateX(carry===0?-.36:carry===1?-.14:0)
+    if(carry>=0){arm.rotateX(.16);elbow.rotateX(carry===0?1.4:1.07)}
+    if(!p.down&&!p.seat&&(p.umbrella||carry===3))right.rotateX(1.05)
     if(!level){
       const d=face.morphTargetDictionary,v=face.morphTargetInfluences
       const blink=euclideanModulo(t+timing.offset*timing.blink,timing.blink)
       v[d.Blink]=smoothstep(blink,0,.074)-smoothstep(blink,.094,.234)
       v[d.Talk]=p.chat?.35+.35*Math.sin(9*t+style):0
-      v[d.Down]=p.carry===0?.72:0
+      v[d.Down]=carry===0?.72:0
       wardrobe.animate(t,.38*(p.look||0)+.038*Math.sin(t+style),p.speed,p.riding?'ride':'')
       if(!p.flight)root.userData.correctClothing()
     }
@@ -306,7 +317,7 @@ export function animatedStudent(root,frame,rig,shirt){
     // The legacy targets are grip centres. Move the wrist back by the palm length.
     target.copy(hand.position).applyQuaternion(elbow.quaternion).add(elbow.position).applyQuaternion(arm.quaternion).add(arm.position)
     target.applyQuaternion(rig.body.quaternion).add(rig.body.position)
-    const cycling=vehicle==='bike'||vehicle==='scooter',read=pose==='read',seated=pose==='sit'
+    const cycling=vehicle==='bike'||vehicle==='scooter',seated=pose==='sit'
     const ref=vehicleRig[vehicle]
     if(ref?.steer){
       const {steer,grips}=ref
@@ -316,8 +327,8 @@ export function animatedStudent(root,frame,rig,shirt){
       if(vehicle==='car')target.applyQuaternion(ref.node.quaternion).add(ref.node.position).sub(frame.position)
     }
     target.divideScalar(model.scale.x)
-    const pitch=cycling?1.3:read?2.12:seated?1.47:1.74
-    rot.setFromEuler(gripEuler.set(pitch,side*(read?.42:.1),side*(cycling?1.48:seated?.05:.42),'XYZ'))
+    const pitch=cycling?1.3:seated?1.47:1.74
+    rot.setFromEuler(gripEuler.set(pitch,side*.1,side*(cycling?1.48:seated?.05:.42),'XYZ'))
     if(cycling){
       const throttle=vehicle==='scooter'&&side>0?root.userData.rideFeedback?.throttle||0:0
       rot.setFromEuler(gripEuler.set(1.48-.19*throttle,side*1.52,0,'XYZ')).premultiply(ref.steer.quaternion)
@@ -380,8 +391,30 @@ export function animatedStudent(root,frame,rig,shirt){
       ankle.quaternion.copy(leg.quaternion).multiply(knee.quaternion).invert().multiply(shoeQ).multiply(sole)
     }
   }
-  const yUnit=new T.Vector3(0,1,0)
-  function sync(){
+  const yUnit=new T.Vector3(0,1,0),umbrella=root.getObjectByName('Umbrella')
+  const pad=new T.Vector3(),beforePalm=new T.Quaternion()
+  function holdProp({l:{side},lower,palm,k},{item,id,weight}){
+    const {edge,wrist:[x,y,z],angles:[pitch,yaw,roll],curl}=handholds[id]
+    const w=Math.min(1,weight/(id==='read'||id==='phone'?.75:.48)),scale=model.scale.x
+    // The call pose already turns the phone sideways against the cheek.
+    rot.copy(rig.body.quaternion)
+    if(id!=='call')rot.multiply(item.quaternion)
+    wrist.set(side*(edge/scale+x),y,z).applyQuaternion(rot)
+    target.copy(item.position).applyQuaternion(rig.body.quaternion).add(rig.body.position).divideScalar(scale).add(wrist)
+    rot.multiply(qx.setFromEuler(gripEuler.set(pitch,side*yaw,side*roll,'YXZ')))
+    pad.copy(yUnit).applyQuaternion(rot);target.addScaledVector(pad,.075)
+    beforePalm.copy(palm.quaternion)
+    reach(model,side,target.x,target.y,target.z,pad.x,pad.y,pad.z,w,id==='call'?-.2:-.86)
+    // Keep the grip in prop space as the shoulder and elbow move.
+    inv.identity()
+    for(let b=palm.parent;b!==model;b=b.parent)inv.premultiply(b.quaternion)
+    palm.quaternion.copy(beforePalm).slerp(inv.invert().multiply(rot),w)
+    // Let the forearm carry pronation without twisting the wrist skin shut.
+    qx.set(0,palm.quaternion.y,0,palm.quaternion.w).normalize()
+    lower.quaternion.multiply(qx);palm.quaternion.premultiply(qx.invert())
+    for(let i=0;i<5;i++)at(k+'Digit'+i).rotation.z=side*T.MathUtils.lerp(.21,curl[i],w)
+  }
+  function sync(handlingGoods=false){
     if(!driven){
       for(const part of sleeves)part.morphTargetInfluences[part.morphTargetDictionary.Handle]=0
       return
@@ -406,10 +439,24 @@ export function animatedStudent(root,frame,rig,shirt){
     spine.quaternion.copy(rig.body.quaternion)
     for(const {b,parent,driver,base} of binds)b.quaternion.copy(parent).multiply(driver.quaternion).multiply(base)
     if(vehicle)soles(vehicle,support)
+    const held=rig.heldProp
+    // A basket can reclaim a hidden book or phone's grip before the next draw.
+    if(handlingGoods&&held?.item&&!held.item.visible)held.item=null
     for(const pair of restArm){
       const {l:limb,k}=pair,grip=limb.hand.children[0].visible
-      if(vehicle==='scooter'||pose==='ride'||pose==='row'||pose==='read'||pose==='sit'||pose==='phone'||(pose==='drink'||pose==='stroke')&&limb.side>0)gripPose(pair,vehicle)
+      if(!vehicle&&held?.item&&pose!=='fall'&&(limb.side>0||held.id==='read'||held.id==='phone')){
+        holdProp(pair,held);continue
+      }
+      if(vehicle==='scooter'||pose==='ride'||pose==='row'||pose==='sit'||pose==='stroke'&&limb.side>0)gripPose(pair,vehicle)
       if(!onBars)for(let j=0;j<5;j++)at(k+'Digit'+j).rotateZ(limb.side*(grip?1.39:.21))
+    }
+    if(!vehicle&&umbrella?.visible&&pose!=='fall'){
+      // Keep the original driver at the shaft and offset the visible palm by its grip radius.
+      const size=umbrella.scale.x
+      target.copy(umbrella.position);target.y-=.802*size
+      target.sub(model.position).applyQuaternion(inv.copy(model.quaternion).invert()).divideScalar(model.scale.x)
+      target.x+=.046
+      gripProp(model,1,target,.6,.63,smoothstep(size,0,.23))
     }
     at('Pack').rotateX(.018*Math.sin(clock*5)+(vehicle==='bike'?.042:0));at('Hair').rotateX(.034*Math.sin(clock*4-.8))
     rig.afterPose?.(model,pose,vehicle)
@@ -435,7 +482,32 @@ export function animatedStudent(root,frame,rig,shirt){
   const savedPosition=pelvis.position.clone()
   let last=null,speedBefore=0,yaw=0,turn=0,move=0,stepTime=0,direction=1,side=0
   let turnProgress=1,turnSign=0,sweep=0,turnQuiet=1,collect=0,stopPhase=0
-  let airTime=0,landTime=1,wasAir=false,drive=0,swimming=false,swimClock=0
+  let airTime=0,landTime=1,wasAir=false,drive=0,swimming=false,swimClock=0,treadTime=0,stroke=0
+  let settling=null
+  const swimLimbs=restArm.map(({k,l,upper,lower,palm})=>({side:l.side,upper,lower,palm,
+    thigh:at(k+'Thigh'),shin:at(k+'Shin'),ankle:at(k+'Ankle'),previous:new T.Quaternion()}))
+  function waterPose(scale,dt,first){
+    const a=swimClock*Math.PI*2,roll=Math.cos(a-3.98),breath=smoothstep(roll,.31,.96)*stroke
+    // The two clips have different pelvis heights. Keep the mouth at the
+    // surface for sculling, then roll it clear during the right recovery.
+    model.position.y=swimRootDepth-(1.17-.32*stroke-.021*breath)*scale
+    model.position.z=-.037*(1-stroke)*scale
+    head.rotateX(.16-.81*stroke+.21*breath)
+    head.rotateY(-1.22*breath)
+    for(const {side,upper,lower,palm,thigh,shin,ankle,previous} of swimLimbs){
+      const recovery=smoothstep(side*roll,-.05,.89)*stroke
+      upper.rotateY(side*1.84*recovery)
+      // A full shoulder revolution crosses the mixer's shortest-arc boundary
+      // against Tread. Limit only the displayed joint, never the saved sample.
+      if(first)previous.copy(upper.quaternion)
+      else upper.quaternion.copy(previous.rotateTowards(upper.quaternion,13*dt))
+      lower.rotateX(1.52*recovery)
+      palm.rotateX(-.22*stroke+.18*recovery)
+      thigh.rotateX(-side*.078*Math.sin(2*a)*stroke)
+      shin.rotateX(side*.064*Math.cos(2*a)*stroke)
+      ankle.rotateX(-.6*stroke)
+    }
+  }
   let waveStart=null
   const waveDuration=source.animations.find(c=>c.name==='Wave')?.duration
   function reset(){
@@ -443,11 +515,18 @@ export function animatedStudent(root,frame,rig,shirt){
     last=null;turnProgress=1;turnSign=0;turnQuiet=1;sweep=0;collect=0;foot.reset()
   }
   function update(t,phase,speed,lift,floor,options){
+    // A bank can stop the controller in one step. Switch to Tread on that
+    // frame and blend out the last displayed pose, outside the mixer cache.
+    if(!options.swim||last===null||t<last||t-last>.3||speed>.03)settling=null
+    else if(swimming&&stroke>0&&!settling){
+      settling={start:last,offset:model.position.clone(),hip:pelvis.position.clone(),
+        joints:saved.map(([bone])=>[bone,bone.quaternion.clone()])}
+    }
     if(driven)for(const part of sleeves)if(part.morphTargetDictionary?.Handle!==undefined)part.morphTargetInfluences[part.morphTargetDictionary.Handle]=0
     driven=false;model.position.setScalar(0);model.quaternion.identity();clock=t;pose=options.pose;pace=speed
     const {swim=false,forward=1,lateral=0,vertical=0}=options
     if(last!==null&&(t<last||t-last>.3||!!swim!==swimming))reset()
-    const dt=last===null?0:t-last,active=smoothstep(speed,.03,.65)
+    const first=last===null,dt=first?0:t-last,active=smoothstep(speed,.03,.65)
     const delta=root.rotation.y-yaw,angle=Math.atan2(Math.sin(delta),Math.cos(delta))
     const norm=Math.hypot(forward,lateral)||1
     if(last===null){
@@ -484,10 +563,17 @@ export function animatedStudent(root,frame,rig,shirt){
     if(pose!=='wave'||swim||speed>.12||lift||!waveDuration)waveStart=null
     else waveStart??=t
     if(swim){
-      swimClock+=dt*(.46+.22*speed)
-      const stroke=smoothstep(speed,.02,.64)
-      sample('Swim',stroke,swimClock%1);sample('Tread',1-stroke,swimClock%1)
-      model.position.y=swimRootDepth-(.803+.33*(1-stroke))*scale
+      // Allow a swimmer's reach before the controller meets the shore.
+      // Start sculling while there is still room to lower the legs.
+      const {x,z}=root.position,reach=.48+.34*speed
+      const atBank=speed>.03&&canSwim(x,z)&&!canSwim(x-reach*Math.sin(yaw),z-reach*Math.cos(yaw))
+      const effort=atBank?0:smoothstep(speed,.04,.81)
+      stroke=first||speed<=.03?effort:damp(stroke,effort,7,dt)
+      treadTime+=dt
+      // Mixamo Tread plays in seconds. The local Swim take runs in reverse
+      // phase so the submerged hand pulls towards the hip, not the nose.
+      swimClock=euclideanModulo(swimClock-dt*(.45+.17*speed),1)
+      sample('Swim',stroke,swimClock);player.loop('Tread',treadTime,1-stroke)
     }else{
       model.position.y=0
       if(lift>0){airTime+=dt;landTime=1}
@@ -531,7 +617,16 @@ export function animatedStudent(root,frame,rig,shirt){
     mixer.update(0)
     for(const [bone,rotation] of saved)rotation.copy(bone.quaternion)
     savedPosition.copy(pelvis.position)
-    if(!swim){
+    if(swim){
+      waterPose(scale,dt,first)
+      if(settling){
+        const weight=1-smoothstep(t-settling.start,0,.2)
+        model.position.lerp(settling.offset,weight)
+        pelvis.position.lerp(settling.hip,weight)
+        for(const [bone,from] of settling.joints)bone.quaternion.slerp(from,weight)
+        if(!weight)settling=null
+      }
+    }else{
       if(options.corrections!==false){
         chest.rotateZ(turn*(.024+.126*smoothstep(speed,1.7,5)))
         chest.rotateX(-.065*drive)

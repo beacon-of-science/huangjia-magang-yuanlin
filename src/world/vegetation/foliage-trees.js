@@ -1,22 +1,26 @@
 import * as T from 'three'
 import {vec} from '../../shared/utils/draw.js'
 import {plantRandom,barkTexture,leafMaterial} from './foliage-textures.js'
+import shapes from './crown-shapes.json' with {type:'json'}
 
 const tau=Math.PI*2,turn=2.39996
 const barkHighlight=new T.Color(0xc3ac87)
-const bedTones=[0x427544,0x69963e,0x518839,0x719e45,0x88b344]
+const bedTones=[0x94b94e,0x588f42,0x589340,0x4e843b,0x75a044,0x41783e,0x679c4b,0x396944]
 const banyan={reach:.31,depth:.16,rise:.71,bark:0x95836b,leaf:0,tones:[0x295d48,0x488148,0x79a640,0xa6c951]}
 const camphor={reach:.25,depth:.21,rise:.74,bark:0x896c52,leaf:0,tones:[0x326549,0x518f47,0x87b743,0xb8d459]}
 const magnolia={reach:.17,depth:.25,rise:.76,bark:0x938573,leaf:1,tones:[0x235543,0x357552,0x629b47,0x93bc58]}
 const bauhinia={reach:.27,depth:.18,rise:.71,bark:0x805f4f,leaf:0,tones:[0x3a6646,0x67914a,0x8eac4e,0xb6c964],flowers:[0xe75a88,0xff89ac,0xffbbce]}
-const trumpet={reach:.24,depth:.19,rise:.75,bark:0x896e5c,leaf:1,tones:[0x406540,0x66883f,0x9cb74a,0xbcc755],flowers:[0xffab24,0xffce31,0xffe878]}
+const trumpet={reach:.24,depth:.19,rise:.75,bark:0x896e5c,leaf:1,tones:[0x41653b,0x889335,0xa5b440,0xcada50],flowers:[0xffa810,0xffd326,0xffeb62]}
 // Guide-evidence.md: yellow trumpet and kapok plantings are documented. The
 // individual trees and scattered summer flame trees are landscape estimates.
 const kapok={reach:.21,depth:.15,rise:.78,bark:0x817263,leaf:0,tones:camphor.tones,flowers:[0xed442a,0xf9653f,0xff8157]}
 const flame={reach:.34,depth:.13,rise:.69,bark:0x84715b,leaf:1,tones:banyan.tones,flowers:[0xec2715,0xff3418,0xff401a]}
 
 function species(x,z,bloom,random){
-  if(bloom)return bloom==='gold'?trumpet:random()<.24?kapok:bauhinia
+  // The tower and lake plantings are documented in Guide-evidence.md.
+  if(bloom==='gold'||bloom&&Math.abs(x)<40&&z< -420&&z> -501)return trumpet
+  if(bloom)return random()<.24?kapok:bauhinia
+  if(Math.abs(x)<36&&z< -450&&z> -525)return banyan
   if(Math.abs(x)===12)return banyan
   if(Math.abs(x)===36)return camphor
   // Local stands share a dominant species, with occasional different neighbours.
@@ -93,7 +97,9 @@ const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
 // a twist across the diagonal. Both use smooth, outward-facing foliage normals.
 export function spray(batch,p,a,w,h,tilt,tile,tone,light,bow=0){
   const dx=Math.cos(a),dz=Math.sin(a),up=Math.sqrt(1-tilt*tilt),base=batch.positions.length/3
-  const u0=tile%2*.5+.25,v0=tile<2?.75:.25,flip=dx*dz<0?-.248:.248
+  const flower=tile===3,extent=flower?.123:.248,flip=dx*dz<0?-extent:extent
+  const u0=flower?((tone>>8&255)>153?.875:.625):tile%2*.5+.25
+  const v0=flower?((tone&255)>110?.375:.125):tile<2?.75:.25
   const twist=(dx*.14+dz*.1)*Math.min(w,h),roll=.19*dz
   for(const [u,v] of corners){
     const depth=u*v*twist-bow*.48,side=(u+v*roll)*w,vertical=(v-roll*u)*h
@@ -102,7 +108,7 @@ export function spray(batch,p,a,w,h,tilt,tile,tone,light,bow=0){
     const nx=dx*outward+dz*u*.64,nz=dz*outward-dx*u*.64,ny=.54+.35*tilt+v*.52
     const scale=1/Math.sqrt(nx*nx+ny*ny+nz*nz)
     batch.vertex(p.x+side*dz+r*dx,p.y+vertical*up+depth*tilt,p.z-side*dx+r*dz,
-      nx*scale,ny*scale,nz*scale,u0+u*flip,v0+v*.248,tone,light*(.94+v*.19+u*roll*.5))
+      nx*scale,ny*scale,nz*scale,u0+u*flip,v0+v*extent,tone,light*(.94+v*.19+u*roll*.5))
   }
   if(bow){
     const r=bow*.52*up,peak=base+4
@@ -115,43 +121,89 @@ export function spray(batch,p,a,w,h,tilt,tile,tone,light,bow=0){
 
 function offset(p,a,d,y){return vec(p.x+Math.cos(a)*d,p.y+y,p.z+Math.sin(a)*d)}
 
-function crown(batch,p,a,w,h,plant,random,fine){
+function crown(batch,p,a,w,h,plant,random){
   const {leaf,tones,flowers}=plant
   const light=.94+random()*.21,skew=Math.sin(a*3)
   // Three overlapping lobes retain their volume after the small shoots drop out.
-  spray(batch,offset(p,a,w*.28,-h*.06),a,w*1.09,h,.29+skew*.15,leaf,tones[1],light,w*.54)
-  spray(batch,offset(p,a+2,w*.23,h*.04),a+1.97+skew*.32,w,h*1.08,.46,leaf,tones[2],light*.88,fine?w*.48:0)
-  spray(batch,offset(p,a-1.7,w*.12,h*.29),a-1.58,w*1.07,Math.min(w*.94,h*1.26),.78+skew*.11,leaf,tones[2],light*.94,w*.53)
-  if(fine)for(let i=0;i<6;i++){
-    const dir=a+i*turn,level=random()-.39
-    const tip=offset(p,dir,w*(.43+random()*.35),h*level)
-    const tone=tones[level<-.18?0:level<.11?1:level<.46?2:3]
-    spray(fine,tip,dir,w*(.36+random()*.25),h*(.62-level*.1),.23+random()*.55,i%3?leaf:2,tone,light*(1-.27*level))
-  }
-  if(flowers)for(let i=0;i<(fine?7:2);i++){
+  spray(batch,offset(p,a,w*.28,-h*.06),a,w*1.09,h,.29+skew*.15,leaf,tones[1],light)
+  spray(batch,offset(p,a+2,w*.23,h*.04),a+1.97+skew*.32,w,h*1.08,.46,leaf,tones[2],light*.88)
+  spray(batch,offset(p,a-1.7,w*.12,h*.29),a-1.58,w*1.07,Math.min(w*.94,h*1.26),.78+skew*.11,leaf,tones[2],light*.94)
+  if(flowers)for(let i=0;i<2;i++){
     const dir=a+i*turn,level=random(),tip=offset(p,dir,w*(.86-.34*level),h*(level-.18))
-    const size=w*(i<2?.65:.29+.19*level)
-    spray(i<2?batch:fine,tip,dir,size,size*.83,.24+random()*.64,3,flowers[Math.floor(level*3)],1.19)
+    const size=w*.71
+    spray(batch,tip,dir,size,size*.83,.24+random()*.64,3,flowers[Math.floor(level*3)],1.19)
   }
 }
 
-function dressBed(leaves,{x,y,z,a,petals}){
-  const p=vec(x,y,z),random=plantRandom(x,z)
-  // Wrap the existing hedge core at the sides as well as across the top.
-  for(let j=0;j<4;j++){
-    const dir=a+j*tau/4+(random()-.5)*.45,tip=offset(p,dir,.54+random()*.06,random()*.18-.04)
-    spray(leaves,tip,dir,.49+random()*.11,.37,.25+random()*.34,j===1?2:0,bedTones[j],1)
+function dressBed(leaves,{x,y,z,a,petals,radius=.59,depth=.37,tones=bedTones,hedge}){
+  const random=plantRandom(x,z),c=Math.cos(a),s=Math.sin(a)
+  if(hedge){
+    const {height,width,axis}=hedge
+    for(let j=0;j<4;j++){
+      const angle=axis+(j%2)*Math.PI
+      const tip=offset(vec(x,height*.54,z),angle,width*.49,random()*.062)
+      spray(leaves,tip,angle+(random()-.5)*.47,.53,height*.59,.07,0,tones[j+1],.77)
+    }
   }
-  spray(leaves,offset(p,a,.09,.31),a,.57,.52,.89,0,bedTones[4],1)
+  for(const [j,[u,v,w,size]] of shapes.hedge.entries()){
+    const dir=a+Math.atan2(w,u),span=radius*(size+.32)
+    const tip=vec(x+radius*1.32*(c*u-s*w),y+depth*(v*2-.91),z+radius*1.32*(s*u+c*w))
+    spray(leaves,tip,dir,span,depth*(.86+random()*.33),j===0?.92:.23+random()*.4,j===1?2:0,tones[j%tones.length],1)
+  }
   for(const {dx,dz,color,height,yaw,size} of petals){
-    spray(leaves,vec(x+dx,y+height+.07,z+dz),yaw,size*1.12,size,.32+random()*.57,3,color,1.18)
+    const tip=vec(x+dx,y+height+.095,z+dz)
+    spray(leaves,tip,yaw,size*1.44,size*1.12,.32+random()*.57,3,color,1.24)
+    spray(leaves,tip,yaw+1.64,size*1.14,size,.48,3,color,1.11)
+  }
+}
+
+// Normalised leaf clusters come from the local glTFs. Connect each cluster to
+// a leader in its sector so the silhouette survives the loss of nearby twigs.
+function formFor(plant){
+  if(plant===banyan||plant===flame)return shapes.spreading
+  if(plant===magnolia)return shapes.upright
+  return plant.flowers?shapes.arching:shapes.rounded
+}
+
+function specimen(wood,leaves,twigs,shoots,plant,random,fork,a,h,width,r){
+  const {bark,tones,flowers,leaf}=plant,wide=plant===banyan||plant===flame
+  const form=formFor(plant)
+  const c=Math.cos(a),s=Math.sin(a),span=width*(wide?1.41:1.29),height=h*(wide?.42:.55)
+  const elbows=[],count=wide?4:3
+  for(let i=0;i<count;i++){
+    const angle=a+i*tau/count
+    const bend=offset(fork,angle+.32,span*.23,h*(.083+random()*.061))
+    const end=offset(fork,angle-.18,span*(.37+random()*.14),h*(.22+random()*.098))
+    limb(wood,[fork,bend,end],[r*.71,r*.49,r*.28],5,bark,angle)
+    elbows.push(end)
+    if(plant===banyan&&h>6){
+      const fall=Math.min(end.y-2.36,h*(.14+random()*.19))
+      limb(twigs,[end,offset(end,angle,.046,-fall*.45),offset(end,angle,.018,-fall)],[.028,.014,0],3,bark,angle)
+    }
+  }
+  for(const [i,[u,v,w,size]] of form.entries()){
+    const angle=Math.atan2(w,u),dir=a+angle,light=.83+.36*v
+    const center=vec(fork.x+span*(c*u-s*w),Math.max(fork.y+.64,h*(wide?.53:.45)+v*height),fork.z+span*(s*u+c*w))
+    const b=elbows[(Math.round(angle*count/tau)+count)%count]
+    limb(twigs,[b,center],[r*.25,0],3,bark,dir)
+    const radius=span*(.27+size*1.16),rise=height*(.13+size*.77),shade=v<.35?0:v<.57?1:2
+    spray(leaves,center,dir,radius,rise,.32,leaf,tones[shade],light,radius*.35)
+    spray(leaves,center,dir+1.62,radius*.97,rise*1.05,.57,leaf,tones[shade+1],light*.89)
+    spray(leaves,offset(center,dir,.07*radius,.28*rise),dir+2.91,radius,radius*.91,.88,leaf,tones[shade+1],light)
+    spray(shoots,offset(center,dir,.65*radius,-.21*rise),dir+.34,radius*.59,rise*.75,.39,2,tones[shade+1],light)
+    if(!flowers)continue
+    for(let j=0;j<(plant===trumpet?4:2);j++){
+      const az=dir+j*turn,tip=offset(center,az,radius*(.81-.11*j),rise*(j*.32-.31))
+      const scale=radius*(plant===trumpet?.92:.61)
+      spray(j?shoots:leaves,tip,az,scale,scale*.8,.12+j*.24,3,flowers[(i+j)%3],1.26)
+    }
   }
 }
 
 function grow(wood,leaves,fineWood,fineLeaves,[x,z,h,bloom,detail]){
   const random=plantRandom(x,z),plant=species(x,z,bloom,random),a=random()*tau
   if(h<2){
-    crown(leaves,vec(x,h*.33,z),a,h*.76,h*.47,plant,random,fineLeaves)
+    crown(leaves,vec(x,h*.33,z),a,h*.76,h*.47,plant,random)
     return
   }
   const r=h*(detail?.022:.017)*(.91+random()*.17),foot=vec(x,-.11,z)
@@ -160,47 +212,27 @@ function grow(wood,leaves,fineWood,fineLeaves,[x,z,h,bloom,detail]){
   const width=h*reach*(.93+random()*.16),height=h*depth
   if(detail){
     const bend=offset(collar,a-.87,h*.016,h*.15)
-    limb(wood,[foot,collar,bend,fork],[r*1.67,r*1.02,r*.88,r*.81],9,bark,a)
+    limb(wood,[foot,collar,bend,fork],[r*1.67,r*1.02,r*.88,r*.81],8,bark,a)
     for(let i=0;i<5;i++){
       const dir=a+i*turn,span=Math.min(1.12,r*(3.7+random()*1.5))
       const knee=offset(foot,dir,span*.44,.21),end=offset(foot,dir+.19,span,-.02)
-      limb(fineWood,[collar,knee,end],[r*.71,r*.51,r*.08],5,bark,dir)
+      limb(fineWood,[collar,knee,end],[r*.71,r*.51,0],4,bark,dir)
     }
-  }else limb(wood,[foot,collar,fork],[r*1.49,r,r*.72],5,bark,a)
+    specimen(wood,leaves,fineWood,fineLeaves,plant,random,fork,a,h,width,r)
+    return
+  }
+  limb(wood,[foot,collar,fork],[r*1.49,r,r*.72],5,bark,a)
 
-  const leaders=detail&&(plant===flame||plant===banyan)?4:3
-  for(let j=0;j<leaders;j++){
-    const dir=a+j*turn+random()*.41,top=j===0
-    const y=Math.max(fork.y+.82,h*(top?(plant===flame?.79:.92):rise+random()*.1-.06))
-    const end=offset(fork,dir,width*(top?.32:.82+random()*.23),y-fork.y)
-    const w=h*(plant===magnolia?.172:.226)*(.91+random()*.18)
-    if(!detail){
-      limb(wood,[fork,end],[r*(top?.74:.6),0],4,bark,dir)
-      crown(leaves,end,dir,w*1.32,height*1.2,plant,random)
-      continue
-    }
-    const crotch=fork.clone().lerp(end,.41+random()*.17)
-    const elbow=offset(crotch,dir+1.48,r*.82,-h*.032)
-    limb(wood,[fork,elbow,end],[r*(top?.68:.58),r*.4,r*.09],6,bark,dir)
-    if(plant===banyan&&!top&&h>6){
-      for(let i=0;i<3;i++){
-        const root=elbow.clone().lerp(end,.11+i*.076)
-        const fall=Math.min(root.y-2.16,h*(.11+random()*.24))
-        limb(fineWood,[root,offset(root,dir+.5,.045,-fall*.6),offset(root,dir,.025,-fall)],[.022,.013,0],3,bark,dir)
-      }
-    }
-    crown(leaves,end,dir,w,height,plant,random,fineLeaves)
-    for(const side of [-1,1]){
-      const heading=dir+side*(.64+random()*.66)
-      const tip=offset(elbow,heading,width*(.46+random()*.47),(end.y-elbow.y)*(.42+random()*.54))
-      const joint=offset(elbow.clone().lerp(tip,.56),heading+.91,r*.49,-r*.66)
-      limb(fineWood,[elbow,joint,tip],[r*.34,r*.2,0],4,bark,heading)
-      const lateral=heading+side*1.2
-      const spur=offset(joint,lateral,w*.46,w*.18)
-      limb(fineWood,[joint,spur,offset(spur,lateral+.32,w*.31,w*.37)],[r*.16,r*.082,0],3,bark,lateral)
-      spray(fineLeaves,spur,lateral,w*.52,height*.52,.31,2,plant.tones[1],.94)
-      crown(leaves,tip,heading,w*.79,height*.82,plant,random,fineLeaves)
-    }
+  // Lower-cost trees use the same crown's summit and two opposing shoulders.
+  const form=formFor(plant)
+  for(let j=0;j<3;j++){
+    const [u,v,w0,spread]=form[j===0?0:form===shapes.spreading?j===1?3:10:j===1?6:8]
+    const dir=a+Math.atan2(w0,u),top=j===0
+    const y=Math.max(fork.y+.82,h*(top?(plant===flame?.79:.91):rise+(v-.46)*.39))
+    const end=offset(fork,dir,width*(top?.28:Math.hypot(u,w0)*1.32),y-fork.y)
+    const w=h*(plant===magnolia?.172:.226)*(.77+spread+random()*.12)
+    limb(wood,[fork,end],[r*(top?.74:.6),0],4,bark,dir)
+    crown(leaves,end,dir,w*1.32,height*1.2,plant,random)
   }
 }
 

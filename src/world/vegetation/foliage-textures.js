@@ -39,7 +39,27 @@ export function barkTexture(){
   return barkMap
 }
 
-// Four greyscale cutouts share one material. Leave gutters for the lower mip levels.
+// Four flower silhouettes share the last quadrant of the campus leaf atlas.
+function blossoms(c,random){
+  for(const [kind,count,petals,radius,aspect] of [[0,18,5,17,.47],[1,13,8,19,.24],[2,26,5,14,.36],[3,32,5,14,.53]]){
+    c.save();c.translate(640+kind%2*256,640+Math.floor(kind/2)*256)
+    for(let i=count-1;i>=0;i--){
+      const a=i*2.39996,d=Math.sqrt(i/count)*(89+8*Math.cos(a*3))
+      const r=radius*(.76+.42*random())
+      c.save();c.translate(d*Math.cos(a),d*Math.sin(a));c.rotate(a);c.scale(1,.65+.35*random())
+      for(let j=0;j<petals;j++){
+        c.rotate(tau/petals)
+        const v=197+random()*58
+        c.fillStyle=`rgb(${v},${v*.98},${v*.94})`
+        c.beginPath();c.ellipse(.56*r,0,.62*r,aspect*r,0,0,tau);c.fill()
+        c.fillStyle='#87332740';c.beginPath();c.ellipse(.37*r,0,.34*r,.065*r,0,0,tau);c.fill()
+      }
+      c.fillStyle=kind===3?'#f79535':'#ffdf74';c.beginPath();c.arc(0,0,r*.25,0,tau);c.fill();c.restore()
+    }
+    c.restore()
+  }
+}
+
 export function leafTexture(){
   if(leafMap)return leafMap
   const random=plantRandom(73,58)
@@ -57,43 +77,31 @@ export function leafTexture(){
       }
       c.restore()
     }
-    for(let tile=0;tile<4;tile++){
+    for(let tile=0;tile<3;tile++){
       c.save();c.translate(tile%2*512,Math.floor(tile/2)*512)
-      const twig=tile===2,bloom=tile===3,count=twig?10:bloom?14:52
+      const twig=tile===2,count=twig?10:52
       const shoots=[]
       for(let i=0;i<count;i++){
         // Unequal fans leave skylights between shoots, even after mip filtering.
         const a=i*2.39996+tile,d=Math.sqrt((i+.5)/count)*(182+21*Math.sin(5*a+tile)+16*Math.cos(3*a))
         const x=256+Math.cos(a)*d*.94,y=248+Math.sin(a)*d*.91
         shoots.push({x,y,a:Math.atan2(y-382,x-256),reach:Math.min(61,240-Math.max(Math.abs(x-256),Math.abs(y-256)))})
-        if(bloom)continue
         c.strokeStyle=twig?'#978261':'#797564';c.lineWidth=twig?4:1.9
         c.beginPath();c.moveTo(256,twig?465:387)
         c.quadraticCurveTo(253+(x-256)*.42,y+51,x,y);c.stroke()
       }
       for(const {x,y,a,reach} of shoots.sort((l,r)=>r.y-l.y)){
-        const light=(bloom?191:157)+(410-y)*.098+random()*41
-        for(let j=0;j<(twig?9:bloom?6:28);j++){
+        const light=157+(410-y)*.098+random()*41
+        for(let j=0;j<(twig?9:28);j++){
           const phi=j*2.39996+a,d=random()**.58*reach*(twig?.31:.7)
           const px=x+Math.cos(phi)*d,py=y+Math.sin(phi)*d
-          if(bloom){
-            const size=7+random()*12
-            c.save();c.translate(px,py);c.rotate(phi);c.scale(1,.6+random()*.4)
-            for(let s=0;s<5;s++){
-              c.rotate(tau/5)
-              const v=light+random()*42
-              c.fillStyle=`rgb(${v},${v*.98},${v*.94})`
-              c.beginPath();c.ellipse(size*.59,0,size*.57,size*.44,0,0,tau);c.fill()
-            }
-            c.fillStyle='#ffcc58';c.beginPath();c.arc(0,0,size*.27,0,tau);c.fill();c.restore()
-          }else{
-            const len=Math.min(reach-d,(twig?39:tile?26:20)*(.65+random()*.8))
-            leaf(px,py,a+(random()-.5)*4.8,len,len*(tile===1?.43:.72),light+random()*49)
-          }
+          const len=Math.min(reach-d,(twig?39:tile?26:20)*(.65+random()*.8))
+          leaf(px,py,a+(random()-.5)*4.8,len,len*(tile===1?.43:.72),light+random()*49)
         }
       }
       c.restore()
     }
+    blossoms(c,random)
   })
   map.name='Garden broadleaf, lanceolate, shoots and flowers'
   leafMap=map
@@ -111,8 +119,9 @@ export function leafMaterial(seasonal=false){
     shader.vertexShader='uniform float leafSeason;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
       bool flower=uv.x>.5 && uv.y<.5;
       bool summerFlower=color.r>.55 && color.g<.065 && color.b<.035;
-      if(flower && leafSeason!=(summerFlower?1.:0.)){
-        vMapUv.x-=.5;
+      bool summerBorder=position.y<1.5 && leafSeason==1. && color.b>.23;
+      if(flower && !summerBorder && leafSeason!=(summerFlower?1.:0.)){
+        vMapUv=fract(vMapUv*4.)*.5;
         vColor.rgb=vec3(.16,.36,.074);
         flower=false;
       }

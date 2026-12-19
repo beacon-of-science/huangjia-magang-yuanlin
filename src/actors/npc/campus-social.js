@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
-import {ground,pavilion,roads} from '../../world/map/layout.js'
+import {ground,pavilion,roads,walkable,wet as inWater} from '../../world/map/layout.js'
+import {impact} from '../../physics/collision/life.js'
 import {npcStudent,expression} from '../animation/npc-motion.js'
 import {gaitPhase} from '../animation/avatar-gait.js'
 import {joint} from '../avatar/avatar-mesh.js'
@@ -87,6 +88,34 @@ function walkingCouple(parent,world){
   shade.removeFromParent();umbrella.scale.set(1.14,1,1.06)
   const lip=new T.Vector3(),delta=new T.Vector3()
   let arc=run*.46,velocity=0,cover=0,phase='walk',kiss=0
+  const remarks=['“路这么宽，偏要从我俩中间过。眼光真准。”','“谢谢啊，刚好想体验一下异地恋。”','“同学，拆散一对能加几个学分啊？”']
+  let bumped=-Infinity,split=0,speaker=0,line=0,clearance=0
+  const retreat=[0,0],glance=[0,0]
+  function bump(t,from,to,dt,mode){
+    if(!group.visible||phase!=='walk'||!people.length||t-bumped<5||!(dt>0))return
+    const travel=distance(from,to)
+    if(travel<dt*.3||travel>Math.max(2,dt*24))return
+    for(const [i,p] of people.entries()){
+      const pos=p.root.position
+      const hit=impact(from,to,pos,pos,dt,mode,false)
+      if(!hit?.other||hit.impactSpeed<.3)continue
+      speaker=i;bumped=t;clearance=hit.radius+.64
+      for(const [j,member] of people.entries()){
+        const {position:v,rotation}=member.root,side=j?1:-1
+        const angle=atan2(v.x-from.x,v.z-from.z)-rotation.y
+        glance[j]=clamp(atan2(sin(angle),cos(angle)),-2.45,2.45)
+        // Keep the sidestep on the verge even near the two curved turnarounds.
+        retreat[j]=0
+        for(let step=.12;step<=hit.radius+.25;step+=.12){
+          const x=v.x+side*step*cos(rotation.y),z=v.z-side*step*sin(rotation.y),y=ground(x,z)
+          cap.start.set(x,y+.35,z);cap.end.copy(cap.start);cap.end.y+=1.07
+          if(!walkable(x,z)||inWater(x,z)||world?.capsuleIntersect(cap))break
+          retreat[j]=step
+        }
+      }
+      return remarks[line++%remarks.length]
+    }
+  }
   function update(t,dt,eye,player,state){
     const side=arc<half?1:-1,u=arc%half,angle=Math.max(0,u-run)/r
     const d=(side>0?6:length-6)+side*(Math.min(u,run)+r*sin(angle)),v=side*r*cos(angle)
@@ -95,16 +124,20 @@ function walkingCouple(parent,world){
     const range=hypot(eye.x-x,eye.z-z)
     const arriving=!group.visible||!people.length
     group.visible=range<48
-    if(!group.visible){arc=(arc+1.06*dt)%(2*half);kiss=cover=0;return}
+    if(!group.visible){arc=(arc+1.06*dt)%(2*half);kiss=cover=split=0;bumped=-Infinity;return}
     if(arriving)pair(group,people,802,state.hour)
     const wet=state.raining??[2,4,5,7].includes(state.weather)
     const evening=state.hour>=16&&state.hour<22
-    cover=clamp(cover+(wet?1:-1)*dt*1.31,0,1)
+    const age=t-bumped
+    const apart=age<2.25||split>0&&hypot(player.x-x,player.z-z)<clearance
+    split=clamp(split+(apart?3.6:-1.48)*dt,0,1)
+    const dodge=smoothstep(split,0,1),look=dodge*(1-smoothstep(age,1.55,2.28))
+    cover=clamp(cover+(wet&&!split?1:-1)*dt*1.31,0,1)
     const together=smoothstep(cover,0,1)
-    const time=t%38,stop=evening&&!wet&&time>=9&&time<14
+    const time=t%38,stop=evening&&!wet&&!split&&time>=9&&time<14
     kiss=clamp(kiss+(stop?1:-1)*dt*1.3,0,1)
     const turn=smoothstep(kiss,0,1),lean=turn*beat(time,10.25,13.7,1.24)
-    phase=cover>0?'umbrella':lean>.94?'kiss':turn?'turn':'walk'
+    phase=split?'apart':cover>0?'umbrella':lean>.94?'kiss':turn?'turn':'walk'
     umbrella.visible=cover>.04
     const floor=ground(x,z),spacing=.362-.036*together-.091*turn-.026*lean
     umbrella.rotation.y=yaw
@@ -115,13 +148,18 @@ function walkingCouple(parent,world){
     const swing=.1+.058*sin(t*5)*Math.min(1,velocity)
     center.set(x-sin(yaw)*swing,floor+.852+.013*cos(5*t),z-cos(yaw)*swing)
     for(const [i,p] of people.entries()){
-      const s=i?1:-1,px=x+s*spacing*cos(yaw),pz=z-s*spacing*sin(yaw),y=ground(px,pz)
+      const s=i?1:-1,span=spacing+retreat[i]*dodge,px=x+s*span*cos(yaw),pz=z-s*span*sin(yaw),y=ground(px,pz)
       cap.start.set(px-.42*sin(yaw),y+.35,pz-.42*cos(yaw));cap.end.copy(cap.start);cap.end.y+=1.07
       if(world?.capsuleIntersect(cap))wait=true
       const step=Math.min(.2,p.root.position.distanceTo(a.set(px+s*.066*together*sin(yaw),y,pz+s*.066*together*cos(yaw))))
-      p.root.position.copy(a);p.root.rotation.y=yaw+s*turn*PI/2
-      p.pose(t,range,velocity,step,0,s*.24*Math.max(0,cos(.8*t))*(1-turn))
-      const release=smoothstep(Math.max(turn,together),0,.24)
+      p.root.position.copy(a);p.root.rotation.y=yaw+s*turn*PI/2+glance[i]*look*.68
+      const stride=split&&dt>0?Math.min(1.8,step/dt):velocity
+      p.pose(t,range,stride,step,0,s*.24*Math.max(0,cos(.8*t))*(1-turn)*(1-dodge),i===speaker&&age>.26&&age<1.9)
+      if(look){
+        p.head.rotateY(glance[i]*look*.32);p.head.rotateZ(s*.13*look)
+        expression(p.face,'Brow',.8*look);expression(p.face,'Squint',.57*look)
+      }
+      const release=smoothstep(Math.max(turn,together,dodge),0,.24)
       // Slight pad compression when the two palms make contact.
       p.palm.scale.x=lerp(p.female?.89:.85,1,release)
       if(release<1)joinHands(p,center,yaw,s)
@@ -153,10 +191,10 @@ function walkingCouple(parent,world){
       }
       p.root.userData.correctClothing?.()
     }
-    velocity=T.MathUtils.damp(velocity,wait||stop||turn>.1?0:1.06,7,dt)
+    velocity=T.MathUtils.damp(velocity,wait||stop||split||turn>.1?0:1.06,7,dt)
     arc=(arc+velocity*dt)%(2*half)
   }
-  return {group,people,umbrella,update,get phase(){return phase}}
+  return {group,people,umbrella,update,bump,get phase(){return phase}}
 }
 
 function silence(parent){
