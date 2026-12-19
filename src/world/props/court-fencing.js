@@ -70,6 +70,11 @@ for(const kind of Object.keys(heights)){
   enclosure(kind,true)
 }
 
+// Include the aisles and basket supports up to the actual fence. The east
+// court has a narrower return along the adjacent footway.
+export const basketballAprons=enclosures.filter(area=>area.kind==='basketball')
+  .map(({left,right,top,bottom})=>bounds([[left,top],[right,bottom]]))
+
 // Queryable before the scene exists. Use the exact footprint of each k.wall
 // and round its padded corners like the player's collision capsule.
 export function courtBarrier(x,z,pad=0){

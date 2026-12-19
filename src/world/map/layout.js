@@ -36,6 +36,10 @@ export const roads=data.roads.flatMap(r=>{
     {...r,id:'avenue-west-bridge',points:[c,d],bridge:true},
     {...r,id:'avenue-west',points:[d,...p.slice(j+1)]}]
 })
+// The master plan shows a 42 px carriageway between the western courts and
+// the track. Its centre meets the arena loop and Hanlin Road at these pixels.
+roads.push({id:'athletics-link',source:'plan',estimated:true,name:'',foot:false,bridge:false,
+  width:9,centerline:true,points:[[2824,2064],[2824,3060]].map(fromPlan)})
 export const fields=[...data.fields]
 // The east sports courts are shown on the visitor map but have no individual OSM polygons.
 for(const [kind,x,z,w,d] of [['basketball',-320,-549,15,28],['volleyball',-301,-550,9,18],['tennis',-269,-552,10.97,23.77],['badminton',-256,-552,6.1,13.4]]){

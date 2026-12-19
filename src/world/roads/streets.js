@@ -96,7 +96,7 @@ export function streets(k){
   }
   const {box,cyl}=k
   for(const road of roads){
-    if(road.foot||road.bridge||road.width<6||(!road.name&&![441600824,441600846].includes(road.id)))continue
+    if(road.foot||road.bridge||road.width<6||(!road.name&&!road.centerline&&![441600824,441600846].includes(road.id)))continue
     for(let i=1;i<road.points.length;i++){
       const {at,yaw,length}=frame(road,i),edge=road.width/2,rot=[0,-yaw,0]
       if(length<25)continue

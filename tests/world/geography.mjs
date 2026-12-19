@@ -3,7 +3,7 @@ import {footprints,roads,bridges,water,gateway,entrance,canRow,mooring,walkable,
 import {accessible,routeBetween} from '../../src/world/map/routes.js'
 import {ShapeGeometry,ShapeUtils,Vector2} from 'three'
 import {polygonShape} from '../../src/world/buildings/blocks.js'
-import {chunfengSites,contains,plaza,flagBase,stands,treesClear,trackLocal,stadium} from '../../src/world/map/layout.js'
+import {chunfengSites,contains,plaza,flagBase,stands,treesClear,trackLocal,trackPoint,trackRails,stadium} from '../../src/world/map/layout.js'
 import {fromPlan,toPlan,plan,centerLawn,zijing,hallAxes,residenceLinks} from '../../src/world/map/official-plan.js'
 import {fromAerial,aerialControls,brickPlaza} from '../../src/world/map/aerial-registration.js'
 import {towerBase,towerWalk,clinicDoor,clinicCrossing,towerWalkLength,collegeGardens} from '../../src/world/map/layout.js'
@@ -219,7 +219,23 @@ for(let d=-8;d<=8;d+=.2)assert(canRow(center[0]-Math.sin(theta)*d,center[1]+Math
 for(let j=1;j<spans;j++)assert(!canRow(...mixPoint(a,b,j/spans)),`Boat crosses pier ${j}`)
 assert.equal(footprints.length,52);assert.equal(footprints.filter(b=>!b.estimated).length,48)
 assert.equal(original.roads.length,75);assert.equal(original.roads.filter(l=>l.bridge).length,16)
-assert.equal(roads.length,81);assert.equal(bridges.length,18)
+assert.equal(roads.filter(r=>r.id!=='athletics-link').length,81);assert.equal(bridges.length,18)
+assert.equal(roads.length,82)
+const athletics=roads.find(r=>r.id==='athletics-link')
+assert(athletics.source==='plan'&&!athletics.foot&&!athletics.bridge&&athletics.width===9)
+assert(lanes.includes(athletics))
+assert.deepEqual(athletics.points.map(p=>toPlan(p).map(Math.round)),[[2824,2064],[2824,3060]])
+const [arenaEnd,hanlinEnd]=athletics.points
+assert(nearPath(roads.find(r=>r.id===1580039817),...arenaEnd))
+assert(nearPath(roads.find(r=>r.id===1580045763),...hanlinEnd))
+const roadClearance=p=>segmentDistance(...p,arenaEnd,hanlinEnd)-athletics.width/2
+assert(trackRails.flat().every(p=>roadClearance(trackPoint(...p))>6.5),'Road overlaps track perimeter')
+assert([-42,0,42].every(v=>roadClearance(trackPoint(-55,v))>2),'Keep the existing 4 m track footway')
+for(const [a,b] of [[arenaEnd,hanlinEnd],[hanlinEnd,arenaEnd]]){
+  const route=routeBetween(a,b)
+  assert(route.length>30&&route.every(p=>nearPath(athletics,...p,-4)),`Athletics route detours from ${a}`)
+}
+console.log('Athletics road registered to both junctions, with two-way access and track clearance')
 for(const b of bridges){
   const heights=b.points.slice(1).flatMap((q,i)=>Array.from({length:31},(_,j)=>ground(...mixPoint(b.points[i],q,j/30))))
   assert(Math.max(...heights)>Math.max(heights[0],heights.at(-1))+.17,'Flat bridge '+b.id)

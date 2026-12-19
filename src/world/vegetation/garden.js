@@ -6,7 +6,7 @@ import { sites } from '../map/places.js'
 import {polygonShape} from '../buildings/blocks.js'
 import {gardens,foliage,shrub} from '../terrain/landscape.js'
 import {trackBoundary} from '../props/courts.js'
-import {sportsFields} from '../props/sports.js'
+import {onBasketballApron,sportsFields} from '../props/sports.js'
 import {axisLawn,centerLawn} from '../map/official-plan.js'
 import {wishTree} from './wish-tree.js'
 import {water,waterLevel,yiCourt,lakeSteps,dragonMooring} from '../map/layout.js'
@@ -69,11 +69,19 @@ function groundMesh(k){
   for(const foot of [false,true]){
     const planes=[]
     for(const lane of lanes.filter(r=>!!r.foot===foot&&!r.bridge&&!r.wetland&&!r.steps)){
+      // The wider sports link joins a narrower cross street. Match the rounded
+      // ends used by nearPath and surfaceAt, and stop the paint before each junction.
+      if(lane.centerline)for(const [x,z] of [lane.points[0],lane.points.at(-1)]){
+        planes.push(new T.CircleGeometry(lane.width/2,32).rotateX(-pi/2).translate(x,0,z))
+      }
       for(let i=1;i<lane.points.length;i++){
         const [x,z]=lane.points[i-1],[u,v]=lane.points[i],len=Math.hypot(u-x,v-z),a=Math.atan2(z-v,u-x)
         planes.push(new T.PlaneGeometry(len+.24,lane.width).rotateX(-pi/2).rotateY(a).translate((x+u)/2,0,(z+v)/2))
         if(i>1)planes.push(new T.CircleGeometry(lane.width/2,12).rotateX(-pi/2).translate(x,0,z))
-        if(!foot&&lane.name&&lane.width>6)for(let n=3;n<len-2;n+=7)k.box(0xf5d897,x+(u-x)*n/len,.001,z+(v-z)*n/len,2.9,.012,.14,[0,a,0],false)
+        if(!foot&&(lane.name||lane.centerline)&&lane.width>6){
+          const start=lane.centerline?6:3,end=len-(lane.centerline?6:2)
+          for(let n=start;n<end;n+=7)k.box(0xf5d897,x+(u-x)*n/len,.001,z+(v-z)*n/len,2.9,.012,.14,[0,a,0],false)
+        }
       }
     }
     if(foot){
@@ -224,6 +232,7 @@ export function garden(k){
     const low=front||court||arena,h=low?.78+rand()*.4:5+rand()*8,flowers=rand()<.045
     plantingStride(14,flowers)
     // Keep the seeded scatter sequence while checking the entire trunk footprint.
+    if(onBasketballApron(x,z,.65))return
     for(const dx of [-.24,.24])for(const dz of [-.24,.24]){
       if(!contains(boundary,x+dx,z+dz)||wet(x+dx,z+dz))return
     }

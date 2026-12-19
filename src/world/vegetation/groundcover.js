@@ -25,11 +25,27 @@ function lawnMap(scene){
   fill(boundary,'#fff')
   for(const park of parks.slice(1))fill(park.ring,'#aaa')
   for(const ring of [axisLawn,centerLawn])fill(ring,'#555')
+  // Erase hard surfaces. Antialiased black on white can otherwise produce
+  // exactly #aaa or #555 at the edge and be mistaken for another lawn level.
+  c.globalCompositeOperation='destination-out'
   for(const area of [...water,...fields,...footprints])if(!area.link)fill(area.ring,'#000')
   const paved=/^(Roads|Footways|WestSquare_Parking|Administration_Forecourt|CultureSquare_|Library_Jinghu_Plaza|Athletics_|Wetland brick path|Xingyuan_TaijiSquare|Guide_\d+_Ground)/
   const p=new T.Vector3()
   c.fillStyle=c.strokeStyle='#000';c.lineWidth=.26;c.lineJoin='round'
   for(const m of scene.children){
+    // kit.finish batches the apron slabs and trim into unnamed instanced
+    // boxes. Mask each one in world space, allowing for the wind-bent tips.
+    if(m.isInstancedMesh&&m.userData.zone==='Athletics_Aprons'){
+      m.updateMatrixWorld()
+      const matrix=new T.Matrix4(),box=new T.Box3()
+      m.geometry.computeBoundingBox()
+      for(let i=0;i<m.count;i++){
+        m.getMatrixAt(i,matrix)
+        box.copy(m.geometry.boundingBox).applyMatrix4(matrix.premultiply(m.matrixWorld)).expandByScalar(.9)
+        c.fillRect(box.min.x,box.min.z,box.max.x-box.min.x,box.max.z-box.min.z)
+      }
+      continue
+    }
     if(!m.geometry||!paved.test(m.name))continue
     m.updateMatrixWorld()
     const {index,attributes:{position}}=m.geometry

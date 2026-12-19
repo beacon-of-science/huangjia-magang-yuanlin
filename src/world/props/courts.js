@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint} from '../../shared/utils/draw.js'
-import {tower,towerAzimuth,towerBase,culture,flagBase,stadium,trackRails,trackEdge,standApron,stands,clinicCrossing,crossingYaw,clinicDoor} from '../map/layout.js'
+import {tower,towerAzimuth,towerBase,culture,flagBase,stadium,trackEdge,standApron,stands,clinicCrossing,crossingYaw,clinicDoor} from '../map/layout.js'
+import {trackFence} from './track-fence.js'
 import {flagSquare,towerApron} from '../map/official-plan.js'
 import {brickSurface,patina,photoFace} from '../../shared/materials/photo-surfaces.js'
 import {courtLantern,courtOrnaments} from './court-ornaments.js'
@@ -364,27 +365,10 @@ export function trackBoundary(k,stonework=paving(true)){
   stands.forEach((stand,i)=>grandstand(k,stand,i+1))
   paveStands(k,stonework)
   const {halfStraight:L,radius:R}=stadium
-  const green=0x246257,pipe=0xc2cccb
+  trackFence(k)
+  const pipe=0xc2cccb
   k.local(stadium.x,stadium.z,1,1,1,()=>{
-    const {box,wall,beam,cyl}=k
-    // Share the section end points with the pathfinder so that the gaps stay accessible.
-    function section(a,b,start){
-      const [x,z]=a,[u,v]=b,len=Math.hypot(u-x,v-z),rot=Math.atan2(z-v,u-x)
-      for(const [y,r,mat] of [[1.16,.033,pipe],[.19,.022,green],[.93,.022,green]])beam(mat,[x,y,z],[u,y,v],r)
-      box(0xaba795,(x+u)/2,.087,(z+v)/2,len+.008,.175,.21,[0,rot,0])
-      wall((x+u)/2,(z+v)/2,len+.038,.14,1.17,0,rot)
-      const count=Math.round(len/.153)
-      for(let i=1;i<count;i++){
-        const f=i/count
-        box(green,x+f*(u-x),.56,z+f*(v-z),.024,.745,.024,[0,rot,0])
-      }
-      for(const pt of start?[a,b]:[b]){
-        cyl(green,pt[0],.604,pt[1],.051,1.18)
-        cyl(pipe,pt[0],1.214,pt[1],.054,.051)
-        cyl(0x465451,pt[0],.14,pt[1],.097,.27)
-      }
-    }
-    for(const rail of trackRails)for(let i=1;i<rail.length;i++)section(rail[i-1],rail[i],i===1)
+    const {box,wall,cyl}=k
     for(const s of [-1,1]){
       for(const sign of [-1,1]){
         const u=s<0?-R-2.25:R-1.8,v=sign*(s<0?L-6.7:standApron.end+1.5)

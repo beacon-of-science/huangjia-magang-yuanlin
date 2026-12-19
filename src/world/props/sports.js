@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {paint} from '../../shared/utils/draw.js'
 import {bounds,fields,stands} from '../map/layout.js'
-import {apronMargins,courtFencing,courtOffset} from './court-fencing.js'
+import {apronMargins,basketballAprons,courtFencing,courtOffset} from './court-fencing.js'
 
 const pi=Math.PI,white=0xf8f6e9,steel=0x475d62,green=0x1a675b,orange=0xda6029
 // Nominal coordinates are for line drawings only. Outdoor extents come from the map.
@@ -140,14 +140,14 @@ function equipment(k){
   return {hoop,goal,courtNet}
 }
 
+export function onBasketballApron(x,z,pad=0){
+  return basketballAprons.some(b=>x>=b.left-pad&&x<=b.right+pad&&z>=b.top-pad&&z<=b.bottom+pad)
+}
+
 // The red run-offs link whole rows in the aerial footage (01:46-01:50).
-// Keep the separate estimated east courts out of these west-side envelopes.
 function courtAprons(k){
-  for(const [kind,padX,padZ,color] of [['basketball',...apronMargins.basketball,courtRed],['volleyball',2.8,1.65,courtRed],
-    ['tennis',...apronMargins.tennis,courtGreen],['badminton',...apronMargins.badminton,courtGreen]]){
-    const points=fields.filter(f=>f.kind===kind&&!f.estimated).flatMap(f=>f.ring)
-    const area=bounds(points),w=area.w+padX*2,d=area.d+padZ*2
-    k.local(area.x,area.z,1,1,1,()=>{
+  function pave({x,z,w,d},color){
+    k.local(x,z,1,1,1,()=>{
       // Below paths and court lines, above the grass. No raised kerbs at crossings.
       k.box(color,0,-.048,0,w,.024,d,null,false)
       for(const s of [-1,1]){
@@ -156,6 +156,12 @@ function courtAprons(k){
         k.box(0x626967,s*(w/2+.14),-.036,0,.11,.005,d,null,false)
       }
     },0,'Athletics_Aprons')
+  }
+  for(const area of basketballAprons)pave(area,courtRed)
+  for(const [kind,padX,padZ,color] of [['volleyball',2.8,1.65,courtRed],
+    ['tennis',...apronMargins.tennis,courtGreen],['badminton',...apronMargins.badminton,courtGreen]]){
+    const area=bounds(fields.filter(f=>f.kind===kind&&!f.estimated).flatMap(f=>f.ring))
+    pave({...area,w:area.w+padX*2,d:area.d+padZ*2},color)
   }
 }
 
