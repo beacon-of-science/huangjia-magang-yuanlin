@@ -70,6 +70,7 @@ import {boardScooter} from '../vehicles/scooter/board-scooter.js'
 import {nightEntries,windowSession,closedLibrary} from '../gameplay/interaction/night-entry.js'
 import {patrol,posts,postView} from '../actors/npc/patrol.js'
 import {createPursuit} from '../actors/npc/pursuit.js'
+import {detentionScene} from '../presentation/camera/detention-scene.js'
 import {campusRules,secretSequence} from '../gameplay/interaction/campus-rules.js'
 import {kitchenGarden} from '../gameplay/interaction/kitchen-garden.js'
 
@@ -202,7 +203,10 @@ async function boot(){
   const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
     hour:10.5,weather:0,night:0,boat:false,swim:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
   initEnvironment(state,small)
-  const pursuit=createPursuit(scene,world),rules=campusRules(memory,pursuit,text=>ui.notice(text))
+  const pursuit=createPursuit(scene,world),rules=campusRules(memory,pursuit,text=>{
+    ui.notice(text)
+    if(rules.count>=10)ui.audio.event(rules.wanted?'radio':'whistle')
+  })
   state.onStudentHit=actor=>rules.report(actor.student?.id!=null?actor.student:actor,t)
   state.fieldCats=cats.cats
   for(const cat of cats.cats)cat.trust=memory.get('trust:'+cat.id)||0
@@ -221,7 +225,7 @@ async function boot(){
   const walkPose={onStep:()=>state.footContact=true}
   let drawFloor=null,drawWalk=false
   const bumper=new Capsule(vec(),vec(),.91)
-  let lastMoving=0,runDistance=0,session,restore
+  let lastMoving=0,runDistance=0,session,restore,detention
   let dive=null,shore=null
   function fitsCar(x,z,yaw){
     if(garage.active?.mode==='car')return garage.fits(x,z,yaw)
@@ -602,6 +606,7 @@ async function boot(){
       pos.set(seat.exitX??seat.x,0,seat.exitZ??seat.z+(room==='单人学习舱'?1.62:.83));sit(seat)
     }})
   function openStop(key){
+    if(detention)return
     finish()
     if(document.querySelector('#overlay').open)document.querySelector('#overlay').close()
     state.bike=false;state.first=false;state.sideView=false
@@ -623,7 +628,7 @@ async function boot(){
   let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
   const stoneBanks=scene.getObjectByName('Lake_StoneBanks'),bankProbe=new T.Raycaster(),bankHits=[]
   const lag=vec()
-  const sequence=secretSequence(()=>{if(!state.paused&&!session&&!state.aerial&&!lens.active&&!state.wheelOpen)ui.shortcut('snap')},summonTank)
+  const sequence=secretSequence(()=>{if(!state.paused&&!state.activity&&!state.aerial&&!lens.active&&!state.wheelOpen)ui.shortcut('snap')},summonTank)
   addEventListener('blur',sequence.reset)
   openStop(firstStop)
   addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
@@ -631,6 +636,10 @@ async function boot(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
   const shortcuts={KeyH:'overview',KeyM:'map',KeyJ:'journal',KeyP:'snap',Escape:'pause',Space:'jump',KeyT:'time',KeyE:'interact',KeyG:'directory',KeyR:'weather',KeyV:'view',KeyI:'bag'}
   addEventListener('keydown',e=>{
+    if(detention){
+      if(e.code==='Escape'&&!e.repeat)detention.skip()
+      return
+    }
     if(state.wheelOpen||state.aerial)return
     if(session){
       if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space'){
@@ -1108,7 +1117,7 @@ async function boot(){
   }
   let sampleTime=0,frames=0,headroom=0,lookoutTime=0,windAt=0
   function adaptQuality(elapsed){
-    if(!state.autoQuality||session||lens.active||aerial.active||state.wheelOpen){sampleTime=frames=headroom=0;return}
+    if(!state.autoQuality||state.activity||lens.active||aerial.active||state.wheelOpen){sampleTime=frames=headroom=0;return}
     sampleTime+=elapsed;frames++
     if(sampleTime<4)return
     const rate=frames/sampleTime,level=state.quality,target=small?30:60
@@ -1117,6 +1126,23 @@ async function boot(){
     else if(headroom>=5&&level<3)state.quality++
     if(level!==state.quality){resize();headroom=0}
     sampleTime=frames=0
+  }
+  function beginDetention(officer){
+    ui.hudControls.close();ui.clearNotice();ui.hideWind();wheel.close();lens.close();sequence.reset()
+    clear();clearMeal();getUp();standUp()
+    state.activity='detention';state.near=state.pose=null;state.first=state.sideView=false
+    head.visible=true;hero.root.visible=!state.tank
+    document.body.classList.add('playing')
+    detention=detentionScene({state,hero,officer,guards:pursuit.guards,garage,camera,world,post:postView(0),ui,
+      dismount:()=>changeMode('walk')})
+  }
+  function endDetention(){
+    detention.dispose();detention=null;state.activity=null;pursuit.reset()
+    document.body.classList.remove('playing')
+    travel(postView(0));state.first=false;hero.root.visible=true
+    hero.animate(t,0,0,false,0,false,false,false,ground,{forward:0,lateral:0})
+    state.securityLabel=`暂时禁驾 · ${rules.banned} 秒`
+    ui.notice('已在北门值勤岗登记，暂停使用车辆 30 秒。')
   }
   function frame(now){
     if(!load.hidden&&load.classList.contains('ready')){prev=now;return}
@@ -1145,6 +1171,13 @@ async function boot(){
     }
     students.update(t,dt,state)
     if(!state.inside)riders.update(t,dt,state)
+    if(detention){
+      if(detention.update(t,dt))endDetention()
+      else{
+        crowd.update(t,state,null,dt);security.update(t,state);sky(t,pos,dusk,state,heading)
+        renderer.render(scene,camera);return
+      }
+    }
     if(session){
       session.update(t,dt)
       if(!session)return
@@ -1200,9 +1233,9 @@ async function boot(){
     }
     const enforcement=rules.update(t,dt,state)
     state.securityLabel=enforcement.label
+    state.securityWarning=enforcement.warning
     if(enforcement.caught){
-      ui.hudControls.close();travel(postView(0));state.first=false
-      ui.notice('保安已将你带回北门值勤岗，暂停使用车辆 30 秒。')
+      beginDetention(enforcement.officer)
       return
     }
     if(!state.inside){swans.update(t,state);cats.update(t,state);herd.update(t,state);security.update(t,state)}

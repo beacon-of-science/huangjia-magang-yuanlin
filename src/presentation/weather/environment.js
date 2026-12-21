@@ -303,7 +303,11 @@ export function soundscape(state={}){
   }
   function event(name,point){
     if(!enabled)return
-    if(name==='page'){
+    if(name==='whistle'){
+      tone('effects',1720,.16,.056,2100);tone('effects',1960,.29,.048,1730,.21)
+    }else if(name==='radio'){
+      rustle('effects',3400,.24,.09);tone('effects',980,.09,.047,980,.04);tone('effects',740,.12,.044,740,.15)
+    }else if(name==='page'){
       rustle('effects',3600,.21,.14,0,.048,950)
       rustle('effects',1400,.17,.13,.095,.018,4600)
     }else if(name==='bikeBell'){

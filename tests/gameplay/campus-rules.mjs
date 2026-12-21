@@ -5,25 +5,43 @@ import {memories} from '../../src/narrative/memories/encounters.js'
 
 const storage=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}})
-let distance=30,caught=false
-const pursuit={reset(){},update:()=>({distance,caught})}
-const load=()=>campusRules(memories(),pursuit,()=>{})
+let distance=30,caught=false,team=0,resets=0
+const notices=[],officer={}
+const pursuit={reset(){resets++},update(t,dt,state,count){team=count;return {distance,caught,officer}}}
+const load=()=>campusRules(memories(),pursuit,text=>notices.push(text))
 let rules=load()
 rules.report('a',0);rules.report('b',1);rules.report('b',2);rules.report('c',90)
 assert(!rules.wanted)
-rules.report('d',91);assert(rules.wanted)
-rules=load();assert(rules.wanted)
+rules.report('d',91);assert.equal(rules.count,3)
+for(let n=4;n<=9;n++)rules.report(n,91)
+assert.equal(rules.update(91,0,{}).label,'');assert.deepEqual(notices,[])
+rules.report(10,91);rules.report(10,91)
+assert.equal(notices.length,1);assert(rules.update(91,0,{}).warning)
+assert.equal(rules.update(92,0,{}).label,'');assert.equal(rules.count,9)
+for(let n=11;n<=15;n++)rules.report(n,92)
+assert.equal(rules.count,14);assert(!rules.wanted);assert.equal(team,0)
+for(let n=15;n<=25;n++){
+  rules.report('next'+n,92);rules.report('next'+n,92)
+  rules.update(92,0,{})
+  assert.equal(team,Math.min(5,1+Math.floor((n-15)/2)))
+}
+rules=load();assert(rules.wanted);assert.equal(rules.officers,5)
 for(let i=0;i<7;i++)rules.update(92+i,1,{})
 distance=28;rules.update(99,1,{})
 distance=30
 for(let i=0;i<7;i++)rules.update(100+i,1,{})
-assert(rules.wanted)
+assert(rules.wanted);assert.equal(resets,0)
 rules.update(107,1,{});assert(!rules.wanted&&!load().banned)
-for(const id of ['a','b','c'])rules.report(id,108)
-caught=true;assert(rules.update(109,.05,{}).caught)
+assert.equal(resets,1);assert.equal(rules.count,0)
+for(let id=0;id<15;id++)rules.report(id,108)
+caught=true;assert(!rules.update(108,.05,{fall:{}}).caught)
+const result=rules.update(109,.05,{})
+assert(result.caught);assert.equal(result.officer,officer);assert.equal(resets,1)
 rules=load();assert(!rules.wanted);assert.equal(rules.banned,30)
 rules.update(110,1,{})
 assert.equal(load().banned,29);assert.equal(memories().get('security:caught'),1)
+const legacy=memories();legacy.set('security:ban',0);legacy.set('security:wanted',true)
+assert.equal(load().officers,1)
 
 let summons=0
 const sequence=secretSequence(()=>assert.fail('Unexpected photo shortcut'),()=>summons++)

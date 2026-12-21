@@ -40,6 +40,9 @@
     "src/actors/avatar/avatar-mesh.js"
   ],
   "src/actors/animation/clip-player.js": [],
+  "src/actors/animation/detention.js": [
+    "src/actors/animation/social-poses.js"
+  ],
   "src/actors/animation/npc-motion.js": [
     "src/actors/animation/avatar-gait.js",
     "src/actors/avatar/avatar-runtime.js",
@@ -272,6 +275,7 @@
     "src/physics/impact/knockdown.js",
     "src/physics/movement/lake-entry.js",
     "src/physics/movement/motion.js",
+    "src/presentation/camera/detention-scene.js",
     "src/presentation/camera/overview.js",
     "src/presentation/lighting/character-shadows.js",
     "src/presentation/lighting/sky.js",
@@ -482,6 +486,11 @@
   ],
   "src/physics/movement/motion.js": [],
   "src/physics/ragdoll/impact-rig.js": [],
+  "src/presentation/camera/detention-scene.js": [
+    "src/actors/animation/avatar-gait.js",
+    "src/actors/animation/detention.js",
+    "src/world/map/layout.js"
+  ],
   "src/presentation/camera/overview.css": [],
   "src/presentation/camera/overview.js": [
     "src/presentation/camera/overview.css",

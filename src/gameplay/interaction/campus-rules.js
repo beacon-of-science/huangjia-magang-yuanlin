@@ -1,26 +1,44 @@
-// Incident timing uses active simulation seconds. Pausing cannot burn a penalty.
+const warningAt=10,pursuitAt=15,backupEvery=2,maxOfficers=5
+const staffing=count=>count<pursuitAt?0:Math.min(maxOfficers,1+Math.floor((count-pursuitAt)/backupEvery))
+
+// Only the lead-up uses a rolling window. Once dispatched, officers stay on
+// the case until the whole team loses the player or makes a capture.
 export function campusRules(memory,pursuit,notice){
   const incidents=new Map()
   let wanted=!!memory.get('security:wanted'),far=0,ban=memory.get('security:ban')||0
+  let count=wanted?Math.max(pursuitAt,memory.get('security:count')||0):0
   function expire(t){
+    if(wanted)return
     for(const [person,at] of incidents)if(t-at>=90)incidents.delete(person)
+    count=incidents.size
   }
   function report(person,t){
+    if(ban)return
     expire(t)
+    const repeat=incidents.has(person)
     incidents.set(person,t)
     far=0
-    if(wanted)return
-    if(incidents.size<3){notice(`校卫提醒 · 已撞飞 ${incidents.size}/3 名同学，请减速。`);return}
-    wanted=true;memory.set('security:wanted',true)
-    notice('保安正在追赶你！停车接受处理，或拉开距离甩开追捕。')
+    if(repeat)return
+    count++
+    if(count===warningAt)notice('请立即减速！再撞飞 5 名同学将触发追捕。')
+    if(count<pursuitAt)return
+    memory.set('security:count',count)
+    if(!wanted){
+      wanted=true;memory.set('security:wanted',true)
+      notice('校卫出动！请靠边停车。')
+    }else if(staffing(count)>staffing(count-1))notice(`增援赶到，已有 ${staffing(count)} 名保安参与追捕。`)
   }
   function settle(caught){
-    pursuit.reset();incidents.clear();wanted=false;far=0
-    memory.set('security:wanted',false)
+    incidents.clear();wanted=false;far=count=0
+    memory.set('security:wanted',false);memory.set('security:count',0)
     if(caught){
+      // Save the penalty immediately. The cutscene owns the actors and pauses
+      // the simulation clock for the ban until control returns at the post.
       ban=30;memory.set('security:ban',ban)
       memory.set('security:caught',(memory.get('security:caught')||0)+1)
-    }else notice('已脱离追捕。经过人群时请慢行。')
+    }else{
+      pursuit.reset();notice('已脱离追捕。经过人群时请慢行。')
+    }
   }
   function update(t,dt,state){
     expire(t)
@@ -28,15 +46,22 @@ export function campusRules(memory,pursuit,notice){
       ban=Math.max(0,ban-dt);memory.set('security:ban',Math.ceil(ban))
       if(!ban)notice('禁驾结束，可以使用载具了。')
     }
-    if(!wanted)return {label:ban?`暂时禁驾 · ${Math.ceil(ban)} 秒`:''}
-    const {caught,distance}=pursuit.update(t,dt,state)
-    if(caught){settle(true);return {caught:true,label:'暂时禁驾 · 30 秒'}}
+    if(!wanted){
+      if(count>=warningAt)return {label:`校卫警告 · 已撞飞 ${count}/${pursuitAt} 人`,warning:true}
+      return {label:ban?`暂时禁驾 · ${Math.ceil(ban)} 秒`:''}
+    }
+    const officers=staffing(count)
+    const {caught,distance,officer}=pursuit.update(t,dt,state,officers)
+    if(caught&&!state.air&&!state.fall){
+      const result={caught:true,officer,count,officers,label:''}
+      settle(true);return result
+    }
     far=Number.isFinite(distance)&&distance>28?far+dt:0
     if(far>=8){settle(false);return {label:''}}
-    const detail=far?`脱离还需 ${Math.ceil(8-far)} 秒`:Number.isFinite(distance)?`相距 ${Math.ceil(distance)} 米`:'正在搜寻'
-    return {label:`保安追捕 · ${detail}`}
+    const detail=far?`脱离还需 ${Math.ceil(8-far)} 秒`:Number.isFinite(distance)?`最近 ${Math.ceil(distance)} 米`:'正在搜寻'
+    return {label:`${officers} 名保安追捕 · ${detail}`}
   }
-  return {report,update,get banned(){return Math.ceil(ban)},get wanted(){return wanted}}
+  return {report,update,get banned(){return Math.ceil(ban)},get wanted(){return wanted},get count(){return count},get officers(){return staffing(count)}}
 }
 
 // P doubles as the camera key. Hold that shortcut briefly until a second letter disambiguates it.

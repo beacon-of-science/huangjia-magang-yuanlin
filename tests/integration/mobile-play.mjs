@@ -86,11 +86,28 @@ for(const [engine,name] of [[webkit,'iPhone 13'],[chromium,'Pixel 7']]){
     await tap('#interact');await tap('#seed0');await shot('landscape')
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('smu:garden:1'))[1].seed),0)
     await page.setViewportSize(devices[name].viewport);await frames(12);await shot('garden')
+    // Restore a pursuit in the shipped HTML, without injecting source hooks.
+    await page.evaluate(()=>{
+      const key='smu:encounters:v2',log=new Map(JSON.parse(localStorage.getItem(key)||'[]'))
+      log.set('security:wanted',true);log.set('security:count',23)
+      localStorage.setItem(key,JSON.stringify([...log]))
+    })
+    await page.reload({timeout:90000});await tap('#enterCampus')
+    await page.locator('#securityStatus').filter({hasText:'5 名保安追捕'}).waitFor()
+    await page.locator('#detentionScene').filter({hasText:'接受检查'}).waitFor()
+    await shot('detention');await tap('#skipDetention')
+    await page.locator('#securityStatus').filter({hasText:'暂时禁驾'}).waitFor()
+    assert.equal(await page.textContent('#place'),'北门值勤岗')
+    assert(await page.locator('#stick').isVisible())
+    assert(await page.evaluate(()=>{
+      const log=new Map(JSON.parse(localStorage.getItem('smu:encounters:v2')))
+      return !log.get('security:wanted')&&log.get('security:ban')>0&&log.get('security:caught')===1
+    }))
     await tap('#pause');await page.dispatchEvent('#scene','webglcontextlost')
     await page.getByRole('button',{name:'重新载入'}).waitFor()
     assert(await page.locator('#overlay').isHidden())
     assert.deepEqual(errors,[])
-    console.log(name,'Start, 10m run, turning, release, cancel, swans, rotation, map, planting and recovery prompt passed')
+    console.log(name,'Start, 10m run, turning, release, cancel, swans, rotation, map, planting, pursuit reload, skip, penalty and recovery prompt passed')
   }catch(error){
     console.error(name,await page.locator('body').innerText({timeout:3000}).catch(()=>''),errors)
     await page.screenshot({path:`${out}/${engine.name()}-failed.png`,scale:'css',timeout:5000}).catch(()=>{})

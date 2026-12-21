@@ -8,8 +8,24 @@
 .hud-night #game {--hud-bg:rgba(10,23,29,.58);--hud-line:#fff6dd66;--hud-panel:rgba(16,30,37,.94)}
 #securityStatus {position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hud-top) + 76px);pointer-events:none;
   display:flex;align-items:center;gap:8px;max-width:90%;padding:9px 14px;color:#fff;background:#812b26ed;border-radius:7px;
-  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px #38151535}
+  width:max-content;text-align:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px #38151535}
 #securityStatus svg {width:18px;height:18px;color:#ffdb8c}
+#securityStatus.warning {color:#372b12;background:#ffe298f5}
+#securityStatus.warning svg {color:#8b4c0d}
+#detentionScene {position:fixed;inset:0;z-index:7;color:white;touch-action:none;
+  --strip:clamp(14px,5.4vh,55px);background:linear-gradient(#081411 var(--strip),#07191b66 var(--strip),transparent 22%,transparent 72%,#081311b8 calc(100% - var(--strip)),#081411 calc(100% - var(--strip)))}
+#detentionScene .sceneTitle,#skipDetention {position:absolute;top:max(env(safe-area-inset-top),calc(var(--strip) + 8px));display:flex;align-items:center;gap:9px}
+#detentionScene .sceneTitle {height:44px;left:max(18px,env(safe-area-inset-left));text-shadow:0 1px 4px #001914;font-size:16px;font-weight:650}
+#detentionScene .sceneTitle svg {color:#ffe398;filter:drop-shadow(0 1px 3px #122e22)}
+#skipDetention {right:max(16px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;background:#0c2221a8;border:1px solid #ffffff63}
+#skipDetention:hover {background:#174d46}
+#detentionScene p {position:absolute;bottom:max(calc(var(--strip) + 12px),calc(env(safe-area-inset-bottom) + 10px));left:6%;right:6%;text-align:center;
+  font-size:19px;line-height:1.5;font-weight:600;text-shadow:0 1px 3px #000,0 2px 6px #000;text-wrap:balance}
+#detentionScene .sceneFade {position:absolute;inset:0;background:#07110f;opacity:0;pointer-events:none}
+@media(max-width:560px),(max-height:440px){
+  #detentionScene .sceneTitle {font-size:14px}
+  #detentionScene p {font-size:16px}
+}
 :is(.playing,.ov-active,.photographing,.studying,.choosing-ride) :is(#securityStatus,#tankFire) {display:none!important}
 body:has(#securityStatus:not([hidden])) #campusNotice {top:max(151px,21%)}
 #game #tankFire {position:absolute;bottom:var(--hud-bottom);right:calc(var(--hud-side) + 59px * var(--hud-scale));width:48px;height:48px;

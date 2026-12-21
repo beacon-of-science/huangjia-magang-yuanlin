@@ -592,6 +592,7 @@ export function interfaceFor(trees,state,api){
     fireButton.hidden=!state.tank
     fireButton.disabled=!state.saluteReady
     alert.hidden=!state.securityLabel
+    alert.classList.toggle('warning',!!state.securityWarning)
     if(!alert.hidden&&alertText.textContent!==state.securityLabel)alertText.textContent=state.securityLabel
     const riding=boat||state.mode!=='walk'
     $('#roomTools').hidden=!inside||!!inside.stairTo||!!state.rest

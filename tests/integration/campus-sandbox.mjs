@@ -113,8 +113,8 @@ try{
       await click('#ms-leave');await tick();await click('#journal')
       assert.match(await page.innerText('#modal'),/补考通过 · 累计挂科 1 次/)
       await click('#close');await tick()
-      // Stage three pedestrian routes on a straight road and use normal driving,
-      // collision, knockdown and pursuit updates throughout the encounter.
+      // Prime the history, then drive into the 10th, 14th and 15th encounters
+      // using the actual collision and knockdown code at both thresholds.
       const ids=[0,2,3]
       assert(await page.evaluate(ids=>{
         const {travel,state,crowd,actors,changeMode}=game
@@ -123,6 +123,8 @@ try{
         actors.length=0
         crowd.people.forEach((p,i)=>{if(!ids.includes(i))p.protectedUntil=Infinity})
         const record=state.onStudentHit
+        for(let i=0;i<9;i++)record({id:'prior'+i})
+        game.prime=n=>{for(let i=0;i<n;i++)record({id:'extra'+i})}
         game.launches=[]
         state.onStudentHit=(p,hit)=>{game.launches.push(crowd.people.indexOf(p));record(p,hit)}
         for(const [i,id] of ids.entries()){
@@ -137,10 +139,25 @@ try{
         await page.keyboard.up('w');await tick()
         assert.deepEqual(await page.evaluate(()=>game.launches),ids.slice(0,index+1))
         if(index<2)assert.equal(await page.evaluate(()=>game.rules.wanted),false)
+        if(index===0){
+          await page.locator('#securityStatus.warning').filter({hasText:'10/15'}).waitFor()
+          await frame('warning');await page.evaluate(()=>game.prime(3))
+        }
       }
       await page.waitForFunction(()=>game.pursuit.root.visible)
+      assert.equal(await page.evaluate(()=>game.rules.officers),1)
+      await page.evaluate(()=>game.prime(8))
+      await page.waitForFunction(()=>game.pursuit.guards.filter(p=>p.root.visible).length===5)
       await page.evaluate(()=>game.state.yaw+=Math.PI);await frame('chase')
-      await page.waitForFunction(()=>game.rules.banned>0)
+      await page.waitForFunction(()=>game.state.detention==='stop')
+      for(const stage of ['stop','exit','hands','hold','escort','post','release']){
+        await page.waitForFunction(s=>game.state.detention===s,stage)
+        assert.equal(await page.evaluate(()=>game.rules.banned),30)
+        assert(await page.locator('#hudBar').isHidden())
+        await frame('detention-'+stage)
+      }
+      await page.waitForFunction(()=>!game.state.detention&&game.rules.banned>0)
+      assert(await page.evaluate(()=>game.pursuit.guards.every(g=>!g.root.visible)&&game.state.memory.get('security:caught')===1))
       assert(await page.evaluate(()=>!game.changeMode('bike')&&!game.pursuit.root.visible&&game.state.mode==='walk'&&game.state.arrival.name==='北门值勤岗'))
       await page.evaluate(()=>{for(let i=0;i<301;i++)game.rules.update(100+i/10,.1,game.state)})
       assert.equal(await page.evaluate(()=>game.rules.banned),0)

@@ -97,6 +97,9 @@ for(const i of [0,1,23]){
 const campus=new Scene(),k=kit(campus)
 k.wall(0,25,4,.12,3);k.wall(-6,12,1,1);k.wall(6,38,1,1)
 const walls=k.finish(),chase=createPursuit(campus,walls),root=chase.root
+assert.equal(chase.guards.length,1)
+assert.equal(chase.guards[0].root,root)
+assert(!chase.guards[0].model,'Rig allocated before dispatch')
 const capsule=new Capsule(new Vector3(),new Vector3(),.32)
 const at=name=>root.getObjectByName(name)
 for(const fps of [30,60,120]){
@@ -114,7 +117,8 @@ for(const fps of [30,60,120]){
       arm??=at('LArm').quaternion.clone()
       swung||=arm.angleTo(at('LArm').quaternion)>.35
     }
-    if(r.caught){caught=true;assert(r.distance<=1.05);break}
+    if(r.caught){caught=true;assert(r.distance<=1.05);assert.equal(r.officer,chase.guards[0]);break}
+    assert.equal(r.officer,null)
   }
   assert(caught&&swung)
 }
@@ -134,7 +138,8 @@ for(const [start,target] of [[30,20],[25.42,24.58]]){
   assert(caught,'Could not reach player around wall')
 }
 state.pos.copy(root.position);state.pos.y+=3
-assert(!chase.update(10,dt,state).caught)
+const above=chase.update(10,dt,state)
+assert(!above.caught);assert.equal(above.officer,null)
 assert(!chase.update(11,dt,{...state,inside:{}}).caught&&!root.visible)
 assert.equal(campus.children.filter(o=>o===root).length,1)
 assert.equal(root.getObjectsByProperty('name','SecurityBandL').length,1)
@@ -151,4 +156,118 @@ for(let i=1;i<540;i++){
   if(r.caught){arrived=true;break}
 }
 assert(arrived&&sidestep>11.32,'No recovery when a wall spans the local search window')
-console.log('Pursuit passed: active launches, student filters, rider and crowd paths, uniform, running, wall detour and reset')
+
+const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+function teamStep(team,t,delta,player,count,expected=count){
+  const before=team.guards.map(g=>g.root.visible?g.root.position.clone():null)
+  const result=team.update(t,delta,player,count)
+  const active=team.guards.filter(g=>g.root.visible)
+  assert.equal(active.length,expected)
+  let nearest=Infinity
+  for(const [index,g] of team.guards.entries()){
+    if(!g.root.visible)continue
+    const p=g.root.position
+    nearest=Math.min(nearest,range(p,player.pos))
+    assert.equal(p.y,ground(p.x,p.z))
+    assert(Number.isFinite(g.phase)&&g.speed>=0&&g.speed<=gaitSpeeds.sprint+1e-6)
+    if(before[index])assert(range(p,before[index])<=gaitSpeeds.sprint*delta+1e-6,'Officer jumped')
+    for(const other of active)if(g!==other)assert(range(p,other.root.position)>=.86,'Officers overlapped')
+  }
+  assert.equal(result.distance,nearest)
+  assert.equal(result.caught,result.officer!==null)
+  if(result.caught)assert(active.includes(result.officer),'Lost arresting officer before handoff')
+  return result
+}
+
+const field=new Scene(),team=createPursuit(field,world),guards=team.guards
+const walker={pos:point(0),mode:'walk',yaw:0}
+for(let count=1;count<=5;count++){
+  const result=teamStep(team,count*dt,dt,walker,count)
+  assert(!result.caught&&result.distance>10)
+  assert.equal(team.guards,guards);assert.equal(guards.length,count)
+  assert.equal(field.children.length,count)
+  for(const g of guards){
+    assert(g.model&&g.phase!==undefined&&g.speed>0&&typeof g.pose==='function')
+    for(const other of guards)if(g!==other){
+      const a=g.root.position.clone().sub(walker.pos),b=other.root.position.clone().sub(walker.pos)
+      assert(a.angleTo(b)>.9,'Reinforcement arrived from the same direction')
+    }
+  }
+}
+const models=guards.map(g=>g.model),members=guards.slice()
+assert.equal(new Set(models).size,5)
+assert.equal(new Set(guards.map(g=>g.root.name)).size,5)
+let capture
+for(let i=6;i<210;i++){
+  walker.pos.z-=gaitSpeeds.walk*dt
+  const result=teamStep(team,i*dt,dt,walker,5)
+  if(result.caught){capture=result;break}
+}
+assert(capture&&capture.distance<=1.05)
+assert.notEqual(capture.officer,guards[0],'Forward officers did not intercept the walker')
+assert.equal(range(capture.officer.root.position,walker.pos),capture.distance)
+const paused=guards.map(g=>g.root.position.clone())
+for(const g of guards){g.speed=0;g.pose(45,'guard',g.range)}
+assert(guards.every((g,i)=>g.root.visible&&g.root.position.equals(paused[i])))
+teamStep(team,46,dt,walker,2)
+assert(guards.slice(2).every(g=>!g.root.visible&&g.speed===0))
+teamStep(team,47,dt,walker,10,5)
+teamStep(team,48,dt,walker,0,1)
+team.reset()
+assert(guards.every(g=>!g.root.visible&&g.speed===0&&g.phase===0))
+teamStep(team,49,dt,walker,5)
+assert.equal(field.children.length,5)
+for(const [i,g] of guards.entries()){
+  assert.equal(g,members[i]);assert.equal(g.model,models[i])
+  for(const side of ['L','R'])assert.equal(g.root.getObjectsByProperty('name','SecurityBand'+side).length,1)
+}
+for(const flag of ['inside','swim','boat','aerial','deck','lookout']){
+  assert.deepEqual(team.update(50,dt,{...walker,[flag]:true},5),{caught:false,distance:Infinity,officer:null})
+  assert(guards.every(g=>!g.root.visible))
+  teamStep(team,51,dt,walker,5)
+}
+
+// Only four safe placements fit in a one-way passage. A large jump in the
+// animation clock must not consume the fifth officer's dispatch cooldown.
+let open=false
+const passage=createPursuit(new Scene(),{
+  capsuleIntersect:({start:{x,z}})=>!open&&(Math.abs(x)>.1||z<20)
+})
+walker.pos.copy(point(0))
+teamStep(passage,0,dt,walker,5,4)
+assert(!passage.guards[4].model)
+open=true
+teamStep(passage,100,dt,walker,5,4)
+for(let i=1;i<=5;i++)teamStep(passage,100+i*.1,.1,walker,5,i===5?5:4)
+assert(passage.guards[4].model)
+
+// A fence separates the closest officer from the car. Of the two on the
+// correct side, only the nearest one should lead the subsequent scene.
+chase.reset();state.mode='car';state.pos.copy(point(0,24.58))
+teamStep(chase,0,dt,state,3)
+for(const [i,[x,z]] of [[0,25.42],[1.65,24.58],[-1.24,24.58]].entries())chase.guards[i].root.position.copy(point(x,z))
+const arrest=teamStep(chase,dt,dt,state,3)
+assert.equal(arrest.officer,chase.guards[2]);assert(arrest.distance<.9&&arrest.distance<arrest.officer.range)
+assert.equal(teamStep(chase,2*dt,dt,state,1).officer,null,'Caught through fence or with inactive officer')
+
+// Push all five through the two ends of the same wall. A raised player keeps
+// the chase live while the rear officers navigate the bottleneck.
+chase.reset();state.mode='walk';state.pos.copy(point(0));state.pos.y+=2
+teamStep(chase,0,dt,state,5)
+for(const [i,g] of chase.guards.entries())g.root.position.copy(point(i-2,30))
+const aroundWall=new Set()
+for(let i=1;i<=270&&aroundWall.size<5;i++){
+  const result=teamStep(chase,i/30,1/30,state,5)
+  assert(!result.caught)
+  for(const g of chase.guards){
+    const p=g.root.position
+    capsule.start.copy(p);capsule.start.y+=.355;capsule.end.copy(p);capsule.end.y+=1.42
+    assert(!walls.capsuleIntersect(capsule),'Officer entered wall')
+    if(p.z<24.5)aroundWall.add(g)
+  }
+}
+assert.equal(aroundWall.size,5,'A teammate blocked the wall detour')
+state.pos.y=ground(state.pos.x,state.pos.z)
+for(let i=1;i<=120;i++)if(teamStep(chase,9+i/30,1/30,state,5).caught)break
+assert(teamStep(chase,14,dt,state,5).caught,'Squad did not finish the detour')
+console.log('Pursuit passed: launches, student filters, riders, crowds, uniform, 1-5 guards, spacing, reuse, wall detours and capture handoff')
