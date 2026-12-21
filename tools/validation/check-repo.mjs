@@ -193,7 +193,7 @@ export function checkRepository(root){
   for(const [file,size] of files){
     if(ignored.has(file)&&!tracked?.has(file)&&!important.has(file))continue
     if(size>=limit)errors.push(`oversized file (${size} bytes): ${file}`)
-    if(file!==html&&file!==zip&&(/^(?:shunde-explorer.*\.html?|shunde-campus-life.*\.zip)$/i.test(posix.basename(file))||
+    if(file!==html&&file!==zip&&(/^(?:shunde-explorer.*\.html?|shunde-campus-life.*\.zip|mgc(?:ollege)?(?:[-_. ].*)?\.(?:html?|zip))$/i.test(posix.basename(file))||
       [html,zip].some(f=>size>0&&size===files.get(f)&&size<limit&&readFileSync(join(root,file)).equals(readFileSync(join(root,f)))))){
       errors.push(`duplicate release: ${file}`)
     }

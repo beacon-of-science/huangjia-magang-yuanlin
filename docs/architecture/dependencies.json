@@ -48,6 +48,10 @@
     "src/actors/avatar/avatar-runtime.js",
     "src/vehicles/bicycle/cycling.js"
   ],
+  "src/actors/animation/pet-contact.js": [
+    "src/actors/animation/social-poses.js",
+    "src/vehicles/bicycle/cycling.js"
+  ],
   "src/actors/animation/social-poses.js": [
     "src/actors/avatar/avatar-mesh.js"
   ],
@@ -331,6 +335,7 @@
   "src/gameplay/interaction/pet-session.css": [],
   "src/gameplay/interaction/pet-session.js": [
     "src/actors/animals/campus-cats.js",
+    "src/actors/animation/pet-contact.js",
     "src/gameplay/interaction/pet-session.css"
   ],
   "src/gameplay/photography/album.js": [],
@@ -466,6 +471,7 @@
     "src/actors/player/people.js",
     "src/physics/impact/knockdown.js",
     "src/vehicles/bicycle/cycling.js",
+    "src/vehicles/traffic/vehicle-transit.js",
     "src/world/map/layout.js"
   ],
   "src/physics/impact/knockdown.js": [

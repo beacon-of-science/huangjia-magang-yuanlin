@@ -68,6 +68,7 @@ try{
     const state={pos:cats.focus(cat),pet:cat,memory:new Map([['care0',3]])}
     let t=0,session
     window.start=()=>{
+      cat.trust=0
       camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)
       session=petSession({state,camera,hero,finish:()=>session.dispose()},cats,cat,t)
     }
@@ -85,25 +86,26 @@ try{
   const step=dt=>page.evaluate(dt=>step(dt),dt),tap=id=>page.locator(`[data-action=${id}]`).tap()
   for(const [width,height] of [[1152,720],[390,844],[320,568],[568,320]]){
     await page.setViewportSize({width,height});await page.evaluate(()=>start())
-    assert.deepEqual(await step(.75),['pet',false,false,['care0',3]])
+    assert.deepEqual(await step(.75),['pet',false,false,['care0',3],['trust:0',1]])
     const buttons=page.locator('.pet-actions button')
-    assert.deepEqual(await buttons.allTextContents(),['摸摸','玩','呼唤','喂食'])
+    assert.deepEqual(await buttons.allTextContents(),['摸摸','逗玩','呼唤','喂食','握爪'])
     assert.ok(await buttons.evaluateAll(list=>list.every(button=>{
       const r=button.getBoundingClientRect()
       return r.top>=0&&r.bottom<=innerHeight&&r.height>=44&&button.scrollWidth<=button.clientWidth&&
         button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     })))
     await tap('feed');await step(.65)
-    assert.deepEqual(await step(1),['feed',true,false,['care0',3]])
+    assert.deepEqual(await step(1),['feed',true,false,['care0',3],['trust:0',3]])
     const shot=PNG.sync.read(await page.screenshot())
     assert.ok(new Set(new Uint32Array(shot.data.buffer,shot.data.byteOffset,width*height)).size>200)
-    await tap('play');assert.deepEqual(await step(.8),['play',false,false,['care0',3]])
+    await tap('play');assert.deepEqual(await step(.8),['play',false,false,['care0',3],['trust:0',4]])
     await tap('call');assert.equal((await step(.6))[0],'call')
+    await tap('paw');assert.deepEqual(await step(1.2),['paw',false,false,['care0',3],['trust:0',5]])
     await tap('feed');await step(1);await page.evaluate(()=>pet());assert.equal((await step(.4))[0],'pet')
     await tap('feed');await step(1);await page.locator('.pet-exit').tap()
-    assert.deepEqual(await step(.1),[null,false,true,['care0',3]])
+    assert.deepEqual(await step(.1),[null,false,true,['care0',3],['trust:0',5]])
     assert.equal(await page.locator('#petSession').count(),0)
   }
   assert.deepEqual(errors,[])
-  console.log('All four cats, sleep, stretch, feeding, pet controls, cancellation and story memory passed')
+  console.log('Eight cats, five interactions, sleep, stretch, feeding, cancellation, trust and story memory passed')
 }finally{await browser.close()}

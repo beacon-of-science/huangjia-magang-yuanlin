@@ -6,7 +6,7 @@
 
 **校区判别**　[学生处指南](https://news.smu.edu.cn/info/1014/95716.htm)同时列出广州白云区沙太南路和佛山顺德容桂马岗大道 33 号。页脚出现两地址不足以定位照片。核对正文、图注、门牌及相邻地标。[办公地点表](https://portal.smu.edu.cn/zsb/bmgk/lxwm.htm)按校区取行，排除广州教学馆门牌。[广州探校视频](https://www.bilibili.com/video/BV1Mg4y1X7E3/)明确标广州，未用于顺德建模。
 
-**项目底稿**　核读[原单文件版](../../Shunde-Explorer.html)的房间数组、来源与内嵌图。按 SHA-256 比对出与 `src/world/map/photos` 相同的秋实堂分布图、四书院合照、部分园门照、馆楼和综合馆外景等。另从[照片索引](../../sources.json)追到课堂与宿舍原片。索引中有文件名不保证图片已打包。以下合并[教学房间](../../src/world/interiors/teaching-rooms.js)、[动态房间和楼厅](../../src/world/interiors/interior.js)、[目录快捷入口](../../src/presentation/ui/ui.js)及[建筑资料](../../src/world/buildings/building-references.js)。渲染图只用来查游戏现状。
+**项目底稿**　核读[原单文件版](../../MGCollege.html)的房间数组、来源与内嵌图。按 SHA-256 比对出与 `src/world/map/photos` 相同的秋实堂分布图、四书院合照、部分园门照、馆楼和综合馆外景等。另从[照片索引](../../sources.json)追到课堂与宿舍原片。索引中有文件名不保证图片已打包。以下合并[教学房间](../../src/world/interiors/teaching-rooms.js)、[动态房间和楼厅](../../src/world/interiors/interior.js)、[目录快捷入口](../../src/presentation/ui/ui.js)及[建筑资料](../../src/world/buildings/building-references.js)。渲染图只用来查游戏现状。
 
 ## 春华堂
 

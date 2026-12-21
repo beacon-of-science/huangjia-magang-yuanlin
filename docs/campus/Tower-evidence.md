@@ -1,6 +1,6 @@
 # 凌云塔底部与文化广场
 
-[塔前实景对照](../../Shunde-Explorer.html#lingyun) · [从塔下看门诊](../../Shunde-Explorer.html#across) · [过街处](../../Shunde-Explorer.html#crossing) · [门诊](../../Shunde-Explorer.html#clinic)
+[塔前实景对照](../../MGCollege.html#lingyun) · [从塔下看门诊](../../MGCollege.html#across) · [过街处](../../MGCollege.html#crossing) · [门诊](../../MGCollege.html#clinic)
 
 按总图内八角形估算塔心，外台基单独描边。模型内塔心至广场中心 45.5 米，至门诊入口直线 122.2 米。门廊前平台到门诊的折线路程为 115.1 米，从离塔心 10.6 米的起点计算。两种测距都使用地面水平投影。过街线和门诊具体开间待实测。
 

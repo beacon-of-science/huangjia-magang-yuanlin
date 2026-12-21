@@ -1,6 +1,6 @@
 # 春风园 · 建模依据与未核实项目
 
-[校方照片与 Blender 同画框比对](../../media/index.html) · [直接到春风园游玩](../../Shunde-Explorer.html#chunfeng) · Blender 工程（本機 `art/campus/blender/Shunde-Campus.blend`）
+[校方照片与 Blender 同画框比对](../../media/index.html) · [直接到春风园游玩](../../MGCollege.html#chunfeng) · Blender 工程（本機 `art/campus/blender/Shunde-Campus.blend`）
 
 **“春风园”横匾取自校方入口照片。站在宿舍门口面向阳台，游戏中的卫生间门在左，双盆洗漱台在右。** 卫生间方向依用户描述调整。校方指南可核对房型和家具，尚无三座逐间的实测平面图。
 

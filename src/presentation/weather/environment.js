@@ -313,6 +313,12 @@ export function soundscape(state={}){
     }else if(name==='bikeBell'){
       const bell=spatial('motor',point,25)
       tone(bell,1580,.7,.052);tone(bell,2362,.42,.026);tone(bell,1580,.56,.038,1580,.17)
+    }else if(name==='purr'){
+      for(let i=0;i<7;i++)tone('effects',76,.27,.034,59,i*.23,.07)
+    }else if(name==='rattle'){
+      for(let i=0;i<4;i++)tone('effects',1230+i%2*330,.13,.034,1530,i*.35)
+    }else if(name==='crunch'){
+      for(let i=0;i<5;i++)rustle('effects',1370,.13,.074,i*.36,.018,510)
     }else if(name==='cat'){
       const voice=spatial('ambient',point,17)
       tone(voice,561,.29,.047,864,0,.09);tone(voice,785,.42,.042,372,.144,.062)

@@ -4,7 +4,7 @@
 
 2026 年 12 月 18 日 · 非官方校园游戏
 
-在支持 WebGL 2 的浏览器中打开 `Shunde-Explorer.html`。HTML 已内嵌 Three.js、模型、照片和运行资源。解压后无需联网或安装服务。操作见 [PLAY.txt](../guides/PLAY.txt)。
+在支持 WebGL 2 的浏览器中打开 [单文件游戏](../../MGCollege.html)。HTML 已内嵌 Three.js、模型、照片和运行资源。解压后无需联网或安装服务。操作见 [PLAY.txt](../guides/PLAY.txt)。
 
 ## 这次可以去做什么
 

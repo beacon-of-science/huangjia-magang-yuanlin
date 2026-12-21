@@ -71,7 +71,8 @@ export function wetlandPark(k){
         }
       }
     }
-    const trees=[]
+    // The braces are visual only. Close-up cameras need their full footprint.
+    const trees=k.wetlandTrees=[]
     for(const trail of wetlandTrails)for(let i=4;i<trail.points.length-2;i+=7){
       const [x,z]=trail.points[i],q=trail.points[i+1],a=Math.atan2(q[1]-z,q[0]-x)
       for(const s of [-1,1]){

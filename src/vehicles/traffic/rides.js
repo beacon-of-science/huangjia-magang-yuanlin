@@ -28,7 +28,8 @@
 //    before k.finish(). Returns world-aligned {kind,x,z,w,d} footprints. Solid
 //    types are parcel, pickup, bin and hydrant. Road and bay paint is passable.
 import * as T from 'three'
-import {lanes,segmentDistance,gateway,ground,screenWall,onLakeSteps,entrance,walkable} from '../../world/map/layout.js'
+import {Capsule} from 'three/addons/math/Capsule.js'
+import {lanes,segmentDistance,gateway,ground,screenWall,onLakeSteps,entrance,walkable,canStep} from '../../world/map/layout.js'
 import {lotCars,setParkingContacts} from '../../world/roads/north-parking.js'
 import {fleetContacts} from '../../physics/collision/fleet-contacts.js'
 import {fleetVisuals} from './fleet-models.js'
@@ -109,7 +110,7 @@ function readPositions(known){
   return positions
 }
 
-export function parking(scene,root,world){
+export function parking(scene,root,world,studentVehicles=[]){
   const cycling=bicycleFeedback(root)
   const parked=new Map(),fleet=new Map(),contacts=fleetContacts(world),visuals=fleetVisuals(scene,root)
   const inventory=new Map(Object.keys(labels).map(mode=>[mode,vehicle(mode,mode,{personal:true})]))
@@ -118,6 +119,10 @@ export function parking(scene,root,world){
   let tracked
   function tankModel(){return tracked??=campusTank(scene)}
   if(world)for(const v of roadsideFleet())inventory.set(v.id,v)
+  for(const {rideId,mode,color} of studentVehicles){
+    inventory.set(rideId,vehicle(mode,rideId,{studentRide:true,color,style:'city',
+      label:mode==='bike'?'骑上同学的自行车':'骑上同学的电动车'}))
+  }
   const saved=readPositions(inventory)
   let active=null,transition=null,heading=0,previousSave=0
   function save(){
@@ -141,7 +146,7 @@ export function parking(scene,root,world){
   for(const v of inventory.values()){
     const p=saved.get(v.id)
     if(p){v.base=0;park(v,p.x,p.z,p.yaw)}
-    else if(!v.personal&&v!==tank)park(v,v.x,v.z,v.yaw)
+    else if(!v.personal&&!v.studentRide&&v!==tank)park(v,v.x,v.z,v.yaw)
   }
   if(world)setParkingContacts(contacts.blocked)
   visuals.update(root.position)
@@ -198,13 +203,42 @@ export function parking(scene,root,world){
     if(!found){park(v,v.mount.x,v.mount.z,v.mount.yaw,true);pos.copy(v.approach)}
     active=null;visuals.update(pos);save();return true
   }
-  function change(from,to,pos,yaw,t,id,summon=false){
+  const reach=new Capsule(new T.Vector3(),new T.Vector3(),.28)
+  let nextHandoff=0
+  function handoffSide(person,pos,t){
+    if(active||t<nextHandoff||busy(t)||!person.canTake(t))return 0
+    const v=inventory.get(person.rideId),{position:p,rotation}=person.root
+    if(!v?.studentRide||v.mode!==person.mode||saved.has(v.id)||Math.abs(pos.y-p.y)>.65||
+      Math.hypot(pos.x-p.x,pos.z-p.z)>2.65||!contacts.freeAt(p.x,p.z,-rotation.y,v))return 0
+    // Both the player's approach and the previous rider's landing must be clear.
+    reach.start.copy(pos).y+=.81;reach.end.copy(p).y+=.81
+    if(world?.capsuleIntersect(reach))return 0
+    const c=Math.cos(rotation.y),s=Math.sin(rotation.y)
+    const away=(pos.x-p.x)*c-(pos.z-p.z)*s>0?-1:1
+    for(const side of [away,-away]){
+      const x=p.x+side*1.1*c,z=p.z-side*1.1*s,y=ground(x,z)
+      if(!canStep(p.x,p.z,x,z)||Math.abs(y-p.y)>.23||Math.hypot(x-pos.x,z-pos.z)<.7)continue
+      reach.start.copy(p).y+=.72;reach.end.set(x,y+.72,z)
+      if(world?.capsuleIntersect(reach))continue
+      reach.start.set(x,y+.33,z);reach.end.set(x,y+1.43,z)
+      if(!world?.capsuleIntersect(reach))return side
+    }
+    return 0
+  }
+  function change(from,to,pos,yaw,t,id,summon=false,rider=null){
     if(from===to)return !id||active?.id===id
     if((active?.mode??'walk')!==from)return false
     if(summon&&(from!=='walk'||to!=='car'||id))return false
-    const next=to==='walk'?null:summon?tank:id?fleet.get(id):inventory.get(to)
+    const next=to==='walk'?null:summon?tank:rider?inventory.get(id):id?fleet.get(id):inventory.get(to)
     if(to!=='walk'&&next?.mode!==to)return false
-    if(id&&(!next||from!=='walk'||Math.hypot(pos.x-next.x,pos.z-next.z)>next.length/2+1.85||Math.abs(pos.y-next.y)>1.4))return false
+    if(rider){
+      if(from!=='walk'||id!==rider.rideId||!next?.studentRide)return false
+      const side=handoffSide(rider,pos,t)
+      if(!side)return false
+      const {x,z}=rider.root.position,angle=-rider.root.rotation.y
+      if(!rider.yieldRide(t,side))return false
+      Object.assign(next,{x,z,yaw:angle});nextHandoff=t+6
+    }else if(id&&(!next||from!=='walk'||Math.hypot(pos.x-next.x,pos.z-next.z)>next.length/2+1.85||Math.abs(pos.y-next.y)>1.4))return false
     if(!id&&next&&!active&&!contacts.freeAt(pos.x,pos.z,yaw,next,next))return false
     const step=active&&contacts.exit(active,pos,yaw,next)
     if(active&&(!step||!contacts.freeAt(pos.x,pos.z,yaw,active)))return to==='walk'&&drop(pos,yaw)
@@ -220,7 +254,7 @@ export function parking(scene,root,world){
     active=next;heading=yaw
     const offset=before.sub(pos).applyAxisAngle(up,yaw)
     if(next===tank)tankModel().place(pos,yaw)
-    if(next!==tank&&previous!==tank)transition=root.userData.transit=boarding(root,from,to,offset,yaw,t,next||previous,!id&&!!next)
+    if(next!==tank&&previous!==tank)transition=root.userData.transit=boarding(root,from,to,offset,yaw,t,next||previous,!id&&!!next,rider?.55:undefined)
     // Keep collision and persistence authoritative while the detailed door is
     // still moving. Return it to the parked batch only when the latch closes.
     if(from==='car'&&!next&&models.car?.visible){releasing=previous;visuals.remove(previous)}
@@ -253,6 +287,7 @@ export function parking(scene,root,world){
     if(world)setParkingContacts(null)
   }
   return {parked,fleet,get active(){return active},get tank(){return active===tank?tracked:null},change,animate,busy,nearest:contacts.nearest,save,dispose,drop,
+    owns:id=>saved.has(id),handoffSide,
     fits:(x,z,yaw)=>contacts.freeAt(x,z,yaw,active??inventory.get('car')),
     // Older callers disperse after change. Atomic swaps already picked a clear spot.
     disperse:()=>!!active,cancel}

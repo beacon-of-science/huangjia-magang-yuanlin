@@ -163,7 +163,7 @@ function support(rig,model,anchor,side,width,phase){
   ankle.quaternion.slerp(rotation.multiply(scratch).invert().multiply(soleRest),weight)
 }
 
-export function boarding(root,from,to,delta,yaw,t,vehicle,summon=false){
+export function boarding(root,from,to,delta,yaw,t,vehicle,summon=false,minApproach=.13){
   const entering=to!=='walk',mode=entering?to:from,car=mode==='car',board=mode==='board'
   const model=root.getObjectByName('CampusAvatar'),rig=capture(model)
   const near=delta.clone().multiplyScalar(entering?1:-1),side=car?-1:Math.sign(near.x)||-1
@@ -180,7 +180,7 @@ export function boarding(root,from,to,delta,yaw,t,vehicle,summon=false){
   }
   route.push(stand)
   const track=new T.CatmullRomCurve3(route),length=summon?0:track.getLength()
-  const approach=summon?.22:clamp(length/(speeds.walk.cruise*.905),.13,4.6),duration=lengths[mode]+approach
+  const approach=summon?.22:clamp(length/(speeds.walk.cruise*.905),minApproach,4.6),duration=lengths[mode]+approach
   let lastSample=-1
   if(rig){
     const {Spine,Chest,Neck,Skull}=rig.lookup

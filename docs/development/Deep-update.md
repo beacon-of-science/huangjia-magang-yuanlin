@@ -1,6 +1,6 @@
 # 顺德校区自由漫游 · 深度更新
 
-2026 年 12 月 18 日。打开 [单文件游戏](../../Shunde-Explorer.html) 即可离线游玩。另附[操作说明](../guides/PLAY.txt)与上版备份（本機 `local/archive/2026-12-18/html/Shunde-Explorer.before-deep-update.html`）。游戏不需要账户，校卡和银行金额仅在本机游戏中使用。
+2026 年 12 月 18 日。打开 [单文件游戏](../../MGCollege.html) 即可离线游玩。另附[操作说明](../guides/PLAY.txt)与上版备份（本機 `local/archive/2026-12-18/html/Shunde-Explorer.before-deep-update.html`）。游戏不需要账户，校卡和银行金额仅在本机游戏中使用。
 
 ## 人物和操作
 

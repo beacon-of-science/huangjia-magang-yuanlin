@@ -55,11 +55,11 @@ const bearings=Array.from({length:45},(_,id)=>{
 })
 const summary=`# 顺德校区建筑定位与实景依据
 
-[十处实景建模](Reconstruction-evidence.md) · [取景对照](../../media/campus.html) · [北大门](../../Shunde-Explorer.html#north) · [塔前广场](../../Shunde-Explorer.html#lingyun) · Blender（本機 art/campus/blender/Shunde-Campus.blend）
+[十处实景建模](Reconstruction-evidence.md) · [取景对照](../../media/campus.html) · [北大门](../../MGCollege.html#north) · [塔前广场](../../MGCollege.html#lingyun) · Blender（本機 art/campus/blender/Shunde-Campus.blend）
 
 ## 塔、广场与医务室
 
-塔心按[校方总平面规划图](${plan.page})的内八角形中心估算（原图像素 4259、3776），与原始地图中塔的点位相差 ${distance(tower,points.find(p=>p.name==='凌云塔').point)} 米。文化广场沿用地图标点 ${points.find(p=>p.point===culture).id}，门诊部轮廓 1347453885 按总图校准。按模型平面直线距离，塔心至广场标点 ${distance(tower,culture)} 米，广场标点至门诊部推定门口 ${distance(culture,clinicDoor)} 米，塔心至门口 ${distance(tower,clinicDoor)} 米。从塔前平台经广场、珠江大道过街处至门诊的步道水平长度为 ${towerWalkLength.toFixed(1)} 米。门诊入口、路口位置和广场形状仍待实测。详见[双图对照](../../Shunde-Explorer.html#marked)和[实拍记录](Tower-evidence.md)。
+塔心按[校方总平面规划图](${plan.page})的内八角形中心估算（原图像素 4259、3776），与原始地图中塔的点位相差 ${distance(tower,points.find(p=>p.name==='凌云塔').point)} 米。文化广场沿用地图标点 ${points.find(p=>p.point===culture).id}，门诊部轮廓 1347453885 按总图校准。按模型平面直线距离，塔心至广场标点 ${distance(tower,culture)} 米，广场标点至门诊部推定门口 ${distance(culture,clinicDoor)} 米，塔心至门口 ${distance(tower,clinicDoor)} 米。从塔前平台经广场、珠江大道过街处至门诊的步道水平长度为 ${towerWalkLength.toFixed(1)} 米。门诊入口、路口位置和广场形状仍待实测。详见[双图对照](../../MGCollege.html#marked)和[实拍记录](Tower-evidence.md)。
 
 ${links(['plan','map','square','clinic'])}。另见 ${shot('plan-01')} 和 ${shot('designland-06')}。后者是塔的设计效果图，医务室的一楼位置来自新生指南，缺少能核实外墙招牌的正面照片。
 

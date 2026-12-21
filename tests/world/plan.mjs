@@ -8,7 +8,7 @@ import {pressHud} from '../presentation/hud-helper.mjs'
 const offline=process.env.OFFLINE_HTML||'dist/index.html'
 const serve=await navigationPage({offline})
 surveyDistances()
-if(process.argv.includes('--published'))assert(readFileSync('Shunde-Explorer.html').equals(readFileSync('dist/index.html')),'Offline build is out of date')
+if(process.argv.includes('--published'))assert(readFileSync('MGCollege.html').equals(readFileSync('dist/index.html')),'Offline build is out of date')
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
 const issues=[]
 async function sample(page){

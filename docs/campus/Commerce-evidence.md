@@ -26,7 +26,7 @@
 
 1. [钱包测试](../../tests/gameplay/commerce-wallet.mjs)运行命令为 `node tests/gameplay/commerce-wallet.mjs`。覆盖快捷金额、自定义金额、无效输入、余额不足、充值、两店独立购物篮、取消、三种支付、重复结账、物品消耗、读取损坏存档和存储写入失败。
 2. [场景测试](../../tests/gameplay/commerce.mjs)运行命令为 `node tests/gameplay/commerce.mjs`。测试在 Vite 开发服务器中加载整校，通过测试钩子把玩家定位到门前及货架前，用实际交互键和菜单完成操作。核对银行 3 处、超市 18 处和便利店 16 处交互点的碰撞，以及出生点和接待员站位。另测拿篮、取消、支付、手持篮球、佩戴和摘下耳机、喝水与交易结束的角色切换。未逐段测试从校门步行到每个商品货架的路线。
-3. [离线测试](../../tests/gameplay/commerce-offline.mjs)运行命令为 `node tests/gameplay/commerce-offline.mjs`。使用全新的 Chrome 离线会话直接打开现有 [Shunde-Explorer.html](../../Shunde-Explorer.html)，通过 [HUD 辅助函数](../../tests/presentation/hud-helper.mjs)操作实际目录、室内互动及背包。核对断网标志、HTTP 请求、控制台错误、非空画面和刷新后的存档。通过版本的 SHA-256 为 `b128aad995f5ae49f3b64a5960818c1ed2bf449478fa2506b00cf3c1a0f09ac4`。
+3. [离线测试](../../tests/gameplay/commerce-offline.mjs)运行命令为 `node tests/gameplay/commerce-offline.mjs`。使用全新的 Chrome 离线会话直接打开现有 [MGCollege.html](../../MGCollege.html)，通过 [HUD 辅助函数](../../tests/presentation/hud-helper.mjs)操作实际目录、室内互动及背包。核对断网标志、HTTP 请求、控制台错误、非空画面和刷新后的存档。通过版本的 SHA-256 为 `b128aad995f5ae49f3b64a5960818c1ed2bf449478fa2506b00cf3c1a0f09ac4`。
 
 离线流程中，取出 500 元后再存入 257 元，现金为 1243 元。在可玛特购买两瓶水与一个篮球，现金扣 93 元后余 1150 元。喝水一瓶后背包还剩一瓶。刷新后背包与账目一致。随后在便利店使用电子支付买 8 元鱼蛋，银行余额为 99749 元。使用鱼蛋后对应库存清空。测试未发出 HTTP 请求，控制台无错误。
 

@@ -241,9 +241,14 @@ function props(scene){
   })
   const wand=part(toy,'cat-wand',({line})=>{
     line(0x1c7984,[0,0,0],[0,1,0],.008,.013)
-    line(0xffc84c,[0,0,0],[0,.23,0],.021,.021)
   })
+  const handle=part(toy,'cat-wand-grip',({line})=>{
+    line(0xffc84c,[0,-.071,0],[0,.071,0],.016,.016,16)
+    for(const side of sides)line(0x256667,[0,side*.058,0],[0,side*.069,0],.017,.017,16)
+  })
+  handle.name='Handle'
   const thread=part(toy,'cat-thread',({line})=>line(0x5f3943,[0,0,0],[0,1,0],.003))
+  wand.name='Wand';thread.name='Thread'
   part(ball,'cat-ball',({egg,loft,strand})=>{
     egg(0xec385e,0,0,0,.057,.057,.057)
     loft(0xffd354,[[-.011,.057,.057],[0,.058,.058],[.011,.057,.057]],20)
@@ -265,8 +270,13 @@ function props(scene){
     }
   })
   function hide(){hand.visible=toy.visible=bowl.visible=false}
+  function alignGrip(size,show=1){
+    handle.position.copy(wand.position).lerp(thread.position,.115)
+    handle.quaternion.copy(wand.quaternion);handle.scale.setScalar(1/size)
+    toy.position.copy(handle.position).multiplyScalar(1-show)
+  }
   hide()
-  return {hand,toy,ball,wand,thread,bowl,food,hide}
+  return {hand,toy,ball,wand,thread,bowl,food,alignGrip,hide}
 }
 
 const up=new T.Vector3(0,1,0),down=new T.Vector3(0,-1,0),delta=new T.Vector3()
@@ -359,7 +369,7 @@ function animate(cat,t,state,items){
   if(cat.pose){
     if(pos&&Number.isFinite(state.hour)&&!visiting&&!cat.action&&t>=cat.photoUntil){
       wander(cat,t,state,dt)
-    }else if(cat.flight){
+    }else if(cat.flight||cat.jump&&visiting&&cat.playerStroke){
       leap(cat,t,dt,cat.flight>0)
     }
     perform(cat,t,state,dt,items,duration,towards)
@@ -442,8 +452,9 @@ function animate(cat,t,state,items){
     wand.position.set(.78,.45,.61)
     thread.position.set(b.x+.145*swing,.72+.06*sin(10*u),b.z)
     towards(wand,...thread.position);towards(thread,...b)
+    items.alignGrip(root.scale.x)
   }
-  if(pet){
+  if(pet&&!cat.playerStroke){
     hand.visible=true;hand.scale.setScalar(smoothstep(pet,0,.72))
     hand.position.set(.19+.18*(1-pet)+rub*.024,.464+.03*rub,.237+.056*cos(u*5.67))
     hand.rotation.z=-.22+.2*rub
@@ -509,7 +520,7 @@ export function campusCats(scene){
       const u=t-active.start,reach=pulse(u,.1,.67,2.5,3.15),{hand}=items
       const leg=active.legs.find(l=>l.front&&l.s>0)
       active.root.worldToLocal(leg.paw.getWorldPosition(contact))
-      hand.visible=reach>.001;hand.scale.setScalar(.8*reach)
+      hand.visible=!active.playerStroke&&reach>.001;hand.scale.setScalar(.8*reach)
       hand.rotation.set(.05,0,-1.32+.1*sin(6*u))
       hand.position.copy(contact);hand.position.y+=.014
       hand.position.z+=.02+.26*(1-reach)

@@ -21,7 +21,7 @@ import { ground,places,dock,sites,viewpoint,fieldViews,fieldView,danceRoom,teach
 import {canStep,canRow,mooring,gateway,hong,tower,towerBase,nearPath,flagBase,chunfengSites,shopDoor,wishPoint,springWings,autumnWings,stairApproach,onEntranceLanding,onLakeSteps,waterLevel} from '../world/map/layout.js'
 import {shopKeeper} from '../gameplay/shopping/convenience.js'
 import {setWishText,hillHeight} from '../world/vegetation/wish-tree.js'
-import {campusLife,impact,contactImpact} from '../physics/collision/life.js'
+import {campusLife,impact,contactImpact,pathBikes} from '../physics/collision/life.js'
 import {crowds} from '../actors/npc/crowds.js'
 import {overview} from '../presentation/camera/overview.js'
 import {commerceDoors} from '../gameplay/shopping/commerce.js'
@@ -45,7 +45,7 @@ import {initEnvironment,advanceTime,isRaining} from '../presentation/weather/env
 import {classroomActions} from '../gameplay/study/classroom.js'
 import {badmintonSession} from '../gameplay/sports/badminton.js'
 import {indoorLife,indoorContacts} from '../actors/npc/indoor-life.js'
-import {traffic} from '../vehicles/traffic/traffic.js'
+import {traffic,roadVehicles} from '../vehicles/traffic/traffic.js'
 import {stairwell} from '../world/interiors/stairwell.js'
 import {buildRooftops,rooftops} from '../world/interiors/rooftop.js'
 import {buildExercise,exerciseSession} from '../gameplay/sports/exercise.js'
@@ -181,7 +181,9 @@ async function boot(){
   const guide=student(scene,0x74aaa6,0x335964),auntie=shopKeeper(scene)
   let host=guide
   guide.root.removeFromParent();auntie.root.removeFromParent()
-  const crowd=campusLife(scene,world),security=patrol(scene,world),residents=indoorLife(),riders=traffic(scene,world)
+  const pos=hero.root.position,vel=vec(0,0,0),ray=new T.Ray()
+  const motion=controller(vel),garage=parking(scene,hero.root,world,[...roadVehicles,...pathBikes])
+  const crowd=campusLife(scene,world,garage.owns),security=patrol(scene,world),residents=indoorLife(),riders=traffic(scene,world,garage.owns)
   const students=crowds(scene,world,k.benches),actors=[...students.people,...riders.people]
   const socialLife=campusSocial(scene,world,k.benches,{crowd,riders})
   world.impactObstacles=[...riders.people,...crowd.people.filter(p=>p.riding)]
@@ -198,8 +200,6 @@ async function boot(){
         return true
       }}
   })
-  const pos=hero.root.position,vel=vec(0,0,0),ray=new T.Ray()
-  const motion=controller(vel),garage=parking(scene,hero.root,world)
   const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
     hour:10.5,weather:0,night:0,boat:false,swim:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
   initEnvironment(state,small)
@@ -237,13 +237,13 @@ async function boot(){
     bumper.start.set(x-.88*dx,y+.91,z-.88*dz);bumper.end.set(x+.88*dx,y+.91,z+.88*dz)
     return !world.capsuleIntersect(bumper)
   }
-  function changeMode(mode,id,forced=false,summon=false){
+  function changeMode(mode,id,forced=false,summon=false,rider=null){
     if(mode!=='walk'&&rules.banned){ui.notice(`禁驾还剩 ${rules.banned} 秒`);return false}
     if(mode!=='walk'&&(state.inside||state.boat||state.swim||dive||state.lookout||state.deck||state.fall||session||lift>0))return false
     if(mode===state.mode)return true
     if(!id&&!summon&&mode==='car'&&state.mode==='walk'&&!fitsCar(pos.x,pos.z,state.yaw))return false
     if(forced&&mode==='walk')garage.drop(pos,heading)
-    else if(!garage.change(state.mode,mode,pos,summon?state.yaw:heading,t,id,summon))return false
+    else if(!garage.change(state.mode,mode,pos,summon?state.yaw:heading,t,id,summon,rider))return false
     if(id)heading=state.yaw=garage.active.yaw
     state.driverDoor=false;state.headlights=null
     ride.hide();car.hide();head.visible=true;lastMoving=0;motion.reset();state.pose=null
@@ -254,6 +254,14 @@ async function boot(){
     if(mode==='scooter'||mode==='car'){heading=state.yaw;pitch=.13}
     if(state.tank)pitch=.21
     return true
+  }
+  function takeRide(person){
+    if(state.mode!=='walk'||state.paused||state.activity||state.rest||state.seat||state.air||rules.banned)return
+    if(!changeMode(person.mode,person.rideId,false,false,person))return ui.notice('同学已经骑远了。')
+    clear();state.near=null;state.first=false;state.sideView=false;pitch=.18
+    invulnerableUntil=t+1.2
+    memory.set('rides:taken',(memory.get('rides:taken')||0)+1)
+    ui.audio.event('bikeBell',pos);ui.notice('同学：“喂，那是我的车！”')
   }
   function summonTank(){
     if(rules.banned)return ui.notice(`禁驾还剩 ${rules.banned} 秒`)
@@ -317,7 +325,7 @@ async function boot(){
     }else if(kind==='pet'){
       state.pet=object
       if(!memory.get('care'+object.id))memory.set('care'+object.id,1)
-      session=petSession(context,cats,object,t)
+      session=petSession({...context,audio:ui.audio,world,trees,saplings:k.wetlandTrees,garage},cats,object,t)
     }else if(kind==='window')session=windowSession(context,nightEntriesBySite.model,object.site,object.arrive)
     else if(kind==='bench'){
       const previous=socialLife.seated.phase,seat=socialLife.onSit(object,t)
@@ -1108,10 +1116,20 @@ async function boot(){
           else pet()
         })
       }
-      if(!state.near)crowd.people.forEach(s=>{if(s.root.visible&&!s.down)offer(s.root.position,2.7,s.visitor!=null?'和国际访客交谈':'交谈',()=>s.visitor!=null?ui.visitor(s.visitor):ui.talk(s.role))})
+      if(!state.near)crowd.people.forEach(s=>{if(s.root.visible&&!s.down&&!s.riding)offer(s.root.position,2.7,s.visitor!=null?'和国际访客交谈':'交谈',()=>s.visitor!=null?ui.visitor(s.visitor):ui.talk(s.role))})
       if(state.mode==='walk'){
         const v=garage.nearest(pos)
         if(v)state.near={label:v.label,act:()=>changeMode(v.mode,v.id)}
+        if(!rules.banned&&!state.air&&!garage.busy(t)){
+          let distance=v?Math.hypot(pos.x-v.x,pos.z-v.z):nearest
+          for(const p of world.impactObstacles){
+            if(!p.riding||!p.root.visible||!p.canTake)continue
+            const d=pos.distanceTo(p.root.position)
+            if(d>=distance||d>2.65||!garage.handoffSide(p,pos,t))continue
+            distance=d
+            state.near={label:p.mode==='bike'?'抢自行车':'抢电动车',rider:p,act:()=>takeRide(p)}
+          }
+        }
       }else state.near={label:'下车',act:()=>changeMode('walk')}
     }
   }
@@ -1183,7 +1201,7 @@ async function boot(){
       if(!session)return
       if(session.scene){renderer.render(session.scene,camera);return}
       if(!state.inside){
-        sky(t,pos,dusk,state,heading);crowd.update(t,state,null,dt);cats.update(t,state);swans.update(t,state);herd.update(t,state)
+        sky(t,pos,dusk,state,heading);crowd.update(t,state,null,dt);cats.update(t,state);session.afterCats?.(dt);swans.update(t,state);herd.update(t,state)
         socialLife.update(t,dt,state)
       }
       renderer.render(state.inside?.scene||scene,camera);return

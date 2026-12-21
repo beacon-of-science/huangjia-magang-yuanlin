@@ -44,8 +44,8 @@ node_modules/
 !art/characters/blender/StudentF.blend
 !art/characters/blender/legacy/avatar.blend
 !media/deep/avatar-*.mp4
-!Shunde-Campus-Life.zip
-!Shunde-Explorer.html
+!MGCollege.zip
+!MGCollege.html
 
 # Python and Blender
 __pycache__/

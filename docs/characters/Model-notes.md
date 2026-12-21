@@ -4,13 +4,13 @@
 
 以南方医科大学顺德校区为背景的非官方 3D 自由探索游戏。可以从北门骑车到春华堂，沿架空连廊走进相邻教学楼，在图书馆选座读书，也可以在景湖划船、到春风园看宿舍。
 
-[本地离线游戏](../../Shunde-Explorer.html) · 十处实景建模记录（本機 `docs/campus/Reconstruction-evidence.md`） · 十处游戏截图（本機 `local/renders/campus/Shunde-10-scenes.jpg`） · 景湖近景（本機 `local/renders/campus/Shunde-Lake.jpg`）
+[本地离线游戏](../../MGCollege.html) · 十处实景建模记录（本機 `docs/campus/Reconstruction-evidence.md`） · 十处游戏截图（本機 `local/renders/campus/Shunde-10-scenes.jpg`） · 景湖近景（本機 `local/renders/campus/Shunde-Lake.jpg`）
 
-本地版结合十组实景、DJI 航拍、校方总图与宿舍红点图校正。第 08、09 组按门匾对应[如意坊](../../Shunde-Explorer.html#ruyi)和[春霖园](../../Shunde-Explorer.html#chunlinGate)。原始全景只供建模参考，运行游戏无需素材库。
+本地版结合十组实景、DJI 航拍、校方总图与宿舍红点图校正。第 08、09 组按门匾对应[如意坊](../../MGCollege.html#ruyi)和[春霖园](../../MGCollege.html#chunlinGate)。原始全景只供建模参考，运行游戏无需素材库。
 
-**[下载单文件离线版](https://github.com/fight76897-ctrl/huangjia-magang-yuanlin/raw/refs/heads/main/Shunde-Explorer.html)** · [逐栋建模依据](../campus/Campus-evidence.md) · [教学区楼层与门牌](../campus/Teaching-sources.md) · [图书馆](../campus/Library-evidence.md) · [春风园](../campus/Chunfeng-evidence.md)
+**[下载单文件离线版](../../MGCollege.html?raw=true)** · [逐栋建模依据](../campus/Campus-evidence.md) · [教学区楼层与门牌](../campus/Teaching-sources.md) · [图书馆](../campus/Library-evidence.md) · [春风园](../campus/Chunfeng-evidence.md)
 
-请先登录有权访问此私有仓库的 GitHub 账号。用支持 WebGL 2 的浏览器打开下载的 `Shunde-Explorer.html`，无需安装依赖或启动服务器。探索足迹保存在本机浏览器里。
+请先登录有权访问此私有仓库的 GitHub 账号。用支持 WebGL 2 的浏览器打开下载的 `MGCollege.html`，无需安装依赖或启动服务器。探索足迹保存在本机浏览器里。
 
 ![Blender Cycles 渲染的凌云塔、文化广场与珠江大道](../../media/campus-preview.webp)
 
@@ -20,7 +20,7 @@
 
 ## 教学区
 
-[春华堂](../../Shunde-Explorer.html#chunhua) · [秋实堂](../../Shunde-Explorer.html#qiushi) · [二层连廊](../../Shunde-Explorer.html#walkway) · [4102 教室](../../Shunde-Explorer.html#lecture) · [机房](../../Shunde-Explorer.html#computer) · [物理实验室](../../Shunde-Explorer.html#lab) · [局解教学陈列](../../Shunde-Explorer.html#anatomy) · [舞房](../../Shunde-Explorer.html#dance)
+[春华堂](../../MGCollege.html#chunhua) · [秋实堂](../../MGCollege.html#qiushi) · [二层连廊](../../MGCollege.html#walkway) · [4102 教室](../../MGCollege.html#lecture) · [机房](../../MGCollege.html#computer) · [物理实验室](../../MGCollege.html#lab) · [局解教学陈列](../../MGCollege.html#anatomy) · [舞房](../../MGCollege.html#dance)
 
 | 春华堂 | 秋实堂 |
 | --- | --- |
@@ -35,17 +35,17 @@
 
 ## 学习与生活
 
-- 从[图书馆前阶](../../Shunde-Explorer.html#library)沿三道台阶进入二楼大堂。通过选座机或 `G` 选择[自习室](../../Shunde-Explorer.html#study)、[单人学习舱](../../Shunde-Explorer.html#pods)、研讨室或书库。在座位上可以翻页、打开不超过 2 MB 的本机 TXT、记笔记、计时和离座。阅读进度与笔记保存在当前浏览器。重新打开本机讲义时需要再次选择文件。
-- [春霖园东门](../../Shunde-Explorer.html#chunlinGate)设在两栋楼之间，[陶然轩南门](../../Shunde-Explorer.html#taoran)面向门前街道。从[春霖园往外走](../../Shunde-Explorer.html#chunlin)可以到如意坊楼下的[便利店](../../Shunde-Explorer.html#seven)和红阿姨交谈。16 号湿地公园的[许愿树](../../Shunde-Explorer.html#wish)旁可以挂上、修改和取下个人许愿牌。山丘和店面的准确坐标尚待核实。
-- [田径场](../../Shunde-Explorer.html#track)西侧的两段[看台](../../Shunde-Explorer.html#stands)共有九条可上行的楼梯。另有篮球、网球、羽毛球、排球等场地与[综合馆](../../Shunde-Explorer.html#arena)。[运动区](../campus/Sports-evidence.md)、[康复楼及医工楼](../campus/Faculty-evidence.md)、[凌云塔与文化广场](../campus/Tower-evidence.md)分别记录了资料支持范围。
+- 从[图书馆前阶](../../MGCollege.html#library)沿三道台阶进入二楼大堂。通过选座机或 `G` 选择[自习室](../../MGCollege.html#study)、[单人学习舱](../../MGCollege.html#pods)、研讨室或书库。在座位上可以翻页、打开不超过 2 MB 的本机 TXT、记笔记、计时和离座。阅读进度与笔记保存在当前浏览器。重新打开本机讲义时需要再次选择文件。
+- [春霖园东门](../../MGCollege.html#chunlinGate)设在两栋楼之间，[陶然轩南门](../../MGCollege.html#taoran)面向门前街道。从[春霖园往外走](../../MGCollege.html#chunlin)可以到如意坊楼下的[便利店](../../MGCollege.html#seven)和红阿姨交谈。16 号湿地公园的[许愿树](../../MGCollege.html#wish)旁可以挂上、修改和取下个人许愿牌。山丘和店面的准确坐标尚待核实。
+- [田径场](../../MGCollege.html#track)西侧的两段[看台](../../MGCollege.html#stands)共有九条可上行的楼梯。另有篮球、网球、羽毛球、排球等场地与[综合馆](../../MGCollege.html#arena)。[运动区](../campus/Sports-evidence.md)、[康复楼及医工楼](../campus/Faculty-evidence.md)、[凌云塔与文化广场](../campus/Tower-evidence.md)分别记录了资料支持范围。
 
 ## 校图对照
 
 从 宿舍标注图（本机原始资料） 可直接对照春霖、春草、春风三处红点，也可按 `M` 选择「宿舍标注图」。在上方菜单切换底图后，镜头、缩放和测距结果保留。两张校图的编号不同。标注图上只显示地名，模型中的箭头从门廊指向外部步道。俯视及大地图均为上北下南。
 
-[春草园东门](../../Shunde-Explorer.html#chuncao) · [怡园](../../Shunde-Explorer.html#yiyuan) · [春风园西门](../../Shunde-Explorer.html#chunfeng) · [春霖园东门](../../Shunde-Explorer.html#chunlinGate) · [春晖园东门](../../Shunde-Explorer.html#chunhui) · [塔前石阶](../../Shunde-Explorer.html#lingyun) · [过街处](../../Shunde-Explorer.html#crossing) · [门诊部](../../Shunde-Explorer.html#clinic)
+[春草园东门](../../MGCollege.html#chuncao) · [怡园](../../MGCollege.html#yiyuan) · [春风园西门](../../MGCollege.html#chunfeng) · [春霖园东门](../../MGCollege.html#chunlinGate) · [春晖园东门](../../MGCollege.html#chunhui) · [塔前石阶](../../MGCollege.html#lingyun) · [过街处](../../MGCollege.html#crossing) · [门诊部](../../MGCollege.html#clinic)
 
-进入[游戏](../../Shunde-Explorer.html)后按 `M` 打开校园地图，选择「校图 46」「楼栋 45」或「景点 26」。校图对应管委会[导览图](../campus/Guide-evidence.md)的 43 个编号，其中 16、28、29 各有东、西两处。楼栋按游戏中的 45 个建筑入口列出楼名。景点另列桥、亭、园林和亲水阶。可搜索编号或名称，点标记直接到达，点列表中的导航图标规划步行路线。「校方原图」可点击红色编号，距离由米制模型计算。
+进入[游戏](../../MGCollege.html)后按 `M` 打开校园地图，选择「校图 46」「楼栋 45」或「景点 26」。校图对应管委会[导览图](../campus/Guide-evidence.md)的 43 个编号，其中 16、28、29 各有东、西两处。楼栋按游戏中的 45 个建筑入口列出楼名。景点另列桥、亭、园林和亲水阶。可搜索编号或名称，点标记直接到达，点列表中的导航图标规划步行路线。「校方原图」可点击红色编号，距离由米制模型计算。
 
 鸟瞰时用「地标名称」开关显示或隐藏标签，放大后优先显示楼名。宿舍区的补充园林可按名称搜索。户外漫游另有标注开关，默认开启，按距离、视线遮挡和屏幕空间分配位置。窄屏最多同时显示 6 个，宽屏最多 10 个。进楼后自动隐藏。
 
@@ -63,7 +63,7 @@
 
 ## 校门、紫荆坛与凌云塔
 
-[从北门走进校园](../../Shunde-Explorer.html#north) · [紫荆坛前阶](../../Shunde-Explorer.html#zijing) · [从学生文化广场出发](../../Shunde-Explorer.html#lingyun) · [76 个机位和取景参照](../../media/campus.html) · [逐栋依据](../campus/Campus-evidence.md)
+[从北门走进校园](../../MGCollege.html#north) · [紫荆坛前阶](../../MGCollege.html#zijing) · [从学生文化广场出发](../../MGCollege.html#lingyun) · [76 个机位和取景参照](../../media/campus.html) · [逐栋依据](../campus/Campus-evidence.md)
 
 按 `G` 可在「户外取景」中选择 55 个取景点。「照壁」和「顺德新园记」分别看照壁的校名面和碑文面。从「凌云塔下」沿起始朝向往前，穿过广场及珠江大道后可抵达门诊部。搜索「医务室」也能打开倚水居门诊部。`B` 切换单车，`E` 进门。
 
@@ -73,7 +73,7 @@
 
 ## 春风园与 Blender
 
-- [从春风园出发](../../Shunde-Explorer.html#chunfeng)可直接到北座与中座之间、西向园门外的步道。按住 `W` 走到门前，出现「进入春风园」时按 `E`，进大堂后按 `G` 选座别、三楼和 303 宿舍。手机可用摇杆及画面上的交互按钮。名录也能搜索「德风书院」「春风原」。
+- [从春风园出发](../../MGCollege.html#chunfeng)可直接到北座与中座之间、西向园门外的步道。按住 `W` 走到门前，出现「进入春风园」时按 `E`，进大堂后按 `G` 选座别、三楼和 303 宿舍。手机可用摇杆及画面上的交互按钮。名录也能搜索「德风书院」「春风原」。
 - [实景比对](../../media/index.html)左边是校方照片，右边是同一比例画框的 Cycles 渲染。拖动分界线可核对门洞、檐口和匾额。旁边两页收录十二个机位和八秒骑乘视频（本機 `local/renders/campus/Cycling.mp4`）。[建模依据](../campus/Chunfeng-evidence.md)列出各项数据与限制。
 - Blender 工程（本機 `art/campus/blender/Shunde-Campus.blend`）以米为单位，[重建脚本](../../tools/blender/campus/blender_scene.py)设置 76 个机位，76 号从图书馆方向看紫荆坛南侧台阶。`Shunde campus - North Gate to Lingyun` 包含室外模型、宿舍、教学楼群与骑车角色。集合 `22 SMU master plan` 默认隐藏，在材质预览中开启后可通过 25 号正交相机核对地图。`Campus - interior studies` 有 20 组独立室内场景，排列位置仅用于编辑。
 - 浏览器用 Three.js 实时绘制，春风园三座建筑使用 Blender Cycles 烘焙的顶点环境遮蔽，保留动态时间、天气和阴影。`local/renders/` 的静态图及视频原帧由 Blender Cycles 离线渲染。

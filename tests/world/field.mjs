@@ -109,7 +109,7 @@ try{
         const game=document.querySelector('#go')
         return [scene.naturalWidth,scene.naturalHeight,ref.naturalWidth>0,document.documentElement.scrollWidth<=innerWidth,
           [scene,ref].every(img=>getComputedStyle(img).objectFit==='contain'&&img.clientHeight>0),
-          scene.getAttribute('src')===button.dataset.file,game.hash==='#'+button.dataset.destination&&game.pathname.endsWith('/Shunde-Explorer.html')]
+          scene.getAttribute('src')===button.dataset.file,game.hash==='#'+button.dataset.destination&&game.pathname.endsWith('/MGCollege.html')]
       })
       const id=await b.getAttribute('data-camera')
       assert.deepEqual(stats,[1920,id==='25'?1480:1080,true,true,true,true,true],`Camera ${id} at ${width}`)

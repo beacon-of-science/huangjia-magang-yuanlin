@@ -7,6 +7,6 @@
 *.blend binary
 *.zip binary
 *.ps1 text eol=crlf
-/Shunde-Explorer.html binary
+/MGCollege.html binary
 /Shunde-Explorer.before-deep-update.html binary
 *.mp4 binary

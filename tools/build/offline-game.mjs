@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 
 export const root=fileURLToPath(new URL('../../',import.meta.url))
-export const gameName='Shunde-Explorer.html', archiveName='Shunde-Campus-Life.zip'
+export const gameName='MGCollege.html', archiveName='MGCollege.zip'
 export const htmlLimit=100_000_000
 export const sha256=bytes=>createHash('sha256').update(bytes).digest('hex')
 const compressed=['hero-toon','herd','felines']

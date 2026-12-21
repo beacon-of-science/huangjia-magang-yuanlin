@@ -2,6 +2,7 @@ import {student} from '../../actors/player/people.js'
 import {knockdown} from '../impact/knockdown.js'
 import {ground,hong,mixPoint,yiCourt} from '../../world/map/layout.js'
 import {crankAngle} from '../../vehicles/bicycle/cycling.js'
+import {boarding} from '../../vehicles/traffic/vehicle-transit.js'
 
 // Pedestrian routes are game staging, expressed in the same coordinates as the campus.
 const walks=[
@@ -92,9 +93,11 @@ export function contactImpact(actor,a,b,dt,mode,onStudentHit){
   return hit
 }
 
-export function campusLife(scene,world){
+export const pathBikes=Array.from({length:5},(_,i)=>({rideId:'path-bike-'+i,mode:'bike',color:0xf3aa26}))
+
+export function campusLife(scene,world,owned=()=>false){
   const people=walks.map((points,i)=>{
-    const riding=i>=23&&i<=27
+    const bike=pathBikes[i-23],riding=!!bike&&!owned(bike.rideId)
     const person=student(scene,shirts[i%shirts.length],[0x553c34,0x283449,0x395553,0x6e4251][i%4],false,i+1,riding)
     person.root.scale.setScalar(.89+(i%4)*.043);person.root.visible=false
     let total=0
@@ -105,14 +108,45 @@ export function campusLife(scene,world){
     })
     const visitor=visitors.get(i)
     if(visitor!=null)person.root.name='CampusVisitor'+visitor
-    return {...person,riding,student:visitor==null,role:roles[i],visitor,sections,total,speed:riding?4.55+i%3:1.05+(i%6)*.12,
+    const walker={...person,riding,student:visitor==null,role:roles[i],visitor,sections,total,speed:riding?4.55+i%3:1.05+(i%6)*.12,
       previous:person.root.position.clone(),delay:0,fallAt:-Infinity,protectedUntil:0}
+    if(riding){
+      Object.assign(walker,bike)
+      walker.canTake=t=>walker.riding&&walker.root.visible&&!walker.down&&t>=walker.protectedUntil&&!owned(bike.rideId)
+      walker.yieldRide=(t,side)=>{
+        if(!walker.canTake(t)||Math.abs(side)!==1)return false
+        const {root}=walker,yaw=-root.rotation.y,p=root.position,offset=p.clone().set(-side*1.1,0,0)
+        root.userData.transit=boarding(root,'bike','walk',offset,yaw,t,{width:.57})
+        p.x+=side*1.1*Math.cos(yaw);p.z+=side*1.1*Math.sin(yaw);p.y=ground(p.x,p.z)
+        walker.previous.copy(p);walker.riding=false;walker.departed=t;walker.protectedUntil=t+2.15
+        // Resume from the same point of the route at walking speed.
+        walker.delay=t+2.15-(t-walker.delay)*walker.speed/1.38;walker.speed=1.38
+        root.getObjectByName('Bicycle').visible=false
+        return true
+      }
+    }
+    return walker
   })
   function update(t,state,previous,dt){
     let playerHit=null
     people.forEach((s,i)=>{
       const density=(s.riding?state.trafficDensity:state.crowdDensity)??1
       if(state.quiet||state.crowdDensity===0||((i*17+3)%37)/37>=density){s.root.visible=false;return}
+      if(s.departed!=null){
+        const elapsed=t-s.departed,{root}=s,p=root.position
+        if(elapsed<2.15){
+          const distance=p.distanceTo(state.pos)
+          root.visible=distance<38;s.previous.copy(p)
+          const transit=root.userData.transit
+          if(transit&&!transit.advance(s.departed+elapsed*transit.duration/.55))root.userData.transit=null
+          if(!root.userData.transit){
+            const d=Math.atan2(p.x-state.pos.x,p.z-state.pos.z)-root.rotation.y
+            root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*7)
+          }
+          s.animate(t,0,0,false,0);s.detail(t,distance);return
+        }
+        root.userData.transit=null;s.returnFrom=p.clone();s.recovered=s.departed+2.15;s.departed=null
+      }
       if(!s.root.visible&&t<s.nextCheck)return
       if(s.reaction){
         if(s.reaction.update(t,dt)){

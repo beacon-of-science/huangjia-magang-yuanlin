@@ -1,10 +1,10 @@
 # 顺德校区建筑定位与实景依据
 
-十处实景建模（本機 `docs/campus/Reconstruction-evidence.md`） · [取景对照](../../media/campus.html) · [北大门](../../Shunde-Explorer.html#north) · [塔前广场](../../Shunde-Explorer.html#lingyun) · Blender（本機 `art/campus/blender/Shunde-Campus.blend`）
+十处实景建模（本機 `docs/campus/Reconstruction-evidence.md`） · [取景对照](../../media/campus.html) · [北大门](../../MGCollege.html#north) · [塔前广场](../../MGCollege.html#lingyun) · Blender（本機 `art/campus/blender/Shunde-Campus.blend`）
 
 ## 塔、广场与医务室
 
-塔心按[校方总平面规划图](https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm)的内八角形中心估算（原图像素 4259、3776），与原始地图中塔的点位相差 4.7 米。文化广场沿用地图标点 11456207124，门诊部轮廓 1347453885 按总图校准。按模型平面直线距离，塔心至广场标点 45.5 米，广场标点至门诊部推定门口 77.8 米，塔心至门口 122.2 米。从塔前平台经广场、珠江大道过街处至门诊的步道水平长度为 115.1 米。门诊入口、路口位置和广场形状仍待实测。详见[双图对照](../../Shunde-Explorer.html#marked)和[实拍记录](Tower-evidence.md)。
+塔心按[校方总平面规划图](https://portal.smu.edu.cn/hqbzb/info/1721/16181.htm)的内八角形中心估算（原图像素 4259、3776），与原始地图中塔的点位相差 4.7 米。文化广场沿用地图标点 11456207124，门诊部轮廓 1347453885 按总图校准。按模型平面直线距离，塔心至广场标点 45.5 米，广场标点至门诊部推定门口 77.8 米，塔心至门口 122.2 米。从塔前平台经广场、珠江大道过街处至门诊的步道水平长度为 115.1 米。门诊入口、路口位置和广场形状仍待实测。详见[双图对照](../../MGCollege.html#marked)和[实拍记录](Tower-evidence.md)。
 
 [首期规划](https://portal.smu.edu.cn/hqbzb/info/1731/17001.htm)、[校方平面图](https://portal.smu.edu.cn/sdgwh/xqgk/xqpmdt.htm)、[塔前文化广场](https://news.smu.edu.cn/info/1014/24886.htm)、[倚水居一楼](https://m.sohu.com/a/917093177_121124526/)。另见 [plan-01](../../data/manifests/campus-references.json)（本機 `art/campus/references/field/plan-01.jpg`） 和 [designland-06](../../data/manifests/campus-references.json)（本機 `art/campus/references/field/designland-06.jpg`）。后者是塔的设计效果图，医务室的一楼位置来自新生指南，缺少能核实外墙招牌的正面照片。
 

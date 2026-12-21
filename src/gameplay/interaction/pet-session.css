@@ -7,7 +7,7 @@
   z-index: 7;
   touch-action: none;
   color: white;
-  background: linear-gradient(#091e304d, transparent 22%, transparent 74%, #0c222d4a);
+  background: linear-gradient(#051e22a1, transparent 25%, transparent 74%, #0c222d70);
 }
 #petSession .pet-name, #petSession .pet-tools {
   position: absolute;
@@ -51,6 +51,9 @@
 #petSession .pet-tools button{width:42px;height:42px}
 #petSession .pet-name{max-width:calc(100% - 2 * var(--pad) - 145px);overflow-wrap:anywhere}
 #petSession small{display:block;margin-top:5px;font-weight:600;color:#fff2c6}
+#petSession .pet-trust {display:flex;gap:4px;margin-top:8px;filter:drop-shadow(0 1px 3px #17382a99)}
+#petSession .pet-trust svg {width:17px;height:17px;fill:#23352d66;stroke:#fff9e8;transition:fill .24s}
+#petSession .pet-trust .earned {fill:#ff7866;stroke:#fff3e7}
 #petSession form{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:2;display:grid;gap:12px;padding:18px;border-radius:8px;width:min(320px,92%);background:#143d3cf7;border:1px solid #ffffff59;box-shadow:0 6px 22px #061c245e}
 #petSession form input{min-width:0;width:100%;border:0;border-radius:5px;background:white;color:var(--deep);padding:10px;font:inherit;font-size:16px;user-select:text}
 #petSession form div{display:flex;gap:8px}
@@ -83,7 +86,7 @@
 }
 #petSession [role=status]:empty {display: none}
 #petSession .pet-actions {display: grid;grid-template-columns: repeat(5,minmax(0,1fr));gap: 8px}
-#petSession .pet-actions button {height: 56px;overflow: hidden}
+#petSession .pet-actions button {height:56px;overflow:hidden;transition:transform .12s}
 #petSession .pet-actions svg {color: var(--sun)}
 @media (hover:hover) {
   #petSession button:hover {background: #17635a}
@@ -107,11 +110,17 @@
   #petSession .pet-actions svg {width: 19px;height: 19px}
   #petSession [role=status] {font-size: 14px;margin-bottom: 7px;padding: 4px 12px}
 }
-@media (max-width: 340px) {
-  #petSession .pet-actions button {flex-direction: column;gap: 1px;font-size: 14px}
+@media (max-width: 480px) {
+  #petSession .pet-actions button {flex-direction:column;gap:2px;font-size:14px;height:56px}
+  #petSession .pet-actions {gap:5px}
+  #petSession .pet-name h2 {font-size:19px}
+  #petSession .pet-name span,#petSession small {font-size:13px}
 }
-@media (min-aspect-ratio: 3/2) and (min-height: 320px) and (max-height: 520px) {
-  #petSession .pet-dock {margin-right: 0;max-width: 106px}
-  #petSession .pet-actions {grid-template-columns: 1fr}
-  #petSession [role=status] {padding-inline: 9px}
+@media (min-aspect-ratio: 3/2) and (max-height: 520px) {
+  #petSession .pet-dock {margin-right:0;max-width:96px}
+  #petSession .pet-actions {grid-template-columns: 1fr;gap:clamp(2px,1.5vh,7px)}
+  #petSession .pet-actions button {height:clamp(44px,13vh,49px);flex-direction:row}
+  #petSession [role=status] {position:absolute;right:calc(100% + 14px);bottom:0;white-space:nowrap;margin:0}
+  #petSession .pet-name {max-width:160px}
+  #petSession .pet-tools {gap:3px}
 }

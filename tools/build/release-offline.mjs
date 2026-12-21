@@ -27,13 +27,13 @@ function readNote(path){
 function documents(html,info,version){
   const entries=new Map([[gameName,html]])
   for(const path of notes)entries.set(posix.basename(path),readNote(path))
-  const manifest=[`Shunde Explorer ${version}`,`Build offline-${info.sha256.slice(0,12)}`,`Open ${gameName} in a WebGL 2 browser. See PLAY.txt for controls.`,
+  const manifest=[`MGCollege ${version} · Ma Gang College`,`Build offline-${info.sha256.slice(0,12)}`,`Open ${gameName} in a WebGL 2 browser. See PLAY.txt for controls.`,
     'The update notes describe earlier milestones. This manifest identifies the packaged game.',
     '',`${gameName} (${info.bytes} bytes)`, `SHA-256 ${info.sha256}`,'','Embedded GLB files (SHA-256)',
     ...Object.entries(info.models).map(([name,hash])=>`${hash}  ${name}.glb`)]
   entries.set('VERSION.txt',Buffer.from(manifest.join('\n')+'\n'))
   entries.set('LICENSES.txt',Buffer.from([
-    'Shunde Explorer - third-party notices',
+    'MGCollege - third-party notices',
     'Map data (c) OpenStreetMap contributors, ODbL 1.0',
     'https://www.openstreetmap.org/copyright',
     'https://opendatacommons.org/licenses/odbl/1-0/',

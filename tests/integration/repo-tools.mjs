@@ -52,7 +52,7 @@ function project(t){
   put('src/world/interiors/residence-night.glb',glb)
   for(const sex of ['M','F'])put(`art/characters/blender/Student${sex}.blend`,'BLENDER')
   for(const name of ['TOON','A','B','01-Face-Sculpt','02-Head-Modules','Wardrobe','Movement'])put(`art/characters/references/${name}.png`)
-  put('README.md','[Download](Shunde-Campus-Life.zip) [Play](Shunde-Explorer.html) [Setup](docs/guide.md#setup) [Tool](docs/guide.md#npm-ci)')
+  put('README.md',`[Download](${archiveName}) [Play](${gameName}) [Setup](docs/guide.md#setup) [Tool](docs/guide.md#npm-ci)`)
   put('docs/guide.md',`# Setup
 ![sample](<../media/a (1).png> "preview")
 [Back][home]
@@ -116,9 +116,9 @@ test('flags unexpected entries, invalid models, oversized files and renamed rele
   const {path,put,errors}=project(t)
   put('unexpected.txt');put('src/actors/assets/herd.glb','broken');put('art/characters/blender/StudentM.blend','version https://git-lfs.github.com/spec/v1')
   put('art/characters/references/TOON.png','');put('docs/player-copy.html',game);put('media/second.zip',archive)
-  put('docs/Shunde-Explorer-old.html','stale');put('media/large.bin');truncateSync(path('media/large.bin'),htmlLimit)
+  put('docs/MGCollege-old.html','stale');put('docs/Shunde-Explorer-old.html','stale');put('media/large.bin');truncateSync(path('media/large.bin'),htmlLimit)
   const result=errors()
-  for(const token of ['unexpected.txt','herd.glb','Git LFS pointer','TOON.png','player-copy.html','second.zip','Shunde-Explorer-old.html','oversized file'])assert(result.includes(token),result)
+  for(const token of ['unexpected.txt','herd.glb','Git LFS pointer','TOON.png','player-copy.html','second.zip','Shunde-Explorer-old.html','MGCollege-old.html','oversized file'])assert(result.includes(token),result)
 })
 
 test('checks tool and test imports, eager cycles and case-sensitive runtime paths',t=>{

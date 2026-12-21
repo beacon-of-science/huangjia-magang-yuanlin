@@ -5,7 +5,7 @@ import {createServer} from 'vite'
 // Expose the live game's controls to the test without changing the app bundle.
 const probe={name:'fleet-game',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/core/main.js'))return code.replace('openStop(firstStop)',
-    'window.fleetTest={garage,world,hero,proximity,walk,state,renderer,travel,follow,ui,scene,camera,changeMode,keys,clear};openStop(firstStop)')
+    'window.fleetTest={garage,world,hero,proximity,walk:dt=>{t+=dt;return walk(dt)},busy:()=>garage.busy(t),state,renderer,travel,follow,ui,scene,camera,changeMode,keys,clear};openStop(firstStop)')
 }}
 const server=await createServer({configFile:false,plugins:[probe],cacheDir:'node_modules/.vite-fleet-game',logLevel:'error',
   server:{host:'127.0.0.1',port:0,hmr:false,open:false}})
@@ -56,6 +56,10 @@ try{
     }
     const id='gate-e-1'
     window.approach(id);window.pressE()
+    // The render loop is suspended. Finish the live door and seat transition
+    // before measuring the original 52 frames of throttle input.
+    for(let i=0;i<420&&g.busy();i++)walk(1/60)
+    if(g.busy())throw Error('Car boarding never finished')
     g.keys.add('KeyW');for(let i=0;i<52;i++)walk(1/60);g.clear()
     const v=garage.active
     if(Math.hypot(v.x-pos.x,v.z-pos.z)<.5)throw Error('Car stuck')

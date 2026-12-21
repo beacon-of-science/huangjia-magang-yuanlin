@@ -24,7 +24,7 @@ node tests/physics/impact-video.mjs --final
 
 前兩項包含速度及方向矩陣、主迴圈車撞人與玩家受撞案例。第三項檢查具名人物、保安、店員、室內接觸和場景切換。影片另存於 `local/renders/sculpt/impact`，不嵌入離線遊戲。錄影片段在固定的驗收場地重演，校園截圖另由主迴圈擷取。
 
-`Shunde-Explorer.html` 可直接離線開啟。新版驗收圖與影片放在 `local/renders/sculpt/`。`local/archive/2026-12-18/html/Shunde-Character-Validation.html` 為歷史記錄。舊頁與新模型的對照以解碼後 GLB 的 SHA-256 為準。
+`MGCollege.html` 可直接離線開啟。新版驗收圖與影片放在 `local/renders/sculpt/`。`local/archive/2026-12-18/html/Shunde-Character-Validation.html` 為歷史記錄。舊頁與新模型的對照以解碼後 GLB 的 SHA-256 為準。
 
 ## 人物來源
 

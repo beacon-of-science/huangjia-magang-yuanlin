@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
 import {joint,part} from '../../actors/avatar/avatar-mesh.js'
 import {crankAngle,crankRadius,hubHeight,legPose,hipY,hipZ,thigh,shin,wheelRadius,pedalX} from '../bicycle/cycling.js'
-import {pathTo,ground} from '../../world/map/layout.js'
+import {pathTo,ground,canStep} from '../../world/map/layout.js'
 import {npcStudent} from '../../actors/animation/npc-motion.js'
 import {scooterHands} from '../../actors/npc/social-riders.js'
 import {npcFlight} from '../../physics/impact/npc-flight.js'
@@ -21,13 +21,22 @@ const routes=[
 const ink=0x203447,skin=0xf0bc97,white=0xfff7e3,tyre=0x252c35,rim=0xc7d3d5
 const shirts=[0x69b3bb,0xffca69,0xe57969,0xfff9ee]
 const bar={x:.205,y:1.08,z:-.411,half:.055,radius:.017}
+const standOffset=1.1
+export const roadVehicles=routes.map((_,i)=>({rideId:'traffic-'+i,mode:i%2?'bike':'scooter',color:i%2?0xe5833c:0x26a597}))
 
 // Two straight lanes linked by semicircular turns. Distance drives both pose and wheels.
 function circuit([id,start,end,inset,exit]){
   const road=pathTo(id),a=road.points[start],b=road.points[end]
   const length=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length
-  const run=length-inset-exit,r=Math.min(2.15,road.width*.24),half=run+Math.PI*r
-  function sample(distance,out){
+  const run=length-inset-exit,radius=Math.min(2.15,road.width*.24),halfLap=run+Math.PI*radius
+  // Changing lanes adds arc length only on the turns. Preserve the current
+  // heading when switching to the pedestrian's parallel path mid-bend.
+  function shift(distance,offset){
+    const angle=Math.floor(distance/halfLap)*Math.PI+Math.max(0,distance%halfLap-run)/radius
+    return distance+offset*angle
+  }
+  function sample(distance,out,offset=0){
+    const r=radius+offset,half=halfLap+Math.PI*offset
     const d=distance%half,sign=distance%(2*half)<half?1:-1
     const angle=Math.max(0,d-run)/r,c=Math.cos(angle),s=Math.sin(angle)
     const u=inset+(sign===1?0:run)+sign*(Math.min(d,run)+r*s),v=sign*r*c
@@ -35,7 +44,7 @@ function circuit([id,start,end,inset,exit]){
     out.yaw=Math.atan2(-sign*(dx*c+dz*s),-sign*(dz*c-dx*s))
     out.toBend=Math.max(0,run-d)
   }
-  return {sample,total:2*half}
+  return {sample,shift,total:2*halfLap}
 }
 
 function wheel({line,add},motor,r){
@@ -49,7 +58,7 @@ function wheel({line,add},motor,r){
 }
 
 function rider(scene,i){
-  const motor=i%2===0,kind=motor?'scooter':'bike',shirt=shirts[(i>>1)%shirts.length]
+  const {mode:kind,color:coat}=roadVehicles[i],motor=kind==='scooter',shirt=shirts[(i>>1)%shirts.length]
   const root=joint(scene,'Traffic_'+kind+'_'+i),frame=joint(root,'Lean')
   root.visible=false
   const r=motor?.22:wheelRadius,hip=motor?.87:hipY,z=motor?.23:hipZ
@@ -57,7 +66,6 @@ function rider(scene,i){
     const w=part(frame,'traffic-wheel-'+kind,draw=>wheel(draw,motor,r))
     w.position.set(0,r,side*.55);return w
   })
-  const coat=motor?0x26a597:0xe5833c
   const far=part(frame,'traffic-rider-'+kind+shirt,({line,block,egg,add})=>{
     const shoulder=motor?.105:-.075
     line(shirt,[0,hip,z],[0,hip+.42,shoulder],.156,.134,10)
@@ -176,35 +184,109 @@ function rider(scene,i){
     if(riderSkin)frame.add(riderSkin.root)
     frame.position.setScalar(0);frame.rotation.z=0
   }
-  return {root,frame,pose,ejected,remount,cruise:motor?7.1:4.25}
+  let saddle
+  function dismount(t,distance,side){
+    if(!riderSkin?.root.visible)pose(distance,t,0)
+    // Both the coarse vehicle and the social rider's detailed bike live under
+    // Lean. Leave it in place for the LOD updater, but hide the entire subtree.
+    frame.visible=false
+    const cycle=frame.getObjectByName('Bicycle')
+    if(cycle)cycle.visible=false
+    actor.riding=false;actor.down=false;actor.flight=null
+    if(!riderSkin){
+      // Layout tools can run without the avatar library.
+      part(root,'traffic-walker-'+shirt,({line,egg})=>{
+        line(shirt,[0,.85,0],[0,1.38,0],.16,.14,10);egg(skin,0,1.56,0,.12,.15,.13)
+        for(const a of [-1,1]){
+          line(ink,[a*.09,.87,0],[a*.12,.07,0],.065,.09)
+          line(skin,[a*.15,1.33,0],[a*.22,.83,0],.045,.055)
+        }
+      })
+      return
+    }
+    const body=riderSkin.root,pelvis=body.getObjectByName('Pelvis')
+    hands?.release()
+    const leg=side>0?'L':'R'
+    saddle={bones:[],pelvis,hip:pelvis.position.clone(),bank:frame.rotation.z,
+      thigh:body.getObjectByName(leg+'Thigh'),shin:body.getObjectByName(leg+'Shin'),chest:body.getObjectByName('Chest')}
+    body.traverse(o=>{
+      if(o.isBone)saddle.bones.push([o,o.quaternion.clone()])
+      const grip=o.morphTargetDictionary?.Handle
+      if(grip!==undefined)o.morphTargetInfluences[grip]=0
+    })
+    root.add(body);body.visible=true
+    body.position.x=-side*standOffset;body.rotation.z=saddle.bank
+  }
+  function onFoot(t,range,s,person){
+    if(!riderSkin)return
+    const {side,start,phase}=s.departure,elapsed=t-start
+    actor.down=person.down;actor.fell=s.fell;actor.flight=person.flight
+    actor.range=range;actor.speed=s.speed;actor.posePhase=phase
+    actor.wave=!person.down&&elapsed>=.55&&elapsed<2.15?(elapsed-.55)/1.6:null
+    riderSkin.update(actor,t,shirt,range<8?0:1,root,ground)
+    if(!saddle)return
+    const u=T.MathUtils.smoothstep(elapsed,0,.48),lift=Math.sin(Math.PI*u)
+    riderSkin.root.position.x=-side*standOffset*(1-u)
+    riderSkin.root.rotation.z=saddle.bank*(1-u)
+    for(const [bone,q] of saddle.bones)bone.quaternion.slerp(q,1-u)
+    saddle.pelvis.position.lerp(saddle.hip,1-u)
+    saddle.pelvis.position.y+=.065*lift
+    saddle.chest.rotateZ(-side*.14*lift)
+    saddle.thigh.rotateX((motor?.69:.34)*lift);saddle.thigh.rotateZ(-side*.55*lift)
+    saddle.shin.rotateX(-1.13*lift)
+    riderSkin.root.userData.correctClothing?.()
+    if(u===1)saddle=null
+  }
+  return {root,frame,pose,ejected,remount,dismount,onFoot,mode:kind,color:coat,cruise:motor?7.1:4.25}
 }
 
 // After update, sweep previous -> root.position for visible people. On impact
 // call person.knockDown(t, side). The rider owns braking, recovery and cooldown.
-export function traffic(scene,world){
-  const riders=routes.map((route,i)=>{
+export function traffic(scene,world,owned=id=>false){
+  const riders=[]
+  let nextTake=-Infinity
+  for(const [i,route] of routes.entries()){
+    const {rideId}=roadVehicles[i]
+    if(owned(rideId))continue
     const path=circuit(route),distance=route[5]*path.total,model=rider(scene,i)
-    const s={...model,path,distance,speed:0,check:0,stop:Infinity,nextPose:0}
+    const s={...model,path,rideId,index:i,distance,speed:0,check:0,stop:Infinity}
     path.sample(distance,s);s.root.position.set(s.x,ground(s.x,s.z),s.z)
-    return s
-  })
+    riders.push(s)
+  }
   const people=riders.map(s=>{
-    const root=s.root,previous=root.position.clone()
+    const {root,rideId,mode,color}=s,previous=root.position.clone()
     let protectedUntil=-Infinity
-    return {root,previous,riding:true,mode:s.cruise>5?'scooter':'bike',down:false,
+    const available=t=>person.riding&&root.visible&&!person.down&&t>=protectedUntil&&t>=nextTake
+    const person={root,previous,rideId,mode,color,riding:true,down:false,student:{id:rideId},
       get speed(){return s.speed},
+      canTake:t=>available(t)&&!owned(rideId),
+      yieldRide(t,side){
+        // The garage commits ownership before this call. Only check local state.
+        if(!available(t)||(side!==1&&side!==-1))return false
+        s.dismount(t,s.distance,side)
+        person.riding=false;s.speed=0;s.departure={start:t,side,phase:0}
+        nextTake=t+6;protectedUntil=t+1.2
+        // Move the collision anchor immediately. The same skin steps off over
+        // the next half second without sweeping across the new driver's seat.
+        s.distance=s.path.shift(s.distance,side*standOffset)
+        s.path.sample(s.distance,s,side*standOffset)
+        root.position.set(s.x,ground(s.x,s.z),s.z);previous.copy(root.position)
+        return true
+      },
       knockDown(t,side=1,hit){
         if(!root.visible||this.down||t<protectedUntil)return false
         this.flight=npcFlight(root,world,hit)
-        if(this.flight){
+        if(this.flight&&this.riding){
           s.parked=root.position.clone();s.inverse=root.quaternion.clone().invert()
           s.pose(s.distance,t,0)
         }
         s.fell=t;s.side=Math.sign(side)||1;s.speed=0;s.check=0
         protectedUntil=t+(this.flight?.duration??2.55)+.5;this.down=true;return true
       }}
+    return person
   })
   const actors=[],probe={},capsule=new Capsule(new T.Vector3(),new T.Vector3(),.45)
+  const pedestrian=new Capsule(new T.Vector3(),new T.Vector3(),.32)
   let nextScan=0,childCount=0
   function scan(t){
     actors.length=0;nextScan=t+1;childCount=scene.children.length
@@ -228,9 +310,43 @@ export function traffic(scene,world){
         const limit=obj.name==='Parked_car'?6.25:obj.name.startsWith('Parked_')?1.96:1.1
         if((obj.position.x-x)**2+(obj.position.z-z)**2<limit)return d-1.2
       }
-      for(const other of riders)if(other!==s&&other.root.visible&&(other.x-x)**2+(other.z-z)**2<1.96)return d-1.2
+      for(const other of riders)if(other!==s&&other.root.visible){
+        const p=other.departure?other.root.position:other
+        if((p.x-x)**2+(p.z-z)**2<(other.departure?1.1:1.96))return d-1.2
+      }
     }
     return Infinity
+  }
+  function walkAway(s,person,t,dt,state,range){
+    const {root,departure,path}=s,pos=root.position,elapsed=t-departure.start
+    if(person.down){
+      const flight=person.flight
+      let done=t-s.fell>=2.55
+      if(flight){
+        const returning=flight.elapsed>=flight.duration
+        if(!returning)flight.update(dt)
+        done=returning&&flight.returnToStart(dt)
+      }
+      if(done){person.flight=null;person.down=false}
+      s.onFoot(t,range,s,person)
+      return
+    }
+    const protesting=elapsed<2.15
+    const face=protesting?Math.atan2(pos.x-state.pos.x,pos.z-state.pos.z):s.yaw
+    const turn=face-root.rotation.y
+    if(elapsed>.48)root.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-6*dt,6*dt)
+    if(!protesting&&dt>0&&Math.cos(turn)>.84){
+      const pace=Math.min(1.65,s.speed+3.6*dt),step=pace*dt
+      path.sample(s.distance+step,probe,departure.side*standOffset)
+      const {x,z}=probe,y=ground(x,z)
+      pedestrian.start.set(x,y+.35,z);pedestrian.end.set(x,y+1.42,z)
+      if(canStep(pos.x,pos.z,x,z)&&Math.abs(y-pos.y)<.25&&!world?.capsuleIntersect(pedestrian)&&
+        (Math.abs(state.pos.y-y)>1.5||Math.hypot(x-state.pos.x,z-state.pos.z)>.95)){
+        s.distance+=step;s.yaw=probe.yaw
+        pos.set(x,y,z);s.speed=pace;departure.phase+=step*6/1.65
+      }else s.speed=0
+    }
+    s.onFoot(t,range,s,person)
   }
   function update(t,dt,state){
     const {pos,hour=10.5,weather=0,trafficDensity=1}=state,focus=state.crowdFocus??pos
@@ -244,7 +360,19 @@ export function traffic(scene,world){
     for(let i=0;i<riders.length;i++){
       const s=riders[i],root=s.root,person=people[i]
       person.previous.copy(root.position)
-      if(density<=(i+.5)/people.length){
+      if(s.retired)continue
+      if(s.departure){
+        const range=focus?Math.hypot(root.position.x-focus.x,root.position.z-focus.z):Infinity
+        root.visible=density>0&&range<radius
+        if(root.visible||person.down)walkAway(s,person,t,dt,state,range)
+        else if(range>=radius){s.retired=true;s.speed=0}
+        continue
+      }
+      if(owned(s.rideId)){
+        s.retired=true;person.riding=false;root.visible=false;s.speed=0
+        continue
+      }
+      if(density<=(s.index+.5)/routes.length){
         if(person.down){s.remount();person.down=false;person.flight=null}
         root.visible=false;s.speed=0;continue
       }

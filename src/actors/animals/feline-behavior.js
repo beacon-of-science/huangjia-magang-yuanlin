@@ -123,14 +123,22 @@ export function perform(cat,t,state,dt,items,duration,towards){
   else if(behavior==='retreat')name='Crouch'
   else if(cat.jump)name='Sit'
   const active=action?smoothstep(u,0,.38)*smoothstep(duration[action]-u,0,.38):0
+  const paired=cat.playerStroke&&!cat.flight
+  // Keep the feet on the apron and let the visitor follow the posed bones.
+  const turnToPlayer=action==='call'?.48+.085*sin(5*u):action==='pet'?.21:action==='paw'?.12:0
+  cat.body.rotation.y=paired?damp(cat.body.rotation.y,active*turnToPlayer,17,dt):0
   if(action&&!cat.flight&&u<duration[action]-.26){
-    if(action==='feed')name=u>.44?'Feed':'Listen'
+    if(action==='feed')name=u>(paired?.83:.44)?'Feed':'Listen'
     if(action==='pet')name='Pet'
-    if(action==='play')name='Play'
+    if(action==='play'){
+      name='Play'
+      if(paired)progress=u/1.4%1
+    }
     if(action==='paw'){
       name='Play'
       // The first quarter of Play reaches with the right forepaw. Hold it for the visitor.
       progress=.25*smoothstep(u,.3,1.03)*(1-smoothstep(u,2.22,2.92))
+      if(paired)progress*=.94+.06*cos(7*u)
     }
     if(action==='call')name='Call'
   }
@@ -148,20 +156,28 @@ export function perform(cat,t,state,dt,items,duration,towards){
   if(!action||cat.flight)return
   const {bowl,food,hand,toy,ball,thread,wand}=items
   if(action==='feed'){
-    bowl.visible=active>.001;bowl.scale.setScalar(active);bowl.position.z=.32
+    const lower=paired?1-smoothstep(u,.19,.88):0
+    const show=paired?active*smoothstep(u,.24,.36):active
+    bowl.visible=show>.001;bowl.scale.setScalar(show)
+    bowl.position.set(.135*lower,.24*lower,.32+.105*lower)
     const eaten=smoothstep(u,1.28,4.24)
     food.scale.set(1-.46*eaten,1-.85*eaten,1-.46*eaten);food.position.y=.016*eaten
   }else if(action==='pet'){
-    hand.visible=active>.001&&!state?.pet?.playerStroke;hand.scale.setScalar(active*.79)
+    hand.visible=active>.001&&!paired;hand.scale.setScalar(active*.79)
     hand.position.set(.057+.19*(1-active),.454+.008*sin(5*u),.22+.041*cos(5*u))
     hand.rotation.z=-.17+.12*sin(5*u)
   }else if(action==='play'){
-    const swing=sin((t+cat.id*.37)*2*PI/1.4)
-    toy.visible=active>.001;toy.scale.setScalar(active)
-    ball.position.set(.175*swing,.21-.045*abs(swing),.374-.018*abs(swing))
+    const swing=sin((paired?u:t+cat.id*.37)*2*PI/1.4)
+    const show=paired?smoothstep(u,.34,.48)*smoothstep(duration.play-u,.35,.48):active
+    toy.visible=show>.001;toy.scale.setScalar(show)
+    ball.position.set((paired?.13:.175)*swing,.21-.045*abs(swing),.374-.018*abs(swing))
     ball.rotation.z=-swing*.55
     const b=ball.position
-    wand.position.set(.78,.45,.61);thread.position.set(b.x+.145*swing,.72+.06*sin(10*u),b.z)
+    if(paired)wand.position.set(.32+.035*swing,.5+.055*cos(9*u),.425+.035*sin(5*u))
+    else wand.position.set(.78,.45,.61)
+    thread.position.set(b.x+.145*swing,.72+.06*sin(10*u),b.z)
     towards(wand,...thread.position);towards(thread,...b)
+    // Keep a hand-sized grip as the wand pivots over either front paw.
+    items.alignGrip(root.scale.x,paired?show:1)
   }
 }

@@ -156,6 +156,7 @@ export function interfaceFor(trees,state,api){
     const m=state.memory,entries=[]
     function entry(key,title,text){if(m.has(key))entries.push([title,text])}
     entry('garden:count',gardenName,`已经给食堂送了 ${m.get('garden:count')} 批蔬菜。`)
+    entry('rides:taken','路上的插曲',`抢过 ${m.get('rides:taken')} 次同学的车。车主还在身后喊我。`)
     entry('security:caught','北门值勤岗',`被保安带回值勤岗 ${m.get('security:caught')} 次。经过人群时记得先刹车。`)
     entry('card','一张画着篮球的饭卡',m.get('returned')?'阿岑拿回了饭卡，说要请我去如意坊吃饭。':'图书馆的书里夹着阿岑的饭卡。背面有综合馆主球场的预约单。')
     entry('model','秋实堂的模型','面对心脏模型，图的左边是身体的右边。')
@@ -618,7 +619,8 @@ export function interfaceFor(trees,state,api){
     document.body.classList.toggle('lookout',state.lookout)
     const action=$('#interact');action.hidden=!near
     if(near&&action.dataset.label!==near.label){
-      const glyph=/播种|浇水|收获|小白菜|胡萝卜|番茄/.test(near.label)?'Sprout':near.seat||near.label==='自助选座'?'BookOpen':/交谈|阿姨/.test(near.label)?'MessageCircle':near.label.includes('许愿')?'Tags':near.label.includes('船')||boat?'Ship':'DoorOpen'
+      const glyph=near.rider?(near.rider.mode==='bike'?'Bike':'Scooter'):
+        /播种|浇水|收获|小白菜|胡萝卜|番茄/.test(near.label)?'Sprout':near.seat||near.label==='自助选座'?'BookOpen':/交谈|阿姨/.test(near.label)?'MessageCircle':near.label.includes('许愿')?'Tags':near.label.includes('船')||boat?'Ship':'DoorOpen'
       action.dataset.label=near.label;action.replaceChildren(icon(glyph),near.label)
     }
     document.body.classList.toggle('indoor',!!inside)
