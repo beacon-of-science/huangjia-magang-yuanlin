@@ -10,6 +10,7 @@ const baseline={
   bike:{cruise:5.865,max:10.35,accel:3.76,coast:.65,brake:7.1,radius:2.1,turn:2},
   scooter:{cruise:7.82,max:12.995,accel:4.21,coast:1.25,brake:8.3,radius:2.6,turn:1.85,reverse:1.6},
   car:{cruise:10.35,max:18.4,accel:4.9,coast:1.1,brake:10.4,radius:4.6,turn:1.38,reverse:3.2},
+  tank:{cruise:8.5,max:13.8,accel:4,coast:2.8,brake:10,radius:2.8,turn:1.12,reverse:4.2},
   boat:{cruise:2.30,max:4.60,accel:1.52,coast:.45,brake:1.92,radius:2.8,turn:1.05},
   swim:{cruise:1.426,max:2.415,accel:1.77,coast:.97,brake:2.3,radius:.55,turn:2.3}
 }
@@ -30,11 +31,11 @@ export function controller(velocity){
   let speed=0,turn=0,sprint=0
   function reset(){speed=turn=sprint=0;velocity.setScalar(0)}
   function advance({mode,x,z,yaw,heading,boost,brake,wet,surface,air,brisk=false,strafe=false},dt){
-    const foot=mode==='walk',water=mode==='boat'||mode==='swim',motor=mode==='car'||mode==='scooter'
+    const foot=mode==='walk',water=mode==='boat'||mode==='swim',motor=mode==='car'||mode==='scooter'||mode==='tank'
     const running=foot&&boost&&z<-.05
     const p=speeds[running?'run':mode]
     const grip=foot||water?1:(wet?.77:1)*(surface==='grass'?.74:1)
-    const road=foot||water?1:surface==='grass'?(mode==='board'?.36:.64):surface==='stone'?.95:1
+    const road=foot||water||mode==='tank'?1:surface==='grass'?(mode==='board'?.36:.64):surface==='stone'?.95:1
     const input=Math.min(1,Math.hypot(x,z))
     sprint=running?sprint+dt:0
     const top=road*(foot?brisk&&!running?p.max:p.cruise+(p.max-p.cruise)*smoothstep(sprint,1.1,3.3):boost?p.max:p.cruise)
@@ -62,7 +63,7 @@ export function controller(velocity){
       speed=approach(speed,brake||opposing?0:target,rate*grip*dt)
       if(motor){
         turn=damp(turn,clamp(x,-1,1),9*grip,dt)
-        rotation=turn*clamp(speed/p.radius,-p.turn,p.turn)*grip*dt
+        rotation=turn*(mode==='tank'?p.turn:clamp(speed/p.radius,-p.turn,p.turn))*grip*dt
       }else{
         const limit=(speed<1.2?(water?1.1:3.9):Math.min(p.turn,speed/p.radius))*grip
         rotation=input?clamp(angle,-limit*dt,limit*dt):0

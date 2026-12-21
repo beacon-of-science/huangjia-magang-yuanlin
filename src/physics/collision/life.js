@@ -63,9 +63,13 @@ export function impact(a,b,c,d,dt,vehicle,rider,car=false){
     dx:normal.x,dz:normal.z,timeOfImpact:u*dt,radius}
 }
 
+// Named students and student volunteers share the contact loop with staff.
+const studentIds=new Set(['lin-zhixia','chen-yuhang','zhou-yuan','su-qing','liang-jiawen',
+  'he-yutong','huang-zixuan','xu-xinyi','lu-jingming','fang-xiaotong','dragon','race','student'])
+
 // Each pair must separate before another impulse can be applied.
 const contacts=new WeakMap()
-export function contactImpact(actor,a,b,dt,mode){
+export function contactImpact(actor,a,b,dt,mode,onStudentHit){
   const d=actor.root.position,latched=contacts.get(actor)
   if(latched){
     if(b.distanceToSquared(d)<latched*latched)return null
@@ -73,7 +77,18 @@ export function contactImpact(actor,a,b,dt,mode){
   }
   if(!actor.root.visible||actor.down||!actor.previous||d.distanceToSquared(b)>25||actor.previous.distanceToSquared(d)>5)return null
   const hit=impact(a,b,actor.previous,d,dt,mode,actor.riding?(actor.mode||'bike'):false)
-  if(hit)contacts.set(actor,hit.radius+.2)
+  if(!hit)return null
+  contacts.set(actor,hit.radius+.2)
+  if(onStudentHit&&hit.other&&hit.mode!=='walk'&&actor.visitor==null&&
+    (actor.student||actor.riding||studentIds.has(actor.id))){
+    // An oncoming rider can launch even against a stationary vehicle. Require
+    // the player to supply at least half the normal closing speed.
+    const closing=((b.x-a.x)*hit.dx+(b.z-a.z)*hit.dz)/dt
+    if(closing>=hit.impactSpeed*.5)return {...hit,onLaunch(root,stage){
+      // The same contact can be passed to the player's own fall reaction.
+      if(root===actor.root)onStudentHit(actor,{...hit,stage})
+    }}
+  }
   return hit
 }
 
@@ -90,7 +105,7 @@ export function campusLife(scene,world){
     })
     const visitor=visitors.get(i)
     if(visitor!=null)person.root.name='CampusVisitor'+visitor
-    return {...person,riding,role:roles[i],visitor,sections,total,speed:riding?4.55+i%3:1.05+(i%6)*.12,
+    return {...person,riding,student:visitor==null,role:roles[i],visitor,sections,total,speed:riding?4.55+i%3:1.05+(i%6)*.12,
       previous:person.root.position.clone(),delay:0,fallAt:-Infinity,protectedUntil:0}
   })
   function update(t,state,previous,dt){
@@ -125,7 +140,7 @@ export function campusLife(scene,world){
       s.root.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1])+(u<1?0:Math.PI)
       s.down=false
       if(active&&previous&&!playerHit&&t>s.protectedUntil&&s.previous.distanceToSquared(s.root.position)<1){
-        const hit=contactImpact(s,previous,state.pos,dt,state.mode)
+        const hit=contactImpact(s,previous,state.pos,dt,state.mode,state.onStudentHit)
         if(hit){
           if(hit.player||state.mode==='car'&&hit.impactSpeed>=3.5)playerHit=hit
           if(hit.other){

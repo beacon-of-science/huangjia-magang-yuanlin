@@ -155,5 +155,5 @@ export function createCommerce({state,panel,cmd,close,api,audio}){
       }
     })
   }
-  return {bag,use,tick:props.tick}
+  return {bag,use,tick:props.tick,sellHarvest:account.sellHarvest}
 }

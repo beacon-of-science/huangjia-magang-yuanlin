@@ -86,5 +86,9 @@ export function wallet(){
     if(!--data.bag[id])delete data.bag[id]
     save();return true
   }
-  return {data,summary,move,basket,change,pay,consume,get persisted(){return persisted}}
+  function sellHarvest({name,value}){
+    if(!valid(value)||!valid(data.cash+value))return false
+    data.cash+=value;save('食堂收菜 · '+name,value);return true
+  }
+  return {data,summary,move,basket,change,pay,consume,sellHarvest,get persisted(){return persisted}}
 }

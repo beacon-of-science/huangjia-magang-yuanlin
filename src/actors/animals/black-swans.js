@@ -8,6 +8,7 @@ const period=60,wrap=t=>T.MathUtils.euclideanModulo(t,period)
 const berths=berthedBoats.filter(({point:[x]})=>sign*(x-stair.x)>0).sort((a,b)=>a.point[1]-b.point[1])
 const low=berths[0].point[1]+berths[0].length/2,high=berths[1].point[1]-berths[1].length/2
 const channel=(low+high)/2-stair.z,lane=(high-low)*.22
+const plumageScale=1.14
 
 // Cross sections along local +Z. The two radii follow the profile normal
 // and the transverse axis, so the same sweep can turn up into the neck.
@@ -32,7 +33,7 @@ function sweep(sections,n=14){
 }
 
 function plumage(){
-  const ink=0x14151c,coal=0x22232a,slate=0x393b45
+  const ink=0x12151e,coal=0x242832,slate=0x505765
   const body=[sweep([[-.67,.16,0,0,ink],[-.49,.083,.143,.085,coal],[-.33,.027,.21,.15,coal],
     [-.16,0,.247,.205,ink],[.06,0,.258,.221,coal],[.23,.012,.229,.214,coal],
     [.35,.05,.175,.17,0x292932],[.43,.081,.112,.11,coal],[.469,.095,0,0,ink]],24)]
@@ -51,7 +52,7 @@ function plumage(){
   for(let row=0;row<3;row++)for(let j=0;j<8;j++){
     const f=j/7,x=.05+.204*f,base=.199-.124*f*f+row*.014
     const z=.182*row+.09*f+.033*sin(j*2+row),tip=base+.122-.078*f-.048*row+.021*sin(4*j+row)
-    const edge=[slate,0x43444d,0x313640][(j+row)%3]
+    const edge=[slate,0x626571,0x414756][(j+row)%3]
     layers.push(sweep([[-.57+z,tip,0,0,edge,x*.84],[-.54+z,lerp(tip,base,.38),.023,.011,slate,x*.89],
       [-.45+z,base+.023,.043,.021,coal,x],[-.33+z,base+.018,.048,.031,0x2e3039,x+.01],
       [-.215+z,base,.05,.039,coal,x*.96],[-.088+z,base-.06,0,0,ink,x*.75]],10))
@@ -86,24 +87,31 @@ function plumage(){
 
 // d runs from the plaza towards the lake. Both routes pass between the
 // central two bollards, straighten through the bows, then fan out.
-const speed=tread/2,turnAt=16,backAt=21.5,shore=-.75*tread
+const slowStart=-2,slowEnd=8,slowdown=.8,delay=(slowEnd-slowStart)*slowdown
+const speed=tread/2,turnAt=16+delay,backAt=turnAt+5.5,shore=-.75*tread
 const radius=(backAt-turnAt)*speed/PI,outer=length+3*tread
-const outAt=backAt+(outer-shore)/speed,inAt=period+turnAt-(outer-shore)/speed
-const swimTime=inAt-outAt
+const outAt=backAt+(outer-shore)/speed,inAt=period+turnAt-delay-(outer-shore)/speed
+const swimTime=inAt-outAt,midSwim=(outAt+inAt)/2
+// Ease down to one fifth speed in the gap between the boats. Carry the
+// approach through the loop boundary and resume full speed before the steps.
+function approach(t){
+  const ramp=x=>x<=0?0:x<1?x*x/2:x-.5
+  return t+delay-slowdown*(ramp(t-slowStart)-ramp(t-slowEnd))
+}
 function route(time,side){
   const t=wrap(time)
   let d,u
   if(t>outAt&&t<inAt){
     const a=PI*(t-outAt)/swimTime,s=sin(a)
-    d=outer+speed*swimTime/PI*s+(2.8+side*1.12)*s*s
-    u=side*lane+(3.6*sin(2*a)+side*.72)*s*s
+    d=outer+speed*swimTime/PI*s+(.74+side*.48)*s*s
+    u=side*lane+(1.45*sin(2*a)+side*.63)*s*s
   }else if(t>turnAt&&t<backAt){
     const a=(t-turnAt)*PI/(backAt-turnAt)
     d=shore-radius*sin(a)
     u=side*(1+radius*(1-cos(a)))
   }else{
     const back=t>=backAt&&t<=outAt
-    d=shore+speed*(back?t-backAt:turnAt-(t>outAt?t-period:t))
+    d=shore+speed*(back?t-backAt:turnAt-approach(t>outAt?t-period:t))
     u=side*lerp(back?1+2*radius:1,lane,fade(d,.1,length-.18))
   }
   return {d,u:u+channel}
@@ -141,23 +149,23 @@ function segment(mesh,x,y,z,endY,endZ){
 }
 
 function makeWake(root){
-  const geometry=new T.RingGeometry(.965,1,48,1,.035,PI-.07).rotateX(-PI/2)
+  const geometry=new T.RingGeometry(.946,1,48,1,.035,PI-.07).rotateX(-PI/2)
   const ripples=Array.from({length:4},()=>{
     const arc=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xc7eee4,transparent:true,depthWrite:false}))
-    root.add(arc);return arc
+    arc.name='Wake';arc.renderOrder=2;root.add(arc);return arc
   })
   return (t,side,night)=>{
     for(const [i,arc] of ripples.entries()){
       const age=T.MathUtils.euclideanModulo(t+i*.5,2),a=age/2
       const {d,u}=route(t-age,side),p=route(t-age+.05,side)
       const yaw=Math.atan2(sign*(p.d-d),p.u-u)
-      arc.material.opacity=.46*fade(age,0,.22)*(1-a)**1.4*fade(d,length+.12,length+.83)*(1-night*.72)
+      arc.material.opacity=.64*fade(age,0,.22)*(1-a)**1.4*fade(d,length+.12,length+.83)*(1-night*.55)
       arc.visible=arc.material.opacity>.003
       if(!arc.visible)continue
       arc.position.set(stair.x+sign*d-root.position.x,waterLevel+.009-root.position.y,stair.z+u-root.position.z)
       arc.position.applyAxisAngle(T.Object3D.DEFAULT_UP,-root.rotation.y)
       arc.rotation.y=yaw-root.rotation.y
-      arc.scale.set(.29+.58*a,1,.48+.52*a)
+      arc.scale.set(.34+.58*a,1,.52+.52*a)
     }
   }
 }
@@ -171,6 +179,8 @@ function swan(scene,shape,side){
     m.castShadow=m.receiveShadow=true;m.name=name;parent.add(m);return m
   }
   const body=part(root,shape.body,'Body'),neck=part(body,shape.neck,'Neck'),head=part(neck,shape.head,'Head')
+  // Keep the root, foot plants and wake in campus metres.
+  body.scale.setScalar(plumageScale)
   neck.position.set(0,.104,.281);head.position.set(0,.766,.12)
   const bone=new T.CylinderGeometry(.019,.024,1,8),grey=new T.MeshStandardMaterial({color:0x393439})
   const legs=[-1,1].map(side=>{
@@ -193,22 +203,22 @@ function swan(scene,shape,side){
     const dt=time-lastTime,p=state?.pos
     lastTime=time
     const range=p?Math.hypot(p.x-root.position.x,p.z-root.position.z):Infinity
-    const interest=1-fade(range,1.5,4.4)
-    attention=dt<0||dt>.25?interest:T.MathUtils.damp(attention,interest,4,dt)
+    const interest=1-fade(range,2,5.6)
+    attention=!p||dt<0||dt>.25?interest:T.MathUtils.damp(attention,interest,4,dt)
     if(!p||dt<0||dt>.25)avoid=0
     if(p&&d<length&&dt>=0&&dt<=.25){
       const dx=Math.abs(root.position.x-p.x),dz=(p.z-root.position.z)*side
       const near=(1-fade(dx,.72,1.85))*(1-fade(Math.abs(dz),.72,1.32))
-      const target=dz>.38&&Math.abs(u-channel)>1.15&&avoid<.1?-.68:.91
+      const target=dz>.38&&Math.abs(u-channel)>1.15&&avoid<.1?-.68:1.08
       avoid=T.MathUtils.damp(avoid,target*near,5,dt)
       root.position.z+=side*avoid*(1-fade(d,length-.74,length))
     }
     root.rotation.y=Math.atan2(sign*(next.d-prev.d),next.u-prev.u)
     const sway=.029*walk*sin(step)
-    body.position.set(sway,lerp(.087+.013*wave,.401+.015*cos(2*step),walk),0)
+    body.position.set(sway,lerp(.122+.015*wave,.435+.015*cos(2*step),walk),0)
     body.rotation.set(.018*wave+(2*fade(t,turnAt,backAt)-1)*.065*walk,0,sway*1.65+.021*sin(13*clock)*(1-walk))
     const glance=sin(clock*7+side),stretch=fade(cos(4*clock+side),.77,1)
-    const dip=fade(cos(clock*3-14.8+side*.64),.83,1)*fade(d,outer,outer+2)
+    const dip=fade(cos((t-midSwim)*6*PI/period+side*.34),.83,1)*fade(d,outer,outer+1.3)
     neck.rotation.set(.065+.054*glance+.062*walk*cos(2*step)+dip*1.12,.23*glance,-.07*sin(clock*4))
     head.rotation.set(.08*sin(19*clock)+dip*.21-body.rotation.x,.38*sin(clock*9+side)+.19*glance,-neck.rotation.z)
     if(attention>.001&&p){
@@ -222,7 +232,7 @@ function swan(scene,shape,side){
       leg.foot.visible=leg.thigh.visible=leg.shin.visible=walk>0
       if(!walk)continue
       plant(leg,d,travel,back,walk,level,root.rotation.y)
-      const {x,y,z}=leg.foot.position,hip=body.position.y-.122
+      const {x,y,z}=leg.foot.position,hip=body.position.y-.122*plumageScale
       const high=fade(-y,.04,.19)
       const joint=Math.max(y+.052,lerp((y+hip)/2,hip*.66,high)),heel=lerp(z*.6-.063,z-.018,high)
       segment(leg.shin,x,y+.029,z,joint,heel)
@@ -234,8 +244,8 @@ function swan(scene,shape,side){
 }
 
 export function swanView(){
-  const [x,z]=stair.at(length-1.85,channel-2.65)
-  return {x,z,yaw:Math.atan2(sign*3.42,-2.65),pitch:.36}
+  const offset=.88,[x,z]=stair.at(length-1.68,channel-offset)
+  return {x,z,yaw:Math.atan2(sign*3.14,-offset),pitch:.395}
 }
 
 export function blackSwans(scene){

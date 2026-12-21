@@ -4,7 +4,7 @@ import {PNG} from 'pngjs'
 import {prepareCats,campusCats} from '../../src/actors/animals/campus-cats.js'
 import {prepareHerd,wetlandHerd} from '../../src/actors/animals/wetland-herd.js'
 import {blackSwans} from '../../src/actors/animals/black-swans.js'
-import {waterLevel,wet,onLakeSteps} from '../../src/world/map/layout.js'
+import {waterLevel,wet,onLakeSteps,ground,lakeSteps} from '../../src/world/map/layout.js'
 
 // Decode the same embedded normal maps used by the browser without a canvas.
 globalThis.self=globalThis
@@ -91,4 +91,66 @@ const head=first.getObjectByName('Head'),neutral=head.quaternion.clone()
 state.pos.copy(first.position);state.pos.x+=1
 swans.update(.1,state);assert(head.quaternion.angleTo(neutral)>.05)
 swans.restart(1);assert(head.quaternion.angleTo(neutral)<.001)
+
+// Match the first-person eye height and vertical field of view in follow().
+const view=swans.focus(),east=lakeSteps[1]
+assert.equal(onLakeSteps(view.x,view.z),east)
+state.pos.set(view.x,ground(view.x,view.z),view.z)
+const cameras=[[1280,720,64],[390,844,68],[360,800,68]].map(([w,h,fov])=>{
+  const camera=new T.PerspectiveCamera(fov,w/h,.075,330)
+  camera.position.copy(state.pos);camera.position.y+=1.59
+  camera.rotation.set(-view.pitch,-view.yaw,0,'YXZ');camera.updateMatrixWorld()
+  return camera
+})
+function silhouette(root,camera){
+  const bounds=new T.Box3(),vertex=new T.Vector3()
+  root.getObjectByName('Body').traverseVisible(mesh=>{
+    const points=mesh.geometry.attributes.position
+    for(let i=0;i<points.count;i++){
+      vertex.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld)
+      if(vertex.y>=waterLevel)bounds.expandByPoint(vertex.project(camera))
+    }
+  })
+  assert(bounds.min.z>0&&bounds.max.z<1&&bounds.min.x>-.95&&bounds.max.x<.95,'Clipped swan')
+  assert(bounds.min.y>-.7&&bounds.max.y<.7&&bounds.max.y-bounds.min.y>.42,'Small or cropped silhouette')
+  return bounds
+}
+swans.restart(0)
+const tracks=swans.pair.map(root=>({root,start:root.position.clone(),last:root.position.clone(),
+  feet:root.children.filter(o=>o.name==='Foot'),levels:new Set(),ashore:false,dipped:false,stretched:false}))
+for(let i=0;i<=1800;i++){
+  swans.update(i/30,state)
+  if(i<=240&&i%6===0){
+    for(const bird of swans.pair){
+      bird.updateMatrixWorld(true)
+      assert(bird.visible&&bird.position.y===waterLevel&&wet(bird.position.x,bird.position.z))
+      assert(bird.position.distanceTo(state.pos)<4.5)
+      assert(bird.children.some(o=>o.name==='Wake'&&o.visible&&pos(o).y>waterLevel))
+    }
+    for(const camera of cameras){
+      const left=silhouette(first,camera),right=silhouette(second,camera)
+      assert(left.max.x<right.min.x,'Swan silhouettes overlap at '+i/30)
+    }
+  }
+  for(const track of tracks){
+    const {root,last,feet,levels}=track,p=root.position,d=east.sign*(p.x-east.x)
+    assert(p.distanceTo(last)<.06&&Math.abs(p.y-last.y)<.022,'Discontinuous shore transition')
+    last.copy(p)
+    if(d<0)track.ashore=true
+    if(d>east.length+.55){
+      assert.equal(p.y,waterLevel);assert(feet.every(f=>!f.visible))
+      const height=pos(root.getObjectByName('Head')).y-waterLevel
+      assert(height>.3);track.dipped||=height<.6
+    }else if(d>.5&&d<east.length-.4){
+      levels.add(ground(p.x,p.z));assert(feet.every(f=>f.visible))
+      const gaps=feet.map(f=>{const v=pos(f);return v.y-ground(v.x,v.z)})
+      assert(Math.abs(Math.min(...gaps))<.004,'Foot lost contact on the east steps')
+    }
+    track.stretched||=Math.abs(root.getObjectByName('Wing').rotation.z)>.2
+  }
+}
+for(const {root,start,levels,ashore,dipped,stretched} of tracks){
+  assert.equal(levels.size,east.steps)
+  assert(ashore&&dipped&&stretched&&root.position.distanceTo(start)<1e-6)
+}
 console.log(`5 grazers, ${Math.round(maxGap*1000)} mm peak hay gap, ${cats.cats.length} paw contacts and 2 swans verified`)

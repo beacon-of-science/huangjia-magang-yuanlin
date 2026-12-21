@@ -15,7 +15,8 @@ const curves=[
 ]
 export function responseFor(speed,mode='scooter'){
   const v=clamp(speed,0,mode==='walk'?launchSpeed-.001:18)
-  const i=curves.findLastIndex(row=>v>=row[0])
+  let i=curves.length-1
+  while(i>0&&v<curves[i][0])i--
   const row=curves[i],next=curves[i+1]||row,mix=(v-row[0])/(next[0]-row[0]||1)
   const scale=impulseScale[mode]??1,value=j=>lerp(row[j],next[j],mix)
   return {stage:row[4],fallen:v>=3.5,duration:value(3),scale,
@@ -74,7 +75,10 @@ export function npcFlight(root,world,hit){
       const friction=Math.max(0,1-(launch.vertical?7.2:2.65)*h/Math.max(.001,Math.hypot(v.x,v.z)))
       v.x*=friction;v.z*=friction
     }
-    pos.set(next.x,next.y,next.z);air=Math.max(0,pos.y-y);peak=Math.max(peak,air)
+    pos.set(next.x,next.y,next.z);air=Math.max(0,pos.y-y)
+    const lifted=launch.vertical>0&&air>0&&peak===0
+    peak=Math.max(peak,air)
+    if(lifted)hit.onLaunch?.(root,stage)
     if(rig&&elapsed<riseAt)rig.step(h,y)
   }
   return {

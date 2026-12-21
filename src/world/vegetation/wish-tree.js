@@ -251,7 +251,7 @@ function garlands(k,anchors,random){
   const material=new T.MeshLambertMaterial({map:plaqueAtlas()})
   k.mesh(geometry(p,uv,ix),material,0,y,0).name='WishTree_HangingWishes'
   k.box(0x7b291c,x,y+1.34,z,1.48,.744,.084)
-  const map=paint(1024,512,ctx=>drawWish(ctx,'愿你所愿，皆有回响'))
+  const map=paint(1024,512,ctx=>drawWish(ctx,'愿你所愿，皆有回响'),true)
   defaultFaces.set(map,map.image)
   const face=new T.MeshLambertMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.22})
   k.mesh(new T.PlaneGeometry(1.44,.72),face,x,y+1.34,z+.045,false).name=visitorName

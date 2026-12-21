@@ -6,6 +6,20 @@
   --hud-bottom:calc(26px + env(safe-area-inset-bottom));--hud-size:42px;
 }
 .hud-night #game {--hud-bg:rgba(10,23,29,.58);--hud-line:#fff6dd66;--hud-panel:rgba(16,30,37,.94)}
+#securityStatus {position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--hud-top) + 76px);pointer-events:none;
+  display:flex;align-items:center;gap:8px;max-width:90%;padding:9px 14px;color:#fff;background:#812b26ed;border-radius:7px;
+  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px #38151535}
+#securityStatus svg {width:18px;height:18px;color:#ffdb8c}
+:is(.playing,.ov-active,.photographing,.studying,.choosing-ride) :is(#securityStatus,#tankFire) {display:none!important}
+body:has(#securityStatus:not([hidden])) #campusNotice {top:max(151px,21%)}
+#game #tankFire {position:absolute;bottom:var(--hud-bottom);right:calc(var(--hud-side) + 59px * var(--hud-scale));width:48px;height:48px;
+  background:#a73925ed;color:#ffedc7;border:1px solid #ffc78c;box-shadow:var(--hud-shadow);transform:scale(var(--hud-scale));transform-origin:right bottom}
+#game #tankFire:disabled {background:#293c3cda;color:#c7cfc9;border-color:#fff7}
+#game #tankFire:active {background:#d55d32}
+.hud-touch #game #tankFire {bottom:calc(var(--hud-bottom) + 57px * var(--hud-scale));right:var(--hud-side)}
+.hud-touch #game:has(#tankFire:not([hidden])) #interact {bottom:calc(var(--hud-bottom) + 117px * var(--hud-scale))}
+.hud-touch #game:has(#tankFire:not([hidden])) #speed {right:calc(var(--hud-side) + 58px * var(--hud-scale))}
+#codeMessage:not(:empty) {font-size:14px;color:#a4382e;margin-top:10px}
 #game>.veil {background:linear-gradient(#06192e24,transparent 16%,transparent 83%,#071b241f)}
 #game #identity {left:max(var(--edge),env(safe-area-inset-left));top:var(--hud-top);transform:scale(var(--hud-scale));transform-origin:left top}
 #identity h1 {font-size:24px;gap:7px;line-height:1.28}

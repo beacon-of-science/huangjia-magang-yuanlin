@@ -33,6 +33,7 @@ import {lotCars,setParkingContacts} from '../../world/roads/north-parking.js'
 import {fleetContacts} from '../../physics/collision/fleet-contacts.js'
 import {fleetVisuals} from './fleet-models.js'
 import {boarding,bicycleFeedback} from './vehicle-transit.js'
+import {campusTank} from '../car/campus-tank.js'
 
 const cells=new Map(),cell=(x,z)=>x*10000+z
 for(const lane of lanes)for(let i=1;i<lane.points.length;i++){
@@ -112,6 +113,10 @@ export function parking(scene,root,world){
   const cycling=bicycleFeedback(root)
   const parked=new Map(),fleet=new Map(),contacts=fleetContacts(world),visuals=fleetVisuals(scene,root)
   const inventory=new Map(Object.keys(labels).map(mode=>[mode,vehicle(mode,mode,{personal:true})]))
+  const tank=vehicle('car','panzer',{label:'驾驶坦克',width:2.46,length:4.22,height:2.04})
+  inventory.set(tank.id,tank)
+  let tracked
+  function tankModel(){return tracked??=campusTank(scene)}
   if(world)for(const v of roadsideFleet())inventory.set(v.id,v)
   const saved=readPositions(inventory)
   let active=null,transition=null,heading=0,previousSave=0
@@ -123,18 +128,20 @@ export function parking(scene,root,world){
     if(moved){saved.set(v.id,{x,z,yaw});v.base=0}
     Object.assign(v,{x,z,yaw,y:ground(x,z)+(v.base??0)})
     if(v.personal)parked.set(v.id,v)
-    fleet.set(v.id,v);contacts.place(v);visuals.park(v)
+    fleet.set(v.id,v);contacts.place(v)
+    if(v===tank){tankModel().stop();tracked.place(v,yaw)}
+    else visuals.park(v)
   }
   function take(v){
     if(fleet.delete(v.id)){
       parked.delete(v.id);contacts.remove(v);visuals.remove(v)
     }
-    visuals.mount(v)
+    if(v!==tank)visuals.mount(v)
   }
   for(const v of inventory.values()){
     const p=saved.get(v.id)
     if(p){v.base=0;park(v,p.x,p.z,p.yaw)}
-    else if(!v.personal)park(v,v.x,v.z,v.yaw)
+    else if(!v.personal&&v!==tank)park(v,v.x,v.z,v.yaw)
   }
   if(world)setParkingContacts(contacts.blocked)
   visuals.update(root.position)
@@ -191,10 +198,11 @@ export function parking(scene,root,world){
     if(!found){park(v,v.mount.x,v.mount.z,v.mount.yaw,true);pos.copy(v.approach)}
     active=null;visuals.update(pos);save();return true
   }
-  function change(from,to,pos,yaw,t,id){
+  function change(from,to,pos,yaw,t,id,summon=false){
     if(from===to)return !id||active?.id===id
     if((active?.mode??'walk')!==from)return false
-    const next=to==='walk'?null:id?fleet.get(id):inventory.get(to)
+    if(summon&&(from!=='walk'||to!=='car'||id))return false
+    const next=to==='walk'?null:summon?tank:id?fleet.get(id):inventory.get(to)
     if(to!=='walk'&&next?.mode!==to)return false
     if(id&&(!next||from!=='walk'||Math.hypot(pos.x-next.x,pos.z-next.z)>next.length/2+1.85||Math.abs(pos.y-next.y)>1.4))return false
     if(!id&&next&&!active&&!contacts.freeAt(pos.x,pos.z,yaw,next,next))return false
@@ -211,7 +219,8 @@ export function parking(scene,root,world){
     }
     active=next;heading=yaw
     const offset=before.sub(pos).applyAxisAngle(up,yaw)
-    transition=root.userData.transit=boarding(root,from,to,offset,yaw,t,next||previous,!id&&!!next)
+    if(next===tank)tankModel().place(pos,yaw)
+    if(next!==tank&&previous!==tank)transition=root.userData.transit=boarding(root,from,to,offset,yaw,t,next||previous,!id&&!!next)
     // Keep collision and persistence authoritative while the detailed door is
     // still moving. Return it to the parked batch only when the latch closes.
     if(from==='car'&&!next&&models.car?.visible){releasing=previous;visuals.remove(previous)}
@@ -222,6 +231,10 @@ export function parking(scene,root,world){
     heading=yaw??-root.rotation.y
     if(active&&t-previousSave>2){previousSave=t;save()}
     visuals.update(root.position)
+    if(active===tank){
+      tracked.place(root.position,heading,input?.distance,input?.aim,input?.lights,input?.elevation)
+      tracked.animate(t)
+    }
     if(active?.mode==='bike')cycling.update(t,input)
     if(!transition)return
     if(!transition.advance(t))return cancel()
@@ -236,10 +249,10 @@ export function parking(scene,root,world){
   function dispose(){
     cancel();cycling.reset()
     globalThis.removeEventListener?.('pagehide',save)
-    contacts.dispose();visuals.dispose()
+    contacts.dispose();visuals.dispose();tracked?.dispose()
     if(world)setParkingContacts(null)
   }
-  return {parked,fleet,get active(){return active},change,animate,busy,nearest:contacts.nearest,save,dispose,drop,
+  return {parked,fleet,get active(){return active},get tank(){return active===tank?tracked:null},change,animate,busy,nearest:contacts.nearest,save,dispose,drop,
     fits:(x,z,yaw)=>contacts.freeAt(x,z,yaw,active??inventory.get('car')),
     // Older callers disperse after change. Atomic swaps already picked a clear spot.
     disperse:()=>!!active,cancel}

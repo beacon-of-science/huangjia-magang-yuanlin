@@ -292,7 +292,7 @@ export function photography({renderer,camera,scene,state,hero,world,clear,npcs=(
     const current=state.inside?.scene||scene
     const hidden=[],wasVisible=player.visible,wasHead=head?.visible
     try{
-      player.visible=s.player&&camera.position.distanceToSquared(head?head.getWorldPosition(wish):player.position)>.09
+      player.visible=!state.tank&&s.player&&camera.position.distanceToSquared(head?head.getWorldPosition(wish):player.position)>.09
       if(head)head.visible=true
       if(!s.npc)for(const person of npcs()){
         const node=person?.root||person

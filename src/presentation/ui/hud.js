@@ -94,8 +94,9 @@ export function hud({state,api,actions}){
     if(touch)get('actions').prepend(get('run'))
     else shortcuts.append(get('run'))
   }
-  touchControls(coarse.matches)
-  coarse.addEventListener('change',()=>touchControls(coarse.matches))
+  const touchDevice=()=>coarse.matches||navigator.maxTouchPoints>1
+  touchControls(touchDevice())
+  coarse.addEventListener('change',()=>touchControls(touchDevice()))
   window.addEventListener('pointerdown',e=>{
     wake()
     if(e.pointerType==='touch')touchControls(true)

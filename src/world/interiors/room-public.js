@@ -203,6 +203,55 @@ function lounge(k,ctx,x,z){
   k.cyl(cream,x+.494,.493,z-1.55,.079,.196)
 }
 
+// The square tower is only about ten metres across. Keep both rows off the central path.
+export function qiushiTowerRoom(k,ctx){
+  const {floor,width,depth,table,chair,windowPane,stacks,solid,plant,pc,guidePos}=ctx
+  const {box,cyl}=k
+  guidePos.splice(0,2,-.98,-2.65)
+  for(const s of sides){
+    windowPane(s*(width-.19),2.24,0,6.2,2.3,-s*Math.PI/2)
+    plant(s*4.12,3.54)
+  }
+  if(floor<3){
+    box(ink,0,2.1,.22-depth,5.52,2.23,.1)
+    box(floor===1?green:cream,0,2.1,.29-depth,5.36,2.1,.05)
+    for(let j=-2;j<=2;j++)box(floor===1?cream:green,-1.45,2.15+j*.18,.33-depth,1.4+.13*j,.022,.015)
+    for(const s of sides)for(const a of sides)cyl(s<0?0xc5784d:0x78aca8,1.29+s*.49,2.09+a*.32,.334-depth,.25,.034,[Math.PI/2,0,0])
+  }
+  for(const s of sides){
+    const x=s*2.68
+    if(floor===1){
+      for(const z of [-1.32,.88]){
+        table(x,z,2.36,.76)
+        for(const a of sides)chair(x+a*.55,z+.76,green)
+      }
+      solid(ink,x,-3.43,1.65,.7,.94)
+      cyl(steel,x,1,-3.43,.31,.12);cyl(steel,x,1.32,-3.43,.035,.65)
+      k.orb(s<0?red:green,x,1.67,-3.43,.32,.41,.27)
+    }else if(floor===2){
+      table(x,-.55,2.43,1.48)
+      for(const a of sides)for(const b of sides){
+        chair(x+a*.58,-.55+b*1.17,green,b<0?Math.PI:0)
+        box(cream,x+a*.58,.925,-.55+b*.38,.37,.03,.27,[0,a*.08,0])
+      }
+      cyl(ink,x,1.04,-.55,.08,.26)
+    }else{
+      stacks(x,-depth+.52)
+      if(floor===3){
+        table(x,-1.18,2.66,1.18);chair(x,-.2);pc(x,-1.32)
+        chair(x+.73,-2.18,0x93644e,Math.PI)
+        for(let j=0;j<4;j++)box(hues[j],x-.96+j*.087,1.085,-1.31,.08,.35,.31)
+      }else{
+        lounge(k,ctx,x,1.53)
+        const lamp=x+s*1.42
+        cyl(ink,lamp,1.28,-.91,.038,2.56)
+        cyl(0xf5cd8f,lamp,2.42,-.91,.31,.37)
+        k.wall(lamp,-.91,.35,.35,2.6)
+      }
+    }
+  }
+}
+
 // Department layouts, counters and exhibit displays below are interpretations
 // of the directory functions. Photographs are from the local Shunde collection.
 export function publicRoom(k,ctx){
@@ -294,7 +343,22 @@ export function publicRoom(k,ctx){
     return
   }
   for(const s of sides)windowPane(7.701*s,2.34,0,11.65,2.38,-s*Math.PI/2)
-  if(/会前|咨询|职涯/.test(room)){
+  if(room==='心理咨询室'&&site.id===19){
+    // An offset privacy screen shields the conversation area from the entrance.
+    guidePos.splice(0,2,1.31,1.52)
+    lounge(k,ctx,4.15,3.94)
+    solid(oak,-4.31,.13,4.66,.16,2.13)
+    for(let i=-10;i<=10;i++)box(i%2?0x9db3a5:0xb6c6b9,-4.31+i*.213,1.14,.13,.2,1.84,.212)
+    for(const a of sides){
+      const x=-4.23+a*1.31
+      chair(x,-3.53,green,-a*Math.PI/2)
+      for(const b of sides)box(0x89a7a1,x,.66,-3.53+b*.29,.59,.23,.093)
+    }
+    solid(oak,-4.23,-3.53,1.04,.75,.47)
+    box(cream,-4.23,.564,-3.53,.31,.188,.16);box(cream,-4.23,.69,-3.53,.15,.084,.018)
+    stacks(4.45,-7.28);table(4.03,-3.78,2.61);chair(4.13,-2.86);pc(4.5,-3.84)
+    ctx.plant(-6.54,-6.34);ctx.plant(6.52,5.87)
+  }else if(/会前|咨询|职涯/.test(room)){
     for(const s of sides)lounge(k,ctx,3.61*s,1.57)
     if(room==='会前休息区'){
       solid(green,0,-5.62,5.2,.86,1.01);placard(k,'会议签到',0,.61,-5.17,2.4,.425,green)

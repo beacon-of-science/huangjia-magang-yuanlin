@@ -18,6 +18,7 @@ export const landmarkStops=[
     return fieldStop({key,name,point,aliases,anchor:[point[0]+Math.sin(yaw)*d,key==='swans'?-.48:key==='herd'?1.65:.88,point[1]-Math.cos(yaw)*d]})
   }),
   ...scenicPoints.map(fieldStop),...collegeGardens.map(fieldStop),
+  fieldStop({key:'garden',name:fieldViews.garden[0],point:fieldViews.garden[1]}),
   {...viewpoint(places[4]),key:'lake',name:places[4].name,anchor:[105,1,places[4].z+8],aliases:'景湖西阶 亲水平台 划船 中心湖',field:true,garden:true},
   fieldStop({key:'wish',name:'许愿树',point:[hill.x,hill.z],anchor:[hill.x,hill.height+6,hill.z]}),
   fieldStop({key:'avenue',name:'南方大道',point:[0,-148]}),

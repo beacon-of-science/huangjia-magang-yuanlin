@@ -69,17 +69,42 @@ import {playerCar} from '../vehicles/car/player-car.js'
 import {boardScooter} from '../vehicles/scooter/board-scooter.js'
 import {nightEntries,windowSession,closedLibrary} from '../gameplay/interaction/night-entry.js'
 import {patrol,posts,postView} from '../actors/npc/patrol.js'
+import {createPursuit} from '../actors/npc/pursuit.js'
+import {campusRules,secretSequence} from '../gameplay/interaction/campus-rules.js'
+import {kitchenGarden} from '../gameplay/interaction/kitchen-garden.js'
 
 const canvas=document.querySelector('#scene'),load=document.querySelector('#load')
-const small=matchMedia('(pointer:coarse)').matches
+const small=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1
+const bootStatus=document.querySelector('#bootStatus')
 const clamp=T.MathUtils.clamp, pi=Math.PI
+function capture(event){
+  try{event.currentTarget.setPointerCapture(event.pointerId)}catch{
+    // Some web views cancel a touch before its pointerdown handler finishes.
+  }
+}
+function loadingStep(text){
+  bootStatus.textContent=text
+  return new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+}
+function showLoadError(message){
+  if(load.classList.contains('failed'))return
+  load.classList.add('failed')
+  document.querySelector('#overlay')?.close()
+  document.body.classList.remove('playing')
+  load.hidden=false
+  const box=document.createElement('div'),text=document.createElement('p'),retry=document.createElement('button')
+  box.className='welcome';text.textContent=message;retry.className='cmd';retry.textContent='重新载入'
+  retry.onclick=()=>location.reload()
+  box.append(text,retry);load.replaceChildren(box)
+}
 function showWelcome(){
   const enter=document.querySelector('#enterCampus')
+  bootStatus.hidden=true
   enter.disabled=false
   const timer=setTimeout(finishWelcome,Math.max(4000,20000-performance.now()))
   function finishWelcome(){
     clearTimeout(timer)
-    load.hidden=true
+    if(enter.isConnected)load.hidden=true
     load.removeEventListener('click',finishWelcome)
     removeEventListener('keydown',skipWelcome,true)
     removeEventListener('hashchange',finishWelcome)
@@ -96,16 +121,32 @@ function showWelcome(){
   addEventListener('hashchange',finishWelcome)
 }
 async function boot(){
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  const context=canvas.getContext('webgl2',{antialias:!small,powerPreference:small?'default':'high-performance',alpha:true})
+  if(!context)return showLoadError('当前浏览器无法启动 WebGL 2，请在 Safari 或 Chrome 中打开游戏网址。')
+  const renderer=new T.WebGLRenderer({canvas,context,antialias:!small})
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();renderer.setAnimationLoop(null)
+    showLoadError('图形资源已中断，请关闭其他大型页面后重新载入。')
+  })
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.075,330)
   const sky=atmosphere(scene,small),k=kit(scene)
   prepareFleet(k)
-  await Promise.all([architecture(k),prepareAvatar(),prepareHerd(),prepareCats()])
+  if(small){
+    await loadingStep('正在准备人物…')
+    await prepareAvatar()
+    await loadingStep('正在准备校园动物…')
+    await prepareHerd();await prepareCats()
+    await loadingStep('正在搭建校园…')
+    await architecture(k)
+    await loadingStep('正在布置道路与园林…')
+  }else await Promise.all([architecture(k),prepareAvatar(),prepareHerd(),prepareCats()])
   buildRooftops(k)
   const exercisePoint=buildExercise(k)
   const trees=garden(k),boatUpdate=rowingBoat(scene,k)
+  const vegetableGarden=kitchenGarden(scene,k,fieldView('garden'))
   k.placements.push(...streets(k))
+  if(small)await loadingStep('正在准备漫游路线…')
   const world=k.finish(),plants=groundcover(scene,trees)
   const nightEntriesBySite=await nightEntries(scene,sites,world)
   const swans=blackSwans(scene),cats=campusCats(scene),herd=wetlandHerd(scene),nature=wildlife(scene)
@@ -161,6 +202,8 @@ async function boot(){
   const state={pos,memory,mode:'walk',bike:false,sideView:false,run:false,paused:false,yaw:0,lookout:false,
     hour:10.5,weather:0,night:0,boat:false,swim:false,inside:null,near:null,first:false,aerial:false,fall:null,pet:null}
   initEnvironment(state,small)
+  const pursuit=createPursuit(scene,world),rules=campusRules(memory,pursuit,text=>ui.notice(text))
+  state.onStudentHit=actor=>rules.report(actor.student?.id!=null?actor.student:actor,t)
   state.fieldCats=cats.cats
   for(const cat of cats.cats)cat.trust=memory.get('trust:'+cat.id)||0
   try{state.wish=localStorage.getItem('smu:wish')?.slice(0,40)||''}catch{state.wish=''}
@@ -190,19 +233,39 @@ async function boot(){
     bumper.start.set(x-.88*dx,y+.91,z-.88*dz);bumper.end.set(x+.88*dx,y+.91,z+.88*dz)
     return !world.capsuleIntersect(bumper)
   }
-  function changeMode(mode,id,forced=false){
+  function changeMode(mode,id,forced=false,summon=false){
+    if(mode!=='walk'&&rules.banned){ui.notice(`禁驾还剩 ${rules.banned} 秒`);return false}
     if(mode!=='walk'&&(state.inside||state.boat||state.swim||dive||state.lookout||state.deck||state.fall||session||lift>0))return false
     if(mode===state.mode)return true
-    if(!id&&mode==='car'&&state.mode==='walk'&&!fitsCar(pos.x,pos.z,state.yaw))return false
+    if(!id&&!summon&&mode==='car'&&state.mode==='walk'&&!fitsCar(pos.x,pos.z,state.yaw))return false
     if(forced&&mode==='walk')garage.drop(pos,heading)
-    else if(!garage.change(state.mode,mode,pos,heading,t,id))return false
+    else if(!garage.change(state.mode,mode,pos,summon?state.yaw:heading,t,id,summon))return false
     if(id)heading=state.yaw=garage.active.yaw
     state.driverDoor=false;state.headlights=null
     ride.hide();car.hide();head.visible=true;lastMoving=0;motion.reset();state.pose=null
     state.run=false;document.querySelector('#run').classList.remove('active')
     state.mode=mode;state.bike=mode==='bike';state.sideView=false;lastHud=-1
+    state.tank=garage.active?.id==='panzer'
+    hero.root.visible=!state.tank
     if(mode==='scooter'||mode==='car'){heading=state.yaw;pitch=.13}
+    if(state.tank)pitch=.21
     return true
+  }
+  function summonTank(){
+    if(rules.banned)return ui.notice(`禁驾还剩 ${rules.banned} 秒`)
+    if(state.tank)return ui.notice('坦克已经就位。')
+    if(state.mode!=='walk'||state.inside||state.seat||state.rest||state.air||state.deck||state.swim||state.boat||state.fall||state.lookout||session||dive)
+      return ui.notice('请先到室外空地站稳，步行时才能召唤坦克。')
+    if(!changeMode('car',null,false,true))return ui.notice('坦克需要更宽的空地，试试北门广场。')
+    clear();state.first=false;state.near=null;state.arrival=null
+    ui.chime(480);ui.notice('PANZER · 礼炮坦克已就位')
+  }
+  function fire(){
+    if(!state.tank||state.paused||state.aerial||state.wheelOpen||lens.active||session)return
+    if(garage.tank?.salute(t)){
+      ui.chime(160,.14,.12,65)
+      ui.chime(690,.31,.045,1240)
+    }
   }
   function finish(){
     if(!session)return
@@ -329,7 +392,8 @@ async function boot(){
     camera.fov=camera.aspect<.83?68:54;camera.updateProjectionMatrix()
     renderer.shadowMap.enabled=state.quality!==0
     camera.far=[200,265,330,510][state.quality];camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.36,1.65,2.25][state.quality],Math.sqrt([820000,1500000,2400000,4600000][state.quality]/(innerWidth*innerHeight))))
+    const pixelLimit=small?[.9,1.1,1.35,1.6]:[1,1.36,1.65,2.25]
+    renderer.setPixelRatio(Math.min(devicePixelRatio,pixelLimit[state.quality],Math.sqrt([820000,1500000,2400000,4600000][state.quality]/(innerWidth*innerHeight))))
     renderer.setSize(innerWidth,innerHeight,false)
   }
   function clear(){
@@ -350,7 +414,7 @@ async function boot(){
   }
   function stairOptions(site,floor){
     const low=site.id===1?2:1
-    const high=site.type==='dorm'?site.block.levels:site.id===1?4:site.id===14?3:[24,41].includes(site.id)?2:
+    const high=site.type==='dorm'?site.block.levels:site.id===1?4:site.id===34?4:site.id===14?3:[24,41].includes(site.id)?2:
       springWings.includes(site.id)||autumnWings.includes(site.id)?Math.max(2,...site.rooms.map(teachingFloor)):1
     return [floor+1,floor-1].filter(n=>n>=low&&n<=high)
   }
@@ -359,6 +423,7 @@ async function boot(){
     if(h?.stairs?.includes(to))enter(h.site,'楼梯间',h.floor,h.exit,false,to)
   }
   function enter(site,room='',floor=1,exit=state.inside?.site===site?state.inside.exit:null,byWindow=false,stairTo=null){
+    if(room===danceRoom&&(site.id!==3||floor!==1))room=''
     if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
     if(site.type==='dorm'&&state.inside?.site!==site&&state.hour<6&&!byWindow){
       const window=nightEntriesBySite.windows.get(site.id)
@@ -369,7 +434,7 @@ async function boot(){
     const parent=state.inside?.room
     if(site.id===1&&!stairTo)floor=room==='四楼赠书专区'?4:room==='三楼中文社科书库'?3:room?2:Math.max(2,floor)
     if([14,24,41].includes(site.id)&&room&&!stairTo)floor=room.startsWith('三楼')?3:room.startsWith('二楼')?2:1
-    if(room&&(springWings.includes(site.id)||autumnWings.includes(site.id)))floor=teachingFloor(room)??floor
+    if(room&&(springWings.includes(site.id)||autumnWings.includes(site.id)||site.id===34))floor=teachingFloor(room)??floor
     outdoors();clear();state.bike=false;heading=state.yaw=0;camDist=4;pitch=.065;lift=vertical=0
     if(site.type==='tower'&&room==='观景台'){
       state.lookout=true;state.yaw=-2.09;pitch=.38;pos.set(tower[0],towerBase.podium+29.5,tower[1]);lastHud=-1
@@ -528,7 +593,7 @@ async function boot(){
   for(const person of named.people)shadows.register(person)
   const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites,launch:lens.launch})
   const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,openStop,cats:cats.cats,
-    takeSeat(site,room,id){
+    capture,summonTank,fire,takeSeat(site,room,id){
       if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
       if((state.inside?.site!==site||state.inside.room!==room)&&enter(site,room)===false)return false
       if(!state.inside)return
@@ -558,9 +623,12 @@ async function boot(){
   let shoulderOffset=0,cameraBoost=0,orbitRange=5.5,vehicleOffset=0
   const stoneBanks=scene.getObjectByName('Lake_StoneBanks'),bankProbe=new T.Raycaster(),bankHits=[]
   const lag=vec()
+  const sequence=secretSequence(()=>{if(!state.paused&&!session&&!state.aerial&&!lens.active&&!state.wheelOpen)ui.shortcut('snap')},summonTank)
+  addEventListener('blur',sequence.reset)
   openStop(firstStop)
   addEventListener('hashchange',()=>openStop(location.hash.slice(1)))
   addEventListener('resize',resize);addEventListener('blur',clear)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
   const shortcuts={KeyH:'overview',KeyM:'map',KeyJ:'journal',KeyP:'snap',Escape:'pause',Space:'jump',KeyT:'time',KeyE:'interact',KeyG:'directory',KeyR:'weather',KeyV:'view',KeyI:'bag'}
   addEventListener('keydown',e=>{
     if(state.wheelOpen||state.aerial)return
@@ -584,9 +652,11 @@ async function boot(){
     }
     if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement)return
     if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+    if(!state.paused&&!e.repeat&&!lens.active&&sequence.press(e.code)){e.preventDefault();return}
+    if(!e.repeat&&state.tank&&e.code==='KeyX'){fire();return}
     if(!state.paused&&!e.repeat&&['car','scooter'].includes(state.mode)){
       if(e.code==='KeyL'){state.headlights=!(state.headlights??state.night>.3);return}
-      if(e.code==='KeyO'&&state.mode==='car'&&state.speed<.12){state.driverDoor=!state.driverDoor;return}
+      if(e.code==='KeyO'&&state.mode==='car'&&!state.tank&&state.speed<.12){state.driverDoor=!state.driverDoor;return}
     }
     if(state.rest&&!state.paused&&['Escape','Space','KeyA','KeyW','KeyD','KeyS'].includes(e.code)){e.preventDefault();getUp();return}
     if(!state.paused&&!e.repeat&&e.code==='KeyF'){lens.open('flight');return}
@@ -610,15 +680,20 @@ async function boot(){
   addEventListener('keyup',e=>keys.delete(e.code))
   canvas.onpointerdown=e=>{
     if(drag||state.paused||state.aerial||state.wheelOpen)return
-    document.activeElement?.blur();canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+    document.activeElement?.blur();capture(e);drag={x:e.clientX,y:e.clientY,id:e.pointerId}
   }
   canvas.onpointermove=e=>{
     if(drag?.id!==e.pointerId)return
     const sensitivity=e.pointerType==='touch'?.0072:.0051
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>1)drag.moved=true
     state.yaw+=(e.clientX-drag.x)*sensitivity;pitch=clamp(pitch+(e.clientY-drag.y)*sensitivity*.75,-.36,.94)
     drag.x=e.clientX;drag.y=e.clientY
   }
-  canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+  canvas.onpointerup=e=>{
+    if(drag?.id===e.pointerId&&e.pointerType==='mouse'&&e.button===0&&!drag.moved)fire()
+    if(drag?.id===e.pointerId)drag=null
+  }
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   canvas.onwheel=e=>{if(!state.aerial&&!state.seat)camDist=clamp(camDist+e.deltaY*.006,2.55,9.4)}
   canvas.oncontextmenu=e=>e.preventDefault()
   function moveStick(e){
@@ -627,9 +702,12 @@ async function boot(){
     const radius=r.width*.31,d=Math.max(Math.hypot(x,z),radius)
     joyX=x/d;joyZ=z/d;stick.firstElementChild.style.transform=`translate(${joyX*radius}px,${joyZ*radius}px)`
   }
-  stick.onpointerdown=e=>{controlId=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)}
+  stick.onpointerdown=e=>{if(controlId!=null)return;controlId=e.pointerId;capture(e);moveStick(e)}
   stick.onpointermove=moveStick
-  stick.onlostpointercapture=()=>{controlId=null;joyX=joyZ=0;stick.firstElementChild.style.transform=''}
+  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+    if(controlId!==e.pointerId)return
+    controlId=null;joyX=joyZ=0;stick.firstElementChild.style.transform=''
+  }
   function walk(dt,draw=true){
     if(dive)return advanceDive(dt,draw)
     if(state.rest){
@@ -657,7 +735,7 @@ async function boot(){
     if(xInput||zInput)state.pose=null
     state.surface=state.swim?'water':surfaceAt(state,sites)
     const strafe=state.first||state.shoulder||(!boost&&zInput>=0&&!!(xInput||zInput))
-    const {speed:signed,rotation,steering,braking}=motion.advance({mode:state.swim?'swim':state.boat?'boat':state.mode,
+    const {speed:signed,rotation,steering,braking}=motion.advance({mode:state.swim?'swim':state.boat?'boat':state.tank?'tank':state.mode,
       x:xInput,z:zInput,yaw:state.yaw,heading,boost,brisk:key('KeyC'),strafe,brake:state.brake||key('Space'),
       wet:isRaining(state),surface:state.surface,air:lift>0},dt)
     const canTurn=!driving||!rotation||fitsCar(pos.x,pos.z,heading+rotation)
@@ -665,7 +743,7 @@ async function boot(){
     if(motor){
       if(canTurn)state.yaw+=rotation
       else vel.set(Math.sin(heading)*signed,0,-Math.cos(heading)*signed)
-      if(!drag&&signed>1)state.yaw+=Math.sin(heading-state.yaw)*dt*4
+      if(!drag&&signed>1&&!state.tank)state.yaw+=Math.sin(heading-state.yaw)*dt*4
     }
     hero.root.rotation.y=-heading
     const speed=vel.length()
@@ -748,10 +826,12 @@ async function boot(){
     if(moving>.12)state.driverDoor=false
     if(motor||board){
       const settings={throttle,signedSpeed:Math.sign(signed)*moving,door:state.driverDoor,lights:state.headlights,roughness:state.surface==='grass'?.94:state.surface==='stone'?.35:.11}
-      if(driving)car.update(t,moving,cycleDistance,steering,state.night,braking,settings)
+      if(state.tank)car.hide()
+      else if(driving)car.update(t,moving,cycleDistance,steering,state.night,braking,settings)
       else ride.update(state.mode,t,moving,cycleDistance,steering,state.night,braking,settings)
     }
-    garage.animate(t,heading,{throttle,distance:cycleDistance,speed:moving,braking})
+    garage.animate(t,heading,{throttle,distance:cycleDistance,speed:moving,braking,aim:state.yaw-heading,
+      elevation:clamp(.32-pitch*.7,.08,.48),lights:state.headlights??state.night>.3})
     return moving
   }
   // Resolve collisions on the authoritative position. Render only the last pair of samples.
@@ -784,9 +864,10 @@ async function boot(){
       return
     }
     if(driving&&state.first){
-      hero.root.visible=true;camera.fov=68;camera.updateProjectionMatrix()
-      camera.position.set(-.344,1.27,.077).applyQuaternion(hero.root.quaternion).add(pos)
-      camera.rotation.set(-pitch,-state.yaw,0,'YXZ');return
+      hero.root.visible=!state.tank;camera.fov=68;camera.updateProjectionMatrix()
+      if(state.tank)camera.position.set(0,2.22,-.71).applyAxisAngle(T.Object3D.DEFAULT_UP,-state.yaw).add(pos)
+      else camera.position.set(-.344,1.27,.077).applyQuaternion(hero.root.quaternion).add(pos)
+      camera.rotation.set(state.tank?.21-pitch:-pitch,-state.yaw,0,'YXZ');return
     }
     const floor=pos.y-lift
     eyeFloor=Math.abs(floor-eyeFloor)>.55?floor:T.MathUtils.damp(eyeFloor,floor,13,dt)
@@ -807,8 +888,14 @@ async function boot(){
     const shoulder=state.shoulder&&!side&&!state.first&&state.mode==='walk'&&!state.swim&&!state.boat
     shoulderOffset=T.MathUtils.damp(shoulderOffset,shoulder?.46:0,8,dt)
     vehicleOffset=T.MathUtils.damp(vehicleOffset,driving?2:state.bike?.8:0,7,dt)
-    const distance=side?clamp(camDist*.65,2.7,6)*Math.max(1,1.06/camera.aspect):camDist*(shoulder?.69:1)+vehicleOffset+cameraBoost*(driving?1.35:.33)
+    let distance=side?clamp(camDist*.65,2.7,6)*Math.max(1,1.06/camera.aspect):camDist*(shoulder?.69:1)+vehicleOffset+cameraBoost*(driving?1.35:.33)
     const fov=state.lookout?clamp(camDist*13,30,78):side?38:(camera.aspect<.83?68:state.first||state.inside?64:54)+cameraBoost*(driving?9:4)
+    // Fit the outer beds on narrow screens without moving the player out of reach.
+    if(camera.aspect<1.2&&!state.inside&&!state.first&&!shoulder&&state.mode==='walk'){
+      const bed=vegetableGarden.plots[1],range=Math.hypot(pos.x-bed.x,pos.z-bed.z)
+      const extra=clamp(3.9/(camera.aspect*Math.tan(fov*pi/360))-6.5,0,8)
+      distance+=extra*(1-T.MathUtils.smoothstep(range,2,9))
+    }
     if(fov!==camera.fov){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.rotation.set(-tilt,-yaw,0,'YXZ')
     if(state.lookout){
@@ -844,7 +931,7 @@ async function boot(){
     }
     if(state.inside&&ray.direction.y>0)d=Math.min(d,((state.inside.ceiling||3)-.27-ray.origin.y)/ray.direction.y)
     if(state.deck?.gallery&&ray.direction.y>0)d=Math.min(d,(7.18-ray.origin.y)/ray.direction.y)
-    hero.root.visible=d>1.28
+    hero.root.visible=!state.tank&&d>1.28
     if(state.swim&&stoneBanks){
       // The visible retaining wall sits below the railing colliders. Trace at
       // water level so a pitched camera cannot climb through the bank lip.
@@ -952,6 +1039,7 @@ async function boot(){
       offer(dock,4.6,'景湖划船',sail)
       if(state.mode==='walk')offer(exercisePoint,2.65,exercisePoint.label,()=>start('exercise',exercisePoint))
       if(state.mode==='walk'){
+        vegetableGarden.offer(offer,ui,state)
         const animal=herd.nearest(pos)
         if(animal){
           const label=animal.species==='lamb'?'小羊':'小黄牛'
@@ -1045,6 +1133,7 @@ async function boot(){
       }
     }else if(!state.lookout){lookoutTime=0;ui.hideWind()}
     state.raining=isRaining(state)
+    vegetableGarden.update(t,state.raining)
     plants(t,dt,state)
     if(!state.inside)nature(t,dt,state)
     state.crowdFocus=lens.active||aerial.active?camera.position:null
@@ -1089,7 +1178,7 @@ async function boot(){
       }
       let hit=crowd.update(t,state,contact?previousPos:null,dt)
       if(contact&&!hit)for(const actor of actors){
-        const strike=contactImpact(actor,previousPos,pos,dt,state.mode)
+        const strike=contactImpact(actor,previousPos,pos,dt,state.mode,state.onStudentHit)
         if(!strike)continue
         if(strike.other&&actor.knockDown(t,-strike.side,strike)&&strike.impactSpeed>=3.5)state.memory.set('incident')
         if(strike.player||state.mode==='car'&&strike.impactSpeed>=3.5){hit=strike;break}
@@ -1108,6 +1197,13 @@ async function boot(){
         npc.root.visible=!state.quiet&&state.crowdDensity>0&&!state.boat&&p.distanceToSquared(pos)<1600&&(ui.story.eligible(npc.id)||npc.id==='student'&&ui.story.eligible('patrol'))
         if(npc.root.visible){npc.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z);npc.animate(t,0,0,false,0);npc.detail(t,p.distanceTo(pos))}
       }
+    }
+    const enforcement=rules.update(t,dt,state)
+    state.securityLabel=enforcement.label
+    if(enforcement.caught){
+      ui.hudControls.close();travel(postView(0));state.first=false
+      ui.notice('保安已将你带回北门值勤岗，暂停使用车辆 30 秒。')
+      return
     }
     if(!state.inside){swans.update(t,state);cats.update(t,state);herd.update(t,state);security.update(t,state)}
     advanceTime(state,dt)
@@ -1138,6 +1234,7 @@ async function boot(){
     const blend=interpolate&&!state.fall&&fromStep.distanceToSquared(pos)<.09
     if(blend){simulation.copy(pos);pos.lerpVectors(fromStep,simulation,residue/physicsStep)}
     follow(dt)
+    state.saluteReady=garage.tank?.ready(t)
     if(t-lastHud>.047){proximity();ui.update(t,speed);lastHud=t}
     renderer.render(state.inside?.scene||scene,camera)
     if(blend)pos.copy(simulation)
@@ -1148,12 +1245,14 @@ async function boot(){
   }
   if(!state.inside){
     sky(t,pos,dusk,state,heading)
-    await prepareCharacterLighting(renderer,camera,scene,hero)
+    if(small)await loadingStep('正在绘制第一帧…')
+    else await prepareCharacterLighting(renderer,camera,scene,hero)
     prev=performance.now()
   }
-  renderer.setAnimationLoop(frame)
+  if(!load.classList.contains('failed'))renderer.setAnimationLoop(frame)
 }
 
 boot().catch(error=>{
-  load.textContent='场景加载失败，请确认浏览器已打开 WebGL 2。';console.error(error)
+  showLoadError(`${bootStatus.textContent.replace('…','')}时遇到问题，请用浏览器打开完整的游戏页面。`)
+  console.error(error)
 })

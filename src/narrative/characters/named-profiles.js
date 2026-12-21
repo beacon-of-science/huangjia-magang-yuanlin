@@ -145,7 +145,10 @@ const sayings={
 for(const person of profiles)if(sayings[person.id])person.lines.unshift(sayings[person.id])
 
 export function routine(profile,hour,raining){
-  const slot=profile.day.findLast(entry=>entry[0]<=hour)
+  let slot
+  for(let i=profile.day.length-1;i>=0;i--){
+    if(profile.day[i][0]<=hour){slot=profile.day[i];break}
+  }
   if(!slot?.[1])return null
   const offset=raining&&slot[3]?3:1
   return {stop:stops[slot[offset]],activity:slot[offset+1]}

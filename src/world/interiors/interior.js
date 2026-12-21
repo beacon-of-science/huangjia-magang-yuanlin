@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { kit } from '../../shared/utils/draw.js'
-import { photo,teachingFloor,danceRoom } from '../map/places.js'
+import { photo,sites,teachingFloor,danceRoom } from '../map/places.js'
 import {chunfengSites,autumnWings,springWings} from '../map/layout.js'
 import {teachingInterior} from './teaching-interiors.js'
 import {linksFrom} from './teaching-access.js'
@@ -11,7 +11,7 @@ import {bank,market,seven} from '../../gameplay/shopping/commerce-catalog.js'
 import {commerceRoom} from '../../gameplay/shopping/commerce-rooms.js'
 import {arenaInterior} from '../props/sports.js'
 import {shell,switchable} from './room-shell.js'
-import {diningRoom,publicRoom,foyerDetails,sportRoom} from './room-public.js'
+import {diningRoom,publicRoom,foyerDetails,sportRoom,qiushiTowerRoom} from './room-public.js'
 import {readingRoom,bookcase} from './room-reading.js'
 import {roomShadows} from '../../presentation/lighting/character-shadows.js'
 
@@ -25,6 +25,10 @@ export function roomNames(site,floor=1){
 
 // Keep the outdoor world resident. Only the active interior owns GPU resources.
 export function interior(site,room='',floor=1){
+  const tower=site.id===34,qiushi=tower||autumnWings.includes(site.id)
+  // Stale links to the old duplicate studios return to the requested lobby.
+  if(room===danceRoom&&(site.id!==3||floor!==1))room=''
+  if(qiushi&&room)floor=teachingFloor(room)??floor
   const scene=new T.Scene(),k=kit(scene),{box,cyl,orb,sign}=k
   const doors=[],windows=[],seats=[],controls=[],updates=[],interactions=[],locations=[]
   const hall=!room,letters=roomNames(site,floor),seed=site.id+(parseInt(room)||letters.indexOf(room)+1)
@@ -36,12 +40,13 @@ export function interior(site,room='',floor=1){
   const commercial=site.id===24&&[bank,market,seven].includes(room),atm=commercial&&room===bank
   const dorm=roomType==='dorm',bath=dorm&&room==='卫浴'
   const court=room==='主球场',badminton=room==='羽毛球室'
-  const academic=springWings.includes(site.id)||autumnWings.includes(site.id)
-  const teaching=academic&&/教室$|实验室|数字语音|舞房|舞蹈|自习室|讨论室|教室管理中心|教师休息室/.test(room)||
+  const academic=springWings.includes(site.id)||qiushi
+  const teaching=qiushi?!tower&&!!room&&room!=='心理咨询室':
+    springWings.includes(site.id)&&/教室$|自习室|讨论室|教室管理中心|教师休息室/.test(room)||
     site.type!=='library'&&/教室$|示教室$|形体室$/.test(room)
   const lecture=teaching&&room.endsWith('教室')
-  const width=atm?4.5:teaching?9.8:court?18:library?11.4:bath?1.56:dorm?2.79:corridor?11:badminton?9.6:7.9
-  const depth=atm?4.8:teaching?(lecture?12.8:11.8):court?24:library?10:bath?1.91:dorm?5:corridor?(compact?2.38:5.3):badminton?10:8
+  const width=tower?4.9:atm?4.5:teaching?9.8:court?18:library?11.4:bath?1.56:dorm?2.79:corridor?11:badminton?9.6:7.9
+  const depth=tower?4.85:atm?4.8:teaching?(lecture?12.8:11.8):court?24:library?10:bath?1.91:dorm?5:corridor?(compact?2.38:5.3):badminton?10:8
   const ceiling=atm?3.64:teaching?(lecture?5.1:4.8):court?11:badminton?8:compact||dorm?3.06:4.6
   const guidePos=teaching?[-.98,-depth+4.65]:court?[-4.8,10.6]:library?[-6.4,-1.8]:dorm?[-.46,-.11]:[-1.65,hall?-.9:1.35]
   const ctx={site,scene,room,roomType,floor,width,depth,ceiling,guidePos,doors,seats,windows,locations,controls,interactions,updates,letters,seed,library,court,bath,dorm,teaching,shop}
@@ -67,7 +72,9 @@ export function interior(site,room='',floor=1){
     for(let i=0;i<7;i++)orb(i%2?0x63994a:0x368359,x+Math.sin(i)*.19,1.03,z+Math.cos(i)*.2,.12,.57,.18,[.5*Math.cos(i),0,-.54*Math.sin(i)])
   }
   function stacks(x,z){bookcase(k,ctx,x,z)}
-  if(teaching&&teachingInterior(k,{...ctx,room:room==='形体室'?danceRoom:room})){
+  if(tower&&room){
+    qiushiTowerRoom(k,ctx)
+  }else if(teaching&&teachingInterior(k,ctx)){
     // The teaching builder owns its furniture, controls and study seats.
   }else if(court||room==='社团活动室'){
     arenaInterior(k,{room,width,depth})
@@ -107,30 +114,39 @@ export function interior(site,room='',floor=1){
     sign('楼层',0,compact?2.63:3.23,.29-depth,1.83,compact?.38:.62)
     for(const s of [-1,1])box(steel,s*.51,compact?1.1:1.36,.18-depth,.99,compact?2.2:2.72,.17)
     doors.push({x:0,z:.3-depth,levels:true})
-  }else if(hall&&(academic||site.id===33||site.id===34)){
+  }else if(hall&&(academic||site.id===33)){
     const names=letters.filter(name=>academic?(teachingFloor(name)??1)===floor:floor===1)
-    if(floor===1&&autumnWings.includes(site.id))names.push(danceRoom)
+    if(floor===1&&site.id===3)names.push(danceRoom)
     const links=floor===2?linksFrom(site.id):[]
-    const tone=site.type==='lab'?0x325965:0x974438
+    const tone=qiushi?0x325965:0x974438
     for(const side of [-1,1]){
-      windowPane(side*(width-.18),2.26,0,11.4,2.42,-side*Math.PI/2)
-      box(tone,side*(width-.27),1.07,0,.19,.14,14.91)
-      box(tone,side*1.25,.009,0,.064,.012,15.35)
-      for(const z of [-5.4,4.2])plant(side*6.7,z)
-      solid(wood,side*5.35,2.55,3.21,.58,.49)
+      windowPane(side*(width-.18),2.26,0,tower?5.4:11.4,2.42,-side*Math.PI/2)
+      box(tone,side*(width-.27),1.07,0,.19,.14,depth*2-1.09)
+      box(tone,side*1.25,.009,0,.064,.012,depth*2-.65)
+      if(tower){
+        plant(side*4.1,-1.86)
+        solid(wood,side*3.46,.96,1.83,.58,.49)
+        locations.push({kind:'seat',label:'休息',x:side*3.46,y:.49,z:.96,yaw:0})
+      }else{
+        for(const z of [-5.4,4.2])plant(side*6.7,z)
+        solid(wood,side*5.35,2.55,3.21,.58,.49)
+      }
     }
     sign(`${site.name} · ${floor}F`,0,4.05,-depth+.27,5.43,.76,0,true)
-    const cells=names.length+links.length+1
-    for(let i=0;i<cells;i++){
-      const x=(i-(cells-1)/2)*Math.min(3.64,14.6/cells),z=-depth+.23
-      const gallery=links[i-names.length]
-      if(gallery){
-        const number=links.length>1?String(i-names.length+1):''
-        const name='二层连廊'+number
-        portal(x,z,name);doors.push({x,z,name,gallery})
-      }else{
-        portal(x,z,names[i]||'楼层与房间');doors.push({x,z,name:names[i],levels:!names[i]})
-      }
+    // The tower has two links but only room for three plaques per wall.
+    const entries=names.map(name=>({name}))
+    entries.push({levels:true})
+    for(const [i,gallery] of links.entries()){
+      const to=gallery.exits.filter(e=>e.site!==site.id).map(e=>sites[e.site].name.slice(3)).join('、')
+      const name=qiushi?'连廊至'+to:'二层连廊'+(links.length>1?i+1:'')
+      if(tower){
+        const x=i?3.05:-3.05,z=depth-.23
+        portal(x,z,name,Math.PI);doors.push({x,z,name,gallery})
+      }else entries.push({name,gallery})
+    }
+    for(const [i,entry] of entries.entries()){
+      const x=(i-(entries.length-1)/2)*Math.min(3.64,14.6/entries.length),z=-depth+.23
+      portal(x,z,entry.name||(qiushi?'楼梯间':'楼层与房间'));doors.push({x,z,...entry})
     }
   }else if(hall){
     const perRow=Math.min(4,letters.length)
@@ -330,7 +346,7 @@ export function interior(site,room='',floor=1){
       plant(s*5.7,-4.8);plant(s*5.7,4.8)
     }
   }else publicRoom(k,ctx)
-  if(hall&&!library)foyerDetails(k,ctx)
+  if(hall&&!library&&!tower)foyerDetails(k,ctx)
   if(!hall&&(['staff','clinic','tower','fitness','rotunda','kitchen'].includes(roomType)||room.endsWith('报告厅')))publicRoom(k,ctx)
   if(!commercial&&!hall&&!dorm&&!library&&!teaching&&!['clinic','rotunda'].includes(roomType)&&!room.endsWith('报告厅'))sign(room,0,3.92,-depth+.32,4.33,.66,0,true)
   if(teaching)sign(room,0,ceiling-.53,depth-.32,4.33,.66,Math.PI,true)
@@ -369,5 +385,5 @@ export function interior(site,room='',floor=1){
   }
   return {site,room,floor,scene,world,doors,seats,guidePos,depth,width,ceiling,dispose,windows,shop,card,controls,locations,interactions,tick,surface,
     commercePeople:ctx.commercePeople,
-    spawnZ:commercial?depth-2.15:bath?.98:corridor&&compact?0:dorm?3.74:depth-3.85}
+    spawnZ:tower?depth-2.35:commercial?depth-2.15:bath?.98:corridor&&compact?0:dorm?3.74:depth-3.85}
 }

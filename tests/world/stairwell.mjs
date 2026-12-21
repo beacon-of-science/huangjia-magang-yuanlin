@@ -4,6 +4,8 @@ import {chromium} from 'playwright'
 import {Vector3,Raycaster} from 'three'
 import {Capsule} from 'three/addons/math/Capsule.js'
 import {stairwell} from '../../src/world/interiors/stairwell.js'
+import {autumnWings,entrance} from '../../src/world/map/layout.js'
+import {deckHeight} from '../../src/world/interiors/teaching-access.js'
 
 const site={name:'春华堂四栋',type:'class',id:17}
 for(const [from,to] of [[1,2],[3,2]]){
@@ -43,6 +45,24 @@ for(const [from,to] of [[1,2],[3,2]]){
   for(const s of [-1,1])assert(hit(0,s*(h.depth-.45)))
   h.dispose();assert.equal(h.scene.children.length,0);assert.equal(h.world.subTrees.length,0)
 }
+
+// Cross every adjacent pair in both directions, including the tower's gallery floor.
+let crossings=0
+for(const id of [...autumnWings,34]){
+  const building={id,type:'lab',block:entrance(id).block}
+  for(let n=1;n<building.block.levels;n++)for(const [from,to] of [[n,n+1],[n+1,n]]){
+    const h=stairwell(building,from,to),capsule=new Capsule(new Vector3(),new Vector3(),.335)
+    assert.equal(h.site,building);assert.equal(h.floor,from)
+    assert.equal(h.heightAt(0,h.endZ)-h.heightAt(0,h.spawnZ),(to-from)*deckHeight)
+    for(let i=0;i<=100;i++){
+      const z=h.spawnZ+(h.endZ-h.spawnZ)*i/100,y=h.heightAt(0,z)
+      capsule.start.set(0,y+.346,z);capsule.end.set(0,y+1.42,z)
+      assert(!h.world.capsuleIntersect(capsule),`Qiushi ${id} ${from} to ${to} blocked at ${z}`)
+    }
+    crossings++;h.dispose()
+  }
+}
+assert.equal(crossings,66)
 
 // Isolate this scene and its existing campus photo. Keep screenshots in memory.
 export async function check(capture){
@@ -98,5 +118,5 @@ export async function check(capture){
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  await check();console.log('Stairwell ascent, descent, rails, treads, lighting and desktop/mobile renders passed')
+  await check();console.log('Stairwell ascent, descent, rails, treads, lighting and desktop/mobile renders passed, Qiushi crossings:',crossings)
 }

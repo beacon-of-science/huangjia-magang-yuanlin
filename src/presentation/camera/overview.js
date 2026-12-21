@@ -433,7 +433,7 @@ export function overview({state,renderer,scene,camera,hero,world,clear,travel,si
     uniforms.tint.value.copy(day).lerp(late,dusk).lerp(night,state.night||0)
     const saved=scene.background
     scene.background=uniforms.tint.value
-    hero.root.visible=!state.lookout&&(!transition?.intro||k>.1||start.visible)
+    hero.root.visible=!state.tank&&!state.lookout&&(!transition?.intro||k>.1||start.visible)
     // The tree batches already use Three.LOD. Skip subpixel standalone trim only.
     const cutoff=wide*now.h/innerHeight
     if(cutoff)for(const {m,size} of fine)if(m.visible&&size<cutoff){hidden.push(m);m.visible=false}

@@ -22,7 +22,9 @@ export function assertOutputDirectory(dir){
 }
 
 export function licenseNotices(labelled=false){
-  return libraries.map(name=>{
+  // The decoder bundled with Three's addons shares the MIT terms below.
+  const decoder='fflate 0.8.3 (MIT)\nCopyright (c) 2023 Arjun Barrett\nhttps://github.com/101arrowz/fflate/blob/v0.8.3/LICENSE\n'
+  return decoder+libraries.map(name=>{
     const text=readFileSync(join(root,'node_modules',name,'LICENSE'),'utf8').replace(/\r+\n/g,'\n')
     if(!text.trim())throw Error('Empty license for '+name)
     return labelled?`\n${name}\n${text}`:text

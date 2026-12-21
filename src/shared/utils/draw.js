@@ -5,13 +5,23 @@ let seed = 8319
 export function rand(){ seed = (Math.imul(1664525,seed)+1013904223) >>> 0; return seed/4294967296 }
 export const pick = a => a[Math.floor(rand()*a.length)]
 export const vec = (x,y,z) => new T.Vector3(x,y,z)
-export function paint(w,h,draw) {
-  const canvas = document.createElement('canvas')
+const compactTextures=globalThis.matchMedia?.('(pointer:coarse)')?.matches||globalThis.navigator?.maxTouchPoints>1
+export function paint(w,h,draw,editable=false) {
+  let canvas = document.createElement('canvas')
   canvas.width=w; canvas.height=h
   draw(canvas.getContext('2d'),w,h)
+  // Pixel-based painters need their original coordinates. Release the large
+  // backing store as soon as the static texture is ready for the GPU.
+  if(compactTextures&&!editable&&Math.max(w,h)>512){
+    const small=document.createElement('canvas'),scale=512/Math.max(w,h)
+    small.width=Math.max(1,Math.round(w*scale));small.height=Math.max(1,Math.round(h*scale))
+    small.getContext('2d').drawImage(canvas,0,0,small.width,small.height)
+    canvas.width=canvas.height=0
+    canvas=small
+  }
   const map = new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
+  map.anisotropy=compactTextures?2:8
   return map
 }
 

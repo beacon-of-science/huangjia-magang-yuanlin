@@ -24,7 +24,6 @@ export function photo(key) {
   return { title, url, film:page==='film',src: assets[`./photos/${key}.${path.split('.').pop()}`] }
 }
 const classroom=['101 阶梯教室','202 教室','303 讨论室']
-const labs=['示教室','研讨室','教师办公室']
 export const sites=[
   ['行政楼','office',['综合办','教学办','学生办','总务办','保卫办','财务办','网络中心','会议室']],
   ['图书馆','library',['借阅服务台','三楼中文社科书库','自习室','医学书库','二楼电子阅览区','单人学习舱','研讨室','四楼赠书专区']],
@@ -40,7 +39,7 @@ export const sites=[
   ['如意坊','shop',[seven,'一楼饼屋','二楼小吃街',market,bank]],
   ['倚水居门诊部','clinic',['候诊区','服务台']],
   ...['春草园南座','学生公寓 B','学生公寓 C','春风园中座','学生公寓 E','春风园南座','学生公寓 G'].map(name=>[name,'dorm']),
-  ['春华堂塔楼','class',['共享自习室','研讨室']],['秋实堂塔楼','lab',labs],
+  ['春华堂塔楼','class',['共享自习室','研讨室']],['秋实堂塔楼','lab',teachingRooms[34]],
   ['紫荆坛','rotunda',['圆厅','二楼会议室','校景展廊']],['图书馆中心楼','library',['典藏书库','环形阅览室']],
   ['综合馆西侧楼','gym',['主球场','社团活动室']],['泳池附楼','gym',['服务台','休息厅']],
   ['东区教学楼','class',classroom],['医工楼','class',['阶梯教室','北塔会议厅','讨论室','南塔一楼 S1-12 学术报告厅']],
@@ -55,8 +54,10 @@ export const commerceDoors=[[-8.92,bank],[11.28,market]].map(([offset,room])=>{
 })
 const mid=mixPoint(...hong.points,.5)
 export const danceRoom='一楼舞房'
+// Keep the original search labels. Floors for the unnumbered rooms are game assignments.
+const unnumberedFloors=new Map([[danceRoom,1],['心理咨询室',1],['示教室',1],['研讨室',2],['教师办公室',3]])
 export function teachingFloor(name){
-  if(name===danceRoom)return 1
+  if(unnumberedFloors.has(name))return unnumberedFloors.get(name)
   if(name.startsWith('二楼'))return 2
   const m=name.match(/^(?:([1-7])F|\d([1-7])\d\d\b)/)
   return m?Number(m[1]||m[2]):null
@@ -120,6 +121,7 @@ export const fieldViews={
   courtyard:['春风园天井',[sites[9].block.box.x,sites[9].block.box.z],Math.PI/2,-.194,'德风书院 内院'],
   chuncao:['春草园东门',sites[8].via,sites[8].yaw,-.069,'春草 博雅书院 入口 宿舍门'],
   chunfengGate:['春风园西门',sites[9].via,sites[9].yaw,-.075,'春风 德风书院 入口 宿舍门'],
+  garden:['春风菜园',[318,-520],0,.36,'春风园 草地 菜地 种菜 種菜 菜園 蔬菜 菜畦'],
   chunhui:['春晖园东门',inFront(12,5.7),sites[12].yaw,-.073,'春晖 知行书院 入口 宿舍门'],
   ...Object.fromEntries(collegeGardens.map(({key,name,point,yaw,aliases})=>[key,[name,point,yaw,-.064,aliases]])),
   rehab:['康复楼前',inFront(23,24),sites[23].yaw,-.246,'康复医学院'],

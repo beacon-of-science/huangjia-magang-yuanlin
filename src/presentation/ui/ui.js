@@ -1,4 +1,5 @@
 import { createElement,Layers,MapPin,Map as MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,MapPinned,Tags,Plus,Minus,Search,
+  Sprout,KeyRound,ShieldAlert,PartyPopper,Waves,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Heart,Ship,ScanEye,EyeOff,
   ArrowUpFromLine,Footprints,X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,
   LocateFixed,Play,RotateCcw,Images,Expand,Shrink,Image as ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink } from 'lucide'
@@ -9,6 +10,7 @@ import {medicalNotebook} from '../../gameplay/study/medical-cards.js'
 import {studentLife} from '../../gameplay/social/student-union.js'
 import {arcadeMenu,playArcade} from '../../gameplay/social/campus-arcade.js'
 import {clubActivities} from '../../gameplay/sports/club-games.js'
+import {crops} from '../../gameplay/interaction/kitchen-garden.js'
 import './campus-life.css'
 import {outfits} from '../../gameplay/dormitory/dorm.js'
 import {editAppearance} from '../../actors/wardrobe/character-editor.js'
@@ -18,7 +20,7 @@ import {createCommerce} from '../../gameplay/shopping/commerce.js'
 import {hud} from './hud.js'
 import {environmentPanel,soundscape,isRaining} from '../weather/environment.js'
 import {colleges} from '../../narrative/memories/encounters.js'
-import {encounters} from '../../narrative/events/medical-story.js'
+import {encounters,examRecord} from '../../narrative/events/medical-story.js'
 import {comicClub} from '../../gameplay/social/comic-club.js'
 import { maps } from './map.js'
 import {buildingLabels,buildingMatch,searchable} from './building-labels.js'
@@ -33,7 +35,8 @@ const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,B
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Heart,Ship,ScanEye,EyeOff,
   X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink}
 const $=s=>document.querySelector(s)
-Object.assign(icons,{Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit})
+const gardenName=fieldViews.garden[0]
+Object.assign(icons,{Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit,Sprout,KeyRound,ShieldAlert,PartyPopper,Waves})
 function icon(name){return createElement(icons[name],{'aria-hidden':'true'})}
 function decorate(){
   document.querySelectorAll('[data-i]').forEach(e=>e.replaceWith(icon(e.dataset.i)))
@@ -152,6 +155,8 @@ export function interfaceFor(trees,state,api){
   function journal(){
     const m=state.memory,entries=[]
     function entry(key,title,text){if(m.has(key))entries.push([title,text])}
+    entry('garden:count',gardenName,`已经给食堂送了 ${m.get('garden:count')} 批蔬菜。`)
+    entry('security:caught','北门值勤岗',`被保安带回值勤岗 ${m.get('security:caught')} 次。经过人群时记得先刹车。`)
     entry('card','一张画着篮球的饭卡',m.get('returned')?'阿岑拿回了饭卡，说要请我去如意坊吃饭。':'图书馆的书里夹着阿岑的饭卡。背面有综合馆主球场的预约单。')
     entry('model','秋实堂的模型','面对心脏模型，图的左边是身体的右边。')
     entry('med:anatomy-pass','毕老师的粉笔','我第一次不用看书就讲清了血液在心脏里怎么走。毕老师说，下次我来当小老师。')
@@ -159,10 +164,11 @@ export function interfaceFor(trees,state,api){
     entry('feed:lamb','湿地的新朋友','小羊低头嚼着牧草，吃完又凑过来闻了闻我的手。')
     entry('feed:calf','草地上的小黄牛','那头小黄牛抬起头来，嘴边还挂着一根草。')
     entry('pavilion:awkward','牡丹亭的沉默','我在长椅边坐下，两个人互看了一眼，一句话也没说就走了。')
-    entry('swans:pair','景湖来信','两只黑天鹅一起游过西阶，留下一对交叠的水纹。')
+    entry('swans:pair','景湖来信','两只黑天鹅一起游过东阶，留下一对交叠的水纹。')
     entry('union:events','学生会的第一张策划表',`已经主办 ${m.get('union:events')} 场活动，最高到场 ${m.get('union:best')} 人。`)
     for(const a of clubActivities)entry(a.kind+'Plays',a.title,`参加 ${m.get(a.kind+'Plays')} 场，胜出 ${m.get(a.kind+'Wins')||0} 场，最高 ${m.get(a.kind+'Best')} 分。`)
-    entry('exam','4102 的铃声',`这次期末考拿到了 ${m.get('exam')*25} 分。`)
+    const grade=examRecord(m)
+    if(grade)entries.unshift(['4102 · 循环系统',`${grade.points} 分 · ${grade.result} · 累计挂科 ${grade.failures} 次`])
     entry('teaching','山里的回信','小朋友画了一辆校巴，把肺静脉当作回程的路。')
     entry('dragon','景湖的鼓点',`被临时拉去补位，和大家划齐了 ${m.get('dragon')} 拍。`)
     entry('dance','舞房的镜子',`今天和阿乔跳了双人舞，合拍 ${m.get('dance')} 次。`)
@@ -185,6 +191,10 @@ export function interfaceFor(trees,state,api){
     $('#playNow').onclick=activities
     $('#playNow').insertAdjacentHTML('afterend',cmd('journal-med','BookOpen','医学题库'));decorate()
     $('#journal-med').onclick=()=>notebook.open(journal)
+    if(grade?.failed){
+      $('#journal-med').insertAdjacentHTML('afterend',cmd('makeupExam','RotateCcw','参加补考'));decorate()
+      $('#makeupExam').onclick=()=>story.exam()
+    }
     const key='smu:diary:1'
     let pages=[]
     try{pages=JSON.parse(localStorage.getItem(key)||'[]').filter(p=>typeof p?.text==='string'&&typeof p.title==='string')}catch{}
@@ -222,6 +232,8 @@ export function interfaceFor(trees,state,api){
     })
     $('#modal .grid').insertAdjacentHTML('beforeend',cmd('free-med','GraduationCap','医学题库')+cmd('stroll','MapPin','校园奇遇'));decorate()
     $('#free-med').onclick=()=>notebook.open(activities)
+    $('#free-med').insertAdjacentHTML('afterend',cmd('free-garden','Sprout',gardenName));decorate()
+    $('#free-garden').onclick=()=>api.openStop('garden')
     $('#stroll').onclick=life.stroll
     for(const [id] of choices)$('#free-'+id).onclick=()=>{
       if(id==='exam')return story.exam()
@@ -250,11 +262,33 @@ export function interfaceFor(trees,state,api){
     $('#book').onclick=journal
   }
   function goToGuide(p){api.travel(p);cameraLabel();close()}
+  function seeds(index,plant){
+    panel('seeds','Sprout',`${gardenName} · ${index+1} 号菜畦`,
+      '<p class="note">食堂收菜 · 浇水或下雨可缩短四成生长时间</p>'+crops.map((crop,i)=>
+        cmd('seed'+i,'Sprout',`${crop.name}　${crop.seconds} 秒　¥${crop.value}`)).join(''))
+    dialog.className='compact'
+    crops.forEach((_,i)=>$('#seed'+i).onclick=()=>{close();plant(i)})
+  }
+  function secret(){
+    panel('secret','KeyRound','神秘代码',`<form id="secretForm"><label class="search"><i data-i="KeyRound"></i><input id="secretCode" maxlength="24" placeholder="输入代码" aria-label="神秘代码" autocomplete="off" spellcheck="false" autocapitalize="off"></label><p role="status" id="codeMessage"></p>${cmd('applyCode','Check','确认',true)}</form>`,pause)
+    dialog.className='compact';$('#secretCode').focus()
+    $('#secretForm').onsubmit=e=>{
+      e.preventDefault()
+      if($('#secretCode').value.trim().toLowerCase()!=='panzer'){
+        $('#codeMessage').textContent='代码无效';$('#secretCode').select();return
+      }
+      close();api.summonTank()
+    }
+  }
   function pause(){
     panel('pause','Pause','漫游暂停',cmd('resume','Play','继续漫游',true)+cmd('atlasBtn','Map','校园地图')+cmd('home','RotateCcw','返回北门')+(document.fullscreenEnabled?cmd('full',document.fullscreenElement?'Shrink':'Expand',document.fullscreenElement?'退出全屏':'全屏'):''))
     appearanceButton($('#resume'),'afterend',pause)
     $('#resume').insertAdjacentHTML('afterend',cmd('med-deck','GraduationCap','医学题库'));decorate()
     $('#med-deck').onclick=()=>notebook.open(pause)
+    $('#resume').insertAdjacentHTML('afterend',cmd('secret','KeyRound','神秘代码')+cmd('goGarden','Sprout',gardenName)+cmd('goSwans','Waves','景湖黑天鹅'));decorate()
+    $('#secret').onclick=secret
+    $('#goGarden').onclick=()=>api.openStop('garden')
+    $('#goSwans').onclick=()=>api.openStop('swans')
     $('#resume').onclick=close;$('#home').onclick=()=>{api.travel();close()};$('#atlasBtn').onclick=campus
     if($('#full'))$('#full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();close()}
   }
@@ -268,7 +302,7 @@ export function interfaceFor(trees,state,api){
     for(const p of mapGuide)$('#poi'+p.key).onclick=()=>goToGuide(p)
     const teachingGroup=$('#site3').closest('.district')
     teachingGroup.insertAdjacentHTML('beforeend',`<div class="stops">${cmd('danceHall','DoorOpen','秋实堂一楼舞房')}</div>`);decorate()
-    $('#danceHall').onclick=()=>{api.enter(sites[3],danceRoom,1);close()}
+    $('#danceHall').onclick=()=>{if(api.enter(sites[3],danceRoom,1)!==false)close()}
     $('#findSite').oninput=event=>{
       const term=searchable(event.target.value)
       for(const p of mapGuide)$('#poi'+p.key).hidden=!guideMatch(p,event.target.value)&&!searchable(p.name+' '+p.aliases).includes(term)
@@ -295,20 +329,21 @@ export function interfaceFor(trees,state,api){
       $('#front').insertAdjacentHTML('beforebegin',cmd('rooftop','Sun','天台观景'));decorate()
       $('#rooftop').onclick=()=>{api.rooftop(site,floor);close()}
     }
-    const wings=autumnWings.includes(site.id)?autumnWings:springWings.includes(site.id)?springWings:null
+    const wings=autumnWings.includes(site.id)||site.id===34?autumnWings:springWings.includes(site.id)?springWings:null
     if(wings){
       const floors=[...new Set([1,...names.map(teachingFloor).filter(Boolean),...(linksFrom(site.id).length?[2]:[])])].sort((a,b)=>a-b)
-      const blockButtons=wings.map((id,i)=>cmd('teachingWing'+id,'',`${i+1} 栋`,id===site.id)).join('')
+      const blocks=wings===autumnWings?[...wings,34]:wings
+      const blockButtons=blocks.map((id,i)=>cmd('teachingWing'+id,'',id===34?'塔楼':`${i+1} 栋`,id===site.id)).join('')
       const floorButtons=[0,...floors].map(n=>cmd('teachingFloor'+n,'',n?`${n} 楼`:'全部',selected===n)).join('')
       $('.note').textContent=wings===springWings?'春华堂':'秋实堂'
       $('.note').insertAdjacentHTML('afterend',`<div class="row floors">${blockButtons}</div><div class="row floors">${floorButtons}</div>`)
-      for(const id of wings)$('#teachingWing'+id).onclick=()=>rooms(sites[id],1)
+      for(const id of blocks)$('#teachingWing'+id).onclick=()=>rooms(sites[id],1)
       for(const n of [0,...floors])$('#teachingFloor'+n).onclick=()=>rooms(site,n||floor,n)
       for(const [i,name] of names.entries()){
         const level=teachingFloor(name)
         $('#room'+i).hidden=!!selected&&level!==selected
       }
-      if(wings===autumnWings&&selected<=1){
+      if(site.id===3&&selected<=1){
         $('.grid').insertAdjacentHTML('beforeend',cmd('danceHall','DoorOpen','秋实堂一楼舞房'))
         $('#danceHall').onclick=()=>{api.enter(site,danceRoom,1);close()}
       }
@@ -503,8 +538,9 @@ export function interfaceFor(trees,state,api){
       else state.pose='read'
     }else api.rest(p)
   }
-  $('#brake').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);state.brake=true}
-  $('#brake').onlostpointercapture=()=>{state.brake=false}
+  const brake=$('#brake')
+  brake.onpointerdown=e=>{state.brake=true;api.capture(e)}
+  brake.onpointerup=brake.onpointercancel=brake.onlostpointercapture=()=>{state.brake=false}
   $('#brake').oncontextmenu=e=>e.preventDefault()
   function cameraLabel(){
     const button=$('#view')
@@ -513,6 +549,7 @@ export function interfaceFor(trees,state,api){
     button.classList.toggle('active',state.first||state.sideView)
   }
   const actions={
+    tankFire:api.fire,
     view(){
       if(state.bike&&!state.first&&!state.sideView)state.sideView=true
       else{state.first=!state.first;state.sideView=false}
@@ -543,12 +580,19 @@ export function interfaceFor(trees,state,api){
   }
   for(const [id,fn] of Object.entries(actions))$('#'+id).onclick=()=>{fn();document.activeElement?.blur()}
   const hudControls=hud({state,api,actions})
+  const fireButton=$('#tankFire')
+  const alert=document.createElement('div'),alertText=document.createElement('span')
+  alert.id='securityStatus';alert.hidden=true;alert.append(icon('ShieldAlert'),alertText);$('#game').append(alert)
   function shortcut(key){
     if(dialog.open){if(key===focused)close();return}
     actions[key]?.()
   }
   function update(t,speed){
     const {inside,near,boat,hour}=state
+    fireButton.hidden=!state.tank
+    fireButton.disabled=!state.saluteReady
+    alert.hidden=!state.securityLabel
+    if(!alert.hidden&&alertText.textContent!==state.securityLabel)alertText.textContent=state.securityLabel
     const riding=boat||state.mode!=='walk'
     $('#roomTools').hidden=!inside||!!inside.stairTo||!!state.rest
     $('#pose').hidden=riding||!!state.swim||!!state.fall||!!state.rest
@@ -557,11 +601,13 @@ export function interfaceFor(trees,state,api){
     if(riding)$('#speed b').textContent=(speed*3.6).toFixed(1)
     const location=inside?(inside.room===danceRoom?'秋实堂 · 一楼舞房':inside.site.name+' · '+(inside.room||inside.floor+' 楼大堂')):
       state.deck?.roof?.name||state.deck?.gallery?.name||(state.swim?'景湖 · 游泳':boat?'景湖 · 划船':state.lookout?'凌云塔 · 观景台':state.arrival?.name||'校园步道')
-    if($('#place').textContent!==location)$('#place').textContent=location
-    if($('#transport').dataset.mode!==state.mode){
+    const place=state.tank?'履带坦克 · '+location:location
+    if($('#place').textContent!==place)$('#place').textContent=place
+    const vehicleMode=state.tank?'tank':state.mode
+    if($('#transport').dataset.mode!==vehicleMode){
       const [,glyph,text]=modes.find(([id])=>state.mode===id)
-      $('#transport').dataset.mode=state.mode;$('#transport').replaceChildren(icon(state.mode==='walk'?'Route':glyph))
-      $('#transport').title='出行方式 · '+text;$('#bike').title=state.mode==='walk'?'骑单车':'下车'
+      $('#transport').dataset.mode=vehicleMode;$('#transport').replaceChildren(icon(state.mode==='walk'?'Route':glyph))
+      $('#transport').title='出行方式 · '+(state.tank?'礼炮坦克':text);$('#bike').title=state.mode==='walk'?'骑单车':'下车'
       $('#run').title=state.mode==='walk'?'切换奔跑':'切换加速';decorate()
     }
     cameraLabel()
@@ -571,12 +617,12 @@ export function interfaceFor(trees,state,api){
     document.body.classList.toggle('lookout',state.lookout)
     const action=$('#interact');action.hidden=!near
     if(near&&action.dataset.label!==near.label){
-      const glyph=near.seat||near.label==='自助选座'?'BookOpen':/交谈|阿姨/.test(near.label)?'MessageCircle':near.label.includes('许愿')?'Tags':near.label.includes('船')||boat?'Ship':'DoorOpen'
+      const glyph=/播种|浇水|收获|小白菜|胡萝卜|番茄/.test(near.label)?'Sprout':near.seat||near.label==='自助选座'?'BookOpen':/交谈|阿姨/.test(near.label)?'MessageCircle':near.label.includes('许愿')?'Tags':near.label.includes('船')||boat?'Ship':'DoorOpen'
       action.dataset.label=near.label;action.replaceChildren(icon(glyph),near.label)
     }
     document.body.classList.toggle('indoor',!!inside)
     document.body.classList.toggle('onDeck',!!state.deck)
     audio.step(t,speed,state.mode!=='walk')
   }
-  return {notice,clearNotice,swans,life,invite,lesson,towerWind,hideWind,shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
+  return {notice,clearNotice,seeds,swans,life,invite,lesson,towerWind,hideWind,shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
 }

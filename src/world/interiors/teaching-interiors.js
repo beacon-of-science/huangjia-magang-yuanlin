@@ -10,13 +10,18 @@ export const classroomState=inside=>rooms.get(inside?.scene)
 
 // Teaching-sources.md documents the room names. Except for the 4102 photo, furniture,
 // seat counts, room variants, fixtures and equipment positions are reconstructions.
-export function teachingInterior(k,{site,room,width,depth,ceiling,windowPane,solid,plant,seats=[],locations=[],controls=[],updates=[]}){
+export function teachingInterior(k,ctx){
+  const {site,room,floor,width,depth,ceiling,windowPane,solid,plant,seats=[],locations=[],controls=[],updates=[]}=ctx
   if(!room||/办公/.test(room))return false
+  if(site&&/舞房/.test(room)&&(site.id!==3||floor!==1))return false
+  const qiushi=site?.type==='lab'
   const staff=site&&/教室管理中心|教师休息室/.test(room)
   const study=site&&/自习室|讨论室/.test(room)
   if(!staff&&/管理中心|教室管理|管理室/.test(room))return false
-  const type=/舞蹈|舞房/.test(room)?'dance':/计算机|机房|数字语音/.test(room)?'computer':
-    /局解|系解|解剖/.test(room)?'anatomy':/实验室|示教室/.test(room)?'lab':staff?'staff':study||/教室/.test(room)?'lecture':null
+  const type=/舞蹈|舞房|形体室/.test(room)?'dance':staff?'staff':
+    qiushi&&/展室|资料室|工坊|维修室|电子项目室/.test(room)?'project':
+    study?'lecture':/计算机|机房|数字语音|分析室|多媒体制作/.test(room)?'computer':
+    /局解|系解|解剖/.test(room)?'anatomy':/实验室|示教室/.test(room)?'lab':/教室/.test(room)?'lecture':null
   if(!type)return false
 
   const lecture=type==='lecture',dance=type==='dance'
@@ -41,14 +46,16 @@ export function teachingInterior(k,{site,room,width,depth,ceiling,windowPane,sol
     // Let the shared room menu expose the existing free dance action.
     studio(k,width,depth,solid)
   }
-  else if(staff)staffRoom(k,room,depth,solid)
+  else if(staff)staffRoom(k,room,depth,solid,qiushi?ctx:null)
+  else if(type==='project')projectRoom(k,ctx,state)
   else{
     if(type==='anatomy')gallery(k,depth,solid)
-    else teachingWall(k,depth,ceiling,lecture,solid,state)
+    else teachingWall(k,depth,ceiling,lecture,solid,state,qiushi?room.replace(/^\dF /,''):'')
     if(lecture){
-      if(study||/^(1203|2202|4101|5202) /.test(room))flatRows(k,seats,room)
+      if(qiushi&&study)studyGroups(k,ctx)
+      else if(study||/^(1203|2202|4101|5202) /.test(room))flatRows(k,seats,room)
       else lectureRows(k,width,depth,ceiling,seats)
-    }else if(type==='computer')computerRows(k,width,/数字语音/.test(room),seats)
+    }else if(type==='computer')computerRows(k,width,/数字语音/.test(room),seats,qiushi&&/3F 计算机|项目室|分析室/.test(room))
     else{
       const anatomy=type==='anatomy'
       if(/中医|临床/.test(room))wards(k,/中医/.test(room))
@@ -129,7 +136,7 @@ function fixtures(k,width,depth,ceiling,controls,updates){
 }
 
 // Front and rear views of Chunhua 4102: https://www.smu.edu.cn/info/1140/55829.htm
-function teachingWall(k,depth,ceiling,lecture,solid,state){
+function teachingWall(k,depth,ceiling,lecture,solid,state,subject){
   const {box,cyl,beam}=k,z=-depth+.24,w=lecture?6.42:4.96,h=lecture?2.88:2.52,y=lecture?2.025:2.23
   box(steel,0,y,z,w*2+.24,h+.17,.13)
   box(0x204a40,0,y,z+.08,w,h,.05)
@@ -143,10 +150,10 @@ function teachingWall(k,depth,ceiling,lecture,solid,state){
       c.fillStyle='#214e42';c.fillRect(0,0,W,H)
       if(s>0)return
       c.fillStyle='#ffffff68';c.font='44px KaiTi,serif'
-      c.fillText('人体解剖学   /   运动系统',58,90)
-      c.font='36px KaiTi,serif';c.fillText('骨   +   骨连结   +   骨骼肌',68,180)
+      c.fillText(subject||'人体解剖学   /   运动系统',58,90,648)
+      c.font='36px KaiTi,serif';c.fillText(subject?'本周课题    /    小组记录':'骨   +   骨连结   +   骨骼肌',68,180)
       c.strokeStyle='#ffdb8380';c.lineWidth=4;c.beginPath();c.moveTo(58,109);c.lineTo(505,103);c.stroke()
-    })
+    },true)
     const board=k.mesh(new T.PlaneGeometry(w/2-.025,h-.042),new T.MeshLambertMaterial({map}),x,y,z+.17,false)
     board.name=s<0?'Left chalkboard':'Right chalkboard';state.boards.push(map)
     state.actions.push({x,z:z+.75,radius:1.7,label:s<0?'左侧黑板':'右侧黑板',tab:'board',side:s<0?0:1})
@@ -257,8 +264,9 @@ function lectureRows(k,width,depth,ceiling,seats){
   }
 }
 
-function computerRows(k,width,voice,seats){
-  const {box,wall,cyl,orb,beam}=k,span=width-3.7
+function computerRows(k,width,voice,seats,grouped){
+  const {box,wall,cyl,orb,beam}=k,span=grouped?(width-4.8)/2:width-3.7
+  const columns=grouped?2:5
   const screen=paint(384,216,(c,w,h)=>{
     const sky=c.createLinearGradient(0,0,w,h)
     sky.addColorStop(0,'#105588');sky.addColorStop(1,'#48acb7');c.fillStyle=sky;c.fillRect(0,0,w,h)
@@ -270,16 +278,16 @@ function computerRows(k,width,voice,seats){
     for(let i=0;i<4;i++)c.fillRect(12,14+i*29,13,13)
   })
   const panel=new T.PlaneGeometry(.639,.36),desktop=new T.MeshBasicMaterial({map:screen})
-  for(const s of sides)for(const [row,z] of [-6.58,-3.92,-1.26,2.42,5.08,7.74].entries()){
-    const x=s*(1.6+span/2)
+  for(const s of sides)for(const [row,z] of [-6.58,-3.92,-1.26,2.42,5.08,7.74].entries())for(const group of grouped?[0,1]:[0]){
+    const x=s*(1.6+span/2+group*(span+1.1))
     box(ivory,x,.759,z,span,.071,.91);box(0x538198,x,.48,z-.36,span,.48,.063)
     wall(x,z,span,.91,1.46)
-    for(let j=0;j<=5;j++){
-      const u=x+(j-2.5)*span/5
+    for(let j=0;j<=columns;j++){
+      const u=x+(j/columns-.5)*span
       box(0xbec8c7,u,.36,z,.063,.72,.8)
       if(voice)box(0x78a6b7,u,1.16,z-.05,.049,.73,.8)
-      if(j===5)break
-      const p=u+span/10
+      if(j===columns)break
+      const p=u+span/(2*columns)
       box(ink,p,.818,z-.148,.33,.04,.22);box(steel,p,.975,z-.18,.085,.32,.062)
       box(ink,p,1.222,z-.16,.694,.418,.066)
       k.mesh(panel,desktop,p,1.225,z-.125,false).name='Workstation display'
@@ -300,7 +308,7 @@ function computerRows(k,width,voice,seats){
         box(ink,p+.43,1.146,z-.12,.143,.03,.031)
       }
       const chair=z+.84
-      addSeat(seats,row,j+(s>0?5:0),p,0,chair)
+      addSeat(seats,row,j+columns*(group+(s>0?(grouped?2:1):0)),p,0,chair)
       cyl(steel,p,.231,chair,.043,.433);cyl(steel,p,.052,chair,.232,.074)
       box(0x315c7b,p,.463,chair,.528,.093,.46);box(steel,p,.69,chair+.19,.085,.408,.04)
       box(0x386887,p,.817,chair+.218,.504,.357,.067,[.09,0,0]);wall(p,chair,.53,.548,1)
@@ -308,7 +316,121 @@ function computerRows(k,width,voice,seats){
   }
 }
 
-function staffRoom(k,room,depth,solid){
+function notebook(k,x,z,color,angle=0){
+  const rot=[0,angle,0]
+  k.box(color,x,.929,z,.45,.034,.32,rot)
+  k.box(ivory,x,.951,z,.43,.015,.3,rot)
+  for(let i=-2;i<=2;i++)k.box(0x8da3aa,x,.96,z+i*.045,.26,.003,.008,rot)
+  k.box(ink,x+.174,.967,z,.016,.016,.24,rot)
+}
+
+function studyGroups(k,ctx){
+  const {room,seats,table,chair,seed}=ctx,{box,cyl}=k
+  const quiet=room.includes('自习'),count=quiet?4:3
+  // Window-side carrels and shared tables both leave the middle cross aisle open.
+  for(const s of sides)for(const [row,z] of [-5.83,-2.23,3.22,6.82].entries()){
+    const x=s*(quiet?5.17:4.36),w=quiet?5.72:4.1
+    table(x,z,w,quiet?.85:1.38)
+    if(quiet){
+      box(teal,x,1.19,z-.4,w,.56,.05)
+      for(let j=0;j<=count;j++)box(0x88aab1,x+w*(j/count-.5),1.19,z,.04,.56,.85)
+    }else{
+      box(0x446c77,x,.923,z-.32,1.94,.023,.46)
+      for(let j=-2;j<=2;j++)box(j%2?oak:ivory,x+.35*j,.945,z-.32,.294,.017,.34,[0,j*.04,0])
+      cyl(steel,x+1.64,1.024,z-.32,.083,.226)
+    }
+    for(let j=0;j<count;j++){
+      const u=x+w*((j+.5)/count-.5),p=z+(quiet?.85:1.08)
+      chair(u,p,quiet?0x51798b:teal)
+      addSeat(seats,row,j+(s>0?count:0),u,0,p)
+      if((row+j+seed+s)%3)notebook(k,u,z+.093,brass,(row-j)*.047)
+      if(quiet){
+        box(steel,u-.45,1.18,z-.29,.034,.54,.034)
+        box(ivory,u-.25,1.445,z-.29,.42,.055,.065)
+      }
+    }
+  }
+}
+
+function projectRoom(k,ctx,state){
+  const {room,depth,table,chair,solid,stacks,seed,pc,seats}=ctx,{box,cyl,sign}=k
+  const archive=room.endsWith('资料室'),exhibit=room.endsWith('展室'),drawing=room.includes('绘图')
+  const title=room.replace(/^\dF /,''),tone=[teal,0x426987,0x915340][seed%3]
+  sign(title,0,2.91,.31-depth,4.76,.69,0,true)
+  for(const s of sides){
+    const x=s*4.88
+    if(archive){
+      for(const a of sides)stacks(x+a*1.42,-depth+.69)
+      for(const [row,z] of [-5.7,-2.2,3.15,6.9].entries()){
+        table(x,z,4.61,1.09)
+        for(const a of sides){
+          const u=x+a*1.12
+          chair(u,z+.94,tone)
+          addSeat(seats,row,(s>0?2:0)+(a>0?1:0),u,0,z+.94)
+          if(row===0)pc(u,z-.08)
+          else notebook(k,u,z,tone,a*.14)
+        }
+        for(let j=0;j<=row;j++)box(j%2?teal:veneer,x,.948+j*.074,z,.56,.074,.36,[0,.1*j,0])
+      }
+    }else if(exhibit){
+      const bones=/解剖|骨骼/.test(room),engineering=/仪器|科创/.test(room)
+      if(bones){
+        skeleton(k,x,-8.82)
+        state.actions.push({x,z:-8.82,radius:2.4,label:'观察骨骼模型',tab:'model'})
+      }else{
+        solid(tone,x,-9.56,4.1,.36,3.02)
+        sign(engineering?'学生设计':'主题作品',x,2.64,-9.34,2.15,.39,0,true)
+        for(let i=-2;i<=2;i++){
+          box(ivory,x+i*.71,1.62,-9.36,.6,1.07,.042)
+          for(let j=0;j<4;j++)box(j%2?brass:teal,x+i*.71,1.33+j*.18,-9.33,.36-.03*j,.09,.027,[0,0,i*.23])
+        }
+      }
+      for(const [i,z] of [-5.13,-1.45,3.75].entries()){
+        const u=x+s*(i%2?.88:-.66)
+        solid(tone,u,z,3.16,1.15,.89);box(oak,u,.921,z,3.27,.062,1.21)
+        for(const a of sides){
+          const v=u+a*.78
+          if(engineering){
+            cyl(steel,v,1.04,z,.32,.17);cyl(aluminium,v,1.32,z,.047,.46)
+            for(let j=-2;j<=2;j++)box(j%2?teal:brass,v,1.53+j*.084,z,.76,.049,.24,[0,.4*j+i,0])
+          }else{
+            box(ink,v,1.27,z,.94,.68,.048,[-.23,0,0]);box(ivory,v,1.27,z+.03,.83,.57,.029,[-.23,0,0])
+            for(let j=-2;j<=2;j++)k.orb(j%2?tone:brass,v+j*.121,1.27,z+.075,.061,.113+.091*Math.cos(i+j),.026,[-.23,0,j*.19])
+          }
+          box(ivory,v,.978,z+.43,.48,.053,.15)
+        }
+        k.wall(u,z,3.16,1.15,1.76)
+      }
+      solid(oak,x,7.17,3.16,.64,.49)
+      for(let j=-1;j<=1;j++)ctx.locations.push({kind:'seat',label:'观展长凳',x:x+j,y:.49,z:7.17,yaw:0})
+    }else{
+      solid(steel,x,-9.97,4.83,.77,2.61)
+      for(let j=-3;j<=3;j++)for(let a=0;a<4;a++){
+        box(a%2?aluminium:tone,x+j*.66,.37+a*.615,-9.56,.62,.56,.089)
+        box(ivory,x+j*.66,.42+a*.615,-9.496,.23,.085,.042)
+      }
+      for(const z of [-5.61,-1.72,3.52,7.41]){
+        table(x,z,4.72,1.34)
+        for(const a of sides){
+          const u=x+a*1.12
+          chair(u,z+1.09,tone)
+          if(drawing){
+            box(oak,u,1.07,z,.98,.068,.79,[-.31,0,0]);box(ivory,u,1.117,z,.84,.029,.66,[-.31,0,0])
+            cyl(tone,u+.68,1.005,z,.09,.19)
+            for(let j=-2;j<=2;j++)cyl(j%2?brass:ink,u+.026*j+.68,1.17,z,.012,.27,[0,0,j*.09])
+          }else{
+            box(tone,u,.939,z,.92,.054,.63);box(ink,u,1.07,z-.15,.61,.2,.29)
+            for(let j=-2;j<=2;j++)box(j%2?aluminium:brass,u+j*.099,1.05,z+.15,.053,.06,.24)
+            box(steel,u-.72,1.25,z-.47,.053,.68,.053);box(ivory,u-.54,1.59,z-.47,.41,.08,.13)
+          }
+        }
+        notebook(k,x,z+.24,tone,.07)
+      }
+    }
+  }
+}
+
+function staffRoom(k,room,depth,solid,ctx){
   const lounge=room.includes('休息'),{box,cyl,sign}=k
   const z=1-depth
   sign(lounge?'教师休息室':'教室管理中心',0,2.81,z,4.5,.75,0,true)
@@ -327,12 +449,14 @@ function staffRoom(k,room,depth,solid){
         for(let i=-1;i<=1;i++)box(0x94b2a4,x+i*1.21,.51,p,1.18,.14,.76)
         solid(veneer,x,p+1.68,2.65,.82,.44)
         cyl(ivory,x,.551,p+1.68,.094,.22)
+        if(ctx)for(const a of sides)ctx.locations.push({kind:'seat',label:'沙发',x:x+a*1.21,y:.58,z:p,yaw:Math.PI})
       }else{
         solid(0xa97752,x,p,4.87,1.24,.91);box(oak,x,.95,p,5,.09,1.32)
         for(const a of sides){
           box(steel,x+a,1.27,p,.07,.55,.17);box(ink,x+a,1.57,p,1.03,.66,.079)
           box(0x80b3c0,x+a,1.57,p+.047,.94,.567,.023)
           box(ink,x+a,1.02,p+.37,.65,.045,.24)
+          if(ctx)ctx.chair(x+a,p+1.07,teal)
         }
         for(let j=0;j<7;j++)box(j%2?teal:ivory,x-2+j*.084,1.24,p,.07,.49,.43)
       }
@@ -405,7 +529,7 @@ function wards(k,traditional){
 }
 
 function islands(k,width,anatomy,room,locations){
-  const electronics=/物理|电工|电子|机能/.test(room)
+  const electronics=/物理|电工|电子|机能|光学/.test(room)
   const {box,cyl,wall,beam}=k,span=width-4.4,top=anatomy?0xa9c3c2:0x344e56
   for(const s of sides)for(const z of (anatomy?[-4.98,-.86,3.98]:[-6.11,-1.63,3.77,7.94])){
     const x=s*(1.98+span/2)

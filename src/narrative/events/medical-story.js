@@ -47,6 +47,14 @@ function heart(visited){
 const facts=['从全身回来的血经上、下腔静脉进入右心房。','从肺回来的血沿肺静脉进入左心房。','右心室把血泵入肺动脉，送往肺。','左心室把血泵入主动脉，送往全身。']
 const questions=[['从脚趾出发，沿下腔静脉回到哪个心腔？',0],['肺静脉的下一站是哪里？',1],['血液要去肺，负责泵出的是哪一站？',2],['主动脉的起点是哪里？',3]]
 
+export function examRecord(memory){
+  if(!memory.has('exam'))return null
+  const points=memory.get('exam')*25,failed=points<60
+  const failures=memory.get('exam:failures')??Number(failed)
+  const result=failed?'挂科 · 待补考':memory.get('exam:retaken')?'补考通过':'通过'
+  return {points,failed,failures,result}
+}
+
 export function encounters({state,panel,cmd,close,start}){
   const m=state.memory,{get,set}=m
   const eligible=id=>available(id,state,m)
@@ -64,12 +72,19 @@ export function encounters({state,panel,cmd,close,start}){
     chambers.forEach((_,j)=>document.getElementById('ms-part'+j).onclick=()=>model(j))
   }
   function exam(index=0,score=0,review=[]){
+    const previous=examRecord(m)
     if(index===questions.length){
       set('exam',score)
-      return show(`期末考 · ${score*25} 分`,say('小满',score===4?'你那张心脏路线图借我抄一份？我请你吃双皮奶。':'卷子对着模型看一遍，错的地方反倒记得牢。')+review.map(text=>`<p>${text}</p>`).join(''),[['retry','再做一份',()=>exam()],['leave','收好试卷',close]])
+      set('exam:failures',(previous?.failures||0)+Number(score*25<60))
+      set('exam:retaken',!!previous?.failed)
+      const record=examRecord(m)
+      const summary=`<b>${record.result}　·　及格线 60 分　·　累计挂科 ${record.failures} 次</b>`
+      const note=score===4?'你那张心脏路线图借我抄一份？我请你吃双皮奶。':'卷子对着模型看一遍，错的地方反倒记得牢。'
+      return show(`期末考 · ${record.points} 分`,summary+say('小满',note)+review.map(text=>`<p>${text}</p>`).join(''),
+        [['retry',record.failed?'参加补考':'再做一份',()=>exam()],['leave','收好试卷',close]])
     }
     const [text,answer]=questions[(index*3+1)%4]
-    show('4102 · 期末考试',`<b>${m.school||'南医'} · 循环系统　${index+1} / 4</b><p>${text}</p>`,chambers.map((c,j)=>['answer'+j,c,()=>exam(index+1,score+Number(answer===j),answer===j?review:[...review,facts[answer]])]),'NotebookPen')
+    show(previous?.failed?'4102 · 补考':'4102 · 期末考试',`<b>${m.school||'南医'} · 循环系统　${index+1} / 4</b><p>${text}</p>`,chambers.map((c,j)=>['answer'+j,c,()=>exam(index+1,score+Number(answer===j),answer===j?review:[...review,facts[answer]])]),'NotebookPen')
   }
   function captain(){
     const known=get('captain');set('captain')

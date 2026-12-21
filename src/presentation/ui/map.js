@@ -12,8 +12,9 @@ function path(c,points){
   c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p)
 }
 export function maps(trees,state){
-  const el=document.createElement('canvas');el.width=2800;el.height=2120
-  const c=el.getContext('2d');c.scale(2,2);c.translate(530,974)
+  const scale=matchMedia('(pointer:coarse)').matches?1:2
+  const el=document.createElement('canvas');el.width=1400*scale;el.height=1060*scale
+  const c=el.getContext('2d');c.scale(scale,scale);c.translate(530,974)
   function area(points,color,holes=[]){
     c.beginPath();path(c,points);c.closePath()
     for(const hole of holes){path(c,hole);c.closePath()}
@@ -33,7 +34,8 @@ export function maps(trees,state){
   area(cultureOutline,'#e4d8c2');circle(c,...culture,7.05,'#c8b69b')
   area(towerApron,'#e4d8c2');circle(c,...tower,10.58,'#d0c4ad');circle(c,...tower,8.2,'#99432d')
   c.save();c.translate(stadium.x,stadium.z);c.rotate(stadium.yaw)
-  c.strokeStyle='#b76656';c.lineWidth=10;c.beginPath();c.roundRect(-41.5,-83.7,83,167.4,41.5);c.stroke();c.restore()
+  c.strokeStyle='#b76656';c.lineWidth=10;c.beginPath()
+  c.arc(0,-42.2,41.5,pi,2*pi);c.arc(0,42.2,41.5,0,pi);c.closePath();c.stroke();c.restore()
   for(const w of water)area(w.ring,'#49aec9')
   if(parkingOutline.length){
     area(parkingOutline,'#8cacae');c.lineWidth=1.4;c.strokeStyle='#416e75';c.stroke()

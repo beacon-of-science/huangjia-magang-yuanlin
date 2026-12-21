@@ -165,6 +165,13 @@
     "src/shared/utils/placement.js",
     "src/world/map/layout.js"
   ],
+  "src/actors/npc/pursuit.js": [
+    "src/actors/animation/avatar-gait.js",
+    "src/actors/avatar/avatar-mesh.js",
+    "src/actors/npc/named-actors.js",
+    "src/physics/movement/motion.js",
+    "src/world/map/layout.js"
+  ],
   "src/actors/npc/social-farmer.js": [
     "src/actors/animals/wetland-herd.js",
     "src/actors/animation/avatar-gait.js",
@@ -232,6 +239,7 @@
     "src/actors/npc/indoor-life.js",
     "src/actors/npc/named-campus.js",
     "src/actors/npc/patrol.js",
+    "src/actors/npc/pursuit.js",
     "src/actors/player/people.js",
     "src/actors/wardrobe/character-editor.js",
     "src/actors/wardrobe/character-look.js",
@@ -239,6 +247,8 @@
     "src/gameplay/dormitory/dorm.js",
     "src/gameplay/dormitory/eating.js",
     "src/gameplay/interaction/benches.js",
+    "src/gameplay/interaction/campus-rules.js",
+    "src/gameplay/interaction/kitchen-garden.js",
     "src/gameplay/interaction/night-entry.js",
     "src/gameplay/interaction/pet-session.js",
     "src/gameplay/photography/photography.js",
@@ -303,6 +313,11 @@
   ],
   "src/gameplay/interaction/benches.js": [
     "src/vehicles/bicycle/cycling.js",
+    "src/world/map/layout.js"
+  ],
+  "src/gameplay/interaction/campus-rules.js": [],
+  "src/gameplay/interaction/kitchen-garden.js": [
+    "src/actors/avatar/avatar-mesh.js",
     "src/world/map/layout.js"
   ],
   "src/gameplay/interaction/night-entry.js": [
@@ -517,6 +532,7 @@
     "src/actors/wardrobe/character-editor.js",
     "src/actors/wardrobe/character-look.js",
     "src/gameplay/dormitory/dorm.js",
+    "src/gameplay/interaction/kitchen-garden.js",
     "src/gameplay/photography/album.js",
     "src/gameplay/shopping/commerce.js",
     "src/gameplay/social/campus-arcade.js",
@@ -560,6 +576,9 @@
     "src/world/map/layout.js"
   ],
   "src/vehicles/boat/dragon-boat.js": [],
+  "src/vehicles/car/campus-tank.js": [
+    "src/actors/avatar/avatar-mesh.js"
+  ],
   "src/vehicles/car/player-car.js": [
     "src/actors/avatar/avatar-mesh.js",
     "src/actors/avatar/avatar-student.js",
@@ -577,6 +596,7 @@
   ],
   "src/vehicles/traffic/rides.js": [
     "src/physics/collision/fleet-contacts.js",
+    "src/vehicles/car/campus-tank.js",
     "src/vehicles/traffic/fleet-models.js",
     "src/vehicles/traffic/vehicle-transit.js",
     "src/world/map/layout.js",
