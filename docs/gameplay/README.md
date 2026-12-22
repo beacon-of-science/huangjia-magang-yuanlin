@@ -47,6 +47,28 @@
 
 跨活動的完成條件和個人記錄見[事件和回憶](../narrative/README.md)。
 
+## 动作预告《夜宵行动》
+
+[观看成片](../../media/MGCollege-v1.02-Night-Run.mp4?raw=true) · [查看封面](../../media/screenshots/MGCollege-v1.02-Night-Run.webp)
+
+阿穗在如意坊等你吃夜宵。接完电话，你只有三十秒赶过去，偏偏还有人请你靠边停车。
+
+影片用 v1.02 的校园、人物、载具和原生动作拍摄。红色车漆、追逐走位、镜头、漫画定格、路线图、倒计时和追捕星标为预告片专门设计。限时赶赴夜宵是影片剧情，游戏中的饭局仍可自由赴约。对白使用 Windows 本机合成语音，配乐和音效由[混音脚本](../../tools/export/night-run-mix.py)生成。路线底图使用游戏地图数据，© OpenStreetMap contributors。
+
+### 重新制作
+
+在 Windows 上安装项目依赖、Chrome、FFmpeg、Python、NumPy、SciPy、Pillow 和 pywin32。中文配音使用慧慧、康康和瑶瑶。字体目录可通过 `FILM_FONTS` 指定，具体文件见[剪辑脚本](../../tools/export/night-run.py)。在项目根目录执行下列命令，输出位于 `local/renders/night-run/`，不会覆盖正式影片或玩家存档。
+
+```powershell
+node tools/export/night-run-campus.mjs
+node tools/export/night-run-road.mjs
+node tools/export/night-run-cast.mjs
+python -B tools/export/night-run-radio.py
+python -B tools/export/night-run-mix.py
+python -B tools/export/night-run.py
+python -B tools/export/night-run.py --share
+```
+
 ## 宣传片《第六张凳子》
 
 [观看成片](../../media/MGCollege-v1.02.mp4) · [查看封面](../../media/screenshots/MGCollege-v1.02.webp)

@@ -1,12 +1,14 @@
 <div align="center">
 
-<a href="media/MGCollege-v1.02.mp4?raw=true"><img src="media/screenshots/MGCollege-v1.02.webp" alt="观看皇家马岗园林 v1.02 宣传片《第六张凳子》，黄昏下的景湖和凌云塔" width="100%"></a>
+<a href="media/MGCollege-v1.02-Night-Run.mp4?raw=true"><img src="media/screenshots/MGCollege-v1.02-Night-Run.webp" alt="观看皇家马岗园林 v1.02 动作预告《夜宵行动》" width="100%"></a>
 
 # 皇家马岗园林 v1.02 正式版
 
-**[观看 v1.02 宣传片《第六张凳子》 · 45 秒](media/MGCollege-v1.02.mp4?raw=true)**
+**[观看动作预告《夜宵行动》 · 45 秒](media/MGCollege-v1.02-Night-Run.mp4?raw=true)**
 
-[观看顺德校区实机航拍 · 30 秒](media/Shunde-Explorer-Scenic.mp4) · [景湖全景](media/screenshots/banner.webp)
+如意坊只剩最后一份咖喱鱼蛋。你说抄个近路，怎么连北门的校卫都来了？
+
+[剧情预告《第六张凳子》](media/MGCollege-v1.02.mp4?raw=true) · [顺德校区实机航拍](media/Shunde-Explorer-Scenic.mp4) · [景湖全景](media/screenshots/banner.webp)
 
 **MGCollege · Ma Gang College · 在真实还原的校园里，过一天自己的大学生活**
 
