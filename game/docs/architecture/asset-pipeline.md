@@ -1,6 +1,6 @@
 # 美術與資料資產
 
-美術按題材整理，腳本按工序整理。先讀 [art 規範](../../art/AGENTS.md)與 [tools 規範](../../tools/AGENTS.md)。人物製作另看[動畫流程](animation-pipeline.md)。日常建置直接讀取 `src/` 內資源。
+美術按題材整理，腳本按工序整理。製作前先讀[工程概覽](overview.md)與[建置發布](release.md)。人物製作另看[動畫流程](animation-pipeline.md)。日常建置直接讀取 `src/` 內資源。
 
 | 類別 | 位置 | 取得方式 |
 | --- | --- | --- |

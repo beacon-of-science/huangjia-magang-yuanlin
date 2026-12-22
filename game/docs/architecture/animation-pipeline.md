@@ -17,7 +17,7 @@ Mixamo 的取得、授權、轉換和驗收方式見[來源與重定向](../char
 下列 `student-actions.py` 流程僅用於編輯自有動作基準。Slow Walk、Walk Start、Hard Stop 的上臂各增加 2 度外展，Fast Walk、Jog、Sprint 各增加 2.5 度。動作上的 `arm_clearance_deg` 記錄已套用角度。重新執行會覆蓋 `../local/exports/student-actions/` 的同名候選，請先確認手工修正可恢復。
 
 ```powershell
-& 'E:\tools\blender\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/animation/student-actions.py
 node tools/animation/pack-clips.mjs --student
 ```
 

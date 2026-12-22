@@ -78,4 +78,4 @@ try{
   assert.deepEqual(errors,[])
 }finally{await browser.close();await server.close()}
 writeFileSync(tmp+'/inputs.json',JSON.stringify(files))
-execFileSync(process.env.BLENDER||'E:/tools/blender/blender.exe',['-b','--factory-startup','--python-exit-code','1','-P','tests/actors/garment-bvh.py'],{stdio:'inherit'})
+execFileSync(process.env.BLENDER||'blender',['-b','--factory-startup','--python-exit-code','1','-P','tests/actors/garment-bvh.py'],{stdio:'inherit'})

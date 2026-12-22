@@ -39,7 +39,7 @@ function fixture(t){
 
 function project(t){
   const f=fixture(t),{put,putRoot}=f
-  for(const file of ['.gitignore','.gitattributes','AGENTS.md','.github/workflows/ci.yml'])putRoot(file)
+  for(const file of ['.gitignore','.gitattributes','.github/workflows/ci.yml'])putRoot(file)
   for(const file of ['docs/CHANGELOG.md','package.json','package-lock.json',
     'tools/build/vite.config.js','data/manifests/sources.json'])put(file)
   put('tests/entry.mjs',"import '/src/core/main.js'")
@@ -87,10 +87,45 @@ test('a portable source copy checks real ZIP bytes without Git or local outputs'
   }
   const report=checkRepository(dir)
   assert.deepEqual(report.errors,[]);assert.equal(report.releaseHash,sha256(game))
-  assert.equal(report.markdown,4);assert.equal(report.git,false)
+  assert.equal(report.markdown,3);assert.equal(report.git,false)
   assert.deepEqual(report.dependencies['src/core/main.js'],['data/manifests/sources.json','src/actors/assets/hero-toon.glb',
     'src/core/base.js','src/core/photos/gate.jpg','src/core/photos/lake.jpg','src/core/theme.css','src/world/interiors/residence-night.glb'])
   assert(Object.keys(report.dependencies).every(name=>name.startsWith('src/')))
+})
+
+test('local instructions are optional, private and never resolve public links',t=>{
+  const {put,putRoot,errors}=project(t)
+  putRoot('AGENTS.md','[local](absent.md)')
+  put('Agent.md','[local](absent.md)')
+  put('src/actors/agents.override.md','[local](absent.md)')
+  putRoot('.codex/settings.toml');put('.env.local');put('.vscode/settings.json')
+  assert.equal(errors(),'')
+  put('docs/guide.md','[private](../../AGENTS.md)')
+  assert.match(errors(),/missing local link: AGENTS\.md/)
+})
+
+test('machine paths in source, documents and image metadata are reported without disclosing values',t=>{
+  const {put,putRoot,errors}=project(t)
+  const privatePath=['Z:', 'private-example', 'file'].join('/')
+  put('tools/test.py',`path='${privatePath}'`)
+  put('docs/private.md',['','home','private-example','folder'].join('/'))
+  const chunk=Buffer.from(`File\0${privatePath}`),header=Buffer.alloc(16)
+  header.writeUInt32BE(chunk.length,8);header.write('tEXt',12)
+  putRoot('media/preview.png',Buffer.concat([header,chunk,Buffer.alloc(4)]))
+  const result=errors()
+  for(const file of ['tools/test.py','docs/private.md','media/preview.png'])assert(result.includes(file),result)
+  assert(!result.includes('private-example'))
+})
+
+test('Git ignores nested local files while keeping shared sources visible',{skip:!existsSync(join(repo,'.git'))},()=>{
+  const local=['AGENTS.md','agent.md','game/Agent.MD','game/src/world/Agents.override.md','game/.codex/config.toml',
+    'game/.env.local','game/tests/world/residence-survey.mjs','game/src/world/map/residence-sketch.png',
+    'game/src/world/map/photos/towerRise.jpg','game/tests/actors/toon-nose.mjs']
+  const published=['README.md','game/.env.example','game/src/core/main.js','game/src/world/map/photos/library.jpg']
+  const result=spawnSync('git',['check-ignore','--no-index','-z','--stdin'],{
+    cwd:repo,encoding:'utf8',input:[...local,...published].join('\0')+'\0',windowsHide:true})
+  assert.equal(result.status,0,result.stderr)
+  assert.deepEqual(result.stdout.split('\0').filter(Boolean),local)
 })
 
 test('Git checks include tracked Markdown and catch incorrect ignores without modifying the index',{skip:!existsSync(join(repo,'.git'))},t=>{

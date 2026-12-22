@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clipInventory,reviewedSource} from '../../tools/animation/clip-inventory.mjs'
+import {blendData,clearEditorPaths} from '../../tools/validation/portable-blend.mjs'
 
 const home='../local/mixamo/',converted=home+'converted/',hero='src/actors/assets/hero-toon.glb'
 const out='local/test-output/semester'
@@ -173,9 +174,13 @@ const unusedFBX=[...files.values()].filter(f=>!used.has(f.relative)).map(f=>({fi
 assert.equal(unusedFBX.length,9)
 for(const sex of ['M','F']){
   const filename=`Student${sex}.blend`,path='art/characters/blender/'+filename,staged='../local/exports/semester-actions/'+filename
-  const bytes=readFileSync(path)
-  assert(bytes.equals(readFileSync(staged)),path+' differs from staged authoring file')
-  projects.push({path,staged,sha256:sha(bytes),bytes:bytes.length})
+  const bytes=readFileSync(path),source=readFileSync(staged)
+  if(!bytes.equals(source)){
+    const expected=blendData(source)
+    assert(clearEditorPaths(expected)>0,'Unexpected change to staged file')
+    assert(blendData(bytes).equals(expected),path+' differs from staged authoring file beyond path metadata')
+  }
+  projects.push({path,staged,sha256:sha(bytes),stagedSha256:sha(source),bytes:bytes.length})
 }
 
 // Inspect the actual action libraries and both production projects. Compare
@@ -235,7 +240,7 @@ for project in meta['projects']:
         assert fingerprint(bpy.data.actions[name],item)==library[name]['curveSHA256'],(project['path'],name)
 print('SEMESTER_VERIFIED '+json.dumps({'version':bpy.app.version_string,'actions':library}))
 `
-const output=execFileSync(process.env.BLENDER||'E:/tools/blender/blender.exe',[
+const output=execFileSync(process.env.BLENDER||'blender',[
   '--background','--factory-startup','--disable-autoexec','--offline-mode','--python-exit-code','1','--python-expr',inspect],{
   input:JSON.stringify({used:usedClips,projects,names,joints:[...body,...digits,'Hair','Hem','Pack']}),
   encoding:'utf8',windowsHide:true,maxBuffer:4e6})
@@ -245,7 +250,10 @@ for(const item of usedClips){
   if(!takes[item.name]?.range)assert.deepEqual(item.sourceFrames,[0,n-1])
   assert.equal(digest(home+item.file),item.source.sha256)
 }
-for(const p of projects)for(const path of [p.path,p.staged])assert.equal(digest(path),p.sha256)
+for(const p of projects){
+  assert.equal(digest(p.path),p.sha256)
+  assert.equal(digest(p.staged),p.stagedSha256)
+}
 assert.equal(digest(hero),installed.sha256)
 const report={checkedUTC:new Date().toISOString(),baseline,stages,projects,blender,
   installed:{path:hero,sha256:installed.sha256,bytes:installed.bytes,clipCount:names.length,names},
@@ -327,7 +335,7 @@ for line in sys.stdin.buffer:
             stats['worstCenterWorldM']=top[ti[a[band]]].mean(axis=(0,1)).tolist()
 print('WAIST_VERIFIED '+json.dumps(groups,allow_nan=False))
 `
-  const child=spawn(process.env.BLENDER||'E:/tools/blender/blender.exe',[
+  const child=spawn(process.env.BLENDER||'blender',[
     '-b','-t','4','--factory-startup','--disable-autoexec','--offline-mode','--python-exit-code','1','--python-expr',bvh],
     {windowsHide:true,stdio:['pipe','pipe','inherit']})
   const closed=once(child,'close'),sent=new Set(),v=new T.Vector3()
@@ -490,7 +498,7 @@ for line in sys.stdin.buffer:
     group['intersectionFrames']+=int(found)
 print('PAIR_REPORT '+json.dumps(dict(groups=groups,checks=checks),allow_nan=False))
 `
-  const proc=spawn(process.env.BLENDER||'E:/tools/blender/blender.exe',[
+  const proc=spawn(process.env.BLENDER||'blender',[
     '-b','--factory-startup','--disable-autoexec','--offline-mode','--python-exit-code','1','--python-expr',probe],
     {windowsHide:true,stdio:['pipe','pipe','inherit']})
   const closed=once(proc,'close'),sent=new Set(),v=new T.Vector3()

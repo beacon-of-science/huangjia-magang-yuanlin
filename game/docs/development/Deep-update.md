@@ -50,4 +50,4 @@
 - 通过 `tests/world/room-directory.mjs` 的 45 个地点、979 个场景案例和 6672 个互动位置检查，并抽检桌面和手机视口。含按层生成的宿舍和大厅。按需载入房间，保留门口切换。几何检查不代表每间均有独立实拍。
 - `tests/gameplay/commerce-offline.mjs` 直接在断网的 Chrome 打开根目录 HTML，完成取现 500、存入 257、查看记录、在可玛特买矿泉水和篮球、现金结账、饮用和装备、重开背包、在便利店电子支付及食用。初始银行余额 100000、现金 1000，可自由补充。没有发出 HTTP 请求或控制台错误。图见[自助银行](../../../media/deep/commerce-offline-bank.png)、[超市](../../../media/deep/commerce-offline-komart.png)、[结账](../../../media/deep/commerce-offline-scan.png)。
 - `npm test` 和 `tests/integration/offline-explorer.mjs` 检查校园与互动、手机触控视口、存档、楼梯、照片、相册和日记。另有 `tests/presentation/hud.mjs`、`tests/presentation/overview.mjs`、`tests/gameplay/study.mjs`、`tests/world/teaching.mjs`、`tests/integration/campus-life.mjs`、`tests/actors/wildcats.mjs` 等。图片与录像集中在 renders/deep（本機 `local/renders/deep/`）。
-- 性能取自开发测试版 Chrome 在生活区岗亭的短时采样，显卡为 RTX 5060，具体采样见 JSON。JS 堆占用不含显存。性能随浏览器、后台负载、画质和场景变化。未进行实体手机、平板长时间热稳定性测试，不能保证全设备 60 或 30 FPS。模型使用共享网格、材质和动画，未另加 Draco 解码器。
+- 性能取自开发测试版 Chrome 在生活区岗亭的短时采样，具体采样见 JSON。JS 堆占用不含显存。性能随浏览器、后台负载、画质和场景变化。未进行实体手机、平板长时间热稳定性测试，不能保证全设备 60 或 30 FPS。模型使用共享网格、材质和动画，未另加 Draco 解码器。

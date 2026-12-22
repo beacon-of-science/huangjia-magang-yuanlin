@@ -47,7 +47,7 @@ node tools/animation/pack-clips.mjs $batch
 角色評估另取男女兩個穿著完整的角色，同樣用 `FBX Binary`、`With Skin`，保留原材質和 T 姿。若有外部圖片，保留與 FBX 的相對路徑。預設輸入為 `../local/mixamo/characters/Male.fbx` 和 `Female.fbx`。可以保留下載原名，用 `--male` 和 `--female` 指定相對於 `characters/` 的檔名或子路徑。一次只看其中一位時使用 `--sex M` 或 `--sex F`。動作校準的 `TPose.fbx` 仍應與三個動作使用同一角色。
 
 ```powershell
-$blender = 'E:\tools\blender\blender.exe'
+$blender = if ($env:BLENDER) { $env:BLENDER } else { 'blender' }
 $bg = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','1')
 python tools/animation/source_register.py --update
 & $blender @bg -P tools/animation/candidates.py -- --male Male.fbx --female Female.fbx --render
@@ -76,7 +76,7 @@ python tools/animation/source_register.py --check
 在專案根目錄執行，先依鎖檔安裝依賴。下列範例使用 Blender 5.3.1。工具優先讀 `art/characters/blender/StudentM.blend`、`StudentF.blend` 及 `src/actors/assets/hero-toon.glb`，並相容舊版 `art/blender/characters/` 和 `src/hero-toon.glb`。重新執行會更新同名本機輸出。需保留舊的驗收圖或輸出時先另行備份。
 
 ```powershell
-$blender = 'E:\tools\blender\blender.exe'
+$blender = if ($env:BLENDER) { $env:BLENDER } else { 'blender' }
 $bg = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','1')
 foreach ($sex in 'M','F') {
   & $blender @bg -P tools/animation/inspect_student.py -- --sex $sex --render

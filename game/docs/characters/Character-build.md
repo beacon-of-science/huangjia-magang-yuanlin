@@ -41,7 +41,7 @@ node tests/physics/impact-video.mjs --final
 ```powershell
 npm.cmd ci
 python tools/blender/characters/portrait-atlas.py
-& 'E:\tools\blender\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/characters/avatar.py -- --toon
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/characters/avatar.py -- --toon
 npm.cmd run build
 ```
 

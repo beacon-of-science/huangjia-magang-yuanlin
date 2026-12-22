@@ -66,11 +66,11 @@ try{
     await shot('guard-'+i)
   }
   const perf=await p.evaluate(async()=>{
-    const {renderer,state}=app,gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info')
+    const {renderer,state}=app
     const times=[]
     for(let j=0;j<65;j++)times.push(await new Promise(r=>requestAnimationFrame(r)))
     const intervals=times.slice(1).map((v,i)=>v-times[i]).sort((a,b)=>a-b)
-    return {gpu:info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'unavailable',quality:state.quality,fps:+(64000/(times.at(-1)-times[0])).toFixed(1),p95ms:Math.round(intervals[60]),jsHeapMiB:Math.round(performance.memory.usedJSHeapSize/1048576),...renderer.info.memory,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
+    return {quality:state.quality,fps:+(64000/(times.at(-1)-times[0])).toFixed(1),p95ms:Math.round(intervals[60]),jsHeapMiB:Math.round(performance.memory.usedJSHeapSize/1048576),...renderer.info.memory,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles}
   })
   console.log(perf)
   const physics=await p.evaluate(()=>{

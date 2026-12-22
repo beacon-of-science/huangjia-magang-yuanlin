@@ -170,7 +170,7 @@
 在项目根目录使用 PowerShell 运行。以下第一个 Blender 命令会依三份 GLB 重建同名工程，已有手工修改时可直接用 `reopen` 从现有工程渲染。视频合成需要 FFmpeg 及 ffprobe。
 
 ```powershell
-$blender = 'E:\tools\blender\blender.exe'
+$blender = if ($env:BLENDER) { $env:BLENDER } else { 'blender' }
 npm.cmd run model
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/campus/blender_scene.py -- bake match 01 02 03 04 05 06 07 08 09 10 11 12
 & $blender --background --factory-startup --python-exit-code 1 --python tools/blender/campus/blender_scene.py -- reopen 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28

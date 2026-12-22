@@ -9,7 +9,7 @@
 
 ## 改动代码
 
-1. 用 `npm ci` 安装锁定依赖，运行 `npm run dev`。先查看对应模块的 `AGENTS.md` 和已有测试。
+1. 用 `npm ci` 安装锁定依赖，运行 `npm run dev`。先查看对应模块的文档和已有测试。
 2. 以一项玩法或修复为单位提交。保持已有存档键含义、桌面与触控操作、单文件离线运行。更改导入后执行 `npm run docs:dependencies`。
 3. 执行 `npm run check:repo`、`npm run build`、`npm test` 和对应专项测试。社团或景湖改动加跑 `npm run test:semester`。浏览器回归使用本机 Chrome。
 4. 在合并请求中列出验证方式和未测项。画面改动附同一地点、时段和视角的对比截图。正式文件由[发布流程](../game/docs/architecture/release.md)统一更新。

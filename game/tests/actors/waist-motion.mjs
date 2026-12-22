@@ -80,7 +80,7 @@ function reference(obj){
 }
 
 const args=['-b','-t','4','--factory-startup','--disable-autoexec','--python-exit-code','1','-P','tests/actors/waist-bvh.py']
-const child=spawn(process.env.BLENDER||'E:/tools/blender/blender.exe',args,{stdio:['pipe','inherit','inherit'],windowsHide:true})
+const child=spawn(process.env.BLENDER||'blender',args,{stdio:['pipe','inherit','inherit'],windowsHide:true})
 const closed=once(child,'close')
 async function send(value){
   if(!child.stdin.write(JSON.stringify(value)+'\n'))await once(child.stdin,'drain')

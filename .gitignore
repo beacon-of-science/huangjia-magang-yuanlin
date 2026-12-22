@@ -1,3 +1,39 @@
+# Machine-local instructions and editor state, in any directory
+[Aa][Gg][Ee][Nn][Tt].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt][Ss].*.[Mm][Dd]
+[Aa][Gg][Ee][Nn][Tt].*.[Mm][Dd]
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.codex/
+.agents/
+.agent/
+.claude/
+.gemini/
+.antigravity/
+.cursor/
+.windsurf/
+.mcp.json
+.npmrc
+.envrc
+.vs/
+.vscode/
+*.code-workspace
+*.local
+*.local.*
+
+# Local-only survey inputs, reference stills and supplementary tests
+/game/src/world/map/residence-sketch.png
+/game/src/world/map/photos/bridgeApproach.jpg
+/game/src/world/map/photos/deyue.jpg
+/game/src/world/map/photos/lakeSteps.jpg
+/game/src/world/map/photos/mudan.jpg
+/game/src/world/map/photos/towerRise.jpg
+/game/src/world/map/photos/yiyuanWall.jpg
+/game/tests/actors/toon-nose.mjs
+/game/tests/world/residence-survey.mjs
+
 # Dependencies and rebuildable outputs
 node_modules/
 /game/dist/
@@ -47,9 +83,6 @@ node_modules/
 !game/src/actors/assets/hero-toon.glb
 !game/src/actors/assets/felines.glb
 !game/src/actors/assets/herd.glb
-!game/art/characters/blender/StudentM.blend
-!game/art/characters/blender/StudentF.blend
-!game/art/characters/blender/legacy/avatar.blend
 !media/deep/avatar-*.mp4
 !MGCollege.zip
 !MGCollege.html
@@ -58,6 +91,10 @@ node_modules/
 __pycache__/
 *.py[cod]
 .venv/
+*.blend
+!game/art/characters/blender/StudentM.blend
+!game/art/characters/blender/StudentF.blend
+!game/art/characters/blender/legacy/avatar.blend
 *.blend[0-9]*
 
 # Temporary files and settings
@@ -74,5 +111,3 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .idea/
-.vscode/*
-!.vscode/extensions.json

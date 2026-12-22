@@ -102,7 +102,7 @@ ${grid(photo(old+'cats/portraits.png','八隻校園貓的模型展示'),pic('jou
 <section id="shadow"><h2>校園內的動態投影</h2><p>共測 ${sh.captures.length} 個鏡位與條件。差分圖取自開啟及關閉角色投影的兩次繪製，完全被遮蔽的情況可能沒有差異。${link(c+'shadows/verification.json','陰影與深度資料')}</p>
 ${grid(...[7,10,12,17,20,2].map(h=>`<div>${shot('time-'+String(h).padStart(2,'0'),time(h))}</div>`))}
 <details><summary>天氣、路面、交通工具和室內</summary>${grid(...[['rain','雨天'],['overcast','陰天'],['lamp-west','路燈西側'],['lamp-east','路燈東側'],['stairs','樓梯'],['grass','草坪'],['asphalt','柏油路'],['rider','騎手'],['crowd','普通人群'],['named-campus','固定角色'],['library-night','圖書館夜間'],['market','超市'],['bank','銀行'],['room303','宿舍'],['bike','自行車'],['scooter','電動車'],['car','汽車'],['aerial-return','上帝視角返回']].map(([id,name])=>`<div>${shot(id,name)}</div>`))}</details></section>
-<section id="results"><h2>同機效能比較</h2><p>Windows、Chrome、GeForce RTX 5060，北門同一位置，08:00 晴天，高畫質。各取連續 450 幀。390 × 844 是這台電腦的觸控視窗，實體手機效能尚未驗證。</p>
+<section id="results"><h2>同機效能比較</h2><p>同一瀏覽器環境，北門同一位置，08:00 晴天，高畫質。各取連續 450 幀。390 × 844 是這台電腦的觸控視窗，實體手機效能尚未驗證。</p>
 ${table(['指標',...stats.map((s,i)=>link(t+'performance/'+s.file+'.json',(i%2?'新版 ':'原版 ')+s.resolution.join(' × ')))],metrics.map(([label,k,d])=>[label,...stats.map(s=>n(k==='max'?Math.max(...s.slowest):s[k],d))]))}
 <p class="caution">1% Low 由最慢五幀的平均時間換算。JS 記憶體為單次堆取樣，未計顯示卡記憶體。輸入延遲為五次模擬按鍵到座標更新的平均時間。載入時間包括角色材質和反射首次繪製，測試結果只代表這條路段。</p>
 ${grid(pic('performance/original-1280','原版北門'),pic('performance/remastered-1280','新版北門'))}

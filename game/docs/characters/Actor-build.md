@@ -17,9 +17,9 @@
 
 ```powershell
 python tools/blender/characters/textiles.py
-& 'E:\tools\blender\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/characters/avatar.py
-& 'E:\tools\blender\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/animals/feline.py
-& 'E:\tools\blender\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/blender/animals/herd-model.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/characters/avatar.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/animals/feline.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/animals/herd-model.py
 npm.cmd run build
 node tests/world/geography.mjs
 node tests/actors/avatar-motion.mjs

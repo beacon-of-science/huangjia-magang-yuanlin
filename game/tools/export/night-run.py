@@ -13,7 +13,7 @@ from scipy.ndimage import gaussian_filter, sobel
 
 ROOT=Path('local/renders/night-run')
 W,H,FPS=1920,1080,24
-FONT=Path(os.getenv('FILM_FONTS','C:/Windows/Fonts'))
+FONT=Path(os.getenv('FILM_FONTS') or Path(os.getenv('WINDIR', '.')) / 'Fonts')
 INK='#0c1020'
 PAPER='#fff8e7'
 PINK='#ff467c'

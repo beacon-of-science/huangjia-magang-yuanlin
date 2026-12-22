@@ -5,13 +5,21 @@ import {fileURLToPath} from 'node:url'
 import {parseAst} from 'vite'
 import {gameName as html,archiveName as zip,htmlLimit as limit,sha256 as sha,modelPaths,repoRoot} from '../build/offline-game.mjs'
 import {readGameFromZip} from '../build/offline-zip.mjs'
+import {blendData,clearEditorPaths} from './portable-blend.mjs'
 
 const script=fileURLToPath(import.meta.url)
-const rootFiles=['.gitignore','.gitattributes','AGENTS.md','README.md',html,zip]
+const rootFiles=['.gitignore','.gitattributes','README.md',html,zip]
 const rootDirs=['game','media','.github']
 const gameFiles=['package.json','package-lock.json','index.html']
 const gameDirs=['src','tools','tests','art','data','docs']
 const privateDirs=['dist','local','node_modules']
+const privateFolder=/(?:^|\/)\.(?:codex|agents?|claude|gemini|antigravity|cursor|windsurf|idea|vs|vscode)(?:\/|$)/i
+const privateName=/^(?:agents?(?:\..+)?\.md|claude(?:\.local)?\.md|gemini\.md|\.mcp\.json|\.npmrc|\.envrc|\.env(?:\.(?!example$).+)?|.+\.code-workspace|.+\.local(?:\..+)?)$/i
+const privateConfig=file=>privateFolder.test(file)||privateName.test(posix.basename(file))
+const machinePath=/(?:^|[\s\0"'`(=])(?:[a-z]:[\\/]|\/(?:Users|home)\/)[^\s\0]+/im
+const localTests=new Set(['game/tests/world/residence-survey.mjs','game/tests/actors/toon-nose.mjs'])
+const surveySheet='game/src/world/map/residence-sketch.png'
+const localReference=/^game\/src\/world\/map\/photos\/(?:bridgeApproach|deyue|lakeSteps|mudan|towerRise|yiyuanWall)\.jpg$/
 const requiredGame=[...gameFiles,'src/core/main.js','docs/CHANGELOG.md','data/manifests/sources.json','tools/build/vite.config.js',
   ...Object.values(modelPaths),
   ...['M','F'].map(sex=>`art/characters/blender/Student${sex}.blend`),
@@ -156,12 +164,16 @@ export function checkRepository(root){
   const important=new Set(required)
   const trackedDocs=new Set()
   for(const file of tracked??[]){
+    if(privateConfig(file)||localTests.has(file)||file===surveySheet||localReference.test(file)||/^(?:game\/)?local\//.test(file)){
+      errors.push(`local-only file tracked by Git: ${file}`)
+    }
     if(!markdown.test(file))continue
     for(let p=file;p!=='.';p=posix.dirname(p))trackedDocs.add(p)
   }
   function walk(dir){
     for(const entry of readdirSync(join(root,dir),{withFileTypes:true})){
       const file=posix.join(dir,entry.name)
+      if(privateConfig(file))continue
       if(dir==='.'||dir==='game'){
         if((privateDirs.includes(entry.name)&&entry.isDirectory())||(file==='.git'&&(entry.isDirectory()||entry.isFile()))){
           if(trackedDocs.has(file))errors.push(`tracked Markdown in generated or private directory: ${file}`)
@@ -178,7 +190,7 @@ export function checkRepository(root){
         dirs.add(file);walk(file)
       }else if(entry.isFile()){
         files.set(file,statSync(join(root,file)).size)
-        if(/^(?:game\/(?:src|tools|tests)|\.github)\/.*\.(?:[cm]?js|css|py|ya?ml)$/.test(file))important.add(file)
+        if(!localTests.has(file)&&/^(?:game\/(?:src|tools|tests)|\.github)\/.*\.(?:[cm]?js|css|py|ya?ml)$/.test(file))important.add(file)
       }
       else errors.push(`unsupported link or special file: ${file}`)
     }
@@ -195,8 +207,29 @@ export function checkRepository(root){
     }
   }
   for(const [file,size] of files){
-    if(ignored.has(file)&&!tracked?.has(file)&&!important.has(file))continue
+    if(ignored.has(file)&&!tracked?.has(file)&&!important.has(file)&&!localTests.has(file))continue
     if(size>=limit)errors.push(`oversized file (${size} bytes): ${file}`)
+    if(size<limit&&!ignored.has(file)){
+      // Report only the public filename. Never echo the private path to CI logs.
+      if(/\.(?:mdx?|markdown|txt|json|ya?ml|py|ps1|[cm]?js|html|css)$/i.test(file)&&machinePath.test(text(file))){
+        errors.push(`machine-specific path in ${file}`)
+      }else if(file.endsWith('.blend')&&size>17){
+        try{
+          const decoded=blendData(readFileSync(join(root,file)))
+          if(clearEditorPaths(decoded))errors.push(`private editor paths in ${file}`)
+        }catch{errors.push(`cannot verify Blender metadata: ${file}`)}
+      }else if(file.endsWith('.png')){
+        const data=readFileSync(join(root,file))
+        for(let offset=8;offset+12<=data.length;){
+          const end=offset+12+data.readUInt32BE(offset)
+          if(end>data.length)break
+          if(['tEXt','iTXt'].includes(data.toString('ascii',offset+4,offset+8))&&machinePath.test(data.toString('utf8',offset+8,end-4))){
+            errors.push(`private image metadata in ${file}`);break
+          }
+          offset=end
+        }
+      }
+    }
     if(file!==html&&file!==zip&&(/^(?:shunde-explorer.*\.html?|shunde-campus-life.*\.zip|mgc(?:ollege)?(?:[-_. ].*)?\.(?:html?|zip))$/i.test(posix.basename(file))||
       [html,zip].some(f=>size>0&&size===files.get(f)&&size<limit&&readFileSync(join(root,file)).equals(readFileSync(join(root,f)))))){
       errors.push(`duplicate release: ${file}`)
@@ -222,8 +255,8 @@ export function checkRepository(root){
       const target=path?posix.join(base,path.startsWith('/')?posix.normalize(path).slice(1):path).replace(/\/$/,'')||'.':file
       for(const name of glob?expand(target):[target]){
         // Keep the index portable while retaining the local suite's input requirement.
-        if(glob&&file==='game/src/world/map/survey.js'&&name==='game/src/world/map/residence-sketch.png'&&
-           !files.has('game/tests/world/residence-survey.mjs')&&!files.has(name)){
+        if(glob&&file==='game/src/world/map/survey.js'&&name===surveySheet){
+          if(files.has('game/tests/world/residence-survey.mjs')&&!files.has(name))fail(`missing runtime asset: ${name}`,line)
           graph.get(file).add(name)
           continue
         }
@@ -232,7 +265,7 @@ export function checkRepository(root){
           if(!hits.length)fail(`no runtime assets match ${name}`,line)
           for(const hit of hits){important.add(hit);graph.get(file)?.add(hit)}
         }else if(files.has(name)){
-          important.add(name)
+          if(!localTests.has(file))important.add(name)
           graph.get(file)?.add(name)
           if(immediate)eager.get(file)?.add(name)
           if(doc&&fragment&&markdown.test(name))fragments.push({file,line,name,fragment})

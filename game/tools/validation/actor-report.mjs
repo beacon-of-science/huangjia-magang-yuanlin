@@ -28,7 +28,7 @@ const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name
 <nav>${L(release,'開啟離線遊戲')}<a href="#perf">效能對照</a><a href="#people">人物與動作</a><a href="#animals">動物與互動</a><a href="#flow">校園人流</a><a href="#files">模型與重建</a></nav>
 <p>發行檔共 ${statSync(release).size.toLocaleString('en-US')} bytes。三份內嵌模型經 gzip 解壓後，逐位元比對均與獨立 GLB 相同。使用支援 WebGL 2 與 DecompressionStream 的現代瀏覽器即可離線遊玩。</p>
 <p><strong>桌面高畫質平均超過 60 FPS，最慢 1% 幀未達 60 FPS。</strong> 同一台電腦的窄視口測試無法推算實體手機的 GPU、記憶體和長時間散熱表現。模型偏半寫實，尚可見部分手指、衣物和鞋襪交疊。</p>
-<section id="perf"><h2>同機效能對照</h2><p>Windows · Chrome · RTX 5060 · 高畫質 · 08:00 · 北門崗亭 (12.6, 0, 21.1)。分別使用兩份發行 HTML 的記憶體測試副本，僅加入狀態與渲染器讀取點。每個案例等待 3.6 秒後取 150 個幀間隔。</p>
+<section id="perf"><h2>同機效能對照</h2><p>在同一瀏覽器環境測試。分別使用兩份發行 HTML 的記憶體測試副本，僅加入狀態與渲染器讀取點。每個案例等待 3.6 秒後取 150 個幀間隔。</p>
 ${table(['指標','原版 1280×720','新版 1280×720','原版 390×844','新版 390×844'],perf.map(([n,k])=>[n,...stats.map(s=>s[k].toLocaleString('en-US',{maximumFractionDigits:2}))]))}
 <p>1% Low 取最慢兩幀的平均時間換算。JS 堆是瀏覽器一次採樣，不含顯存。載入包含測試頁攔截與場景建立。輸入延遲取五次合成按鍵事件至偵測到座標改變的平均值，不含硬體與顯示器；各值為單次短測，可能隨背景負載改變。</p>
 ${grid(pic('performance/original-1280','原版 · 北門'),pic('performance/optimized-1280','新版 · 北門'))}
