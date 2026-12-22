@@ -1,4 +1,4 @@
-$photos = Get-Content -LiteralPath "$PSScriptRoot/../../sources.json" -Raw | ConvertFrom-Json -AsHashtable
+$photos = Get-Content -LiteralPath "$PSScriptRoot/../../data/manifests/sources.json" -Raw | ConvertFrom-Json -AsHashtable
 $folder = (New-Item -ItemType Directory -Path "$PSScriptRoot/../../src/world/map/photos" -Force).FullName
 foreach ($name in $photos.Keys) {
     $image = $photos[$name][2]

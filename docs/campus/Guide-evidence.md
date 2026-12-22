@@ -160,7 +160,7 @@
 
 ## 交叉核对与缺口
 
-- [本地照片索引](../../sources.json)已按 11、17 行链接替换成[行政楼正面](../../src/world/map/photos/admin.png)和[凌云塔与虹桥](../../src/world/map/photos/tower.png)。原来配对的[紫荆坛前景](https://portal.smu.edu.cn/__local/E/21/4E/1F6951BB97CE98C3B314507FF89_420715B1_32099.png?e=.png)和[桥与楼阁](https://portal.smu.edu.cn/__local/E/C7/39/598E0308F3EBFF803504D52A2B5_2F3F7B7F_2FB59.png?e=.png)只供环境参考。
+- [本地照片索引](../../data/manifests/sources.json)已按 11、17 行链接替换成[行政楼正面](../../src/world/map/photos/admin.png)和[凌云塔与虹桥](../../src/world/map/photos/tower.png)。原来配对的[紫荆坛前景](https://portal.smu.edu.cn/__local/E/21/4E/1F6951BB97CE98C3B314507FF89_420715B1_32099.png?e=.png)和[桥与楼阁](https://portal.smu.edu.cn/__local/E/C7/39/598E0308F3EBFF803504D52A2B5_2F3F7B7F_2FB59.png?e=.png)只供环境参考。
 - [管委会 2025 年 9 月 7 日迎新摘要](https://portal.smu.edu.cn/sdgwh/xqxw.htm)写“东岭片区”有 27 亩硫华菊与千日紫，另提两处休闲观景台。15 的图例和碑文均写“冬岭”。暂保留两种原文，观景台所在位置也待核。
 - [校新闻网《校园撷采》第一页](https://news.smu.edu.cn/xyxc.htm)收录杏园系列及[坛与塔、园与路](https://mp.weixin.qq.com/s/I0DQieXgSshDJENb1C7OvQ)，[第二页](https://news.smu.edu.cn/xyxc/1.htm)收录[亭专题](https://mp.weixin.qq.com/s/ieparTGGlgTBlmcm4tKxUw)和[桥专题](https://mp.weixin.qq.com/s/PG0I2qso2X3aNCW1wJJBDg)。三篇微信专题只核到目录及链接，访问正文时出现验证页。后续最有价值的补证是桥名牌、亭匾与相邻建筑同框照，以及两处湿地、百果园、沁园和校门两侧园林的入口全景。
 - [学生处 2018 年 7 月 17 日搬迁报道](https://news.smu.edu.cn/info/1014/27044.htm)并列春风、春霖、春草、春晖四园，文末附有[学生自媒体公众号原文链接](https://mp.weixin.qq.com/s/ZoocuApDsd1c_ll81MS4ww)。能复核的官网摘录只谈校园环境和湖边倒影，未交代祈福树位置。微信全文未核。

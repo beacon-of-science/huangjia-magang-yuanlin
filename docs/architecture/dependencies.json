@@ -900,7 +900,7 @@
     "src/world/map/plan.json"
   ],
   "src/world/map/places.js": [
-    "sources.json",
+    "data/manifests/sources.json",
     "src/actors/animals/black-swans.js",
     "src/actors/animals/campus-cats.js",
     "src/actors/animals/wetland-herd.js",

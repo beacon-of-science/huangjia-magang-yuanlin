@@ -145,7 +145,7 @@
 | [2023 年新生生活指南](https://www.smu.edu.cn/info/1139/25439.htm) | 秋实堂分布图、陶然轩、如意坊及书院功能房 |
 | [校园风光](https://www.smu.edu.cn/xygk/xyfg.htm)与[学生处校园游记](https://portal.smu.edu.cn/xsc/info/1002/1689.htm) | 建筑外观、学生活动路线和校景实拍 |
 
-`sources.json` 收录 32 项照片、留帧及地图，图片位于 `src/world/map/photos/`。另有玩家标注图（本機 `src/world/map/residence-sketch.png`）及实景建模与材质来源（本機 `docs/campus/Reconstruction-evidence.md`）。[宿舍天井](../campus/Guide-evidence.md#宿舍天井)记录了七处院落的内框与门厅取景。原图与视频权利归相应校方及作者，公开发行前需核对素材授权。游戏不包含宿舍住户数据。
+[照片索引](../../data/manifests/sources.json) 收录 32 项照片、留帧及地图，图片位于 `src/world/map/photos/`。另有玩家标注图（本機 `src/world/map/residence-sketch.png`）及实景建模与材质来源（本機 `docs/campus/Reconstruction-evidence.md`）。[宿舍天井](../campus/Guide-evidence.md#宿舍天井)记录了七处院落的内框与门厅取景。原图与视频权利归相应校方及作者，公开发行前需核对素材授权。游戏不包含宿舍住户数据。
 
 ## 开发与测试
 

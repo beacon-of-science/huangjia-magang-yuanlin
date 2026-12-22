@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 遊戲模型 | `src/actors/assets/hero-toon.glb`、`src/actors/assets/felines.glb`、`src/actors/assets/herd.glb`、`src/world/interiors/residence-night.glb` | Git 內的實體 GLB，建置時內嵌。`src/actors/assets/avatar-campus.glb` 供舊版使用。 |
 | 校園植被 | [樹冠與灌叢](../../src/world/vegetation/crown-shapes.json)、[地被網格與貼圖](../../src/world/vegetation/ground-plants.json) | 本機來源在 `local/treeandflower/`，正式頁只內嵌精簡資料。 |
-| 材質與照片 | `src/actors/assets/textiles/`、`src/world/map/photos/`、[來源](../../sources.json) | 修改圖檔時同步核對 Vite 資產模式、照片鍵和說明頁。 |
+| 材質與照片 | `src/actors/assets/textiles/`、`src/world/map/photos/`、[來源](../../data/manifests/sources.json) | 修改圖檔時同步核對 Vite 資產模式、照片鍵和說明頁。 |
 | 可編輯人物 | [StudentM](../../art/characters/blender/StudentM.blend)、[StudentF](../../art/characters/blender/StudentF.blend) | 兩份均包含完整骨架和衣櫃，初始可見模板不同。早期模型見 `art/characters/blender/legacy/`。 |
 | 設計圖 | [TOON](../../art/characters/references/TOON.png)、[頭模](../../art/characters/references/01-Face-Sculpt.png)、[控制](../../art/characters/references/02-Head-Modules.png) | 其餘角色、服裝和動作圖位於同一目錄。 |
 | 校園與其他可編輯來源 | `art/campus/blender/`、`art/animals/blender/` | 僅本機。正式離線遊戲及日常建置無需載入這些工程。 |
@@ -17,6 +17,8 @@
 `tools/blender/characters/`、`tools/blender/animals/`、`tools/blender/campus/` 對應各題材來源。匯出入口是 `tools/export/model.mjs`，場景中間檔放在 `local/exports/campus/`。先備份會被覆寫的檔案，再檢查外部貼圖、相對路徑與模型 SHA-256。`tools/build/offline-game.mjs` 的 `modelPaths` 統一列出正式內嵌模型位置。
 
 地圖資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，使用 ODbL 1.0。校方與攝影者的圖片、圖紙及影片各有權利歸屬，來源記錄不代表取得重發授權。新原始資料先存本機。未確認可公開的素材不加入 Git。
+
+角色局部幾何採用 MakeHuman 社群 HM08 的 CC0 資料。動作授權與處理流程見 [Mixamo 說明](../characters/Mixamo.md)。第三方執行庫的授權見離線頁和 ZIP 內的 `LICENSES.txt`。倉庫未指定統一開源授權。
 
 ## 校園植被
 

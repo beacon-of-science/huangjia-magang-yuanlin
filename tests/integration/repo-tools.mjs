@@ -35,7 +35,8 @@ function fixture(t){
 
 function project(t){
   const f=fixture(t),{put}=f
-  for(const file of ['.gitignore','.gitattributes','AGENTS.md','CHANGELOG.md','package.json','package-lock.json','vite.config.js','sources.json'])put(file)
+  for(const file of ['.gitignore','.gitattributes','AGENTS.md','docs/CHANGELOG.md','package.json','package-lock.json',
+    'tools/build/vite.config.js','data/manifests/sources.json'])put(file)
   put('index.html','<script src="/src/core/main.js"></script>')
   put('src/core/main.js',`import './theme.css'
     import thing from '../world/interiors/residence-night.glb?url&inline'
@@ -119,6 +120,19 @@ test('flags unexpected entries, invalid models, oversized files and renamed rele
   put('docs/MGCollege-old.html','stale');put('docs/Shunde-Explorer-old.html','stale');put('media/large.bin');truncateSync(path('media/large.bin'),htmlLimit)
   const result=errors()
   for(const token of ['unexpected.txt','herd.glb','Git LFS pointer','TOON.png','player-copy.html','second.zip','Shunde-Explorer-old.html','MGCollege-old.html','oversized file'])assert(result.includes(token),result)
+})
+
+test('keeps the build config, photo index and changelog in their respective folders',t=>{
+  const {put,errors}=project(t)
+  for(const file of ['vite.config.js','sources.json','CHANGELOG.md'])put(file)
+  put('tools/build/vite.config.js',"import './missing-build-plugin.mjs'")
+  put('data/manifests/sources.json','')
+  put('docs/CHANGELOG.md','[broken](missing-release.md)')
+  const result=errors()
+  for(const file of ['vite.config.js','sources.json','CHANGELOG.md'])assert(result.includes(`unexpected root entry: ${file}`),result)
+  assert(result.includes('tools/build/missing-build-plugin.mjs'),result)
+  assert(result.includes('missing or empty required file: data/manifests/sources.json'),result)
+  assert(result.includes('docs/CHANGELOG.md:1: missing local link: docs/missing-release.md'),result)
 })
 
 test('checks tool and test imports, eager cycles and case-sensitive runtime paths',t=>{

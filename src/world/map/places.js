@@ -1,4 +1,4 @@
-import sources from '../../../sources.json'
+import sources from '../../../data/manifests/sources.json'
 import {markedGates} from './sketch.js'
 import {scenicPoints,deyue,ruyiPassage} from './layout.js'
 import {bank,market,seven} from '../../gameplay/shopping/commerce-catalog.js'

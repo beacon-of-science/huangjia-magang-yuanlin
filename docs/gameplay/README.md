@@ -1,4 +1,26 @@
-# 校園玩法
+# 校园玩法
+
+[操作指南](../guides/PLAY.txt) · [饭局与毕业册](#v102-饭局) · [医学题库](../architecture/medical-cards.md) · [校区航拍](../../media/Shunde-Explorer-Scenic.mp4?raw=true)
+
+<details>
+<summary>第一天去哪儿 · 实机截图与推荐路线</summary>
+
+| 时间 | 地点 | 活动 |
+| --- | --- | --- |
+| 上午 | 秋实堂四栋二楼 | 找毕老师参加解剖随堂考 |
+| 午后 | 综合馆社团活动室 | 找许欣怡，试着用 600 元办一场活动 |
+| 傍晚 | 景湖西阶 | 找阿泽划龙舟，或从石阶跳水游向虹桥 |
+| 夜晚 | 如意坊 | 找红阿姨吃碗 12 元的面，记得午夜前回宿舍 |
+
+| [景湖全景](../../media/screenshots/banner.webp) | 南方大道 |
+| --- | --- |
+| ![景湖西阶与龙舟](../../media/screenshots/lake-dusk.webp) | ![骑行](../../media/screenshots/ride.webp) |
+| ![雨天校道](../../media/screenshots/rain.webp) | ![景湖与教学区航拍](../../media/screenshots/aerial-view.webp) |
+| ![局解实验室](../../media/screenshots/anatomy.webp) | ![陶然轩餐厅](../../media/screenshots/canteen.webp) |
+
+</details>
+
+## 玩法与开发索引
 
 從[功能索引](../architecture/module-index.md)查找入口。`src/core/main.js` 的 `proximity` 將附近互動交給 UI，活動結束後要恢復行走與視角控制。
 

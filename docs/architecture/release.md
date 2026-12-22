@@ -1,6 +1,6 @@
 # 建置與發布
 
-配置在 [Vite](../../vite.config.js)，[模型與授權檢查](../../tools/build/offline-game.mjs)、[ZIP 驗證](../../tools/build/offline-zip.mjs)和[發布工具](../../tools/build/release-offline.mjs)共用專案根目錄。改動匯入後按[依賴檢查](dependencies.md)重建索引再驗收。
+透過 `npm run build` 載入 [Vite 配置](../../tools/build/vite.config.js)。[模型與授權檢查](../../tools/build/offline-game.mjs)、[ZIP 驗證](../../tools/build/offline-zip.mjs)和[發布工具](../../tools/build/release-offline.mjs)共用專案根目錄。改動匯入後按[依賴檢查](dependencies.md)重建索引再驗收。
 
 1. 在[唯一正式工程](../../AGENTS.md)核對工作樹及暫存區，確認建置輸入後執行 `npm ci` 和 `npm run check:repo`，確認最近一次發布仍然一致。Windows PowerShell 可用 `npm.cmd`。
 2. `npm run build` 或 `npm run build:offline` 只建立 `dist/index.html`。建置過程內嵌程式、樣式、圖片、第三方授權和模型。三份角色類 GLB 使用 gzip 與 Base64，宿舍夜景使用原始 GLB。檔案必須嚴格小於 100,000,000 位元組。

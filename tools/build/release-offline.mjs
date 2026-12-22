@@ -79,7 +79,7 @@ function publish(info,zipHash){
 }
 
 async function release(){
-  await build({root})
+  await build({root,configFile:join(root,'tools/build/vite.config.js')})
   const files=readdirSync(join(root,'dist'))
   if(files.length!==1||files[0]!=='index.html')throw Error(`Unexpected build output: ${files.join(', ')}`)
   const path=join(root,candidate),html=readFileSync(path),info=validateOfflineHtml(html)

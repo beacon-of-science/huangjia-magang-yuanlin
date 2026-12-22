@@ -45,7 +45,7 @@ python tools/blender/characters/portrait-atlas.py
 npm.cmd run build
 ```
 
-`vite.config.js` 內嵌程式、圖片與授權聲明，將三個 GLB 以 gzip 壓縮，再用 Base64 封裝。宿舍夜景以原始 GLB 嵌入。正式單檔必須小於 100,000,000 位元組。建置後執行 `node tests/actors/character-delivery.mjs` 比對兩份輸出和四個模型，並驗證權重、骨序、舊存檔遷移與帽子切換。不要省略 `--toon`。`tools/blender/characters/textiles.py` 只在需要重新生成布料等圖集時執行。
+[Vite 配置](../../tools/build/vite.config.js) 內嵌程式、圖片與授權聲明，將三個 GLB 以 gzip 壓縮，再用 Base64 封裝。宿舍夜景以原始 GLB 嵌入。正式單檔必須小於 100,000,000 位元組。建置後執行 `node tests/actors/character-delivery.mjs` 比對兩份輸出和四個模型，並驗證權重、骨序、舊存檔遷移與帽子切換。不要省略 `--toon`。`tools/blender/characters/textiles.py` 只在需要重新生成布料等圖集時執行。
 
 ## 驗證與錄影
 

@@ -1,6 +1,6 @@
 # 專案文件
 
-[遊戲首頁](../README.md) · [操作指南](guides/PLAY.txt) · [開發環境](guides/development.md) · [Blender 指南](guides/blender.md) · [更新紀錄](../CHANGELOG.md)
+[遊戲首頁](../README.md) · [操作指南](guides/PLAY.txt) · [開發環境](guides/development.md) · [Blender 指南](guides/blender.md) · [更新紀錄](CHANGELOG.md)
 
 ## 工程
 

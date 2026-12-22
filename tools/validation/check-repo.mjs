@@ -7,11 +7,10 @@ import {gameName as html,archiveName as zip,htmlLimit as limit,sha256 as sha,mod
 import {readGameFromZip} from '../build/offline-zip.mjs'
 
 const script=fileURLToPath(import.meta.url)
-const rootFiles=['.gitignore','.gitattributes','AGENTS.md','README.md','CHANGELOG.md','package.json',
-  'package-lock.json','vite.config.js','index.html',html,zip,'sources.json']
+const rootFiles=['.gitignore','.gitattributes','AGENTS.md','README.md','package.json','package-lock.json','index.html',html,zip]
 const projectDirs=['src','tools','tests','art','data','docs','media','.github']
 const privateDirs=['dist','local','node_modules','.git']
-const required=[...rootFiles,'src/core/main.js',
+const required=[...rootFiles,'src/core/main.js','docs/CHANGELOG.md','data/manifests/sources.json','tools/build/vite.config.js',
   ...Object.values(modelPaths),
   ...['M','F'].map(sex=>`art/characters/blender/Student${sex}.blend`),
   ...['TOON','A','B','01-Face-Sculpt','02-Head-Modules','Wardrobe','Movement'].map(name=>`art/characters/references/${name}.png`)]
@@ -198,7 +197,7 @@ export function checkRepository(root){
       errors.push(`duplicate release: ${file}`)
     }
     const doc=markdown.test(file),runtime=file==='index.html'||file.startsWith('src/')&&/\.(?:[cm]?js|css|html)$/i.test(file)
-    const script=file==='vite.config.js'||/^(tools|tests)\/.*\.[cm]?js$/.test(file)
+    const script=/^(tools|tests)\/.*\.[cm]?js$/.test(file)
     if(!doc&&!runtime&&!script||size>=limit)continue
     if(runtime&&file.startsWith('src/'))graph.set(file,new Set())
     if(runtime||script)eager.set(file,new Set())

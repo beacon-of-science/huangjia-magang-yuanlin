@@ -3,7 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {build} from 'vite'
-import production from '../../vite.config.js'
+import production from '../../tools/build/vite.config.js'
 import {validateOfflineHtml} from '../../tools/build/offline-game.mjs'
 
 const out='local/test-output/semester/social'

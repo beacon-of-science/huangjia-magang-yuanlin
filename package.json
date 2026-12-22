@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "build:offline": "vite build",
+    "dev": "vite --config tools/build/vite.config.js --host 127.0.0.1",
+    "build": "vite build --config tools/build/vite.config.js",
+    "build:offline": "vite build --config tools/build/vite.config.js",
     "release:offline": "node tools/build/release-offline.mjs",
     "test:offline": "node tests/integration/offline-explorer.mjs",
     "test:semester": "node tests/physics/lake-entry.mjs && node tests/integration/jing-lake.mjs && node tests/gameplay/club-games.mjs && node tests/integration/semester.mjs",
