@@ -49,13 +49,17 @@
 
 ## 动作预告《夜宵行动》
 
-[观看成片](../../media/MGCollege-v1.02-Night-Run.mp4?raw=true) · [查看封面](../../media/screenshots/MGCollege-v1.02-Night-Run.webp)
+[观看电影宣传片 · 音乐音效版](../../media/MGCollege-v1.02-Night-Run.mp4?raw=true) · [查看封面](../../media/screenshots/MGCollege-v1.02-Night-Run.webp)
 
 阿穗在如意坊等你吃夜宵。接完电话，你只有三十秒赶过去，偏偏还有人请你靠边停车。
 
-影片用 v1.02 的校园、人物、载具和原生动作拍摄。红色车漆、追逐走位、镜头、漫画定格、路线图、倒计时和追捕星标为预告片专门设计。限时赶赴夜宵是影片剧情，游戏中的饭局仍可自由赴约。四个角色使用本地合成的普通话配音。[对白音轨](../../art/audio/night-run-dialogue.flac)保留了分句和停顿，[混音脚本](../../tools/export/night-run-mix.py)生成配乐和音效。路线底图使用游戏地图数据，© OpenStreetMap contributors。
+影片用 v1.02 的校园、人物、载具和原生动作拍摄。红色车漆、追逐走位、镜头、漫画定格、路线图、倒计时和追捕星标为预告片专门设计。限时赶赴夜宵是影片剧情，游戏中的饭局仍可自由赴约。路线底图使用游戏地图数据，© OpenStreetMap contributors。
+
+电影版保留简体中文字幕，无角色配音。原创配乐采用 VSCO 2 Community Edition 乐器采样，动作与环境音效来自 Mixkit，猫叫录音来自 Freesound 的 Luke100000（Kitten meows，476918）。
 
 ### 仅更新声音
+
+以下两组命令用于制作旧版普通话配音预告。[对白音轨](../../art/audio/night-run-dialogue.flac)和[混音脚本](../../tools/export/night-run-mix.py)保留了旧版声音，电影版的最终混音已包含在上方 MP4 中。
 
 安装 FFmpeg、FFprobe、Python、NumPy 和 SciPy。在项目根目录执行以下命令即可复用现有画面和简体字幕。成片写入 `local/renders/night-run/redub/`。验收工具会逐帧比对画面，并检查响度、峰值和音画同步。
 

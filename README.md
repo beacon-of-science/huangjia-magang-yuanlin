@@ -4,7 +4,7 @@
 
 # 皇家马岗园林 v1.02 正式版
 
-**[观看动作预告《夜宵行动》 · 45 秒](media/MGCollege-v1.02-Night-Run.mp4?raw=true)**
+**[观看电影宣传片《夜宵行动》 · 音乐音效版 · 45 秒](media/MGCollege-v1.02-Night-Run.mp4?raw=true)**
 
 如意坊只剩最后一份咖喱鱼蛋。你说抄个近路，怎么连北门的校卫都来了？
 
