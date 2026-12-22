@@ -53,17 +53,27 @@
 
 阿穗在如意坊等你吃夜宵。接完电话，你只有三十秒赶过去，偏偏还有人请你靠边停车。
 
-影片用 v1.02 的校园、人物、载具和原生动作拍摄。红色车漆、追逐走位、镜头、漫画定格、路线图、倒计时和追捕星标为预告片专门设计。限时赶赴夜宵是影片剧情，游戏中的饭局仍可自由赴约。对白使用 Windows 本机合成语音，配乐和音效由[混音脚本](../../tools/export/night-run-mix.py)生成。路线底图使用游戏地图数据，© OpenStreetMap contributors。
+影片用 v1.02 的校园、人物、载具和原生动作拍摄。红色车漆、追逐走位、镜头、漫画定格、路线图、倒计时和追捕星标为预告片专门设计。限时赶赴夜宵是影片剧情，游戏中的饭局仍可自由赴约。四个角色使用本地合成的普通话配音。[对白音轨](../../art/audio/night-run-dialogue.flac)保留了分句和停顿，[混音脚本](../../tools/export/night-run-mix.py)生成配乐和音效。路线底图使用游戏地图数据，© OpenStreetMap contributors。
+
+### 仅更新声音
+
+安装 FFmpeg、FFprobe、Python、NumPy 和 SciPy。在项目根目录执行以下命令即可复用现有画面和简体字幕。成片写入 `local/renders/night-run/redub/`。验收工具会逐帧比对画面，并检查响度、峰值和音画同步。
+
+```powershell
+python -B tools/export/night-run-mix.py --redub
+node tools/validation/check-night-run.mjs local/renders/night-run/redub/MGCollege-v1.02-Night-Run.mp4 media/MGCollege-v1.02-Night-Run.mp4
+```
+
+需要重新配音时，另备 CUDA 版 PyTorch、`qwen-tts==0.1.1` 和本地 `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` 模型。校卫台、北门、阿穗、主角分别使用 Serena、Uncle_Fu、Vivian、Dylan。运行 `python -B tools/export/night-run-radio.py --model 模型目录`，在 `local/renders/night-run/dialogue/` 生成候选录音与对白音轨。可在[配音脚本](../../tools/export/night-run-radio.py)的 `EDIT` 表调整选段、起音和停顿，使用 `--edit` 直接重剪已有录音。试听新音轨时给混音命令追加 `--dialogue local/renders/night-run/dialogue/night-run-dialogue.flac`。游戏及常规混音均不加载语音模型。
 
 ### 重新制作
 
-在 Windows 上安装项目依赖、Chrome、FFmpeg、Python、NumPy、SciPy、Pillow 和 pywin32。中文配音使用慧慧、康康和瑶瑶。字体目录可通过 `FILM_FONTS` 指定，具体文件见[剪辑脚本](../../tools/export/night-run.py)。在项目根目录执行下列命令，输出位于 `local/renders/night-run/`，不会覆盖正式影片或玩家存档。
+在 Windows 上安装项目依赖、Chrome、FFmpeg、Python、NumPy、SciPy 和 Pillow。字体目录可通过 `FILM_FONTS` 指定，具体文件见[剪辑脚本](../../tools/export/night-run.py)。在项目根目录执行下列命令，输出位于 `local/renders/night-run/`，不会覆盖正式影片或玩家存档。
 
 ```powershell
 node tools/export/night-run-campus.mjs
 node tools/export/night-run-road.mjs
 node tools/export/night-run-cast.mjs
-python -B tools/export/night-run-radio.py
 python -B tools/export/night-run-mix.py
 python -B tools/export/night-run.py
 python -B tools/export/night-run.py --share

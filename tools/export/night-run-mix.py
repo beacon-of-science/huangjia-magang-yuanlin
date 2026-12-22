@@ -1,12 +1,22 @@
 """Original 96 BPM electro-funk cue, foley and two-way radio mix for Night Run."""
 from pathlib import Path
+import argparse
 import json
 import subprocess as sp
 import numpy as np
 from scipy import signal
-from scipy.io import wavfile
+from scipy.ndimage import uniform_filter1d
 
 OUT = Path('local/renders/night-run')
+TRAILER = Path('media/MGCollege-v1.02-Night-Run.mp4')
+VOICE = Path('art/audio/night-run-dialogue.flac')
+# Preserve the subtitle windows of the 24 fps cut, including the split at frame 941.
+CAPTIONS = {
+    'report': (.31, 3.51), 'tank': (3.57, 4.396), 'invite': (7.54, 10.196),
+    'clock': (10.13, 11.235), 'shortcut': (11.42, 13.677), 'warning': (20.1, 22.203),
+    'backup': (27.66, 29.915), 'cat': (29.98, 31.563), 'paw': (31.73, 33.27),
+    'where': (36.1, 37.799), 'post': (37.97, 40.711), 'food': (43.03, 44.266),
+}
 RATE, FRAMES = 48000, 1080
 B = 60 / 96
 rng = np.random.default_rng(29)
@@ -97,33 +107,44 @@ def footfalls(at, count):
 
 
 def radio(at):
-    noise_hit(at,.19,(300,4200),.25)
-    tone(at+.012,960,.061,.081);tone(at+.092,1240,.05,.06)
+    noise_hit(at,.105,(420,4800),.125)
+    tone(at+.012,960,.04,.047);tone(at+.064,1240,.037,.036)
 
 
-def speak(key,at,kind,shift=1.):
-    rate,data=wavfile.read(OUT/'radio'/(key+'.wav'))
-    data=data.astype(np.float64)/32768
-    nz=np.flatnonzero(np.abs(data)>.005)
-    data=data[max(0,nz[0]-1300):nz[-1]+1400]
-    v=signal.resample(data, round(len(data)*RATE/rate/shift))
-    dispatch=kind=='radio'
-    t=np.arange(len(v))/RATE
-    v=filt(v,[370 if dispatch else 165,3450 if dispatch else 6100],'bandpass',3)
-    v=np.tanh(v*(6 if dispatch else 3.2))
-    if dispatch:
-        radio(at-.17)
-        v+=hiss(t,390,3100)*.055
-        noise_hit(at+t[-1]-.02,.17,(480,5000),.19)
-    v*=envelope(t,.01,.023)
-    v*=.14/np.sqrt(np.mean(v**2))
-    put(speech,at,v,1)
-    put(speech,at+.075,v,.068,-.35)
-    put(speech,at+.113,v,.058,.35)
-    first=round((at-.14)*RATE);last=round((at+t[-1]+.32)*RATE)
-    env=envelope(timeline[first:last]-timeline[first],.11,.3)
-    duck[first:last]=np.minimum(duck[first:last],1-.55*env)
-    return [round(at,3),round(at+t[-1],3)]
+def dialogue(path):
+    samples = sp.check_output(['ffmpeg', '-v', 'error', '-i', path, '-ar', str(RATE),
+                               '-ac', '1', '-f', 'f32le', '-'])
+    track = np.frombuffer(samples, '<f4')
+    if len(track) != len(music) or not np.isfinite(track).all():
+        raise ValueError('Expected a 45 second dialogue stem')
+    last = 0
+    for key, (start, end) in CAPTIONS.items():
+        # The first call's subtitle overlaps the countdown by two frames.
+        first, last = max(last, round(start * RATE)), round(end * RATE)
+        data = track[first:last]
+        active = np.flatnonzero(abs(data) > .004)
+        if not active.size or active[0] < .004 * RATE or active[-1] > len(data) - .004 * RATE:
+            raise ValueError(f'Check voice against subtitle bounds: {key}')
+        at, stop = (first + active[0]) / RATE, (first + active[-1]) / RATE
+        dispatch = key in {'report', 'tank', 'warning', 'backup', 'cat', 'paw'}
+        v = filt(data, [135, 7350] if dispatch else [78, 10200], 'bandpass')
+        # Ride the louder syllables gently, ignoring pauses when matching levels.
+        rms = np.sqrt(np.maximum(0, uniform_filter1d(v * v, round(.065 * RATE))))
+        voiced = rms > rms.max() * .075
+        v /= np.maximum(1, rms / np.percentile(rms[voiced], 65)) ** .55
+        target = {'tank': .136, 'warning': .157, 'backup': .161, 'paw': .128,
+                  'post': .128, 'food': .133}.get(key, .142)
+        v *= target / np.sqrt(np.mean(v[voiced] ** 2))
+        v *= envelope(np.arange(len(v)) / RATE, .003, .004)
+        put(speech, first / RATE, v, 1)
+        if key in {'report', 'warning', 'backup'}:
+            radio(at - .155)
+        # Let the cannon, response trill and braking transients recover immediately.
+        release = .055 if key in {'tank', 'paw', 'where', 'post'} else .23
+        lo, hi = round((at - .13) * RATE), round((stop + release) * RATE)
+        env = envelope(timeline[lo:hi] - timeline[lo], .115, release)
+        duck[lo:hi] = np.minimum(duck[lo:hi], 1 - .61 * env)
+        print(f'{key:10} {at:6.3f} .. {stop:6.3f}')
 
 
 def percussion():
@@ -201,15 +222,8 @@ def motif():
         synth(41.25,41+off,1.32,'lead',.056)
 
 
-def mix():
-    lines=[('report',.31,'radio',1.04),('tank',3.57,'radio',.90),
-           ('invite',7.54,'phone',1.03),('clock',10.13,'phone',1.05),('shortcut',11.42,'phone',1.06),
-           ('warning',20.1,'radio',1.04),('backup',27.66,'radio',.988),
-           ('cat',29.98,'radio',1.04),('paw',31.73,'radio',.95),('where',36.1,'phone',1.06),
-           ('post',37.97,'phone',1.02),('food',43.03,'phone',1.02)]
-    windows={key:speak(key,at,kind,ratio) for key,at,kind,ratio in lines}
-    print(windows,flush=True)
-    (OUT/'speech.json').write_text(json.dumps(windows,indent=2))
+def mix(source, destination):
+    dialogue(source)
     percussion();motif()
     motor(.04,2.23,55,135,.12,.5);motor(3.67,2.59,34,70,.135,-.38)
     for i in range(15):noise_hit(3.81+.152*i,.15,(220,2060),.21)
@@ -226,7 +240,7 @@ def mix():
     motor(19.15,4.41,57,171,.163,-.66);wheels(21.35,1.05);motor(23,1.46,42,79,.165,-.45)
     siren(21.61,5.71);footfalls(24.32,17)
     for j in range(3):
-        noise_hit(28.12+j*.14,1.31,(240,4700),.26);noise_hit(28.18+j*.33,1.29,(70,260),.5)
+        noise_hit(28.12+j*.14,1.31,(240,4700),.175);noise_hit(28.18+j*.33,1.29,(70,260),.4)
     for j in range(6):tone(28.33+j*.187,400+rng.uniform(80,530),.069,.022,.46*(-1)**j)
     # A two-note trill voiced with the game's feline sound contour.
     t=seconds(.47);p=osc(np.interp(t,[0,.13,.22,.46],[538,790,774,396]))
@@ -239,12 +253,24 @@ def mix():
     # Pump the score around dialogue and leave a quiet beat for the handshake.
     space=np.interp(timeline,[0,4.22,4.37,6.2,6.33,7.45,7.54,14.2,15,28,29.96,30.02,33.54,33.75,37.44,37.56,40.58,41.25,45],
                     [.57,.58,1,.9,.16,.16,.75,.92,1,.93,.78,.06,.06,1,1,.075,.07,1,1])
-    mix=music*(space*duck)[:,None]+speech+fx*(.72+.28*duck)[:,None]
-    mix=np.tanh(mix*1.36)*envelope(timeline,.016,.47)[:,None]
+    bed=music*(space*duck)[:,None]+fx*(.25+.75*duck)[:,None]
+    mix=(np.tanh(bed*1.36)+speech*1.36)*envelope(timeline,.016,.47)[:,None]
     sp.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(RATE),'-ac','2','-i','-',
-            '-af','loudnorm=I=-14.6:TP=-1.7:LRA=8,aresample=48000','-c:a','pcm_s24le',OUT/'score.wav'],
+            '-af','loudnorm=I=-14.6:TP=-1.7:LRA=8,aresample=48000','-c:a','pcm_s24le',destination],
            input=mix.astype('<f4').tobytes(),check=True)
 
 
 if __name__=='__main__':
-    mix()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dialogue', type=Path, default=VOICE)
+    parser.add_argument('--redub', action='store_true', help='Reuse the published H.264 pictures and subtitles')
+    args = parser.parse_args()
+    folder = OUT / 'redub' if args.redub else OUT
+    folder.mkdir(parents=True, exist_ok=True)
+    mix(args.dialogue, folder / 'score.wav')
+    if args.redub:
+        sp.run(['ffmpeg', '-v', 'error', '-y', '-i', TRAILER, '-i', folder / 'score.wav',
+                '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
+                '-ar', str(RATE), '-movflags', '+faststart', folder / TRAILER.name], check=True)
+    else:
+        (OUT / 'speech.json').write_text(json.dumps(CAPTIONS, indent=2), encoding='utf8')
