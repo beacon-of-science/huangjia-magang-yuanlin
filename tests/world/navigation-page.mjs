@@ -3,6 +3,7 @@ import {mkdirSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {pressHud} from '../presentation/hud-helper.mjs'
 import {tower,culture,clinicDoor,towerWalk,towerWalkLength,gateway,screenWall} from '../../src/world/map/layout.js'
 
@@ -16,7 +17,7 @@ export async function navigationPage({probe,offline}={}){
   if(offline&&!fromSource)return async()=>pathToFileURL(offline).href
   const {output}=await build({configFile:false,logLevel:'error',cacheDir:`${navigationOutput}/vite`,
     plugins:[probe,viteSingleFile()],build:{write:false,emptyOutDir:false,outDir:navigationOutput}})
-  const html=output.find(f=>f.fileName==='index.html').source
+  const html=compressModels(output.find(f=>f.fileName==='index.html').source)
   const url='https://campus.test/'
   return async page=>{
     await page.route('**/*',r=>r.request().url()===url?r.fulfill({contentType:'text/html',body:html}):r.abort())

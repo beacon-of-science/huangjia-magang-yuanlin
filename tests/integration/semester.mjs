@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {cards,courses,practiceSet} from '../../src/gameplay/study/medical-cards.js'
@@ -35,7 +36,7 @@ const probe={name:'semester-test',enforce:'pre',transform(code,id){
     openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   const page=await browser.newPage({viewport:{width:1200,height:760},hasTouch:true})
@@ -137,6 +138,34 @@ try{
   await page.reload();await page.waitForFunction(()=>window.term,null,{timeout:90000})
   const saved=await page.evaluate(()=>['union:events','med:anatomy-pass','feed:lamb','feed:calf','swans:pair','pavilion:awkward','tower-wind'].map(k=>term.state.memory.get(k)))
   assert.deepEqual(saved,[1,true,1,1,true,true,true]);assert.deepEqual(errors,[])
+  const read=key=>page.evaluate(key=>term.state.memory.get(key),key)
+  for(const key of ['exam','returned','clubBasketPlays','dinner:losses'])assert.equal(await read(key),undefined)
+  await go('study');await page.evaluate(()=>term.near(term.state.inside.card.position));await tick()
+  await click('#interact');await click('#ms-take');await tick()
+  await go('court');await page.evaluate(()=>{const [x,z]=term.state.inside.guidePos;term.near({x,z:z+.8})});await tick()
+  await click('#interact');await click('#ms-return');await click('#ms-dinner');assert(await page.isVisible('#bq-go0'))
+  await click('#close');await tick();await go('lecture');await click('#interact');await click('#ms-read');await click('#ms-leave');await tick()
+  await click('#interact')
+  for(const n of [1,0,3,2])await click('#ms-answer'+n)
+  assert(await page.isVisible('#ms-later'));assert.equal(await read('dinner:perfect'),true)
+  await click('#ms-retry');for(let i=0;i<4;i++)await click('#ms-answer0')
+  assert.equal(await read('exam'),1);assert.equal(await read('exam:failures'),1)
+  await click('#ms-leave');await tick()
+  await visit('chen-yuhang','arena',15);await click('#named-clubBasket');await click('#accept');await tick()
+  for(let n=1;n<=2;n++){
+    await page.keyboard.press('Space');await page.evaluate(()=>term.advance(700))
+    await page.waitForSelector('#clubGame[data-mode="done"]')
+    assert.equal(await read('dinner:losses'),n);assert.equal(await page.locator('.cg-dinner').count(),n===2?1:0)
+  }
+  await click('.cg-dinner button:first-child');await tick();await shot('invitations')
+  assert.equal(await page.locator('[id^=bq-go]').count(),3);assert.equal(await read('clubBasketPlays'),2)
+  await click('#close');await tick();await visit('chen-yuhang','arena',15);await click('#named-walk');await tick()
+  await page.keyboard.press('j');await click('#journal-dinner');await click('#bq-go0')
+  assert.match(await page.innerText('#bq-note'),/同行/);assert(await page.evaluate(()=>term.named.companion?.id==='chen-yuhang'))
+  await click('#close');await tick();await click('#named-companion');await tick()
+  await page.reload();await page.waitForFunction(()=>window.term&&document.querySelector('#load[hidden]'),null,{timeout:90000})
+  assert.deepEqual(await page.evaluate(()=>[0,1,2].map(term.ui.dinner.book.route)),['card','perfect','rematch'])
+  assert.deepEqual(errors,[]);console.log('Earned three invitations on a fresh game, retained perfect history, ignored abandoned match and preserved companion')
   writeFileSync(dir+'/results.json',JSON.stringify({saved,errors,medical:cards.length,clubGames:8},null,2))
   console.log('Student union, grades, professor, store, dorm, tower, herd, cat, swans, pavilion and reload passed')
 }finally{await browser.close()}

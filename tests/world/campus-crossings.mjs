@@ -3,6 +3,8 @@ import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
+import {pressHud} from '../presentation/hud-helper.mjs'
 import {PNG} from 'pngjs'
 import {lakeSteps} from '../../src/world/map/layout.js'
 
@@ -12,7 +14,7 @@ const probe={name:'movement-check',enforce:'pre',transform(code,id){
     `window.walkCheck={state,openStop,travel};openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 mkdirSync('local/test-output',{recursive:true})
 try{
@@ -67,7 +69,7 @@ try{
     for(const key of ['mudan','hongqiao','deyue','guixin','yiyuanWall','parking','daokang','eastClass','adminWest','adminEast']){
       await view(key);await shot(key)
     }
-    await view('dragon');await page.click('#view')
+    await view('dragon');await pressHud(page,mobile)('#view')
     const a=await shot('dragon');await page.waitForTimeout(480);const b=await shot('flow')
     let moved=0,n=0
     for(let y=Math.floor(height*.4);y<height*.59;y+=3)for(let x=Math.floor(width*.25);x<width*.75;x+=3){

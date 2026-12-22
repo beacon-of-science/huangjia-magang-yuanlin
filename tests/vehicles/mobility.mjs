@@ -8,6 +8,7 @@ assert(stepSurface((x,z)=>Math.floor(z/.35)*.16,0,0,0))
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {mkdirSync} from 'node:fs'
 
 const drive=(mode,params={},seconds=5,hz=60)=>{
@@ -47,7 +48,7 @@ const probe={name:'mobility',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/core/main.js'))return `import {screenWall} from '../world/map/layout.js'\n`+code.replace('openStop(firstStop)',`window.g={state,openStop,enter,sites,hero,garage,keys,walk,travel,lens,camera,sail,changeMode,clear,proximity,ui,world,ride,car,renderer,screenWall};openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(o=>o.fileName==='index.html').source
+const html=compressModels(output.find(o=>o.fileName==='index.html').source)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   for(const width of [1180,390]){

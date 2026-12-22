@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "mode": "append",
+  "sourcePlatform": "微信公眾號",
+  "accountQuery": "hmaide",
+  "sourceVerified": false,
+  "status": "awaiting_source",
+  "allowedYears": [1, 2],
+  "yearsMeaning": {"1": "大一", "2": "大二"},
+  "requiredFields": ["id", "year", "semester", "subject", "type", "prompt", "options", "correctId", "explanation", "source"],
+  "optionFields": ["id", "text"],
+  "sourceFields": ["account", "title", "urlOrAttachment", "date", "locator", "yearEvidence", "answerEvidence", "usageScope"],
+  "questions": [],
+  "sources": [],
+  "review": []
+}

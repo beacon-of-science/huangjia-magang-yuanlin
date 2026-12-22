@@ -2,6 +2,9 @@
 .named-dialog .head{margin-bottom:4px}
 .named-dialog .named-role{font-size:14px;color:#47695e;line-height:1.55}
 .named-dialog .speech{margin:16px 0;min-height:5.4em}
+.named-bookbag{display:block;width:32px;height:32px;color:#754933;border-bottom:2px solid #418476;margin:0 0 9px}
+@media(prefers-reduced-motion:no-preference){.named-bookbag{animation:set-down .58s ease-in both}}
+@keyframes set-down{from{transform:translateY(-18px) rotate(12deg);opacity:0}80%{transform:translateY(0) rotate(0)}90%{transform:translateY(-2px)}}
 .named-place{display:grid;gap:6px;color:#47695e;font-size:13px;line-height:1.5;border-top:1px solid #d1e1d9;padding:14px 0}
 .named-place span{display:flex;gap:9px;align-items:center}
 .named-place svg{width:16px;height:16px}

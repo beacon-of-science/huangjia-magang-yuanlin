@@ -1,6 +1,7 @@
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {controller,speeds} from '../../src/physics/movement/motion.js'
@@ -32,7 +33,7 @@ const probe={name:'audit',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/core/main.js'))return `import {survey,standable} from '../shared/utils/placement.js';import {patrolRoutes} from '../actors/npc/patrol.js';\n`+code.replace('openStop(firstStop)',`window.app={world,k,standable,survey,patrolRoutes,trees,sites,posts,security,garage,renderer,camera,state,scene,travel,hero,openStop,follow,walk,keys,fallOver,impact,students,ui,crowd,actors,changeMode,exercisePoint};openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,logLevel:'error',plugins:[probe,viteSingleFile()],build:{write:false}})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const p=await browser.newPage({viewport:{width:1200,height:740}}),errors=[]
 try{

@@ -318,9 +318,10 @@ async function boot(){
     document.body.classList.add('playing')
     if(isClubGame(kind)){
       restore.inviter=object;object.root.visible=false
-      session=createClubGames({...context,onResult:({kind,won})=>{
+      session=createClubGames({...context,onDinner:()=>{finish();ui.dinner.overview()},onResult:({kind,won})=>{
         const message=settleEvent(memory,kind,won)
         if(message)ui.notice(message)
+        if(kind==='clubBasket')return ui.dinner.book.basket(won)
       }})
     }else if(kind==='pet'){
       state.pet=object
@@ -605,6 +606,10 @@ async function boot(){
   for(const person of named.people)shadows.register(person)
   const aerial=overview({state,renderer,scene,camera,hero,world,clear,travel,sites,launch:lens.launch})
   const ui=interfaceFor(trees,state,{clear,jump,travel,pose,photo:lens.open,overview:()=>aerial.open(),resize,enter,leave,sail,hangWish,crossGallery,changeMode,gender,hair,dress,look,applyLook,start,rest,climb,eat,sit,wear,rooftop,rooftops,freePlay,openStop,cats:cats.cats,
+    dinnerBlocked:()=>!!(named.companion||lens.active||rules.wanted||session||detention||dive),
+    goDinner({site,room,floor,x,z}){
+      enter(sites[site],room,floor);pos.set(x,0,z);state.yaw=heading=Math.PI/2;lastHud=-1
+    },
     capture,summonTank,fire,takeSeat(site,room,id){
       if(state.curfew&&closedLibrary(site,state.hour)){ui.closed();return false}
       if((state.inside?.site!==site||state.inside.room!==room)&&enter(site,room)===false)return false
@@ -997,6 +1002,7 @@ async function boot(){
       if(d<radius&&d<nearest){nearest=d;state.near={label,act}}
     }
     const h=state.inside,story=ui.story
+    ui.dinner.offer(offer)
     named.offer(offer)
     if(state.deck){
       for(const exit of state.deck.gallery.exits){
@@ -1166,6 +1172,7 @@ async function boot(){
     if(!load.hidden&&load.classList.contains('ready')){prev=now;return}
     const elapsed=clamp((now-prev)*.001,.001,.12),dt=elapsed*(state.wheelOpen?.18:1);prev=now
     if(state.paused||document.hidden)return
+    ui.soundtrack(session?.mode)
     adaptQuality(elapsed)
     t+=dt
     if(state.lookout&&!lens.active){

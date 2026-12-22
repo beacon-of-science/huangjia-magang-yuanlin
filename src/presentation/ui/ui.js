@@ -7,6 +7,8 @@ import { places,fieldViews,fieldView,danceRoom,teachingFloor,photo } from '../..
 import {Scooter,CarFront,Route,GraduationCap,Zap,PersonStanding,CircleStop,SlidersHorizontal,Timer,Orbit} from 'lucide'
 import {openClassroom} from '../../gameplay/study/classroom.js'
 import {medicalNotebook} from '../../gameplay/study/medical-cards.js'
+import {banquets} from '../../narrative/events/banquets.js'
+import {Utensils,Lightbulb,LockKeyhole} from 'lucide'
 import {studentLife} from '../../gameplay/social/student-union.js'
 import {arcadeMenu,playArcade} from '../../gameplay/social/campus-arcade.js'
 import {clubActivities} from '../../gameplay/sports/club-games.js'
@@ -19,6 +21,7 @@ import {openAlbum} from '../../gameplay/photography/album.js'
 import {createCommerce} from '../../gameplay/shopping/commerce.js'
 import {hud} from './hud.js'
 import {environmentPanel,soundscape,isRaining} from '../weather/environment.js'
+import {score,trackFor} from '../audio/score.js'
 import {colleges} from '../../narrative/memories/encounters.js'
 import {encounters,examRecord} from '../../narrative/events/medical-story.js'
 import {comicClub} from '../../gameplay/social/comic-club.js'
@@ -31,7 +34,7 @@ import {studySeats} from '../../world/buildings/library.js'
 import {linksFrom} from '../../world/interiors/teaching-access.js'
 import {autumnWings,springWings,chunfengSites,wishPoint,stairApproach} from '../../world/map/layout.js'
 
-const icons={Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,ArrowUpFromLine,Footprints,MapPinned,Tags,Plus,Minus,Search,
+const icons={Utensils,Lightbulb,LockKeyhole,Layers,MapPin,Map:MapIcon,VolumeX,Volume2,Sun,Sunset,Camera,Pause,Bike,BookOpen,ArrowUpFromLine,Footprints,MapPinned,Tags,Plus,Minus,Search,
   Moon,Building2,DoorOpen,LogOut,CloudSun,Cloud,CloudRain,CloudFog,MessageCircle,Heart,Ship,ScanEye,EyeOff,
   X,Check,ChevronLeft,ChevronRight,Flag,Download,Navigation,LocateFixed,Play,RotateCcw,Images,Expand,Shrink,ImageIcon,Ruler,Undo2,Trash2,NotebookPen,FolderOpen,ExternalLink}
 const $=s=>document.querySelector(s)
@@ -44,13 +47,23 @@ function decorate(){
 }
 export function interfaceFor(trees,state,api){
   decorate()
-  const dialog=$('#overlay'),modal=$('#modal'),audio=soundscape(state)
+  const dialog=$('#overlay'),modal=$('#modal'),audio=soundscape(state,score)
+  const soundPreference='smu:sound-enabled:1'
+  function unlock(e){
+    if(!e.isTrusted||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
+    document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true)
+    if(e.target.closest?.('#sound,#env-sound'))return
+    try{if(localStorage.getItem(soundPreference)==='off')return}catch{}
+    audio.toggle(true);soundLabel()
+  }
+  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true)
+  function soundtrack(phase){audio.select(trackFor(state,focused,phase))}
   const close=()=>dialog.close()
   const cmd=(id,i,label,primary=false)=>`<button id="${id}" class="cmd ${primary?'primary':''}">${i?`<i data-i="${i}"></i>`:''}${label}</button>`
   let focused='',clearPanel,atlas
   function panel(id,i,title,body,back){
     clearPanel?.();clearPanel=null
-    api.clear();state.paused=true;focused=id
+    api.clear();state.paused=true;focused=id;soundtrack()
     dialog.className=id==='pause'?'compact':''
     modal.innerHTML=`<header class="head">${back?'<button id="back" class="xbtn" title="返回"><i data-i="ChevronLeft"></i></button>':`<i data-i="${i}"></i>`}<h2>${title}</h2><button class="xbtn" id="close" title="关闭"><i data-i="X"></i></button></header>${body}`
     if(back)$('#back').onclick=back
@@ -58,7 +71,7 @@ export function interfaceFor(trees,state,api){
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
   }
-  dialog.addEventListener('close',()=>{if(dialog.open)return;clearPanel?.();clearPanel=null;state.paused=false;focused='';modal.replaceChildren();api.clear()})
+  dialog.addEventListener('close',()=>{if(dialog.open)return;clearPanel?.();clearPanel=null;state.paused=false;focused='';soundtrack();modal.replaceChildren();api.clear()})
   const notebook=medicalNotebook({panel,cmd,memory:state.memory,close,visit:()=>api.enter(sites[20],'2F 局解实验室',2)})
   const life=studentLife({state,panel,cmd,close,back:activities,go:api.openStop})
   function invite(activity,accept){
@@ -103,7 +116,8 @@ export function interfaceFor(trees,state,api){
     else $('#ask').onclick=campus
   }
   dialog.onclick=e=>{if(e.target===dialog)close()}
-  const story=encounters({state,panel,cmd,close,start:api.start})
+  const dinner=banquets({state,panel,cmd,close,journal,api,audio,cleanup:fn=>{clearPanel=fn}})
+  const story=encounters({state,panel,cmd,close,start:api.start,dinner})
   const commerce=createCommerce({state,panel,cmd,close,api,audio})
   story.comic=()=>comicClub({state,panel,cmd,close})
   function studentCard(){
@@ -190,7 +204,8 @@ export function interfaceFor(trees,state,api){
     $('#mySchool').onclick=college;$('#bulletin').onclick=bulletin
     $('#album').onclick=()=>openAlbum({panel,cmd,close,back:journal})
     $('#playNow').onclick=activities
-    $('#playNow').insertAdjacentHTML('afterend',cmd('journal-med','BookOpen','医学题库'));decorate()
+    $('#playNow').insertAdjacentHTML('afterend',cmd('journal-med','BookOpen','医学题库')+cmd('journal-dinner','Utensils','饭局'));decorate()
+    $('#journal-dinner').onclick=dinner.overview
     $('#journal-med').onclick=()=>notebook.open(journal)
     if(grade?.failed){
       $('#journal-med').insertAdjacentHTML('afterend',cmd('makeupExam','RotateCcw','参加补考'));decorate()
@@ -230,6 +245,7 @@ export function interfaceFor(trees,state,api){
     panel('activities','Play','自由活动',`<div id="arcadeMenu"></div><div class="grid">${choices.map(([id,label,icon])=>cmd('free-'+id,icon,label)).join('')}</div>`,journal)
     arcadeMenu($('#arcadeMenu'),photo,state.memory,id=>{
       clearPanel=playArcade(id,{panel,cmd,close,back:activities,photo,memory:state.memory,audio})
+      if(id==='rhythm'){focused='rhythm';soundtrack()}
     })
     $('#modal .grid').insertAdjacentHTML('beforeend',cmd('free-med','GraduationCap','医学题库')+cmd('stroll','MapPin','校园奇遇'));decorate()
     $('#free-med').onclick=()=>notebook.open(activities)
@@ -443,6 +459,7 @@ export function interfaceFor(trees,state,api){
     $('#bye').onclick=close;$('#showDir').onclick=()=>{state.memory.set('visitor'+i);$('#showDir').remove();$('.speech').textContent='Thank you! See you around campus.';$('.note').textContent='谢谢你，我们校园里再见。'}
   }
   function soundLabel(){
+    try{localStorage.setItem(soundPreference,audio.enabled?'on':'off')}catch{}
     $('#sound').replaceChildren(icon(audio.enabled?'Volume2':'VolumeX'))
     $('#sound').title=audio.enabled?'关闭音效':'打开音效';decorate()
   }
@@ -522,7 +539,6 @@ export function interfaceFor(trees,state,api){
     if(p.kind==='piano'){
       const notes=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24]
       panel('piano','Volume2','钢琴',`<div class="piano">${notes.map((n,i)=>`<button aria-label="琴键 ${i+1}">${'CDEFGAB'[i%7]}</button>`).join('')}</div>`,p.label?roomTools:activities)
-      if(!audio.enabled){audio.toggle(true);soundLabel()}
       document.querySelectorAll('.piano button').forEach((b,i)=>{
         const play=()=>{const hz=261.63*2**(notes[i]/12);audio.chime(hz,1.8,.14);audio.chime(hz*2,.77,.035)}
         b.onpointerdown=play;b.onclick=e=>{if(!e.detail)play()}
@@ -627,5 +643,5 @@ export function interfaceFor(trees,state,api){
     document.body.classList.toggle('onDeck',!!state.deck)
     audio.step(t,speed,state.mode!=='walk')
   }
-  return {notice,clearNotice,seeds,swans,life,invite,lesson,towerWind,hideWind,shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,closed,chime:audio.chime,audio,interactAt,classroom,roomTools,commerce,hudControls}
+  return {notice,clearNotice,seeds,swans,life,invite,lesson,towerWind,hideWind,shortcut,update,talk,visitor,guard,directory,selectSeat,wish,auntie,campus,story,dinner,closed,chime:audio.chime,audio,soundtrack,interactAt,classroom,roomTools,commerce,hudControls}
 }

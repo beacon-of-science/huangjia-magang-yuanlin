@@ -4,11 +4,11 @@ import {bank,market,seven} from '../../src/gameplay/shopping/commerce-catalog.js
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 
-const times=[10,17,15,9,17,18,17,19,9,12,9,9,10,12,11,10,10]
+const times=[10,17,15,9,17,18,17,19,9,12,9,9,10,12,11,10,10,18,16]
 const results={people:[],rooms:[]}
-assert.equal(profiles.length,17)
-assert.equal(profiles.at(-1).id,'prof-bi')
-for(const key of ['id','name','speed'])assert.equal(new Set(profiles.map(p=>p[key])).size,17)
+assert.equal(profiles.length,19)
+assert.deepEqual(profiles.slice(16).map(p=>p.id),['prof-bi','tan-sui','luo-ziyan'])
+for(const key of ['id','name','speed'])assert.equal(new Set(profiles.map(p=>p[key])).size,19)
 for(const p of profiles){
   assert(Number.isInteger(p.appearance.hair)&&p.appearance.hair>=0&&p.appearance.hair<6)
   assert(p.lines.length>=3)
@@ -93,6 +93,12 @@ await run(async({page,ready,tick,shot})=>{
     const record=await visit(i)
     await shot(profile.id)
     await talk();assert.equal(await page.innerText('.named-dialog h2'),profile.name)
+    if(profile.id==='tan-sui'||profile.id==='luo-ziyan'){
+      assert.equal(await page.innerText('#named-reply'),profile.hello)
+      await page.click('#named-hello')
+      assert.equal(await get(profile.id,'hello'),1)
+      assert(await page.isDisabled('#named-hello'))
+    }
     const replies=new Set()
     for(let n=0;n<3;n++){await page.click('#named-chat');replies.add(await page.innerText('#named-reply'))}
     assert.equal(replies.size,3);await close()
@@ -105,6 +111,28 @@ await run(async({page,ready,tick,shot})=>{
     }
     console.log(profile.id,record.label,record.skins.length)
     results.people.push(record)
+  }
+  const sui=profiles.findIndex(p=>p.id==='tan-sui'),luo=profiles.findIndex(p=>p.id==='luo-ziyan')
+  for(const [i,hour,wet,other] of [[sui,16,false,'liang-jiawen'],[sui,16,true,'liang-jiawen'],[luo,19,false,'su-qing']]){
+    const record=await visit(i,hour,wet)
+    assert(await page.evaluate(id=>ng.named.people.find(p=>p.id===id).root.visible,other))
+    await shot(`${record.id}-${wet?'rain':'outside'}`)
+    await talk()
+    if(wet)assert((await page.innerText('#named-reply')).includes(profiles[i].rain))
+    await close()
+  }
+  // A full-screen event freezes the main loop. Resuming must use the current shift and weather.
+  for(const [i,hour,resumeHour,wet] of [[sui,19.99,20,false],[luo,18,18,true]]){
+    const {id}=await visit(i,hour,wet)
+    await talk()
+    await page.evaluate(hour=>Object.assign(ng.state,{hour,weather:0,rain:0}),resumeHour)
+    await tick()
+    assert(await page.evaluate(id=>ng.state.paused&&ng.named.people.find(p=>p.id===id).root.visible,id))
+    await close()
+    assert(await page.evaluate(id=>{
+      const p=ng.named.people.find(p=>p.id===id)
+      return !p.placed&&!p.root.visible&&!p.root.parent&&!ng.named.atPost(p)
+    },id))
   }
   results.rain=await visit(1,17,true)
   assert.equal(results.rain.label,stops.arena.label);await shot('rain-arena')
@@ -148,7 +176,14 @@ await run(async({page,ready,tick,shot})=>{
       await page.waitForSelector(name==='seven'?'#breakfast':'.cm');await close()
     }
   }
-  await page.setViewportSize({width:390,height:844});await visit(4,17);await talk();await shot('mobile-talk')
+  await page.setViewportSize({width:390,height:844})
+  for(const [i,hour] of [[sui,18],[luo,16]]){
+    const {id}=await visit(i,hour)
+    await page.tap('#interact');await page.tap('#named-hello')
+    assert.equal(await get(id,'hello'),2)
+    await shot(`mobile-${id}`);await close()
+  }
+  await visit(4,17);await talk();await shot('mobile-talk')
   await page.tap('#named-photo');await page.waitForSelector('#ph-shutter');await tick();await shot('mobile-photo')
   await page.tap('#ph-settings');await page.locator('#ph-npc').uncheck();await page.tap('#ph-settings')
   await page.tap('#ph-shutter');await page.waitForSelector('#ph-review img')
@@ -157,5 +192,5 @@ await run(async({page,ready,tick,shot})=>{
   await page.tap('#ph-shutter');await page.waitForSelector('#ph-review img');await shot('mobile-review')
   assert.equal(await get('liang-jiawen','photo'),1)
   writeFileSync(`${output}/checks.json`,JSON.stringify(results,null,2))
-  console.log('17 resident visits, weather, patrol, host detail, shop actions, mobile portrait passed')
+  console.log('19 resident visits, weather, patrol, host detail, shop actions, mobile portrait passed')
 })

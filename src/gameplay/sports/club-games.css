@@ -14,6 +14,7 @@
 #clubGame button{background:#103e40ed;border:1px solid #ffffff7a;border-radius:8px;min-width:0;min-height:44px;padding:0 14px;color:white;box-shadow:0 2px 10px #041c2444;font-weight:bold;touch-action:manipulation}
 #clubGame .cg-deck{position:absolute;bottom:max(var(--pad),env(safe-area-inset-bottom));left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));max-width:420px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;justify-items:center}
 #clubGame .cg-brief{max-width:100%}
+#clubGame .cg-dinner{display:flex;gap:8px;justify-content:center;margin:6px auto}
 #clubGame:not([data-mode="play"]) .cg-brief{width:100%;padding:11px 15px;background:#082e32f2;border:1px solid #d6fff047;border-radius:8px;box-shadow:0 3px 14px #06201e38}
 #clubGame .cg-story{font-size:16px;line-height:1.5;text-wrap:pretty}
 #clubGame .cg-story b{color:#ffe099;margin-right:10px}

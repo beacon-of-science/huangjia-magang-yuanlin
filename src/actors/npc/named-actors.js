@@ -38,13 +38,13 @@ const props={
 const held={notes:'notes',read:'notes',brief:'notes',check:'notes',tea:'tea',camera:'camera',repair:'repair',dribble:'dribble'}
 
 // Socket offsets in LPalm space. +X is the gripping side, +Y points to the fingers.
-function grip(item,prop){
+function grip(item,prop,female){
   if(prop==='notes'){
     item.position.set(.061,.049,-.055);item.rotation.x=.35
   }else if(prop==='tea'){
     item.position.set(.087,.025,-.011);item.rotation.set(.13,PI,0)
   }else if(prop==='camera'){
-    item.position.set(.149,-.002,.036);item.rotation.set(-.58,PI,0)
+    item.position.set(.149,-.002,female?.033:.036);item.rotation.set(-.58,PI,0)
   }else if(prop==='repair'){
     item.position.set(.029,-.005,.009);item.rotation.set(-.1,PI,0)
   }
@@ -89,7 +89,7 @@ export function modelFor(person){
     if(prop&&range<24){
       if(!cache.has(prop)){
         const mesh=part(prop==='dribble'?root:palm,'resident-'+prop,props[prop])
-        grip(mesh,prop)
+        grip(mesh,prop,appearance.female)
         mesh.name='ResidentProp_'+prop;cache.set(prop,mesh)
       }
       item=cache.get(prop);item.visible=true

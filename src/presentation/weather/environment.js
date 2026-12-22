@@ -188,7 +188,8 @@ function direction(pos,source,yaw){
   const dx=source.x-pos.x,dz=source.z-pos.z
   return Math.max(-1,Math.min(1,(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(1,Math.hypot(dx,dz))))
 }
-export function soundscape(state={}){
+export function soundscape(state={},createScore){
+  let score,track=null
   let ctx,master,buffer,wind,rain,motor,harmonic,echo,waterBed,passing,enabled=false
   let lastStep=-1,lastMode='',nextNature=0,nextCampus=0,nextNote=0,note=0,thunder=-1
   let nextDrip=0,nextCat=0,nextBike=0,nextRustle=0,shoreDistance=Infinity,lastBell=-1
@@ -220,6 +221,7 @@ export function soundscape(state={}){
     try{ctx=new Audio()}catch{return false}
     master=gain(ctx.destination)
     for(const key of keys)buses[key]=gain(master)
+    score=createScore?.(ctx,buses)
     buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate)
     const samples=buffer.getChannelData(0)
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
@@ -240,6 +242,7 @@ export function soundscape(state={}){
   }
   function refresh(){
     if(!ctx)return
+    score?.select(enabled&&state.volumes?.music!==0?track:null)
     const now=ctx.currentTime,room=state.inside?.site?.type,inside=!!state.inside
     const still=room==='library'||room==='dorm',breeze=state.wind??.23
     for(const key of keys)buses[key].gain.setTargetAtTime(unit(state.volumes?.[key],defaults[key]),now,.018)
@@ -267,6 +270,7 @@ export function soundscape(state={}){
     if(ctx){
       master.gain.setTargetAtTime(enabled?1:0,ctx.currentTime,.012)
       if(enabled){visibility();refresh();chime(740)}
+      else score?.silence()
     }
     return enabled
   }
@@ -399,7 +403,7 @@ export function soundscape(state={}){
         tone(nature,hz,.18,.029,hz*1.6);tone(nature,hz*1.35,.23,.026,hz*.87,.16)
       }
     }
-    if(t>=nextNote){
+    if(!score&&t>=nextNote){
       nextNote=t+(night?1.05:.8)
       const midi=melody[note++%melody.length]
       if(midi&&state.volumes?.music!==0){
@@ -452,7 +456,13 @@ export function soundscape(state={}){
     enabled=false
     if(!ctx)return
     document.removeEventListener('visibilitychange',visibility)
+    score?.dispose();score=null
     ctx.close().catch(()=>{});ctx=null
   }
-  return {toggle,chime,step,event,refresh,dispose,get enabled(){return enabled}}
+  function select(index){
+    track=index
+    if(enabled)score?.select(state.volumes?.music===0?null:track)
+  }
+  function cue(id){if(enabled&&!document.hidden&&state.volumes?.effects!==0)score?.cue(id)}
+  return {toggle,chime,step,event,refresh,dispose,select,cue,get enabled(){return enabled}}
 }

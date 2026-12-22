@@ -224,5 +224,5 @@ export function sportSession({state,hero,camera,chime,finish,kind,scene}){
   action.replaceChildren(createElement(Play),dragon?'开始划桨':'开始比赛')
   feedback.textContent=dragon?'鼓点合拍 · 16 拍':'三人短跑 · 60 米'
   update(0,0)
-  return {update,press,dispose}
+  return {update,press,dispose,get mode(){return mode}}
 }

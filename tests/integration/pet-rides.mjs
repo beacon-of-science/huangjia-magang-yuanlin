@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {PNG} from 'pngjs'
 
 const out='local/test-output/pet-rides',record=process.argv.includes('--video')
@@ -17,7 +18,7 @@ const probe={name:'pet-rides',enforce:'pre',transform(code,id){
   }`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 let video,done
 try{

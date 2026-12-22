@@ -3,6 +3,7 @@ import {pressHud} from '../presentation/hud-helper.mjs'
 import {build} from 'vite'
 import {chromium} from 'playwright'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {PNG} from 'pngjs'
 import {mkdirSync} from 'node:fs'
 
@@ -11,7 +12,7 @@ const probe={name:'free-roam',enforce:'pre',transform(code,id){
   if(id.endsWith('/src/core/main.js'))return code.replace('openStop(firstStop)',`window.gameTest={state,openStop,enter,travel,sites,nightEntriesBySite,hero,crowd,security,k,ui,changeMode,proximity,finish};openStop(firstStop)`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   for(const width of [1120,390]){

@@ -1,3 +1,8 @@
+import delta from '../../../data/medical/hmaide-delta.json' with {type:'json'}
+import {drawCards} from './medical-bank.js'
+import {practiceView} from './medical-practice.js'
+export {memoryKey} from './medical-bank.js'
+
 // Stable course and card keys keep the notebook usable when the question order changes.
 export const courses={phys:'生理学',chem:'生物化学',path:'病理学',mechanism:'病理生理学',anatomy:'解剖学'}
 const syllabus={
@@ -42,55 +47,20 @@ const syllabus={
     ['diaphragm','胸腔和腹腔之间的主要分隔结构是？','膈','腹直肌','胸大肌','膈呈穹隆状，食管、主动脉等通过不同的孔裂。']
   ]
 }
-export const cards=Object.entries(syllabus).flatMap(([course,rows])=>rows.map(([id,question,answer,b,c,why])=>
-  ({id:course+'-'+id,course,question,answer,choices:[answer,b,c],why})))
-export const memoryKey=card=>'med:'+card.id
+// Keep v1.01 ordering, field names and IDs available to old saves and callers.
+export const cards=Object.entries(syllabus).flatMap(([course,rows])=>rows.map(([key,question,answer,b,c,why])=>{
+  const id=course+'-'+key,choices=[answer,b,c]
+  return {id,course,question,answer,choices,why,year:'original',subject:courses[course],type:'single',
+    prompt:question,options:choices.map((text,i)=>({id:'ABC'[i],text})),correctId:'A',explanation:why,
+    otherSources:delta.originalSources[id]||[]}
+}))
+export const questionBank=cards.concat(delta.questions)
+
 export function practiceSet(memory,course,random=Math.random){
-  const queue=cards.filter(card=>course==='wrong'?memory.get(memoryKey(card))===-1:course==='all'||card.course===course)
-  for(let i=queue.length-1;i>0;i--){
-    const j=Math.floor(random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]
-  }
-  return queue.sort((a,b)=>(memory.get(memoryKey(a))||0)-(memory.get(memoryKey(b))||0)).slice(0,6)
+  const mode=course==='wrong'?'wrong':course==='all'?'mixed':'single'
+  return drawCards(cards,memory,{mode,subject:courses[course]},random)
 }
-export function medicalNotebook({panel,cmd,memory,close,visit}){
-  const $=s=>document.querySelector(s)
-  const tally=(n,course)=>cards.filter(c=>(!course||c.course===course)&&memory.get(memoryKey(c))===n).length
-  function open(back){
-    const rows=Object.entries(courses).map(([key,name])=>cmd('med-'+key,'BookOpen',`${name} · ${tally(1,key)}/6`)).join('')
-    panel('medical','GraduationCap','医学生随身题库',`<p class="speech">已掌握 ${tally(1)} / ${cards.length} · 待复习 ${tally(-1)}</p><div class="grid">${rows}${cmd('med-all','Layers','混合小测',true)}</div><div class="foot">${cmd('med-retry','RotateCcw','错题重练')}${cmd('med-lab','MapPin','找毕老师')}</div>`,back)
-    for(const key of [...Object.keys(courses),'all'])$('#med-'+key).onclick=()=>quiz(key,()=>open(back))
-    $('#med-retry').disabled=!tally(-1);$('#med-retry').onclick=()=>quiz('wrong',()=>open(back))
-    $('#med-lab').onclick=()=>{close();visit()}
-  }
-  function quiz(course='anatomy',back=()=>open()){
-    const queue=practiceSet(memory,course)
-    let index=0,hits=0
-    function render(){
-      const card=queue[index]
-      if(!card){
-        memory.set('med:rounds',(memory.get('med:rounds')||0)+1)
-        if(course==='anatomy'&&hits>=4)memory.set('med:anatomy-pass')
-        const line=hits===queue.length?'毕老师把粉笔递给你。“下一轮，换你来当小老师。”':hits>=4?'毕老师点点头。“把讲得通的那几题，讲给同桌听听。”':'毕老师翻到错题那一页。“我们换个角度再看。”'
-        panel('medical','Check',`本轮答对 ${hits} / ${queue.length}`,`<p class="speech">${line}</p><div class="foot">${cmd('med-done','BookOpen','回题库')}${cmd('med-again','RotateCcw','再来一轮',true)}</div>`,back)
-        $('#med-done').onclick=back;$('#med-again').onclick=()=>quiz(course==='wrong'&&!tally(-1)?'all':course,back)
-        return
-      }
-      const picks=[...card.choices],shift=Math.floor(Math.random()*3)
-      picks.push(...picks.splice(0,shift))
-      panel('medical','BookOpen',`${courses[card.course]} · ${index+1}/${queue.length}`,`<p class="speech">${card.question}</p><div class="medAnswers">${picks.map((v,i)=>cmd('med-answer-'+i,null,v)).join('')}</div><p id="med-feedback" class="note" role="status"></p><div class="foot">${cmd('med-next','ChevronRight',index+1===queue.length?'查看成绩':'下一题',true)}</div>`,back)
-      const next=$('#med-next');next.disabled=true;next.onclick=()=>{index++;render()}
-      const buttons=[...document.querySelectorAll('.medAnswers button')]
-      buttons.forEach((button,i)=>button.onclick=()=>{
-        if(!next.disabled)return
-        const right=picks[i]===card.answer
-        if(right)hits++
-        memory.set(memoryKey(card),right?1:-1)
-        buttons.forEach((b,k)=>{b.disabled=true;b.classList.toggle('primary',picks[k]===card.answer)})
-        $('#med-feedback').textContent=(right?'答对了。':'正确答案是'+card.answer+'。')+card.why
-        next.disabled=false
-      })
-    }
-    render()
-  }
-  return {open,quiz}
+
+export function medicalNotebook(context){
+  return practiceView(context,cards,questionBank,courses)
 }

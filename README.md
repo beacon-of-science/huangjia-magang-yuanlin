@@ -1,10 +1,12 @@
 <div align="center">
 
-<img src="media/screenshots/banner.webp" alt="皇家马岗园林 · 南方医科大学顺德校区 3D 自由漫游。黄昏时从得月桥望向凌云塔与虹桥，游戏实机画面" width="100%">
+<a href="media/MGCollege-v1.02.mp4?raw=true"><img src="media/screenshots/MGCollege-v1.02.webp" alt="观看皇家马岗园林 v1.02 宣传片《第六张凳子》，黄昏下的景湖和凌云塔" width="100%"></a>
 
-# 皇家马岗园林 v1.01
+# 皇家马岗园林 v1.02 正式版
 
-[观看顺德校区实机航拍 · 30 秒](media/Shunde-Explorer-Scenic.mp4)
+**[观看 v1.02 宣传片《第六张凳子》 · 45 秒](media/MGCollege-v1.02.mp4?raw=true)**
+
+[观看顺德校区实机航拍 · 30 秒](media/Shunde-Explorer-Scenic.mp4) · [景湖全景](media/screenshots/banner.webp)
 
 **MGCollege · Ma Gang College · 在真实还原的校园里，过一天自己的大学生活**
 
@@ -22,6 +24,12 @@
 [操作指南](docs/guides/PLAY.txt) · [玩法与地点](docs/gameplay/README.md) · [更新记录](CHANGELOG.md) · [参与开发](.github/CONTRIBUTING.md)
 
 </div>
+
+**三场饭局，六张照片。** 每次合照，是你掌镜，还是阿穗掌镜？按 `J` 打开「校园日记」，在「饭局」里查看邀请和赴约地点。手机从右上角快捷菜单进入。
+
+「医学题库」保留原版五科 30 题。选一科练习、混合抽题，或只重做错题，每轮可选 6、12 或 24 题。
+
+[三场饭局与人物行程](docs/gameplay/README.md#v102-饭局) · [题库与毕老师随堂考](docs/architecture/medical-cards.md) · [v1.02 更新记录](CHANGELOG.md#v102--正式版)
 
 <br>
 
@@ -120,6 +128,8 @@
 | 移动与跑步 | `WASD` 移动，`Shift + W` 跑步，`C` 快走 |
 | 转动视角 | 拖动鼠标，滚轮调整距离，`V` 切换视角 |
 | 互动与背包 | `E` 互动，`I` 背包，`J` 日记 |
+| 饭局与毕业册 | `J` →「饭局」→「前往」，到桌边按 `E` 查看约定，再选「赴约」 |
+| 医学题库 | `J` →「医学题库」，也可到秋实堂四栋二楼局解实验室找毕老师 |
 | 景湖游泳 | 从东阶或西阶走向长艇间的水道，或按空格跳水，`WASD` 游泳，`E` 上岸或返回入水处 |
 | 校园小游戏 | `J` 打开校园日记，进入「自由活动」，选择地标翻牌、花雨节拍或校园拼影 |
 | 交通 | 短按 `B` 切换单车，长按 `B` 选择载具，空格刹车 |

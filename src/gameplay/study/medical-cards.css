@@ -1,0 +1,47 @@
+#overlay:has(.med-deck,.med-question){width:min(660px,95vw)}
+#modal:has(.med-deck,.med-question) .head h2{min-width:0;overflow-wrap:anywhere}
+#modal:has(.med-deck,.med-question) .xbtn{flex-shrink:0}
+.med-deck{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;font-size:15px}
+.med-segment{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;background:#e5eeea;border-radius:7px}
+.med-segment button{min-width:0;display:grid;gap:2px;line-height:1.4;padding:6px 2px;min-height:38px;border-radius:5px;font:inherit;color:#234c43}
+.med-segment button[aria-pressed=true]{background:white;color:#095848;box-shadow:0 1px 4px #16382c32;font-weight:600}
+.med-segment button small{font-size:12px;font-weight:400}
+.med-summary,.med-start,.med-config{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.med-summary span{color:#914619}
+.med-progress{display:grid;gap:2px}
+.med-progress:empty{display:none}
+.med-progress button{display:grid;grid-template-columns:minmax(6em,1fr) minmax(0,2fr) minmax(4em,auto);text-align:left;gap:12px;padding:6px 2px;font:inherit;line-height:1.4;overflow-wrap:anywhere}
+.med-progress button span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.med-progress progress{width:100%;min-width:0;height:12px;accent-color:var(--accent)}
+.med-config>*{flex:1;min-width:0}
+.med-config label{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.med-config select{min-width:0;flex:1;background:white;font:inherit;color:inherit;padding:9px 6px;border:1px solid #92aca3;border-radius:5px}
+.med-start{border-top:1px solid #d4e1dc;padding-top:12px}
+.med-start .cmd{flex-shrink:0}
+.med-deck .foot{margin-top:0}
+.med-deck .foot .cmd{background:transparent;padding-inline:4px;color:#246453}
+.med-question{overflow-wrap:anywhere}
+.med-question .speech{margin-bottom:14px;white-space:pre-wrap}
+.med-question .medAnswers .cmd{white-space:pre-wrap;min-width:0}
+.med-question .medAnswers .cmd:disabled{transition:none;cursor:default}
+.med-question .foot .cmd:disabled{opacity:.55;cursor:default}
+.med-question .med-letter{flex:none;font-variant-numeric:tabular-nums}
+.med-question .medAnswers .med-error:disabled{opacity:1;color:#882b23;background:#fae6e0}
+.med-question #med-feedback{white-space:pre-wrap;user-select:text}
+#med-details{padding:10px 12px;background:#e9f1ed;font-size:14px;line-height:1.6;user-select:text}
+#med-details p+p{margin-top:10px}
+@media(hover:hover){.med-progress button:hover,.med-segment button:hover,.med-deck .foot .cmd:hover{background:#d3e6df}}
+@media(max-width:520px){
+  .med-deck{font-size:14px;gap:10px}
+  .med-config{display:grid;grid-template-columns:minmax(0,1fr)}
+  .med-progress button{gap:6px}
+  .med-segment button small{font-size:11px}
+  .med-question .foot{gap:5px}
+  .med-question .foot .cmd{padding-inline:7px}
+}
+@media(max-width:360px){
+  .med-deck{gap:6px}
+  .med-segment:first-child button{font-size:13px}
+  .med-progress button{padding-block:5px}
+  .med-deck .foot .cmd{padding-inline:2px;gap:4px}
+}

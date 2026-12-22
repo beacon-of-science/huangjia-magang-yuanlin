@@ -8,6 +8,7 @@ import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 
 const root='local/test-output/semester/impact',video=process.argv.includes('--video')
 const asset='src/actors/assets/hero-toon.glb',flightFile='src/physics/impact/npc-flight.js'
@@ -353,7 +354,7 @@ let browser
 try{
   const {output}=await build({configFile:false,logLevel:'error',cacheDir:dir+'/vite',plugins:[probe,viteSingleFile()],
     build:{outDir:dir,write:false,emptyOutDir:false}})
-  const html=output.find(f=>f.fileName==='index.html').source
+  const html=compressModels(output.find(f=>f.fileName==='index.html').source)
   browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
   report.browser=browser.version()
   const page=await browser.newPage({viewport:{width:960,height:540}})

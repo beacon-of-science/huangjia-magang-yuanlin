@@ -92,7 +92,15 @@ export function createClubGames(ctx){
     text(ui.score,first?'首胜':won?'胜出':'挑战结束');text(ui.stat,`${score} 分`);text(ui.cue,summary)
     prompt('再来一局',RotateCcw,first?'first':won?'win':'loss')
     ctx.chime?.(won?660:277,.35,.08,won?1046:165)
-    ctx.onResult?.({kind,score,best,won,summary})
+    const invited=ctx.onResult?.({kind,score,best,won,summary})
+    if(kind==='clubBasket'&&invited&&ctx.onDinner){
+      const row=document.createElement('div')
+      row.className='cg-dinner'
+      for(const [name,action] of [['约饭',ctx.onDinner],['迟啲先',()=>row.remove()]]){
+        const button=document.createElement('button');button.textContent=name;button.onclick=action;row.append(button)
+      }
+      ui.story.after(row)
+    }
   }
   function update(t,dt){
     if(mode==='disposed'||state.paused)return
@@ -127,6 +135,7 @@ export function createClubGames(ctx){
         ui.aside.hidden=false;ui.best.parentElement.hidden=true;replyTime=2.4
       }
       mode='play';ui.panel.dataset.mode=mode;ui.story.hidden=true
+      ui.panel.querySelector('.cg-dinner')?.remove()
       game.reset(plays);ctx.chime?.(440,.13,.06,659)
     }else game.press(direction)
     update(time,0)

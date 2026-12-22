@@ -6,6 +6,7 @@ import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 
 const record=process.argv.includes('--video'),fps=record?24:10
 const dir='local/test-output/security-scene'
@@ -18,7 +19,7 @@ const probe={name:'detention-preview',enforce:'pre',transform(code,id){
   }`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(file=>file.fileName==='index.html').source
+const html=compressModels(output.find(file=>file.fileName==='index.html').source)
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 let video,completed
 try{

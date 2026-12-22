@@ -55,7 +55,7 @@ export function examRecord(memory){
   return {points,failed,failures,result}
 }
 
-export function encounters({state,panel,cmd,close,start}){
+export function encounters({state,panel,cmd,close,start,dinner}){
   const m=state.memory,{get,set}=m
   const eligible=id=>available(id,state,m)
   function show(title,body,options=[],icon='MessageCircle'){
@@ -64,6 +64,8 @@ export function encounters({state,panel,cmd,close,start}){
     for(const [id,,action] of options)document.getElementById('ms-'+id).onclick=action
   }
   const reply=(name,text)=>show(name,say(name,text),[['leave','回去逛逛',close]])
+  const invite=()=>dinner?[['dinner','约饭',dinner.overview],['later','迟啲先',close]]:[]
+  const proof=()=>dinner?.book.proofAvailable()?[['proof','帮小满校对纸条',()=>dinner.proof(()=>open('lecture'))]]:[]
   function play(kind){close();start(kind)}
   function model(i){
     if(i!=null){set('part'+i);set('model')}
@@ -77,11 +79,12 @@ export function encounters({state,panel,cmd,close,start}){
       set('exam',score)
       set('exam:failures',(previous?.failures||0)+Number(score*25<60))
       set('exam:retaken',!!previous?.failed)
+      dinner?.book.grade(score)
       const record=examRecord(m)
       const summary=`<b>${record.result}　·　及格线 60 分　·　累计挂科 ${record.failures} 次</b>`
       const note=score===4?'你那张心脏路线图借我抄一份？我请你吃双皮奶。':'卷子对着模型看一遍，错的地方反倒记得牢。'
       return show(`期末考 · ${record.points} 分`,summary+say('小满',note)+review.map(text=>`<p>${text}</p>`).join(''),
-        [['retry',record.failed?'参加补考':'再做一份',()=>exam()],['leave','收好试卷',close]])
+        [...(score===4?invite():score===3?proof():[]),['retry',record.failed?'参加补考':'再做一份',()=>exam()],['leave','收好试卷',close]])
     }
     const [text,answer]=questions[(index*3+1)%4]
     show(previous?.failed?'4102 · 补考':'4102 · 期末考试',`<b>${m.school||'南医'} · 循环系统　${index+1} / 4</b><p>${text}</p>`,chambers.map((c,j)=>['answer'+j,c,()=>exam(index+1,score+Number(answer===j),answer===j?review:[...review,facts[answer]])]),'NotebookPen')
@@ -89,10 +92,13 @@ export function encounters({state,panel,cmd,close,start}){
   function captain(){
     const known=get('captain');set('captain')
     const choices=[]
-    if(get('card')&&!get('returned'))choices.push(['return','把饭卡交给他',()=>{set('returned');reply('阿岑','照片是我，背面那个歪歪扭扭的篮球也是我画的。走，请你去如意坊吃饭！')}])
+    if(get('card')&&!get('returned'))choices.push(['return','把饭卡交给他',()=>{
+      set('returned');show('阿岑',say('阿岑','照片是我，背面那个歪歪扭扭的篮球也是我画的。走，请你去如意坊吃饭！'),[...invite(),['leave','回去逛逛',close]])
+    }])
     if(eligible('cup'))choices.push(['cup','参加院际五球赛',()=>play('cup')])
     choices.push(['practice','一起练投篮',()=>play('basket')])
-    show('综合馆 · 阿岑',say('阿岑',get('returned')?'我这次把卡挂脖子上了，打球都摘不下来。':known?'你有没有在图书馆看到一张画了篮球的饭卡？':'我叫阿岑，刚从图书馆跑过来，饭卡居然不见了。')+say('阿岑',m.has('cup')?`上回你进了 ${get('cup')} 个，隔壁院又来约球了！`:'下午四点起，练过一轮的同学就能报名院际赛了。'),choices)
+    const greeting=get('returned')?'我这次把卡挂脖子上了，打球都摘不下来。':known?'你有没有在图书馆看到一张画了篮球的饭卡？':'我叫阿岑，刚从图书馆跑过来，饭卡居然不见了。'
+    show('综合馆 · 阿岑',say('阿岑',dinner?.book.revisit('captain')||greeting)+say('阿岑',m.has('cup')?`上回你进了 ${get('cup')} 个，隔壁院又来约球了！`:'下午四点起，练过一轮的同学就能报名院际赛了。'),choices)
   }
   function volunteer(){
     const trial=()=>show('支教队 · 十分钟试讲',say('小朋友','血液从肺里出来，坐哪一班车回心脏？'),[
@@ -128,7 +134,10 @@ export function encounters({state,panel,cmd,close,start}){
     if(id==='model')return model()
     if(id==='captain')return captain()
     if(id==='card')return show('自习室 · 书页里的饭卡',say('你',get('captain')?'背面画了个篮球，这就是阿岑找的那张！':'卡上写着阿岑，背面贴了一张综合馆主球场的预约单。'),[['take','收好，遇到失主时归还',()=>{set('card');state.inside.card.visible=false;close()}],['leave','先放在这里',close]])
-    if(id==='lecture')return show('4102 · 小满的复习纸条',say('小满',m.has('exam')?`你上次考了 ${get('exam')*25} 分，要再对对答案吗？`:'我把血流画成了校巴路线。自习过或者摸过局解室模型，白天就能在这里试试期末卷。'),[['read','展开纸条',()=>{set('study');reply('小满','右心室出发去肺，回到左心房。左心室出发去全身，回到右心房。记住回程就不怕坐错车。')}]])
+    if(id==='lecture'){
+      const greeting=m.has('exam')?`你上次考了 ${get('exam')*25} 分，要再对对答案吗？`:'我把血流画成了校巴路线。自习过或者摸过局解室模型，白天就能在这里试试期末卷。'
+      return show('4102 · 小满的复习纸条',say('小满',dinner?.book.revisit(id)||greeting),[...proof(),['read','展开纸条',()=>{set('study');reply('小满','右心室出发去肺，回到左心房。左心室出发去全身，回到右心房。记住回程就不怕坐错车。')}]])
+    }
     if(!eligible(id))return
     if(id==='exam')return exam()
     if(id==='service')return volunteer()

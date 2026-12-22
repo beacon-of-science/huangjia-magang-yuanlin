@@ -1,7 +1,8 @@
 import './named-social.css'
 import {Vector3} from 'three'
-import {createElement,Camera,Footprints,Hand,MessageCircle,MapPin,X,Clock3,BookOpen,Flag} from 'lucide'
+import {createElement,Camera,Footprints,Hand,MessageCircle,MapPin,X,Clock3,BookOpen,Flag,ShoppingBag} from 'lucide'
 import {stops} from '../../narrative/characters/named-profiles.js'
+import {banquetBook} from '../../narrative/events/banquet-rules.js'
 
 const icon=glyph=>createElement(glyph,{'aria-hidden':'true'})
 function clock(hour){
@@ -58,7 +59,11 @@ export function social({state,camera,lens,hero,clear,follow,photo,stopFollowing,
     close.append(icon(X));close.onclick=()=>dialog.close()
     modal.querySelector('.head').prepend(icon(MessageCircle))
     modal.querySelectorAll('.named-place span').forEach((el,i)=>el.prepend(icon(i?Clock3:MapPin)))
-    reply.textContent=again+(state.raining?profile.rain:'')
+    const revisit=banquetBook(memory).revisit(p.id)
+    reply.textContent=revisit||again+(state.raining?profile.rain:'')
+    if(revisit&&p.id==='tan-sui'){
+      const bag=icon(ShoppingBag);bag.classList.add('named-bookbag');reply.prepend(bag)
+    }
     function action(id,glyph,text,fn){
       const b=document.createElement('button');b.type='button';b.id='named-'+id;b.className='cmd'
       b.append(icon(glyph),text);b.onclick=fn;modal.querySelector('.named-actions').append(b)

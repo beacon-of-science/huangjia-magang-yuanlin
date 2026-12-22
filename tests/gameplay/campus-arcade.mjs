@@ -3,6 +3,7 @@ import {mkdirSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {chromium} from 'playwright'
 import {PNG} from 'pngjs'
 import {pressHud} from '../presentation/hud-helper.mjs'
@@ -25,7 +26,8 @@ const probe={name:'arcade-test',enforce:'pre',transform(code,id){
 }}
 const {output}=await build({configFile:false,cacheDir:temp+'/vite',publicDir:false,logLevel:'error',
   plugins:[probe,viteSingleFile()],build:{outDir:temp+'/unused',write:false,emptyOutDir:false}})
-const html=output.find(o=>o.fileName==='index.html').source
+const source=output.find(o=>o.fileName==='index.html').source
+const html=campus?compressModels(source):source
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true,offline:true}),errors=[]

@@ -10,7 +10,23 @@
 | 景湖跳水與游泳 | [兩岸與橋墩判定](../../src/physics/movement/lake-entry.js) | [岸線](../../tests/physics/lake-entry.mjs)、[實機](../../tests/integration/jing-lake.mjs) |
 | 校園日記中的地標翻牌、花雨節拍與校園拼影 | [小遊戲](../../src/gameplay/social/campus-arcade.js) | [計分、重玩、存檔與觸控](../../tests/gameplay/campus-arcade.mjs) |
 | 社團邀約與學生會 | [比賽](../../src/gameplay/sports/club-games.js)、[策劃](../../src/gameplay/social/student-union.js) | [勝負和重賽](../../tests/gameplay/club-games.mjs)、[現場對話](../../tests/integration/semester.mjs) |
-| 醫學複習 | [五科題庫](../../src/gameplay/study/medical-cards.js) | [畢老師與錯題複習](../../tests/integration/semester.mjs) |
+| 医学复习 | [题库和导入说明](../architecture/medical-cards.md) | [原题校验与进度](../../tests/gameplay/medical-practice.mjs)、[毕老师和错题复习](../../tests/gameplay/medical-browser.mjs) |
+| 饭局与毕业册 | [剧情](../../src/narrative/events/banquets.json)、[座位和解锁](../../src/narrative/events/banquet-rules.js)、[互动](../../src/narrative/events/banquets.js) | [全部排法与结局](../../tests/narrative/banquets.mjs)、[离线流程](../../tests/integration/banquets.mjs) |
+| 原创配乐 | [曲目清单](../../src/presentation/audio/audio.json)、[播放与淡入淡出](../../src/presentation/audio/score.js) | [声音设置](../../tests/presentation/environment.mjs)、[离线音频](../../tests/integration/banquets.mjs) |
+
+## v1.02 饭局
+
+按 `J` 或用快捷菜单进入「校园日记 → 饭局」。选「前往」到桌边，按 `E` 或点「饭局 · 查看约定」，再选「赴约」。各场次从起始时刻开放，到结束时刻关闭。错过可以用时间与天气设置重新调时。饭局不会扣款。
+
+| 饭局 | 地点和时间 | 取得邀请 |
+| --- | --- | --- |
+| 歪歪的篮球 | 如意坊二楼小吃街 18:00 至 21:00 | 在图书馆自习室捡起饭卡，交还综合馆主球场的阿岑 |
+| 双皮奶的倒影 | 陶然轩一楼自选餐厅 16:30 至 19:30 | 4102 曾获满分，或及格后在小满的复习纸条或饭局页完成校对 |
+| 夜宵你话事 | 如意坊二楼小吃街 20:30 至 22:30 | 找陈宇航参加篮球单挑，获胜一次或连续完整落败两场。中途退出不计 |
+
+三桌顺序自由。点选人物和座位，按提示可以保留已经排对的座位。每桌两张照片，重拍保留原照片。三桌都完成后，每桌最后一次选择的掌镜人决定结局。再约如意坊、挪开书袋，十秒倒数后可看到另一段尾声。日记只保存选择和收集记录，无需摄像头。
+
+谭穗在 14:00 至 17:00 到得月桥，雨天改在图书馆前廊，17:00 至 20:00 在如意坊二楼。骆子言在 15:00 至 18:00 到秋实堂一栋五楼数字语音室，18:00 至 21:00 到如意坊南门，雨天留在语音室。
 
 ## 到哪裡碰面
 
@@ -30,3 +46,17 @@
 景湖自由游泳不受比賽、時段或人群密度限制。從東階或西階走向兩艘長艇之間的水道，走過最後一級便會自動游泳。也可在靠水的最後兩級跳下。上岸時靠近開闊岸段或石階，遠離岸邊時可返回原入水處。橋面保留普通跳躍。
 
 跨活動的完成條件和個人記錄見[事件和回憶](../narrative/README.md)。
+
+## 宣传片《第六张凳子》
+
+[观看成片](../../media/MGCollege-v1.02.mp4) · [查看封面](../../media/screenshots/MGCollege-v1.02.webp)
+
+片中阿穗和阿洛的镜头使用游戏人物模型和动作，镜头位置、补光与手部姿势为拍摄单独调整。题库、饭局和选座画面由游戏直接采集。校园过场使用仓库中的[实机航拍](../../media/Shunde-Explorer-Scenic.mp4)与[早期游玩片段](../../media/Shunde-Explorer-v1.00.mp4)，配乐为《如意坊加张凳》和《倒数十秒》。
+
+在已安装工程依赖、Chrome、FFmpeg、Python、Pillow 和 NumPy 的环境中，从项目根目录依次运行以下命令。字体配置见[剪辑脚本](../../tools/export/banquet-trailer.py)。录制使用独立的浏览器环境，生成的素材、预览和影片位于 `local/renders/v102/`。
+
+```powershell
+node tools/export/banquet-scenes.mjs
+node tools/export/banquet-portraits.mjs
+python -B tools/export/banquet-trailer.py
+```

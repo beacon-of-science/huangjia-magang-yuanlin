@@ -3,6 +3,7 @@ import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {pressHud} from '../presentation/hud-helper.mjs'
 import {gateway,parks,contains,lanes,nearPath,ground,wet} from '../../src/world/map/layout.js'
 import {accessible,routeBetween} from '../../src/world/map/routes.js'
@@ -13,7 +14,7 @@ const probe={name:'campus-sandbox',enforce:'pre',transform(code,id){
     'window.game={state,scene,garage,openStop,pursuit,rules,trees,changeMode,travel,crowd,actors,world,swans,camera,ray};openStop(firstStop)')
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(file=>file.fileName==='index.html').source
+const html=compressModels(output.find(file=>file.fileName==='index.html').source)
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   for(const width of [1120,390]){

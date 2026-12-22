@@ -62,7 +62,7 @@ function measure(skin,item,prop){
 }
 
 const cases=[['lin-zhixia','read'],['zhou-yuan','notes'],['lu-jingming','check'],['prof-li','brief'],
-  ['liang-jiawen','camera'],['fang-xiaotong','tea'],['jie','repair']]
+  ['liang-jiawen','camera'],['fang-xiaotong','tea'],['jie','repair'],['tan-sui','camera']]
 const rows=[]
 for(const [id,activity] of cases){
   const index=profiles.findIndex(p=>p.id===id),profile=profiles[index],root=new Group()

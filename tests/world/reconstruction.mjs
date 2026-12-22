@@ -3,6 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {PNG} from 'pngjs'
 
 // Reproject only the actual model. The frames below are named after the
@@ -29,7 +30,7 @@ const probe={name:'model-camera',enforce:'pre',transform(code,id){
     }`)
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],build:{write:false},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 assert(!/panoSelect|openPano|panoramaView|www\.720yun\.com/.test(html))
 const scenes=[['01','arena',[392,1.8,-36.65,436,11.4,-36.9,53]],['02','screen',[1.885,1.65,-36.8,1.885,2.76,-54.67,48]],
   ['03','flag',[3.42,1.75,-327,3.42,9.75,-382,49]],['04','chunhua',[60,1.7,-250,60,7.3,-280,51]],

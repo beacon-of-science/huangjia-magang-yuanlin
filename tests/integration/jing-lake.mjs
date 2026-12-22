@@ -3,6 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {viteSingleFile} from 'vite-plugin-singlefile'
+import {compressModels} from '../../tools/build/offline-game.mjs'
 import {PNG} from 'pngjs'
 import {lakeSteps,waterLevel,hong,deyue,mixPoint} from '../../src/world/map/layout.js'
 
@@ -44,7 +45,7 @@ const probe={name:'jing-lake',enforce:'pre',transform(code,id){
 }}
 const {output}=await build({configFile:false,plugins:[probe,viteSingleFile()],cacheDir:dir+'/vite',
   build:{write:false,emptyOutDir:false,outDir:dir},logLevel:'error'})
-const html=output.find(f=>f.fileName==='index.html').source
+const html=compressModels(output.find(f=>f.fileName==='index.html').source)
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
   for(const [i,stair] of lakeSteps.entries()){
